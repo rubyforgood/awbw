@@ -376,22 +376,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
     t.index ["updated_by_id"], name: "index_category_types_on_updated_by_id"
   end
 
-  create_table "ckeditor_assets", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.string "actual_url"
-    t.integer "assetable_id"
-    t.string "assetable_type", limit: 30
-    t.datetime "created_at", precision: nil, null: false
-    t.string "data_content_type"
-    t.string "data_file_name", null: false
-    t.integer "data_file_size"
-    t.integer "height"
-    t.string "type", limit: 30
-    t.datetime "updated_at", precision: nil, null: false
-    t.integer "width"
-    t.index ["assetable_type", "assetable_id"], name: "idx_ckeditor_assetable"
-    t.index ["assetable_type", "type", "assetable_id"], name: "idx_ckeditor_assetable_type"
-  end
-
   create_table "comments", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.text "body", null: false
     t.bigint "commentable_id", null: false
@@ -1327,19 +1311,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
     t.integer "updated_by_id"
     t.index ["created_by_id"], name: "index_locations_on_created_by_id"
     t.index ["updated_by_id"], name: "index_locations_on_updated_by_id"
-  end
-
-  create_table "media_files", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "created_by_id"
-    t.string "file_content_type"
-    t.string "file_file_name"
-    t.integer "file_file_size"
-    t.datetime "file_updated_at", precision: nil
-    t.integer "report_id"
-    t.integer "updated_by_id"
-    t.integer "workshop_log_id"
-    t.index ["created_by_id"], name: "index_media_files_on_created_by_id"
-    t.index ["updated_by_id"], name: "index_media_files_on_updated_by_id"
   end
 
   create_table "membership_charge_attempts", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -2899,8 +2870,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
   add_foreign_key "invoices", "people", column: "attention_person_id"
   add_foreign_key "locations", "users", column: "created_by_id"
   add_foreign_key "locations", "users", column: "updated_by_id"
-  add_foreign_key "media_files", "users", column: "created_by_id"
-  add_foreign_key "media_files", "users", column: "updated_by_id"
   add_foreign_key "membership_charge_attempts", "membership_invoices"
   add_foreign_key "membership_charge_attempts", "pay_charges"
   add_foreign_key "membership_invoices", "memberships"
