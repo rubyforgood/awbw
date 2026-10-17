@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   post "/addresses/dedupe_perform", to: "addresses#dedupe_perform", as: :dedupe_perform_addresses
   post "/addresses/dedupe_dismiss", to: "addresses#dedupe_dismiss", as: :dedupe_dismiss_addresses
   delete "/addresses/dedupe_restore", to: "addresses#dedupe_restore", as: :dedupe_restore_addresses
+  post "/addresses/dedupe_perform_all", to: "addresses#dedupe_perform_all", as: :dedupe_perform_all_addresses
 
   authenticate :user, ->(user) { user.super_user? } do
     mount Blazer::Engine, at: "blazer"
