@@ -7,7 +7,7 @@ module PersonHelper
     allowed_to?(:full_name?, person) ? person.full_name : person.name
   end
 
-  def person_profile_button(person, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, show_title: true)
+  def person_profile_button(person, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false)
     # Compact mode shrinks the whole control (padding, avatar, type) for dense
     # tables like the registrants roster where horizontal space is at a premium.
     padding = compact ? "px-2 py-1" : "px-4 py-2"
@@ -31,7 +31,7 @@ module PersonHelper
 
     card = link_to person_path(person, **path_params),
                   data: { turbo_prefetch: false }.merge(data),
-                  title: (hover_title if show_title),
+                  title: hover_title,
                   class: "group flex items-center gap-2
                           #{padding} #{snapshot_link ? "pr-8" : ""} #{palette[:hover_bg]}
                           transition-colors duration-200
@@ -111,7 +111,7 @@ module PersonHelper
   # its own line below, mirroring person_profile_button. Admin-facing, so it shows
   # the full name — the person's display-name preference (first-name-only, etc.)
   # governs public credits, not what an admin sees here.
-  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false)
+  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, show_title: true)
     padding = compact ? "px-2 py-1" : "px-4 py-2"
     name_text_size = compact ? "text-xs" : "text-sm"
 
@@ -130,7 +130,7 @@ module PersonHelper
 
     card = link_to edit_person_path(person, **path_params),
                   data: { turbo_prefetch: false }.merge(data),
-                  title: hover_title,
+                  title: (hover_title if show_title),
                   class: "group flex items-center gap-2
                           #{padding} #{snapshot_link ? (compact ? "pr-7" : "pr-8") : ""} #{palette[:hover_bg]}
                           transition-colors duration-200
