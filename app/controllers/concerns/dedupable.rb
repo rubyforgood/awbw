@@ -352,6 +352,8 @@ module Dedupable
   #                       apart, e.g. two logins of one person (optional, defaults to #name)
   #   merged_label:       Lambda(record) naming a record in the "just merged" banner and flash, when two
   #                       same-named records need more to tell them apart (optional, defaults to record_label)
+  #   record_path:        Lambda(record) returning the path the preview's column headers link to, for a
+  #                       model with no edit page of its own (e.g. an address links its owner) (optional)
   #   search_model:       Search model the index pickers query (optional, defaults to the model's own
   #                       remote search), e.g. "user_any_status" to reach logins that can't sign in.
   #                       The pickers also match a portal id or FileMaker code (SearchController#dedupe_results)
@@ -429,6 +431,7 @@ module Dedupable
       audit_columns: dedupe_audit_columns(config),
       linked_associations: dedupe_linked_associations(config),
       record_label: config[:record_label] || :name.to_proc,
+      record_path: config[:record_path],
       union_columns: Array(config[:union_columns]).map(&:to_s),
       fill_blank_columns: Array(config[:fill_blank_columns]).map(&:to_s),
       belongs_to_options: opts.is_a?(Proc) ? opts.call : (opts || {}),
