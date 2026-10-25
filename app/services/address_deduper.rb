@@ -7,11 +7,12 @@
 # records' copies onto the keeper — and on the standalone Dedupe addresses page.
 class AddressDeduper
   # Filled in on the survivor from a merged copy when the survivor has none, so a
-  # merge never drops a phone number, a ZIP, or a geocoded district only one copy had.
-  # FileMaker codes are unioned.
+  # merge never drops a phone number, a ZIP, a geocoded district, or the bill-to flag
+  # only one copy had. FileMaker codes are unioned.
   CARRIED_COLUMNS = %w[
     street_address zip_code country county district address_type locality
     phone la_city_council_district la_service_planning_area la_supervisorial_district
+    invoice_address
   ].freeze
 
   # Columns whose "unknown" value means never recorded.
@@ -87,6 +88,12 @@ class AddressDeduper
     value.blank? || (UNKNOWN_AS_BLANK_COLUMNS.include?(column) && value.to_s.casecmp?("unknown"))
   end
 
+  # The survivor's blank columns a merged copy fills in, with the copy's values.
+  def self.carried_values(survivor, loser)
+    CARRIED_COLUMNS.select { |column| missing?(survivor, column) && !missing?(loser, column) }
+                   .index_with { |column| loser.public_send(column) }
+  end
+
   def initialize(addressable, primary_signature: nil)
     @addressable = addressable
     @primary_signature = primary_signature
@@ -111,8 +118,8 @@ class AddressDeduper
   end
 
   def carry_over(loser, survivor)
-    filled = CARRIED_COLUMNS.select { |column| self.class.missing?(survivor, column) && !self.class.missing?(loser, column) }
-    survivor.assign_attributes(filled.index_with { |column| loser.public_send(column) })
+    filled = self.class.carried_values(survivor, loser)
+    survivor.assign_attributes(filled)
     survivor.address_type = Address::MAILING_CONTACT_TYPE if loser.address_type == Address::MAILING_CONTACT_TYPE
     survivor.filemaker_code = Address.join_filemaker_codes(survivor.filemaker_code, loser.filemaker_code)
     survivor.save! if survivor.changed?
