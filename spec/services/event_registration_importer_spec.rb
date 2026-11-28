@@ -420,7 +420,7 @@ RSpec.describe EventRegistrationImporter do
       it "sets the registration date from RegisteredOn" do
         import_rows(%w[FirstName LastName EMail RegisteredOn], %w[Pat Example pat@example.org 3/14/2024])
 
-        expect(registration_of(Person.find_by(email: "pat@example.org")).created_at.to_date).to eq(Date.new(2024, 3, 14))
+        expect(registration_of(Person.find_by(email: "pat@example.org")).registered_on).to eq(Date.new(2024, 3, 14))
       end
     end
 

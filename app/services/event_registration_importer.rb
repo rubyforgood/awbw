@@ -473,7 +473,7 @@ class EventRegistrationImporter
       attributes[column] = at if at && registration[column].blank?
     end
     registered_on = Columns.date(values[:registered_on])
-    attributes[:created_at] = registered_on.in_time_zone if registered_on && registration.previously_new_record?
+    attributes[:created_at] = registered_on.in_time_zone(Event::PROGRAM_ZONE) if registered_on && registration.previously_new_record?
 
     registration.update!(attributes) if attributes.any?
   end

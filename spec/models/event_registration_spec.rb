@@ -104,6 +104,12 @@ RSpec.describe EventRegistration, type: :model do
       expect(source.registered_on).to eq(Date.new(2026, 3, 4))
     end
 
+    it "dates a registration by the program's time zone" do
+      evening = create(:event_registration, created_at: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 2, 3, 22))
+
+      expect(evening.registered_on).to eq(Date.new(2026, 2, 3))
+    end
+
     it "dates a registration transferred twice by the first one" do
       source.update_columns(created_at: Time.zone.local(2026, 3, 4, 15))
       incoming.update_columns(status: "transferred_out")

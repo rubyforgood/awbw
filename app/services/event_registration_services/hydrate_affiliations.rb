@@ -70,7 +70,7 @@ module EventRegistrationServices
         note("added job affiliation “#{@job_title}”")
       end
 
-      job.start_date ||= signed_up_on
+      job.start_date ||= @registration.registered_on
       finish(job, job_codes)
     end
 
@@ -145,10 +145,6 @@ module EventRegistrationServices
 
     def held
       @person.affiliations.active_or_pending.where(organization: @organization)
-    end
-
-    def signed_up_on
-      @registration.created_at.in_time_zone(Event::PROGRAM_ZONE).to_date
     end
 
     def training_date
