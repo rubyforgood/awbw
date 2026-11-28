@@ -90,12 +90,12 @@ RSpec.describe AffiliationServices::FollowAttendance do
     expect(person.affiliations.facilitators).to be_empty
   end
 
-  it "keeps a row whose start date staff set by hand" do
+  it "deletes it even when staff have edited it since" do
     registration.update!(status: "attended")
     row.update!(start_date: Date.new(2026, 2, 1))
     registration.update!(status: "registered")
 
-    expect(row.start_date).to eq(Date.new(2026, 2, 1))
+    expect(facilitator_rows).to be_empty
   end
 
   it "adds nothing when they already have an open facilitator affiliation there" do
@@ -156,13 +156,53 @@ RSpec.describe AffiliationServices::FollowAttendance do
       expect(facilitator_rows).to be_empty
     end
 
-    it "leaves an older row created at registration alone when attendance is taken back" do
-      older = create(:affiliation, person: person, organization: organization, title: "Facilitator",
-                                   start_date: event.starts_on, event_registration: registration)
+    it "deletes a row created at registration when attendance is taken back" do
+      create(:affiliation, person: person, organization: organization, title: "Facilitator",
+                           start_date: event.starts_on, event_registration: registration)
       registration.update!(status: "attended")
       registration.update!(status: "no_show")
 
-      expect(older.reload).to have_attributes(start_date: event.starts_on, end_date: nil)
+      expect(facilitator_rows).to be_empty
+    end
+
+    it "reopens a row reconciliation ended for this training, adding none" do
+      past = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
+      no_show = create(:event_registration, event: past, registrant: person, status: "no_show")
+      create(:event_registration_organization, event_registration: no_show, organization: organization)
+      older = create(:affiliation, person: person, organization: organization, title: "Facilitator",
+                                   start_date: Date.new(2024, 1, 1))
+      AffiliationServices::ReconcilePerson.call(person: person, organization: organization, event: past,
+                                                registration: no_show, include_unowned: true)
+      expect(older.reload).not_to be_active
+
+      expect { no_show.update!(status: "attended") }.not_to change { facilitator_rows.count }
+      expect(older.reload).to have_attributes(active?: true, end_date: nil)
+    end
+  end
+
+  context "for a registration transferred in" do
+    let(:on_demand) { false }
+    let(:base_event) { create(:event, facilitator_training: true, start_date: zone.local(2025, 6, 1, 9), end_date: zone.local(2025, 6, 2, 17)) }
+    let(:base) { create(:event_registration, event: base_event, registrant: person, status: "transferred_out") }
+    let!(:left_behind) do
+      create(:affiliation, person: person, organization: organization, title: "Facilitator",
+                           start_date: base_event.starts_on, event_registration: base)
+    end
+
+    before { registration.update!(transferred_from_registration: base) }
+
+    it "moves the row left on the base registration here when marked attended" do
+      registration.update!(status: "attended")
+
+      expect(row).to eq(left_behind)
+      expect(row).to have_attributes(event_registration_id: registration.id, start_date: event.starts_on)
+    end
+
+    it "deletes the base registration's row when taken out of attended" do
+      registration.update_column(:status, "attended")
+      registration.update!(status: "no_show")
+
+      expect(facilitator_rows).to be_empty
     end
   end
 end

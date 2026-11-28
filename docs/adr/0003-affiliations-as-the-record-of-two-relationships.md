@@ -379,22 +379,23 @@ affiliation. The facilitator affiliation is created when the registration is mar
 status change), once per organization linked to the registration. An organization
 linked after attendance gets its row from the linking (`CreateFromRegistration`).
 
-- **Start date** — the training date (`Event#facilitator_start_on`). A live training
-  has one date everyone trains on; an on-demand one runs all year, so its row starts
-  the day they're marked attended, kept within the event's dates.
-- **Attendance taken back** — the open row attendance created is deleted, only while
-  it still carries the date attendance gave it. A date staff entered since keeps the
-  row for reconciliation to judge.
-- **A row reconciliation ended for this training** — left for the reconcile page to
-  reopen or replace (D6a); marking attended adds no second row.
+- **Tied to the registration, dated to the training's first day** (`Event#facilitator_start_on`).
+  A live training has one date everyone trains on; an on-demand one runs all year, so
+  its row starts the day they're marked attended, kept within the event's dates.
+- **A row reconciliation ended for this training** is reopened instead (D6a) — no
+  second row for one unbroken engagement.
+- **A transferred-in registration** takes over the open row left on the registration
+  it was transferred from (D6d's move, applied late).
+- **Taken out of attended** — every facilitator affiliation tied to this registration,
+  or to the one it was transferred from, is deleted. It existed only because of the
+  attendance.
 - **Transferred out** — keeps the row; D6d moves it.
 - **A typed job title of exactly "Facilitator"** on a training registration isn't
   created as a job affiliation — it would confer facilitation before attendance.
 - **Rows created at registration before this rule** stay (no backfill). An on-demand
   one waiting on the event's end date moves to the attended day.
 
-Creating or moving a row leaves a system comment (topic "Attendance"), which is also
-how a date attendance set is told apart from one staff entered. Standalone agreement
+Creating or moving a row leaves a system comment (topic "Attendance"). Standalone agreement
 submissions with no registration (`reinstatement`) still confer it on linking.
 
 ### D7 — What has to be tested

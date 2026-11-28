@@ -1,21 +1,14 @@
 module AffiliationServices
   # Follows a facilitator-training registration's attendance (ADR-0003 D6e):
   #
-  # - Marked attended, it creates the facilitator affiliation with every organization
-  #   linked to the registration, starting on the training date (an on-demand
-  #   training's: the day they're marked attended). An org linked later gets its row
-  #   from the linking itself (CreateFromRegistration). A row reconciliation ended
-  #   for this training is left for the reconcile page to reopen.
-  # - Attendance taken back, it removes the open row attendance created here — but
-  #   only while it still carries the date attendance gave it. A start date staff
-  #   have set by hand since keeps the row, for reconciliation to judge.
-  #
-  # A row a registration created before facilitation waited for attendance is older
-  # data: an on-demand one waits on the training's end date, and is moved to the
-  # attended day rather than duplicated.
+  # - Marked attended, each organization linked to the registration gets a facilitator
+  #   affiliation tied to it and dated to the training's first day (an on-demand
+  #   training's: the day they're marked attended). A row reconciliation ended for this
+  #   training is reopened; a row left on the registration this one was transferred
+  #   from moves here. An org linked later gets its row from the linking itself.
+  # - Taken out of attended, every facilitator affiliation tied to this registration,
+  #   or to the one it was transferred from, is deleted.
   class FollowAttendance
-    # Comment topic marking a row dated by attendance, so taking it back can tell that
-    # date from one staff entered.
     COMMENT_TOPIC = "Attendance".freeze
 
     def self.call(registration:) = new(registration:).call
@@ -43,9 +36,10 @@ module AffiliationServices
     private
 
     def start
+      adopt_base_rows
       start_waiting_rows
       @registration.organizations.each do |organization|
-        next if ended_here_by_reconciliation?(organization)
+        next if reopen_ended_here(organization)
 
         CreateFromRegistration.call(
           person: @registration.registrant, organization: organization, training_date: @event.starts_on,
@@ -54,30 +48,36 @@ module AffiliationServices
       end
     end
 
-    # A row reconciliation ended for this training (before they were marked attended)
-    # is left for an admin to reopen or replace on the reconcile page — adding one
-    # here would leave two rows for one unbroken engagement (ADR-0003 D6a).
-    # Hand-entered rows count: reconciliation may have ended one of those too.
-    def ended_here_by_reconciliation?(organization)
-      ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
-                          registration: @registration, include_unowned: true)
-        .plan.any? { |decision| decision.action == :reactivate }
+    def adopt_base_rows
+      base = @registration.transferred_from_registration
+      FollowTransfer.call(to: @registration, from: base) if base
     end
 
-    # Rows created at registration before attendance gated them.
-    def start_waiting_rows
-      return unless @event.on_demand_facilitator_training?
+    # Hand-entered rows count: reconciliation may have ended one of those for this
+    # training too. Returns whether it reopened any.
+    def reopen_ended_here(organization)
+      reconcile = ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
+                                      registration: @registration, include_unowned: true)
+      reopens = reconcile.plan.select { |decision| decision.action == :reactivate }
+      reopens.each { |decision| reconcile.perform(:reactivate, affiliation: decision.affiliation) }
+      reopens.any?
+    end
 
+    # A row created at registration, before attendance created them, waits on a later date.
+    def start_waiting_rows
       starts_on = @registration.facilitator_start_on
+      return unless starts_on
+
       open_rows.each do |affiliation|
-        next unless affiliation.start_date && starts_on && affiliation.start_date > starts_on
+        next unless affiliation.start_date && affiliation.start_date > starts_on
 
         self.class.note_start(affiliation) if affiliation.update(start_date: starts_on)
       end
     end
 
     def take_back
-      open_rows.select { |affiliation| dated_by_attendance?(affiliation) }.each(&:destroy!)
+      registration_ids = [ @registration.id, @registration.transferred_from_registration_id ].compact
+      Affiliation.facilitators.where(event_registration_id: registration_ids).find_each(&:destroy!)
     end
 
     # The address their current affiliation there already has (the one their
@@ -93,17 +93,7 @@ module AffiliationServices
     end
 
     def open_rows
-      Affiliation.facilitators
-        .where(event_registration_id: @registration.id, end_date: nil, inactive: false)
-        .includes(:comments).to_a
-    end
-
-    def dated_by_attendance?(affiliation)
-      note = affiliation.comments.select { |comment| comment.topic == COMMENT_TOPIC }.max_by(&:id)
-      return false unless note
-
-      marked_on = note.created_at.in_time_zone(Event::PROGRAM_ZONE).to_date
-      affiliation.start_date == (@event.facilitator_start_on(attended_on: marked_on) || marked_on)
+      Affiliation.facilitators.where(event_registration_id: @registration.id, end_date: nil, inactive: false).to_a
     end
   end
 end

@@ -49,7 +49,8 @@ They can legitimately disagree. An org can read **Ongoing** at a training in 202
 - **Marking them Attended** creates their facilitator affiliation with each linked
   organization, **dated to the training's start date** — not to the day you marked it.
   - **On-demand training:** it starts the day you mark them **Attended**.
-  - **Un-marking Attended** removes it, unless you've edited its start date since.
+  - **Un-marking Attended** removes it.
+  - **Re-marking Attended** reopens one that reconciliation had ended.
   - **Linking an organization after they're marked Attended** creates it then.
 - **Registering for anything that isn't a facilitator training** creates the job
   affiliation only. Attending an event does not make anyone a facilitator.

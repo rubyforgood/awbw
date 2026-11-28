@@ -9,4 +9,4 @@ summary: >-
 pro_tips:
   - "Linking an organization after someone is marked Attended creates the facilitator affiliation right away."
   - "On-demand trainings start the affiliation the day you mark them Attended."
-  - "If you edited the start date, un-marking Attended keeps the affiliation."
+  - "Re-marking someone Attended reopens a facilitator affiliation that reconciliation had ended."
