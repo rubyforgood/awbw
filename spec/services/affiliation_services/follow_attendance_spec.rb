@@ -99,7 +99,7 @@ RSpec.describe AffiliationServices::FollowAttendance do
   end
 
   it "adds nothing when they already have an open facilitator affiliation there" do
-    by_hand = create(:affiliation, person: person, organization: organization, title: "Facilitator", start_date: 1.year.ago.to_date)
+    by_hand = create(:affiliation, person: person, organization: organization, type: "facilitator", start_date: 1.year.ago.to_date)
 
     expect { registration.update!(status: "attended") }.not_to change { facilitator_rows.count }
     registration.update!(status: "registered")
@@ -123,11 +123,11 @@ RSpec.describe AffiliationServices::FollowAttendance do
     expect(person.affiliations).to be_empty
 
     registration.update!(status: "attended")
-    expect(person.affiliations.pluck(:title, :start_date)).to eq([ [ "Facilitator", marked_on ] ])
+    expect(person.affiliations.map { |a| [ a.display_title, a.start_date ] }).to eq([ [ "Facilitator", marked_on ] ])
   end
 
   it "moves an older on-demand row created at registration to the attended day" do
-    waiting = create(:affiliation, person: person, organization: organization, title: "Facilitator",
+    waiting = create(:affiliation, person: person, organization: organization, type: "facilitator",
                                    start_date: year_end, event_registration: registration)
 
     expect { registration.update!(status: "attended") }.not_to change { facilitator_rows.count }
@@ -157,7 +157,7 @@ RSpec.describe AffiliationServices::FollowAttendance do
     end
 
     it "deletes a row created at registration when attendance is taken back" do
-      create(:affiliation, person: person, organization: organization, title: "Facilitator",
+      create(:affiliation, person: person, organization: organization, type: "facilitator",
                            start_date: event.starts_on, event_registration: registration)
       registration.update!(status: "attended")
       registration.update!(status: "no_show")
@@ -169,7 +169,7 @@ RSpec.describe AffiliationServices::FollowAttendance do
       past = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
       no_show = create(:event_registration, event: past, registrant: person, status: "no_show")
       create(:event_registration_organization, event_registration: no_show, organization: organization)
-      older = create(:affiliation, person: person, organization: organization, title: "Facilitator",
+      older = create(:affiliation, person: person, organization: organization, type: "facilitator",
                                    start_date: Date.new(2024, 1, 1))
       AffiliationServices::ReconcilePerson.call(person: person, organization: organization, event: past,
                                                 registration: no_show, include_unowned: true)
@@ -185,7 +185,7 @@ RSpec.describe AffiliationServices::FollowAttendance do
     let(:base_event) { create(:event, facilitator_training: true, start_date: zone.local(2025, 6, 1, 9), end_date: zone.local(2025, 6, 2, 17)) }
     let(:base) { create(:event_registration, event: base_event, registrant: person, status: "transferred_out") }
     let!(:left_behind) do
-      create(:affiliation, person: person, organization: organization, title: "Facilitator",
+      create(:affiliation, person: person, organization: organization, type: "facilitator",
                            start_date: base_event.starts_on, event_registration: base)
     end
 

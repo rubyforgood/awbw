@@ -73,7 +73,7 @@ RSpec.describe PublicFormSubmission do
         expect(affiliations.pluck(:title, :event_registration_id)).to contain_exactly([ "Counselor", registration.id ])
 
         registration.update!(status: "attended")
-        expect(affiliations.pluck(:title, :event_registration_id))
+        expect(affiliations.map { |a| [ a.display_title, a.event_registration_id ] })
           .to contain_exactly([ "Counselor", registration.id ], [ "Facilitator", registration.id ])
       end
     end

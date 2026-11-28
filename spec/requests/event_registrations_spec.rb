@@ -2298,7 +2298,7 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(regular_user.person.affiliations.where(organization: organization).pluck(:title)).to contain_exactly("Counselor")
 
           existing_registration.reload.update!(status: "attended")
-          expect(regular_user.person.affiliations.where(organization: organization).pluck(:title))
+          expect(regular_user.person.affiliations.where(organization: organization).map(&:display_title))
             .to contain_exactly("Counselor", "Facilitator")
         end
 

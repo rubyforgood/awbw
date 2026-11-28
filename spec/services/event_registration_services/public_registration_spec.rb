@@ -87,7 +87,7 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
       expect(person.affiliations.where(organization: organization).pluck(:title)).to contain_exactly("Counselor")
 
       mark_attended(person)
-      expect(person.affiliations.where(organization: organization).pluck(:title))
+      expect(person.affiliations.where(organization: organization).map(&:display_title))
         .to contain_exactly("Counselor", "Facilitator")
     end
 

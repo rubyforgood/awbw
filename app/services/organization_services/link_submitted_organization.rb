@@ -74,7 +74,7 @@ module OrganizationServices
     def self.effects(record_noun:, person:, scenario:, position: nil, registration: nil, awaiting_attendance: false)
       name = person.first_name.presence || person.full_name
       facilitator = ("a Facilitator#{" once marked Attended" if awaiting_attendance}" if FACILITATOR_CONFERRING_SCENARIOS.include?(scenario))
-      position = nil if awaiting_attendance && position == Affiliation::FACILITATOR_TITLE
+      position = nil if awaiting_attendance && position == Affiliation::FACILITATOR_LABEL
       roles = [ ("“#{position}”" if position.present?), facilitator ].compact
       [
         "Links it to this #{record_noun}",
