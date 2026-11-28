@@ -532,6 +532,22 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       expect(response.body).not_to include("Dropped Two")
     end
 
+    it "narrows the list to every year of one funder's grant" do
+      funder = create(:organization)
+      this_year = create(:grant, name: "Annual Fund", funder: funder)
+      create(:scholarship, grant: this_year, recipient: create(:person, first_name: "This", last_name: "Year"))
+      create(:scholarship, grant: create(:grant, name: "Annual Fund", funder: funder, funds_received_on: 1.year.ago.to_date),
+                           recipient: create(:person, first_name: "Last", last_name: "Year"))
+      create(:scholarship, grant: create(:grant, name: "Capacity Grant", funder: funder), recipient: create(:person, first_name: "Other", last_name: "Grant"))
+      create(:scholarship, grant: create(:grant, name: "Annual Fund"), recipient: create(:person, first_name: "Other", last_name: "Funder"))
+
+      get scholarships_path(grant_series_id: this_year.id)
+
+      expect(response.body).to include("This Year", "Last Year")
+      expect(response.body).not_to include("Other Grant", "Other Funder")
+      expect(response.body).to include(%(<option selected="selected" value="#{this_year.id}">))
+    end
+
     it "links a grant group's grant back to the scholarship index via from_scholarships" do
       grant = create(:grant, name: "Marisla")
       create(:scholarship, grant: grant)

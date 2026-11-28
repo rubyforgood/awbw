@@ -1,0 +1,12 @@
+name: "Renew a yearly grant"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/grants"
+summary: >-
+  A Renew button on a grant starts next year's grant pre-filled with the same
+  funder, terms, and tags. Grants now show their year from their dates, so names
+  no longer need the year typed in.
+pro_tips:
+  - "Enter the new year's amount and received date before saving."
+  - "A year already in the name moves forward automatically (Fund 2026 becomes Fund 2027)."

@@ -433,7 +433,7 @@ RSpec.describe Scholarship, type: :model do
       let!(:transferred) do
         origin = create(:event_registration, event: march, registrant: recipient, status: "transferred_out")
         create(:event_registration, event: november, registrant: recipient, status: "attended", transferred_from_registration: origin)
-        create(:scholarship, recipient: recipient, grant: create(:grant, funder: funder), amount_cents: 50_000).tap do |award|
+        create(:scholarship, recipient: recipient, grant: create(:grant, name: "Transfer Fund", funder: funder), amount_cents: 50_000).tap do |award|
           create(:allocation, source: award, allocatable: origin, amount: 50_000)
         end
       end

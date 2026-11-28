@@ -17,14 +17,22 @@
     <div class="flex items-start justify-between">
       <div>
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-primary font-display text-2xl font-semibold"><%= grant.name %></h1>
+          <h1 class="text-primary font-display text-2xl font-semibold"><%= grant.name_with_year %></h1>
           <%= grant.legacy_scholarship_badge %>
         </div>
         <p class="mt-1 text-gray-600"><%= grant_funder_badge(grant) %></p>
       </div>
-      <% if allowed_to?(:edit?, @grant) %>
-        <%= link_to "Edit", edit_grant_path(@grant), class: button_classes(:primary_outline) %>
-      <% end %>
+      <div class="flex shrink-0 items-center gap-2">
+        <% if allowed_to?(:new?, Grant) %>
+          <%= link_to renew_grant_path(@grant), class: button_classes(:primary_outline),
+                      title: "Start next year's grant from this one" do %>
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Renew
+          <% end %>
+        <% end %>
+        <% if allowed_to?(:edit?, @grant) %>
+          <%= link_to "Edit", edit_grant_path(@grant), class: button_classes(:primary_outline) %>
+        <% end %>
+      </div>
     </div>
   </div>
 

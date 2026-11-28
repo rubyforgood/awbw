@@ -1,7 +1,7 @@
 class GrantDecorator < ApplicationDecorator
   # Title/detail back the shared taggings card (app/views/taggings/_tagged_item_card).
   def title
-    object.name
+    object.name_with_year
   end
 
   def detail(length: nil)
