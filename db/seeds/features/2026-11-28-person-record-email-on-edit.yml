@@ -1,0 +1,12 @@
+name: "See a linked person's own stored email on the edit page"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+pr_number: 3071
+action_path: "/people"
+summary: >-
+  For a person with a login, the edit page shows the login email. When the
+  primary email stored on the person record doesn't match it, a yellow warning
+  under the login email shows the stored one, so a mismatch is easy to spot.
+pro_tips:
+  - "Add ?admin=true to the edit page's address to edit the person record's email directly. The login email stays as it is."
