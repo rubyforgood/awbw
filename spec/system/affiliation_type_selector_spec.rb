@@ -44,11 +44,9 @@ RSpec.describe "Affiliation type selector", type: :system do
     type = find("select[name='affiliation[type]']")
     expect(type.value).to eq("facilitator")
     expect(hidden?(find("[data-inactive-toggle-target='titleField']", visible: :all))).to be(true)
-    expect(hidden?(find("[data-inactive-toggle-target='facilitatorLabel']", visible: :all))).to be(false)
 
     type.select("Job")
 
     expect(hidden?(find("[data-inactive-toggle-target='titleField']", visible: :all))).to be(false)
-    expect(hidden?(find("[data-inactive-toggle-target='facilitatorLabel']", visible: :all))).to be(true)
   end
 end

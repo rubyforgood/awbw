@@ -106,8 +106,11 @@
                       } %>
         </div>
         <span data-inactive-toggle-target="facilitatorLabel"
-              class="<%= "hidden" unless facilitator %> h-[42px] items-center rounded-md border px-3 text-sm [&:not(.hidden)]:flex <%= title_class %>">
+              class="<%= "hidden" unless facilitator %> group/faclabel relative h-[42px] cursor-not-allowed items-center rounded-md border px-3 text-sm [&:not(.hidden)]:flex <%= title_class %>">
           <%= Affiliation::FACILITATOR_LABEL %>
+          <span class="absolute top-full left-0 z-50 mt-1 hidden w-56 p-2 whitespace-normal group-hover/faclabel:block <%= tooltip_class %>">
+            This is a Facilitator Affiliation, so it doesn't need a job title.
+          </span>
         </span>
       </div>
 
