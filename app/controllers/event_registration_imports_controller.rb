@@ -5,7 +5,8 @@ class EventRegistrationImportsController < ApplicationController
   #
   #   new      → pick the event + upload form
   #   template → download the header row to fill in
-  #   create   → dry-run preview of what would be created (nothing written)
+  #   create   → dry-run preview of what would be created (nothing written);
+  #              re-posted from the preview with the grant picked per funder
   #   confirm → run the real import against the stashed file
   #
   # The uploaded file is stashed as an ActiveStorage blob between the preview and
@@ -23,10 +24,11 @@ class EventRegistrationImportsController < ApplicationController
     authorize! EventRegistration, to: :import?
     @events = importable_events
     @event = Event.find_by(id: params[:event_id])
-    file = params[:file]
-
     return render_new_error("Choose an event to import into.") if @event.nil?
     return render_new_error(missing_form_message) unless EventRegistrationImporter.importable?(@event)
+    return repreview if params[:signed_id].present?
+
+    file = params[:file]
     return render_new_error("Choose a CSV file to import.") if file.blank?
     return render_new_error("That file must be a .csv.") unless supported?(file)
 
@@ -38,9 +40,7 @@ class EventRegistrationImportsController < ApplicationController
       @blob&.purge
       return render_new_error("Could not read that file: #{e.message}")
     end
-    # Rendering (not redirecting) on a POST: Turbo only displays non-redirect form
-    # responses when the status is 4xx/5xx, so the preview needs 422.
-    render :create, status: :unprocessable_content
+    render_preview
   end
 
   def confirm
@@ -56,6 +56,8 @@ class EventRegistrationImportsController < ApplicationController
   rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
     redirect_to new_event_registration_import_path,
                 alert: "That upload is no longer available — please choose the file again."
+  rescue EventRegistrationImporter::ScholarshipFundingError => e
+    redirect_to new_event_registration_import_path(event_id: @event.id), alert: "Nothing was imported. #{e.message}"
   end
 
   def template
@@ -68,6 +70,23 @@ class EventRegistrationImportsController < ApplicationController
 
   private
 
+  # The preview again, against the file already uploaded, with the grants just picked.
+  def repreview
+    @blob = ActiveStorage::Blob.find_signed!(params[:signed_id])
+    @filename = @blob.filename.to_s
+    @result = @blob.open { |tempfile| run_import(tempfile.path, dry_run: true) }
+    render_preview
+  rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
+    render_new_error("That upload is no longer available — please choose the file again.")
+  end
+
+  def render_preview
+    @grants = Grant.select("grants.*, #{Grant::ALLOCATED_CENTS_SUBQUERY} AS allocated_cents").order(:name)
+    # Rendering (not redirecting) on a POST: Turbo only displays non-redirect form
+    # responses when the status is 4xx/5xx, so the preview needs 422.
+    render :create, status: :unprocessable_content
+  end
+
   # Back to admin home when the importer was opened from there, else the event's registrants.
   def import_back_link
     return [ "Admin home", admin_path ] if params[:return_to] == "admin_home"
@@ -79,9 +98,23 @@ class EventRegistrationImportsController < ApplicationController
 
   def run_import(path, dry_run:, source: @filename)
     EventRegistrationImporter.call(
-      file_path: path, event: @event,
+      file_path: path, event: @event, grants: picked_grants,
       import_user: current_user, source: source, dry_run: dry_run
     )
+  end
+
+  # The grant picked per ScholarshipFunder on the preview: funder name → Grant, or
+  # nil for Unfunded. A funder left on "Pick a grant" stays out, so it stays unmapped.
+  def picked_grants
+    picks = params.permit(funders: %i[name grant_id]).fetch(:funders, [])
+    picks = picks.select { |pick| pick[:name].present? && pick[:grant_id].present? }
+    grants = Grant.where(id: picks.map { |pick| pick[:grant_id] }).index_by { |grant| grant.id.to_s }
+    picks.each_with_object({}) do |pick, map|
+      next map[pick[:name]] = nil if pick[:grant_id] == EventRegistrationImporter::UNFUNDED
+
+      grant = grants[pick[:grant_id]]
+      map[pick[:name]] = grant if grant
+    end
   end
 
   def importable_events

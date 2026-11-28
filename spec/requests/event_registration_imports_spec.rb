@@ -179,6 +179,47 @@ RSpec.describe "Event registration imports", type: :request do
       expect(flash[:notice]).to match(/2 payments/)
     end
 
+    describe "scholarship funders" do
+      let(:grant) { create(:grant, name: "Healing Fund") }
+
+      def funder_blob
+        csv = "FirstName,LastName,EMail,Scholarship,ScholarshipFunder\nPat,Example,pat@example.org,5.00,Funder A\n"
+        ActiveStorage::Blob.create_and_upload!(io: StringIO.new(csv), filename: "funders.csv", content_type: "text/csv").signed_id
+      end
+
+      it "asks for a grant per funder on the preview and holds the import until one is picked" do
+        post event_registration_import_path, params: { signed_id: funder_blob, event_id: event.id }
+
+        expect(response.body).to include("Scholarship funders", "Funder A", "Pick a grant for every scholarship funder")
+        expect(response.body).to match(/<input[^>]*disabled[^>]*value="Import 1 registrations"|value="Import 1 registrations"[^>]*disabled/)
+      end
+
+      it "re-previews with the grant picked" do
+        post event_registration_import_path,
+             params: { signed_id: funder_blob, event_id: event.id, funders: [ { name: "Funder A", grant_id: grant.id } ] }
+
+        expect(response.body).to include("from Healing Fund")
+        expect(response.body).not_to include("Pick a grant for every scholarship funder")
+      end
+
+      it "records the award from the picked grant" do
+        post confirm_event_registration_import_path,
+             params: { signed_id: funder_blob, event_id: event.id, funders: [ { name: "Funder A", grant_id: grant.id } ] }
+
+        expect(Scholarship.sole.grant).to eq(grant)
+        expect(response).to redirect_to(registrants_event_path(event))
+      end
+
+      it "imports nothing and says why when a funder has no grant" do
+        expect {
+          post confirm_event_registration_import_path, params: { signed_id: funder_blob, event_id: event.id }
+        }.not_to change(EventRegistration, :count)
+
+        expect(response).to redirect_to(new_event_registration_import_path(event_id: event.id))
+        expect(flash[:alert]).to match(/Nothing was imported.*Funder A/)
+      end
+    end
+
     it "redirects with an alert when the upload is gone" do
       post confirm_event_registration_import_path,
            params: { signed_id: "bogus", event_id: event.id }

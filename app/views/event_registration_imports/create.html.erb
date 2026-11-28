@@ -50,6 +50,49 @@
     </div>
   <% end %>
 
+  <% if @result.scholarship_funders.any? %>
+    <div class="border-primary/10 mb-4 rounded-2xl border bg-white p-4 text-sm">
+      <p class="font-medium text-gray-900">Scholarship funders</p>
+      <p class="mb-3 text-gray-600">
+        Pick the grant each funder's awards come from, then update the preview.
+        <%= "This training is over, so each award's tasks are marked complete." if @event.ended? %>
+      </p>
+      <%= form_with url: event_registration_import_path, method: :post do |f| %>
+        <%= hidden_field_tag :signed_id, @blob.signed_id %>
+        <%= hidden_field_tag :event_id, @event.id %>
+        <%= hidden_field_tag :return_to, params[:return_to].presence %>
+        <div class="mb-3 space-y-2">
+          <% @result.scholarship_funders.each do |funder| %>
+            <div class="flex flex-wrap items-center gap-3">
+              <%= hidden_field_tag "funders[][name]", funder.name, id: nil %>
+              <span class="w-56 text-gray-900">
+                <%= funder.name %>
+                <span class="text-xs text-gray-500">· <%= pluralize(funder.rows, "award") %>, <%= dollars_from_cents(funder.cents) %></span>
+              </span>
+              <% picked = funder.grant&.id || (EventRegistrationImporter::UNFUNDED if funder.mapped) %>
+              <%= select_tag "funders[][grant_id]",
+                    options_for_select([ [ "Unfunded (no grant)", EventRegistrationImporter::UNFUNDED ] ] +
+                      @grants.map { |grant| [ "#{grant.name} (#{dollars_from_cents(grant.amount_cents - grant.allocated_cents.to_i)} left)", grant.id ] }, picked),
+                    prompt: "Pick a grant…", id: nil, "aria-label": "Grant for #{funder.name}",
+                    class: "rounded-lg border #{funder.mapped ? "border-gray-300" : "border-amber-400"} p-2 text-sm text-gray-700" %>
+            </div>
+          <% end %>
+        </div>
+        <%= f.submit "Update preview", class: button_classes(:secondary_outline) %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @result.overdrawn_grants.any? %>
+    <div class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p class="font-medium">Grants without room for these awards</p>
+      <% @result.overdrawn_grants.each do |overdrawn| %>
+        <p><%= overdrawn.grant.name %>: <%= dollars_from_cents(overdrawn.needed_cents) %> needed, <%= dollars_from_cents(overdrawn.room_cents) %> left.</p>
+      <% end %>
+      <p>Raise the grant's amount, or add an overflow grant and give some rows its funder.</p>
+    </div>
+  <% end %>
+
   <ul class="mb-6 list-disc space-y-1 pl-5 text-sm text-gray-600">
     <li>
       Matched organizations are linked to each registration<%= " and add a facilitator affiliation for attended registrants" if @event.facilitator_training %>.
@@ -166,6 +209,9 @@
                     <span class="inline-flex items-center rounded-md bg-indigo-100 px-2 py-1 text-xs text-indigo-800" title="Recorded as an accepted scholarship">
                       <%= dollars_from_cents(row.scholarship_cents) %> scholarship
                     </span>
+                    <% if row.scholarship_grant %>
+                      <div class="text-xs text-gray-500">from <%= row.scholarship_grant.name %></div>
+                    <% end %>
                   <% end %>
                   <% case row.payment_status %>
                   <% when :will_record %>
@@ -235,8 +281,16 @@
     <%= form_with url: confirm_event_registration_import_path, method: :post do |f| %>
       <%= f.hidden_field :signed_id, value: @blob.signed_id %>
       <%= f.hidden_field :event_id, value: @event.id %>
+      <% @result.scholarship_funders.select(&:mapped).each do |funder| %>
+        <%= hidden_field_tag "funders[][name]", funder.name, id: nil %>
+        <%= hidden_field_tag "funders[][grant_id]", funder.grant&.id || EventRegistrationImporter::UNFUNDED, id: nil %>
+      <% end %>
+      <% unless @result.scholarships_fundable? %>
+        <p class="mb-3 text-sm text-red-700">Pick a grant for every scholarship funder, with room for its awards, before importing.</p>
+      <% end %>
       <div class="flex items-center gap-2">
-        <%= f.submit "Import #{@result.registrations_total} registrations", class: button_classes(:primary_outline, extra: "bg-blue-100") %>
+        <%= f.submit "Import #{@result.registrations_total} registrations", disabled: !@result.scholarships_fundable?,
+                     class: button_classes(:primary_outline, extra: "bg-blue-100 disabled:opacity-50") %>
         <%= link_to "Cancel", new_event_registration_import_path(event_id: @event.id, return_to: params[:return_to].presence), class: button_classes(:secondary_outline) %>
       </div>
     <% end %>
