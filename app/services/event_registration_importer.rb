@@ -483,9 +483,9 @@ class EventRegistrationImporter
   def completion_time(raw)
     answer = Columns.yes_no(raw)
     return if answer == false
-    return (@event.ends_on || @event.starts_on)&.in_time_zone if answer
+    return (@event.ends_on || @event.starts_on)&.in_time_zone(Event::PROGRAM_ZONE) if answer
 
-    Columns.date(raw)&.in_time_zone
+    Columns.date(raw)&.in_time_zone(Event::PROGRAM_ZONE)
   end
 
   # ── Organizations ───────────────────────────────────────────────────────
