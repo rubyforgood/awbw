@@ -151,6 +151,26 @@ RSpec.describe PersonDecorator do
     end
   end
 
+  describe "#record_email_differs_from_login?" do
+    it "is true when the record email isn't the login email" do
+      person = create(:person)
+      person.update_columns(email: "stale@example.com")
+
+      expect(person.decorate.record_email_differs_from_login?).to be(true)
+    end
+
+    it "ignores letter case" do
+      person = create(:person)
+      person.update_columns(email: person.user.email.upcase)
+
+      expect(person.decorate.record_email_differs_from_login?).to be(false)
+    end
+
+    it "is false without a user account" do
+      expect(create(:person, user: nil).decorate.record_email_differs_from_login?).to be(false)
+    end
+  end
+
   describe "#profile_email_label" do
     it "marks the login email as the user account" do
       expect(create(:person).decorate.profile_email_label).to eq("primary · user account")

@@ -102,6 +102,12 @@ class PersonDecorator < ApplicationDecorator
     user&.email.present?
   end
 
+  def record_email_differs_from_login?
+    return false if user&.email.blank?
+
+    !object.email.to_s.casecmp?(user.email)
+  end
+
   def profile_email_label
     profile_email_login? ? "primary · user account" : "primary"
   end
