@@ -1,0 +1,34 @@
+<%# Frame response for the index's lazy dedupe_groups frame. %>
+<%= turbo_frame_tag :dedupe_groups do %>
+  <% if @possible_duplicate_groups.any? %>
+    <div>
+      <h2 class="mb-3 text-lg font-semibold text-gray-900">
+        Possible duplicate groups (<%= number_with_delimiter(@possible_duplicate_groups.count) %>)
+      </h2>
+      <% if @possible_duplicate_groups.any?(&:tier) %>
+        <div class="space-y-3">
+          <% @possible_duplicate_groups.chunk_while { |group, following| group.tier == following.tier }.each_with_index do |chunk, index| %>
+            <details class="border-primary/10 rounded-2xl border bg-white" <%= "open" if index.zero? %>>
+              <summary class="cursor-pointer select-none px-4 py-3 font-semibold text-gray-900">
+                <%= chunk.first.tier %>
+                <span class="font-normal text-gray-400">(<%= chunk.count %>)</span>
+              </summary>
+              <div class="space-y-4 px-4 pb-4">
+                <%= render partial: "dedupes/group", collection: chunk, as: :group %>
+              </div>
+            </details>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="space-y-4">
+          <%= render partial: "dedupes/group", collection: @possible_duplicate_groups, as: :group %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="border-primary/10 rounded-2xl border bg-white py-10 text-center">
+      <i class="fa-solid fa-circle-check mb-2 text-3xl text-emerald-500"></i>
+      <p class="text-gray-600">No likely duplicate <%= @dedupe[:model_label_plural].downcase %> detected.</p>
+    </div>
+  <% end %>
+<% end %>

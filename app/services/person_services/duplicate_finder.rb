@@ -23,13 +23,6 @@ module PersonServices
     end
 
     def groups
-      union = UnionFind.new(@people.map(&:id))
-      cluster(union) { |person| name_keys(person) }
-      cluster(union) { |person| email_keys(person) }
-      cluster(union) { |person| Array(filemaker_key(person)) }
-      cluster(union) { |person| Array(dob_key(person)) }
-
-      components = union.components.select { |ids| ids.size > 1 }
       by_id = @scope.where(id: components.flatten).includes(:user).index_by(&:id)
       components.map do |ids|
         records = ids.sort.map { |id| by_id[id] }
@@ -42,7 +35,20 @@ module PersonServices
       end.sort_by { |group| group.label.to_s.downcase }
     end
 
+    def group_count = components.size
+
     private
+
+    def components
+      @components ||= begin
+        union = UnionFind.new(@people.map(&:id))
+        cluster(union) { |person| name_keys(person) }
+        cluster(union) { |person| email_keys(person) }
+        cluster(union) { |person| Array(filemaker_key(person)) }
+        cluster(union) { |person| Array(dob_key(person)) }
+        union.components.select { |ids| ids.size > 1 }
+      end
+    end
 
     def cluster(union)
       buckets = Hash.new { |hash, key| hash[key] = [] }

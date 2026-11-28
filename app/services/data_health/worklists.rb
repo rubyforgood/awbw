@@ -24,7 +24,7 @@ module DataHealth
 
     def duplicates
       [
-        Entry.new("People", PersonServices::DuplicateFinder.new.groups.size, "group", dedupe_index_people_path),
+        Entry.new("People", PersonServices::DuplicateFinder.new.group_count, "group", dedupe_index_people_path),
         Entry.new("Organizations", OrganizationServices::DuplicateFinder.new.groups.size, "group", dedupe_index_organizations_path),
         Entry.new("Workshops", WorkshopServices::DuplicateFinder.new.groups.size, "group", dedupe_index_workshops_path),
         Entry.new("Event registrations", EventRegistrationServices::DuplicateFinder.new.groups.size, "group", dedupe_index_event_registrations_path),

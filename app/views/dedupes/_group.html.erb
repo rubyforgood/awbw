@@ -17,7 +17,8 @@
   <% end %>
   <ul class="divide-y divide-gray-100">
     <% group.records.each do |record| %>
-      <li id="dedupe-record-<%= record.id %>" class="flex scroll-mt-24 items-center justify-between gap-3 py-1.5">
+      <li id="dedupe-record-<%= record.id %>" class="flex scroll-mt-24 items-center justify-between gap-3 py-1.5"
+          data-controller="reveal-section" data-reveal-section-anchor-value="dedupe-record-<%= record.id %>">
         <% if @dedupe[:record_partial] %>
           <%= render @dedupe[:record_partial], record: record %>
         <% else %>
