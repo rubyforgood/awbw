@@ -93,6 +93,17 @@ RSpec.describe PersonServices::DuplicateFinder do
       expect(group.reasons).to include("Same date of birth")
     end
 
+    it "loads only grouped people, with their logins preloaded" do
+      a = create(:person, first_name: "Hana", last_name: "Lee", email: "h1@example.com")
+      b = create(:person, first_name: "Hana", last_name: "Lee", email: "h2@example.com")
+      person(first_name: "Solo", last_name: "Person", email: "solo@example.com")
+
+      records = described_class.new.groups.first.records
+
+      expect(records).to eq([ a, b ])
+      expect(records).to all(satisfy { |record| record.association(:user).loaded? })
+    end
+
     it "returns nothing when there are no duplicates" do
       person(first_name: "Only", last_name: "One", email: "only@example.com")
 

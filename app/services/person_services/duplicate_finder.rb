@@ -10,8 +10,16 @@ module PersonServices
   class DuplicateFinder
     Group = Struct.new(:key, :label, :records, :reasons, :tier, keyword_init: true)
 
+    MATCH_COLUMNS = %i[id first_name legal_first_name last_name email email_2 filemaker_code date_of_birth].freeze
+
+    # Just the matched columns of every person — full records (and their logins) load only for grouped people.
+    Candidate = Struct.new(*MATCH_COLUMNS) do
+      def filemaker_codes = Person.split_filemaker_codes(filemaker_code)
+    end
+
     def initialize(scope = Person.all)
-      @people = scope.to_a
+      @scope = scope
+      @people = scope.pluck(*MATCH_COLUMNS).map { |values| Candidate.new(*values) }
     end
 
     def groups
@@ -21,10 +29,10 @@ module PersonServices
       cluster(union) { |person| Array(filemaker_key(person)) }
       cluster(union) { |person| Array(dob_key(person)) }
 
-      by_id = @people.index_by(&:id)
-      union.components.filter_map do |ids|
-        next if ids.size < 2
-        records = ids.map { |id| by_id[id] }.sort_by(&:id)
+      components = union.components.select { |ids| ids.size > 1 }
+      by_id = @scope.where(id: components.flatten).includes(:user).index_by(&:id)
+      components.map do |ids|
+        records = ids.sort.map { |id| by_id[id] }
         Group.new(
           key: records.map(&:id).join("-"),
           label: records.first.full_name.to_s,

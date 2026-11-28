@@ -623,6 +623,32 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body.scan(edit_link).size).to eq(2)
       end
 
+      it "does not issue more queries as more candidates are listed" do
+        create_candidate_pairs = ->(count) do
+          count.times do
+            last_name = "Dup#{SecureRandom.hex(4)}"
+            2.times { create(:person, first_name: "Pat", last_name: last_name, email: "#{SecureRandom.hex(4)}@example.com") }
+          end
+        end
+        count_queries = -> do
+          count = 0
+          subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+            count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+          end
+          get dedupe_index_people_path
+          ActiveSupport::Notifications.unsubscribe(subscriber)
+          expect(response).to have_http_status(:ok)
+          count
+        end
+        create_candidate_pairs.call(1)
+        count_queries.call
+        baseline = count_queries.call
+
+        create_candidate_pairs.call(3)
+
+        expect(count_queries.call).to eq(baseline)
+      end
+
       it "returns from the person edit page to their row on the deduper" do
         person = create(:person, user: nil)
         row = dedupe_index_people_path(anchor: "dedupe-record-#{person.id}")
