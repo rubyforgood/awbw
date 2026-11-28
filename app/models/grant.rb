@@ -45,6 +45,55 @@ class Grant < ApplicationRecord
   validates :funder_type, inclusion: { in: FUNDER_TYPES }, allow_nil: true
   validate :funder_present
   validate :amount_covers_scholarships_already_issued
+  validate :one_per_series_each_year
+
+  YEAR_PATTERN = /\b(?:19|20)\d{2}\b/
+
+  # Matches on the name minus any year, word by word, so "Annual Fund 2026"
+  # finds every year of that grant whether or not its name carries a year.
+  def self.named_like(query)
+    words = query.to_s.gsub(YEAR_PATTERN, " ").scan(/[[:alnum:]'&-]+/)
+    words = [ query.to_s.strip ] if words.empty?
+    words.reduce(all) { |scope, word| scope.where("grants.name LIKE ?", "%#{sanitize_sql_like(word)}%") }
+  end
+
+  # The grants a scholarship report is narrowed to by its funder and grant
+  # filters, or nil when neither is set (the report isn't narrowed by grant).
+  def self.for_report(funder: nil, series: nil)
+    return series.series_grants if series
+    return if funder.blank?
+
+    where(funder: funder)
+  end
+
+  # One grant per recurring series (same funder, same name minus the year) —
+  # the options of the reports' Grant filter.
+  def self.series_representatives
+    includes(:funder)
+      .order(funds_received_on: :desc, funds_allocation_deadline: :desc)
+      .to_a
+      .uniq(&:series_key)
+      .sort_by { |grant| grant.series_label.downcase }
+  end
+
+  # The name with any year taken out, e.g. "Annual Fund (2025)" → "Annual Fund".
+  def base_name
+    name.to_s.gsub(/[(\[]?\s*#{YEAR_PATTERN.source}\s*[)\]]?/, " ").squish.sub(/\A[\s\-–—·:,]+|[\s\-–—·:,]+\z/, "")
+  end
+
+  # Grants in the same series are the yearly renewals of one funder's grant.
+  def series_key
+    [ funder_type, funder_id, base_name.downcase ]
+  end
+
+  def series_label
+    funder_name.present? ? "#{base_name} (#{funder_name})" : base_name
+  end
+
+  # Every year of this grant: the funder's grants sharing its name minus the year.
+  def series_grants
+    Grant.where(id: Grant.where(funder_type: funder_type, funder_id: funder_id).select { |grant| grant.series_key == series_key })
+  end
 
   scope :by_deadline, -> { order(Arel.sql("funds_allocation_deadline IS NULL, funds_allocation_deadline ASC")) }
 
@@ -128,11 +177,56 @@ class Grant < ApplicationRecord
     funder&.try(:preferred_email) || funder&.try(:email)
   end
 
-  # Display label for dropdowns: the grant name with its funder in parens
-  # (e.g. "Spring 2026 Fund (Acme Foundation)") so awarders can tell apart
-  # grants that share a name.
+  # The grant's cycle year, read from its dates: when the funds arrived, else the
+  # allocation deadline. Nil until either is set.
+  def year
+    (funds_received_on || funds_allocation_deadline)&.year
+  end
+
+  # The name with its cycle year (e.g. "Annual Fund · 2026"), so a grant that
+  # recurs each year needn't carry the year in its name. A name that already
+  # says the year is left alone.
+  def name_with_year
+    return name if year.nil? || name.to_s.include?(year.to_s)
+
+    "#{name} · #{year}"
+  end
+
+  # Display label for dropdowns: the grant name and year with its funder in
+  # parens (e.g. "Annual Fund · 2026 (Acme Foundation)") so awarders can tell
+  # apart grants that share a name.
   def name_with_funder
-    funder_name.present? ? "#{name} (#{funder_name})" : name
+    funder_name.present? ? "#{name_with_year} (#{funder_name})" : name_with_year
+  end
+
+  # An unsaved copy for the grant's next cycle: same funder, terms and tags, the
+  # allocation deadline a year on, and no amount or received date yet (those are
+  # the new year's to fill in). A year in the name moves forward with it.
+  def renewal
+    next_year = year && year + 1
+    Grant.new(
+      name: next_year ? name.to_s.sub(year.to_s, next_year.to_s) : name,
+      funder: funder,
+      funder_display_name: funder_display_name,
+      description: description,
+      eligibility_criteria: eligibility_criteria,
+      tasks: tasks,
+      planned_giving: planned_giving,
+      in_memoriam: in_memoriam,
+      funds_allocation_deadline: funds_allocation_deadline&.next_year,
+      sector_ids: sector_ids,
+      category_ids: category_ids
+    )
+  end
+
+  # Tag ids the form shows checked: the stashed ones on an unsaved grant (a
+  # renewal, or a create that failed validation), the saved ones otherwise.
+  def selected_sector_ids
+    new_record? ? Array(@pending_sector_ids).compact_blank.map(&:to_i) : sector_ids
+  end
+
+  def selected_category_ids
+    new_record? ? Array(@pending_category_ids).compact_blank.map(&:to_i) : category_ids
   end
 
   # Total scholarship draws against this grant. Sums the already-loaded
@@ -205,6 +299,18 @@ class Grant < ApplicationRecord
     if amount_cents < issued
       errors.add(:amount_cents, "can't be less than the #{MoneyFormatter.dollars_from_cents(issued)} already awarded in scholarships")
     end
+  end
+
+  # A funder's grant name (minus the year) is unique within a year: that's what
+  # tells the yearly rows of a recurring grant apart.
+  def one_per_series_each_year
+    return if funder.blank? || name.blank?
+
+    taken = Grant.where(funder_type: funder_type, funder_id: funder_id).where.not(id: id)
+                 .any? { |grant| grant.series_key == series_key && grant.year == year }
+    return unless taken
+
+    errors.add(:name, year ? "is already used for this funder's #{year} grant" : "is already used for this funder — add the grant's dates")
   end
 
   def text_to_list(text)

@@ -1,0 +1,14 @@
+<%# Grant filter shared by the scholarship report forms: one option per recurring
+    grant (same funder, same name minus the year), so picking one covers every
+    year of it. Renders nothing for viewers who can't see grants. %>
+<% if @grant_series_options.present? %>
+  <% selected = @grant_series_options.find { |grant| grant.series_key == @filter_grant_series&.series_key } %>
+  <div class="w-full sm:w-64">
+    <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="grant_series_id">Grant</label>
+    <%= select_tag :grant_series_id,
+          options_for_select(@grant_series_options.map { |grant| [ grant.series_label, grant.id ] }, selected&.id),
+          include_blank: "All grants",
+          class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+          onchange: "this.form.requestSubmit()" %>
+  </div>
+<% end %>

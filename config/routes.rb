@@ -219,7 +219,9 @@ Rails.application.routes.draw do
   end
   resources :bulk_payments, only: [ :index ]
   resources :form_answers, only: [ :index ]
-  resources :grants
+  resources :grants do
+    get :renew, on: :member
+  end
   resources :scholarships, only: [ :index, :new, :create, :show, :edit, :update, :destroy ] do
     member do
       patch :toggle_tasks

@@ -211,6 +211,34 @@ RSpec.describe "/grants", type: :request do
       end
     end
 
+    describe "GET /renew" do
+      it "opens a new-grant form prefilled for the next year" do
+        grant = create(:grant, name: "Annual Fund 2026", funds_received_on: Date.new(2026, 1, 10),
+                               funds_allocation_deadline: Date.new(2026, 12, 31))
+
+        get renew_grant_url(grant)
+
+        expect(response).to be_successful
+        expect(response.body).to include("Renew grant", "Copied from", grant_path(grant))
+        expect(response.body).to include('value="Annual Fund 2027"', 'value="2027-12-31"')
+        expect(response.body).to include(%(action="#{grants_path}"))
+      end
+
+      it "is admin-only" do
+        sign_in create(:user)
+        get renew_grant_url(create(:grant))
+        expect(response).to redirect_to(root_path)
+      end
+    end
+
+    describe "GET /show renew button" do
+      it "links to the renewal form" do
+        grant = create(:grant)
+        get grant_url(grant)
+        expect(response.body).to include(renew_grant_path(grant))
+      end
+    end
+
     describe "GET /edit" do
       it "renders a successful response" do
         get edit_grant_url(create(:grant))

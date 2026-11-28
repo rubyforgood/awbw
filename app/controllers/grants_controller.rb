@@ -1,6 +1,6 @@
 class GrantsController < ApplicationController
   include AhoyTracking
-  before_action :set_grant, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_grant, only: [ :show, :edit, :update, :destroy, :renew ]
 
   def index
     authorize!
@@ -38,6 +38,16 @@ class GrantsController < ApplicationController
     @grant = Grant.new
     authorize! @grant
     set_form_variables
+  end
+
+  # New-grant form prefilled from this grant for its next yearly cycle (see
+  # Grant#renewal). Saves through create, like any new grant.
+  def renew
+    authorize! @grant, to: :new?
+    @renewed_from = @grant
+    @grant = @grant.renewal
+    set_form_variables
+    render :new
   end
 
   def edit
@@ -85,7 +95,7 @@ class GrantsController < ApplicationController
   # Narrow the index by the optional filter inputs. Each filter is a no-op when
   # its param is blank or unrecognized, so combinations stack cleanly.
   def filter_grants(scope)
-    scope = scope.where("grants.name LIKE ?", "%#{Grant.sanitize_sql_like(params[:name])}%") if params[:name].present?
+    scope = scope.named_like(params[:name]) if params[:name].present?
     scope = filter_by_funder_name(scope, params[:funder_name]) if params[:funder_name].present?
 
     scope = case params[:funds]

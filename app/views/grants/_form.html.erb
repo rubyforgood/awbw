@@ -144,7 +144,7 @@
               <%= hidden_field_tag "grant[sector_ids][]", "" %>
               <%= check_box_tag "grant[sector_ids][]",
                                 sector.id,
-                                @grant.sector_ids.include?(sector.id),
+                                @grant.selected_sector_ids.include?(sector.id),
                                 id: id,
                                 class: "h-4 w-4 text-blue-600 rounded" %>
               <span class="text-sm whitespace-nowrap text-gray-700"><%= sector.name %></span>
@@ -164,7 +164,7 @@
                 <%= hidden_field_tag "grant[category_ids][]", "" %>
                 <%= check_box_tag "grant[category_ids][]",
                                   category.id,
-                                  @grant.category_ids.include?(category.id),
+                                  @grant.selected_category_ids.include?(category.id),
                                   id: id,
                                   class: "h-4 w-4 text-blue-600 rounded" %>
                 <span class="text-sm whitespace-nowrap text-gray-700"><%= category.name %></span>

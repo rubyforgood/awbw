@@ -161,16 +161,144 @@ RSpec.describe Grant, type: :model do
   end
 
   describe "#name_with_funder" do
-    it "appends the funder name in parens" do
+    it "appends the year and funder name" do
       organization = build(:organization, name: "Acme Foundation")
-      grant = build(:grant, name: "Spring Fund", funder: organization)
-      expect(grant.name_with_funder).to eq("Spring Fund (Acme Foundation)")
+      grant = build(:grant, name: "Spring Fund", funder: organization, funds_received_on: Date.new(2026, 2, 1))
+      expect(grant.name_with_funder).to eq("Spring Fund · 2026 (Acme Foundation)")
     end
 
-    it "falls back to the bare name when there is no funder" do
-      grant = build(:grant, name: "Spring Fund")
+    it "falls back to the name and year when there is no funder" do
+      grant = build(:grant, name: "Spring Fund", funds_received_on: Date.new(2026, 2, 1))
       allow(grant).to receive(:funder_name).and_return(nil)
-      expect(grant.name_with_funder).to eq("Spring Fund")
+      expect(grant.name_with_funder).to eq("Spring Fund · 2026")
+    end
+  end
+
+  describe "#year / #name_with_year" do
+    it "reads the year from the received date first" do
+      grant = build(:grant, funds_received_on: Date.new(2025, 12, 15), funds_allocation_deadline: Date.new(2026, 6, 1))
+      expect(grant.year).to eq(2025)
+    end
+
+    it "falls back to the allocation deadline" do
+      grant = build(:grant, funds_received_on: nil, funds_allocation_deadline: Date.new(2026, 6, 1))
+      expect(grant.year).to eq(2026)
+    end
+
+    it "shows the bare name when the grant has no dates" do
+      grant = build(:grant, name: "Annual Fund", funds_received_on: nil, funds_allocation_deadline: nil)
+      expect(grant.name_with_year).to eq("Annual Fund")
+    end
+
+    it "doesn't repeat a year the name already says" do
+      grant = build(:grant, name: "Annual Fund 2026", funds_received_on: Date.new(2026, 2, 1))
+      expect(grant.name_with_year).to eq("Annual Fund 2026")
+    end
+  end
+
+  describe "#renewal" do
+    let(:sector) { create(:sector) }
+    let(:category) { create(:category) }
+    let(:grant) do
+      create(:grant, name: "Annual Fund", amount_cents: 900_000, planned_giving: true, funder_display_name: "Family Fund",
+                     funds_received_on: Date.new(2026, 1, 10), funds_allocation_deadline: Date.new(2026, 12, 31),
+                     sectors: [ sector ], categories: [ category ])
+    end
+
+    it "copies the recurring terms and tags into an unsaved grant" do
+      renewal = grant.renewal
+      expect(renewal).to be_new_record
+      expect(renewal).to have_attributes(
+        name: "Annual Fund", funder: grant.funder, funder_display_name: "Family Fund",
+        description: grant.description, eligibility_criteria: grant.eligibility_criteria,
+        tasks: grant.tasks, planned_giving: true
+      )
+      expect(renewal.selected_sector_ids).to eq([ sector.id ])
+      expect(renewal.selected_category_ids).to eq([ category.id ])
+    end
+
+    it "moves the deadline a year on and leaves the new year's money blank" do
+      renewal = grant.renewal
+      expect(renewal.funds_allocation_deadline).to eq(Date.new(2027, 12, 31))
+      expect(renewal.funds_received_on).to be_nil
+      expect(renewal.amount_cents).to eq(0)
+      expect(renewal.year).to eq(2027)
+    end
+
+    it "moves a year in the name forward" do
+      grant.update!(name: "Annual Fund 2026")
+      expect(grant.renewal.name).to eq("Annual Fund 2027")
+    end
+
+    it "saves with its tags once given an amount" do
+      renewal = grant.renewal
+      renewal.amount_cents = 1_000_000
+      renewal.save!
+      expect(renewal.reload.sectors).to contain_exactly(sector)
+      expect(renewal.categories).to contain_exactly(category)
+    end
+  end
+
+  describe ".named_like" do
+    let!(:plain) { create(:grant, name: "Annual Fund") }
+    let!(:dated) { create(:grant, name: "Annual Fund 2025") }
+    let!(:parenthesized) { create(:grant, name: "Annual Fund (2024)") }
+    let!(:other) { create(:grant, name: "Capacity Grant 2025") }
+
+    it "ignores years in the query" do
+      expect(Grant.named_like("Annual Fund 2026")).to contain_exactly(plain, dated, parenthesized)
+    end
+
+    it "matches words in any position" do
+      expect(Grant.named_like("fund annual")).to contain_exactly(plain, dated, parenthesized)
+    end
+
+    it "falls back to the raw query when it is only a year" do
+      expect(Grant.named_like("2025")).to contain_exactly(dated, other)
+    end
+  end
+
+  describe "series" do
+    let(:funder) { create(:organization, name: "Acme Foundation") }
+    let!(:this_year) { create(:grant, name: "Annual Fund", funder: funder, funds_received_on: Date.new(2026, 1, 5)) }
+    let!(:last_year) { create(:grant, name: "Annual Fund (2025)", funder: funder, funds_received_on: Date.new(2025, 1, 5)) }
+    let!(:other_name) { create(:grant, name: "Capacity Grant", funder: funder) }
+    let!(:other_funder) { create(:grant, name: "Annual Fund 2026") }
+
+    it "names the grant without its year" do
+      expect(last_year.base_name).to eq("Annual Fund")
+      expect(build(:grant, name: "Annual Fund - 2025").base_name).to eq("Annual Fund")
+    end
+
+    it "groups a funder's grants sharing a name minus the year" do
+      expect(this_year.series_grants).to contain_exactly(this_year, last_year)
+    end
+
+    it "lists one option per funder and name" do
+      options = Grant.series_representatives
+      expect(options.map(&:series_label)).to include("Annual Fund (Acme Foundation)", "Capacity Grant (Acme Foundation)")
+      expect(options.count { |grant| grant.funder == funder && grant.base_name == "Annual Fund" }).to eq(1)
+    end
+
+    it "narrows a report to the series, or to the funder, or not at all" do
+      expect(Grant.for_report(series: last_year)).to contain_exactly(this_year, last_year)
+      expect(Grant.for_report(funder: funder)).to contain_exactly(this_year, last_year, other_name)
+      expect(Grant.for_report).to be_nil
+    end
+
+    it "rejects a second grant in the same series and year" do
+      dup = build(:grant, name: "Annual Fund 2026", funder: funder, funds_received_on: Date.new(2026, 3, 1))
+      expect(dup).not_to be_valid
+      expect(dup.errors[:name]).to include("is already used for this funder's 2026 grant")
+    end
+
+    it "allows the same name for another funder or another year" do
+      expect(build(:grant, name: "Annual Fund", funder: funder, funds_received_on: Date.new(2027, 1, 5))).to be_valid
+      expect(build(:grant, name: "Annual Fund", funds_received_on: Date.new(2026, 1, 5))).to be_valid
+    end
+
+    it "lets a grant be re-saved" do
+      expect(this_year).to be_valid
     end
   end
 

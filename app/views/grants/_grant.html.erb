@@ -3,9 +3,9 @@
     cells expose a numeric/ISO data-sort-value so table-sort orders them by value
     rather than their formatted text. %>
 <tr class="group hover:bg-green-50/60 transition-colors duration-150">
-  <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name.to_s.downcase %>">
+  <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name_with_year.to_s.downcase %>">
     <%= link_to grant_path(grant), class: "inline-flex flex-col items-start gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-gray-400 hover:bg-gray-50", data: { turbo_frame: "_top" } do %>
-      <span class="text-sm font-medium text-gray-900"><%= grant.name %></span>
+      <span class="text-sm font-medium text-gray-900"><%= grant.name_with_year %></span>
       <% if grant.object.planned_giving? %>
         <span class="flex flex-wrap items-center gap-1.5">
           <%= grant.legacy_scholarship_badge %>

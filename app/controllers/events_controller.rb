@@ -96,7 +96,8 @@ class EventsController < ApplicationController
     # The kinds already carry any event type a sibling report's tab passed in.
     @event_type = nil
     events, selected_year = filtered_report_events(Event.of_kinds(scholarship_event_kinds))
-    @report = EventScholarshipReport.new(events, featured_year: selected_year, funder: @filter_funder)
+    @report = EventScholarshipReport.new(events, featured_year: selected_year, funder: @filter_funder, grant_series: @filter_grant_series)
+    @grant_series_options = grant_series_options
   end
 
   # Organizations by program status at each facilitator training, by year — the
@@ -852,11 +853,19 @@ class EventsController < ApplicationController
   end
   helper_method :scholarship_event_kinds
 
+  # Options for the scholarship report's Grant filter, narrowed to the chosen funder.
+  def grant_series_options
+    scope = authorized_scope(Grant.all)
+    scope = scope.where(funder: @filter_funder) if @filter_funder
+    scope.series_representatives
+  end
+
   def set_report_filters
     @event_type = params[:event_type].presence_in(%w[ trainings live on_demand other ])
     @filter_event = Event.find_by(id: params[:event_id]) if params[:event_id].present?
     @event_search = params[:search].presence
     @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
+    @filter_grant_series = Grant.find_by(id: params[:grant_series_id]) if params[:grant_series_id].present?
     # The Event dropdown lists the report's own universe: paid events for revenue,
     # facilitator trainings for scholarships, every event otherwise.
     dropdown_scope = case action_name
@@ -905,7 +914,8 @@ class EventsController < ApplicationController
       like = "%#{Event.sanitize_sql_like(@event_search)}%"
       base = base.where("events.abbreviation LIKE :q OR events.title LIKE :q", q: like)
     end
-    base = base.where(id: Scholarship.from_funder(@filter_funder).event_ids) if @filter_funder
+    report_grants = Grant.for_report(funder: @filter_funder, series: @filter_grant_series)
+    base = base.where(id: Scholarship.where(grant_id: report_grants.select(:id)).event_ids) if report_grants
     base
   end
 

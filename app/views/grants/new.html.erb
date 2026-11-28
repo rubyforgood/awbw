@@ -2,9 +2,15 @@
 <div class="mx-auto max-w-3xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
   <div class="mb-3 flex items-center justify-between">
     <h1 class="text-primary font-display text-2xl font-semibold">
-      New <%= Grant.model_name.human.downcase %>
+      <%= @renewed_from ? "Renew #{Grant.model_name.human.downcase}" : "New #{Grant.model_name.human.downcase}" %>
     </h1>
   </div>
+  <% if @renewed_from %>
+    <p class="mb-3 text-sm text-gray-600">
+      Copied from <%= link_to @renewed_from.name_with_year, grant_path(@renewed_from), class: "font-medium underline" %>.
+      Enter this year's amount and received date.
+    </p>
+  <% end %>
 
   <div class="rounded bg-white p-6">
     <div class="mt-4">

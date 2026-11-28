@@ -8,7 +8,8 @@ class ScholarshipsController < ApplicationController
     grouping = ScholarshipsGrouping.new(status_filtered(filtered_scholarships))
     @funder_groups = grouping.funder_groups
     @scholarships_count = grouping.total_count
-    @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder)
+    @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder, grant_series: @filter_grant_series)
+    @grant_series_options = grant_series_options
   end
 
   def show
@@ -123,6 +124,7 @@ class ScholarshipsController < ApplicationController
     @filter_event = Event.find_by(id: params[:event_id]) if params[:event_id].present?
     @event_search = params[:search].presence
     @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
+    @filter_grant_series = Grant.find_by(id: params[:grant_series_id]) if params[:grant_series_id].present?
     @filter_events = Event.facilitator_trainings.order(start_date: :desc)
     @year_options = Event.facilitator_trainings
       .where.not(start_date: nil)
@@ -152,7 +154,7 @@ class ScholarshipsController < ApplicationController
       scope = scope.where(recipient_id: params[:recipient_id])
       @recipient = Person.find_by(id: params[:recipient_id])
     end
-    scope = scope.from_funder(@filter_funder) if @filter_funder
+    scope = scope.where(grant_id: report_grants.select(:id)) if report_grants
     event_ids = filter_event_ids
     scope = scope.for_events(event_ids) if event_ids
     scope
@@ -180,7 +182,7 @@ class ScholarshipsController < ApplicationController
   # by the same filters (year / event / search / funder), decorated.
   def report_training_events
     events = scoped_events(Event.facilitator_trainings)
-    events = events.where(id: Scholarship.from_funder(@filter_funder).event_ids) if @filter_funder
+    events = events.where(id: Scholarship.where(grant_id: report_grants.select(:id)).event_ids) if report_grants
     events.order(start_date: :desc).map(&:decorate)
   end
 
@@ -194,6 +196,19 @@ class ScholarshipsController < ApplicationController
       base = base.where("events.abbreviation LIKE :q OR events.title LIKE :q", q: like)
     end
     base
+  end
+
+  def grant_series_options
+    scope = authorized_scope(Grant.all)
+    scope = scope.where(funder: @filter_funder) if @filter_funder
+    scope.series_representatives
+  end
+
+  # Grants the funder / grant filters narrow to — nil when neither is set.
+  def report_grants
+    return @report_grants if defined?(@report_grants)
+
+    @report_grants = Grant.for_report(funder: @filter_funder, series: @filter_grant_series)
   end
 
   def set_scholarship

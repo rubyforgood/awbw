@@ -524,19 +524,21 @@ end
 # --- Index demo states: multi-grant funder + Reinstate ---------------------
 # The awards above leave three of the index's distinctive states unexercised:
 # a funder holding more than one grant (the reason for the funder → grant
-# nesting), and the "Reinstate" program status. Seed a second grant under an
-# existing funder, with two recipients whose program orgs carry addresses — the
+# nesting), and the "Reinstate" program status. Seed the prior year's grant of
+# an existing funder, with two recipients whose program orgs carry addresses — the
 # second's facilitator affiliation is lapsed, so its org reads as "Reinstate".
 # Idempotent: keyed on the sibling grant's name and its having no awards yet.
 puts "Creating scholarship index demo states (multi-grant funder, Reinstate)…"
 
 anchor_grant = grants.first
 if anchor_grant && recipient_orgs.any?
-  sibling = Grant.find_or_create_by!(name: "#{anchor_grant.name} (2026)") do |g|
+  # The anchor grant's prior year: a funder's name can repeat only across years.
+  received_on = anchor_grant.funds_received_on.prev_year
+  sibling = Grant.find_or_create_by!(name: "#{anchor_grant.name} (#{received_on.year})") do |g|
     g.funder = anchor_grant.funder
     g.amount_cents = 600_000
-    g.funds_allocation_deadline = Date.current + 60
-    g.funds_received_on = Date.current - 10
+    g.funds_allocation_deadline = received_on + 90
+    g.funds_received_on = received_on
     g.eligibility_criteria = anchor_grant.eligibility_criteria
     g.tasks = anchor_grant.tasks
   end

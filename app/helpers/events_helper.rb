@@ -300,7 +300,7 @@ module EventsHelper
   # event's calendar year) and funding source (funder_sgid names a specific funder;
   # funder is grant-funded vs org-subsidized).
   REPORT_SUBNAV_PARAMS = %i[
-    event_id event_type search funder_sgid time_period view funding registrant_ids
+    event_id event_type search funder_sgid grant_series_id time_period view funding registrant_ids
     attendance_status payment_status funder scholarship
     sector name_email contact_info work_location affiliation_status organization_id org_city state county
     age_group life_experience country school_district program_status
