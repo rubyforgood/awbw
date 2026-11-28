@@ -1,0 +1,13 @@
+name: "Pay imported scholarships from a grant"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/event_registrations/import"
+pr_number: 3079
+summary: >-
+  A ScholarshipFunder column on the registrant import lets you pick the grant
+  each funder's awards come from. The preview holds the import until every
+  grant has room, and a past training's awards arrive with tasks complete.
+pro_tips:
+  - "Pick Unfunded for awards no grant paid for."
+  - "A grant short on room? Add an overflow grant and give some rows its funder."
