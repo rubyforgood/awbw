@@ -1,0 +1,27 @@
+<%#
+  One bar per month, tallest = busiest month. Shared by the dashboard's
+  registrations (by sign-up month) and on-demand completions (by month marked attended).
+
+  Locals:
+    counts:    { first of month => count }, oldest first (EventDashboard#counts_by_month)
+    label:     caption above the bars
+    color_key: DomainTheme key for the bar colour
+%>
+<% if counts.any? %>
+  <% peak = [ counts.values.max, 1 ].max %>
+  <div class="mt-2">
+    <p class="text-2xs text-gray-500"><%= label %></p>
+    <div class="mt-1 flex h-10 items-end gap-0.5">
+      <% counts.each do |month, count| %>
+        <span class="flex-1 rounded-t-sm <%= DomainTheme.bg_class_for(color_key, intensity: 300) %>"
+              style="height: <%= count.zero? ? 0 : [ (count * 100.0 / peak).round, 4 ].max %>%"
+              title="<%= month.strftime("%b %Y") %>: <%= count %>"></span>
+      <% end %>
+    </div>
+    <div class="flex gap-0.5 text-[0.55rem] text-gray-400">
+      <% counts.each_key do |month| %>
+        <span class="flex-1 text-center"><%= month.strftime("%b").first %></span>
+      <% end %>
+    </div>
+  </div>
+<% end %>
