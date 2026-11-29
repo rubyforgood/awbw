@@ -653,6 +653,16 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Show age ranges", "Profile is searchable", "Display name", "Author credit reconciled at")
       end
 
+      it "lists each person's history, which moves to the keeper" do
+        create_list(:ahoy_event, 2, name: "view.person", resource_type: "Person", resource_id: delete_rec.id)
+
+        get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+        page_text = Nokogiri::HTML(response.body).text.squish
+        expect(page_text).to include("History (2) Moves to keeper", "2 activity events")
+        expect(page_text).not_to include("+2 more")
+      end
+
       it "shows each person's display name preference by its label" do
         delete_rec.update!(display_name_preference: "first_name_only")
         keep.update!(display_name_preference: "full_name")

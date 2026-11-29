@@ -76,6 +76,25 @@ class ModelDeduper
     end.sort_by { |entry| entry[:label] }
   end
 
+  HISTORY_LABELS = { "ahoy_events" => "activity event", "versions" => "saved version" }.freeze
+
+  # The record's history rows the merge repoints to the keeper (see
+  # REASSIGNED_POLYMORPHIC_REFERENCES), as a preview entry, or nil when it has none.
+  # Names are per-kind tallies, so the entry is flagged `history:` to skip the "+N more"
+  # line and stay out of the moved-record totals.
+  def history_preview(record)
+    tallies = REASSIGNED_POLYMORPHIC_REFERENCES.filter_map do |table, (type_column, id_column)|
+      next unless reference_table_present?(table)
+
+      count = model_for_table(table).where(type_column => model_class.polymorphic_name, id_column => record.id).count
+      [ table, count ] if count.positive?
+    end
+    return if tallies.empty?
+
+    { label: "History", count: tallies.sum(&:last), history: true, records: [],
+      names: tallies.map { |table, count| ActionController::Base.helpers.pluralize(count, HISTORY_LABELS.fetch(table, table.humanize.singularize.downcase)) } }
+  end
+
   # A best-effort human name for an associated record: its decorator's #dedupe_label,
   # else its own name/title, else a named parent (e.g. an affiliation's person), else its id.
   def record_display(record)

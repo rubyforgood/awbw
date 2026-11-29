@@ -90,6 +90,8 @@ module Dedupable
                                reference_columns: config[:reference_columns])
     @reassignment_delete = deduper.reassignment_preview(@record_to_delete)
     @reassignment_keep = deduper.reassignment_preview(@record_to_keep)
+    @history_delete = deduper.history_preview(@record_to_delete)
+    @history_keep = deduper.history_preview(@record_to_keep)
     @lost_references = deduper.lost_references(@record_to_delete)
     @attachment_plan = deduper.attachment_plan(@record_to_keep, @record_to_delete)
     @unhandled_references = deduper.unhandled_references(@record_to_delete)

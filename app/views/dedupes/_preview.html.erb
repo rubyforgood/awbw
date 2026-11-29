@@ -5,6 +5,8 @@
     record_to_keep:      The record that will be kept
     reassignment_delete: { human label => count } of records moving off the deleted record
     reassignment_keep:   { human label => count } the kept record already has
+    history_delete:      Optional ModelDeduper#history_preview entry for the deleted record (listed, not totaled)
+    history_keep:        Optional ModelDeduper#history_preview entry for the kept record
     model_label:         Human label (e.g. "Organization")
     keep_param_key:      Param key for keep fields (e.g. :organization_to_keep)
     editable_columns:    Optional allowlist of column names to show/edit; nil shows all
@@ -310,6 +312,13 @@
     delete_by_label = reassignment_delete.index_by { |entry| entry[:label] }
     keep_by_label = reassignment_keep.index_by { |entry| entry[:label] }
     labels = (reassignment_delete + reassignment_keep).map { |entry| entry[:label] }.uniq.sort
+    history_delete = local_assigns[:history_delete]
+    history_keep = local_assigns[:history_keep]
+    if history_delete || history_keep
+      delete_by_label["History"] = history_delete
+      keep_by_label["History"] = history_keep
+      labels << "History"
+    end
     delete_total = reassignment_delete.sum { |entry| entry[:count] }
     keep_total = reassignment_keep.sum { |entry| entry[:count] }
   %>

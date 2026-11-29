@@ -1,5 +1,5 @@
 <%# One aligned cell of the reassignment summary. Locals: entry ({ label:, count:,
-  names: [..], records: [..] } or nil for a side that has none of this association), border, round,
+  names: [..], records: [..], history: true for per-kind tallies } or nil for a side that has none of this association), border, round,
   record_outcomes ({ record => what the merge changes through it }, optional), kind (outcome chip, optional).
   A single record shows inline; several expand to a bulleted list of every loaded name.
   Logins show their email and sign-in state instead of a name. %>
@@ -24,7 +24,7 @@
       <span class="text-gray-500">· <%= item.call(0) %></span>
     <% end %>
   <% else %>
-    <% extra = entry[:count] - entry[:names].size %>
+    <% extra = entry[:history] ? 0 : entry[:count] - entry[:names].size %>
     <details class="group">
       <summary class="flex cursor-pointer list-none items-center gap-1 text-gray-600 [&::-webkit-details-marker]:hidden">
         <span class="font-medium text-gray-800"><%= entry[:label] %></span>
