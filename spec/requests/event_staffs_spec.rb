@@ -50,12 +50,21 @@ RSpec.describe "EventStaffs", type: :request do
       expect(response.body).not_to include("Lead facilitator")
     end
 
-    %w[person event title created_at].each do |sort|
+    %w[person event title expected_to_attend created_at].each do |sort|
       it "sorts by #{sort}" do
         get event_staffs_path(sort: sort, direction: "asc"), headers: { "Turbo-Frame" => "event_staffs_results" }
 
         expect(response).to have_http_status(:ok)
       end
+    end
+
+    it "sorts attending staff first when descending" do
+      create(:event_staff, title: "Greeter", expected_to_attend: false)
+      event_staff.update!(expected_to_attend: true)
+
+      get event_staffs_path(sort: "expected_to_attend", direction: "desc"), headers: { "Turbo-Frame" => "event_staffs_results" }
+
+      expect(response.body.index("Lead facilitator")).to be < response.body.index("Greeter")
     end
 
     it "prefills the event on new" do

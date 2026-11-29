@@ -1,6 +1,6 @@
 class EventStaffsController < ApplicationController
   before_action :set_event_staff, only: %i[ edit update destroy ]
-  VALID_SORTS = %w[person event title created_at].freeze
+  VALID_SORTS = %w[person event title expected_to_attend created_at].freeze
 
   def index
     authorize!
@@ -65,6 +65,8 @@ class EventStaffsController < ApplicationController
       scope.joins(:event).reorder(Arel.sql("events.start_date #{@sort_direction}, events.title #{@sort_direction}"))
     when "title"
       scope.reorder(title: @sort_direction)
+    when "expected_to_attend"
+      scope.reorder(expected_to_attend: @sort_direction, created_at: :desc)
     else
       scope.reorder(created_at: @sort_direction)
     end
