@@ -107,10 +107,10 @@ multi-org facilitator changing only one job) gets corrected.
 shared with new_job), dated the day before the new affiliation starts — but only at the organizations the
 requester ticked, so a multi-org facilitator changing one job keeps the others.
 
-**Reconciliation ends rows the same way**, for the first of those reasons —
-[ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6. Keep the two
-in step: they are one convention with two callers, and a reader who finds only one
-of them will assume it is local to that flow.
+**Reconciliation ended rows the same way** until 2026-11-29, when it stopped ending
+older rows ([ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6).
+The endings it applied then share this date, which is how ADR-0003 D6a still
+recognises them.
 
 ### D5 — "Linked" on the submission side is a direct link only; no join table
 

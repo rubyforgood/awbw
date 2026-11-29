@@ -89,7 +89,7 @@ precedence order:
 - **No** facilitator affiliation → **Never active**
 
 "Facilitator affiliation" here means one that records real facilitation: a
-zero-length (`start == end`) row is a no-show's deactivated stub and counts for
+zero-length (`start == end`) row is a no-show's stub from an older reconciliation and counts for
 nothing, on this question as on the anchored one (D8a).
 
 Upcoming is distinct from Formerly active: an org whose only facilitator is
@@ -247,9 +247,9 @@ than one of them silently using "today".
 
 A no-show / cancelled / transferred-out facilitator-training registration leaves a
 **zero-length** (`start_date == end_date`) Facilitator affiliation: D8 mints the row
-dated to the training, then reconciliation ends it — and it can't end before it
-starts, so `deactivation_end_date` clamps the end to the start date
-(`AffiliationServices::ReconcilePerson`). That row represents **no facilitation**, so
+dated to the training, then reconciliation ended it — and it couldn't end before it
+started, so the end was clamped to the start date. Reconciliation now deletes such
+a row instead (ADR-0003 D6), but the ones it ended before 2026-11-29 remain. That row represents **no facilitation**, so
 **no organization-level reading of the facilitator program counts it** — not the
 anchored verdict, and not the "now" question of D3:
 

@@ -204,34 +204,91 @@ RSpec.describe AffiliationServices::FollowAttendance do
       expect(facilitator_rows.map(&:end_date)).to eq([ Date.new(2023, 1, 1) ])
     end
 
+    it "adds a second row beside one that ended in a real lapse, and keeps it when taken back" do
+      lapsed = create(:affiliation, person: person, organization: organization, type: "facilitator",
+                                    start_date: Date.new(2020, 1, 1), end_date: Date.new(2025, 1, 1))
+      registration.update!(status: "attended")
+      expect(facilitator_rows.count).to eq(2)
+
+      registration.update!(status: "no_show")
+      expect(facilitator_rows).to eq([ lapsed ])
+    end
+
+    it "adds a new row beside one reconciliation ended for an earlier training" do
+      past = create(:event, facilitator_training: true, start_date: zone.local(2026, 1, 10, 9), end_date: zone.local(2026, 1, 11, 17))
+      no_show = create(:event_registration, event: past, registrant: person, status: "no_show")
+      create(:event_registration_organization, event_registration: no_show, organization: organization)
+      older = create(:affiliation, person: person, organization: organization, type: "facilitator",
+                                   start_date: Date.new(2020, 1, 1))
+      end_as_legacy_reconciliation(older, event: past)
+
+      registration.update!(status: "attended")
+      expect(older.reload).not_to be_active
+      expect(facilitator_rows.where(event_registration: registration).sole.start_date).to eq(event.starts_on)
+
+      registration.update!(status: "no_show")
+      expect(facilitator_rows).to eq([ older ])
+    end
+
+    it "deletes a pre-rule partial-attendance row it reopened when taken back to partial" do
+      minted = create(:affiliation, person: person, organization: organization, type: "facilitator",
+                                    start_date: event.starts_on, event_registration: registration)
+      registration.update!(status: "incomplete_attendance")
+      end_as_legacy_reconciliation(minted, event: event)
+      registration.update!(status: "attended")
+      expect(row).to be_active
+
+      registration.update!(status: "incomplete_attendance")
+      expect(facilitator_rows).to be_empty
+    end
+
+    it "creates one row per linked organization, deletes each when taken back, and leaves other orgs alone" do
+      second_org = create(:organization)
+      create(:event_registration_organization, event_registration: registration, organization: second_org)
+      elsewhere = create(:affiliation, person: person, organization: create(:organization), type: "facilitator",
+                                       start_date: Date.new(2020, 1, 1))
+      registration.update!(status: "attended")
+      expect(person.affiliations.facilitators.where.not(id: elsewhere.id).pluck(:organization_id))
+        .to contain_exactly(organization.id, second_org.id)
+
+      registration.update!(status: "no_show")
+      expect(person.affiliations.facilitators).to eq([ elsewhere ])
+    end
+
+    it "deletes it when cancelled and creates it again when re-marked attended" do
+      registration.update!(status: "attended")
+      registration.update!(status: "cancelled")
+      expect(facilitator_rows).to be_empty
+
+      registration.update!(status: "attended")
+      expect(row.start_date).to eq(event.starts_on)
+    end
+
     it "reopens a row reconciliation ended for this training, adding none" do
       past = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
       no_show = create(:event_registration, event: past, registrant: person, status: "no_show")
       create(:event_registration_organization, event_registration: no_show, organization: organization)
       older = create(:affiliation, person: person, organization: organization, type: "facilitator",
                                    start_date: Date.new(2024, 1, 1))
-      AffiliationServices::ReconcilePerson.call(person: person, organization: organization, event: past,
-                                                registration: no_show, include_unowned: true)
+      end_as_legacy_reconciliation(older, event: past)
       expect(older.reload).not_to be_active
 
       expect { no_show.update!(status: "attended") }.not_to change { facilitator_rows.count }
       expect(older.reload).to have_attributes(active?: true, end_date: nil)
     end
 
-    it "ends a row it reopened again when attendance is taken back" do
+    it "keeps a row it reopened open when attendance is taken back" do
       past = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
       no_show = create(:event_registration, event: past, registrant: person, status: "no_show")
       create(:event_registration_organization, event_registration: no_show, organization: organization)
       older = create(:affiliation, person: person, organization: organization, type: "facilitator",
                                    start_date: Date.new(2024, 1, 1))
-      AffiliationServices::ReconcilePerson.call(person: person, organization: organization, event: past,
-                                                registration: no_show, include_unowned: true)
-      ended_on = older.reload.end_date
+      end_as_legacy_reconciliation(older, event: past)
 
       no_show.update!(status: "attended")
       no_show.update!(status: "no_show")
 
-      expect(older.reload).to have_attributes(active?: false, end_date: ended_on)
+      expect(older.reload).to have_attributes(active?: true, end_date: nil)
     end
   end
 

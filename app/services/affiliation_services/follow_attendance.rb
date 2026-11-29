@@ -9,8 +9,8 @@ module AffiliationServices
   # - Taken out of attended, every facilitator affiliation tied to this registration
   #   is deleted, as is an open one left on the registration it was transferred from
   #   at an organization this one links — unless another attended training there ran
-  #   while it was open, which then takes it over. A row marking attended reopened is
-  #   ended again.
+  #   while it was open, which then takes it over. A row marking attended reopened
+  #   stays open: it was conferred before this training.
   class FollowAttendance
     COMMENT_TOPIC = "Attendance".freeze
 
@@ -86,7 +86,6 @@ module AffiliationServices
     def take_back
       (Affiliation.facilitators.where(event_registration_id: @registration.id).to_a + left_on_base.to_a)
         .each { |affiliation| hand_over(affiliation) || affiliation.destroy! }
-      @registration.organizations.each { |organization| end_reopened(organization) }
     end
 
     # Another attended training there, run while this row was open, was skipped only
@@ -129,23 +128,6 @@ module AffiliationServices
 
       Affiliation.facilitators.where(event_registration_id: base_id, end_date: nil, inactive: false,
                                      organization_id: @registration.organizations.select(:id))
-    end
-
-    # Ending it the way reconciliation did restores the date it had before marking attended.
-    def end_reopened(organization)
-      reconcile = ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
-                                      registration: @registration, include_unowned: true)
-      @registration.registrant.affiliations.facilitators
-        .where(organization: organization, end_date: nil, inactive: false).includes(:comments)
-        .select { |affiliation| reopened_here?(affiliation) }
-        .each { |affiliation| reconcile.perform(:deactivate, affiliation: affiliation) }
-    end
-
-    # Only while the reopening is the latest word on the row; a later reconciliation decides it.
-    def reopened_here?(affiliation)
-      topics = [ COMMENT_TOPIC, ReconcilePerson::COMMENT_TOPIC ]
-      latest = affiliation.comments.select { |comment| comment.topic.in?(topics) }.max_by(&:id)
-      latest&.topic == COMMENT_TOPIC && latest.body == reopen_note
     end
 
     # The address their current affiliation there already has (the one their

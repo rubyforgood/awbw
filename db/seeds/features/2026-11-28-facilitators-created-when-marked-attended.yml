@@ -12,3 +12,4 @@ pro_tips:
   - "Re-marking someone Attended reopens a facilitator affiliation that reconciliation had ended."
   - "Partial attendance confers nothing: changing someone from Attended to partial attendance removes it too."
   - "If they attended another training with that organization since, un-marking moves the affiliation to that training instead of removing it."
+  - "Not attending never ends a facilitator affiliation they already had, from an earlier training or entered by hand — attending again is optional."
