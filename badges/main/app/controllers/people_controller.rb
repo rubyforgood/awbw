@@ -384,6 +384,11 @@ class PeopleController < ApplicationController
       model_class: Person,
       domain: :people,
       candidate_finder: -> { PersonServices::DuplicateFinder.new.groups },
+      # Staff compare real names here, not the profile's display preference
+      # ("Mae B." / "Mae") that Person#name gives.
+      record_label: ->(person) { person.full_name },
+      # The banner outlives the deleted person, and duplicates usually share a name.
+      merged_label: ->(person) { [ person.full_name, person.preferred_email.presence, "ID #{person.id}" ].compact.join(" · ") },
       # Carry the deleted person's avatar onto the keeper when the keeper has none;
       # otherwise it's purged with the deleted person (has_one_attached dependent: :purge).
       movable_attachments: %w[avatar],

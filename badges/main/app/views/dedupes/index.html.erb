@@ -22,17 +22,21 @@
     <% if @just_merged %>
       <div class="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900" role="status">
         <i class="fa-solid fa-circle-check mt-0.5 text-emerald-600" aria-hidden="true"></i>
-        <p>
-          <span class="font-semibold"><%= @just_merged[:deleted_label] %></span> was successfully merged into
-          <% if @just_merged[:kept_path] %>
-            <%= link_to @just_merged[:kept_label], @just_merged[:kept_path], class: "font-semibold underline hover:text-emerald-700" %>
-            and deleted.
-          <% elsif @just_merged[:kept_label] %>
-            <span class="font-semibold"><%= @just_merged[:kept_label] %></span> and deleted.
-          <% else %>
-            the kept <%= @dedupe[:model_label].downcase %> and deleted.
+        <%# email_off: a person's label carries their email, which Cloudflare would otherwise mangle. %>
+        <%# Keeper first, one label per line so the two line up. %>
+        <div><!--email_off-->
+          <% if @just_merged[:kept_label] %>
+            <p>
+              <% if @just_merged[:kept_path] %>
+                <%= link_to @just_merged[:kept_label], @just_merged[:kept_path], class: "font-semibold underline hover:text-emerald-700" %>
+              <% else %>
+                <span class="font-semibold"><%= @just_merged[:kept_label] %></span>
+              <% end %>
+              was kept.
+            </p>
           <% end %>
-        </p>
+          <p><span class="font-semibold"><%= @just_merged[:deleted_label] %></span> was merged into the kept <%= @dedupe[:model_label].downcase %>, then deleted.</p>
+        <!--email_on--></div>
       </div>
     <% end %>
 
