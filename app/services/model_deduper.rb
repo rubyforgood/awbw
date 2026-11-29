@@ -76,7 +76,7 @@ class ModelDeduper
     end.sort_by { |entry| entry[:label] }
   end
 
-  HISTORY_LABELS = { "ahoy_events" => "activity event", "versions" => "saved version" }.freeze
+  HISTORY_LABELS = { "ahoy_events" => "event", "versions" => "saved version" }.freeze
 
   # The record's history rows the merge repoints to the keeper (see
   # REASSIGNED_POLYMORPHIC_REFERENCES), as a preview entry, or nil when it has none.
@@ -91,7 +91,7 @@ class ModelDeduper
     end
     return if tallies.empty?
 
-    { label: "History", count: tallies.sum(&:last), history: true, records: [],
+    { label: "Activity", count: tallies.sum(&:last), history: true, records: [],
       names: tallies.map { |table, count| ActionController::Base.helpers.pluralize(count, HISTORY_LABELS.fetch(table, table.humanize.singularize.downcase)) } }
   end
 

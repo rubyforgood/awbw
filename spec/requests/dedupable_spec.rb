@@ -655,13 +655,13 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body.index("Social media")).to be < response.body.index("Facebook url")
       end
 
-      it "lists each person's history, which moves to the keeper" do
+      it "lists each person's activity, which moves to the keeper" do
         create_list(:ahoy_event, 2, name: "view.person", resource_type: "Person", resource_id: delete_rec.id)
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
 
         page_text = Nokogiri::HTML(response.body).text.squish
-        expect(page_text).to include("History (2) Moves to keeper", "2 activity events")
+        expect(page_text).to include("Activity (2) Moves to keeper", "2 events")
         expect(page_text).not_to include("+2 more")
       end
 

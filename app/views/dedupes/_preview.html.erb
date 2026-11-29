@@ -331,9 +331,9 @@
     history_delete = local_assigns[:history_delete]
     history_keep = local_assigns[:history_keep]
     if history_delete || history_keep
-      delete_by_label["History"] = history_delete
-      keep_by_label["History"] = history_keep
-      labels << "History"
+      delete_by_label["Activity"] = history_delete
+      keep_by_label["Activity"] = history_keep
+      labels << "Activity"
     end
     delete_total = reassignment_delete.sum { |entry| entry[:count] }
     keep_total = reassignment_keep.sum { |entry| entry[:count] }
