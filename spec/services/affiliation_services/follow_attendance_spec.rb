@@ -165,6 +165,31 @@ RSpec.describe AffiliationServices::FollowAttendance do
       expect(facilitator_rows).to be_empty
     end
 
+    it "hands the row to another attended training there when attendance is taken back" do
+      registration.update!(status: "attended")
+      later = create(:event, facilitator_training: true, start_date: zone.local(2026, 3, 5, 9), end_date: zone.local(2026, 3, 6, 17))
+      second = create(:event_registration, event: later, registrant: person, status: "registered")
+      create(:event_registration_organization, event_registration: second, organization: organization)
+      second.update!(status: "attended")
+
+      registration.update!(status: "no_show")
+
+      expect(row).to have_attributes(event_registration_id: second.id, start_date: later.starts_on, end_date: nil)
+    end
+
+    it "deletes the row when the other attended training came before it" do
+      earlier = create(:event, facilitator_training: true, start_date: zone.local(2020, 3, 5, 9), end_date: zone.local(2020, 3, 6, 17))
+      second = create(:event_registration, event: earlier, registrant: person, status: "attended")
+      create(:event_registration_organization, event_registration: second, organization: organization)
+      create(:affiliation, person: person, organization: organization, type: "facilitator",
+                           start_date: earlier.starts_on, end_date: Date.new(2023, 1, 1), event_registration: second)
+      registration.update!(status: "attended")
+
+      registration.update!(status: "no_show")
+
+      expect(facilitator_rows.map(&:end_date)).to eq([ Date.new(2023, 1, 1) ])
+    end
+
     it "reopens a row reconciliation ended for this training, adding none" do
       past = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
       no_show = create(:event_registration, event: past, registrant: person, status: "no_show")

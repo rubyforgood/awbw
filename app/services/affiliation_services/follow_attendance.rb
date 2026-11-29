@@ -8,7 +8,9 @@ module AffiliationServices
   #   from moves here. An org linked later gets its row from the linking itself.
   # - Taken out of attended, every facilitator affiliation tied to this registration
   #   is deleted, as is an open one left on the registration it was transferred from
-  #   at an organization this one links. A row marking attended reopened is ended again.
+  #   at an organization this one links — unless another attended training there ran
+  #   while it was open, which then takes it over. A row marking attended reopened is
+  #   ended again.
   class FollowAttendance
     COMMENT_TOPIC = "Attendance".freeze
 
@@ -82,9 +84,42 @@ module AffiliationServices
     end
 
     def take_back
-      Affiliation.facilitators.where(event_registration_id: @registration.id).find_each(&:destroy!)
-      left_on_base.find_each(&:destroy!)
+      (Affiliation.facilitators.where(event_registration_id: @registration.id).to_a + left_on_base.to_a)
+        .each { |affiliation| hand_over(affiliation) || affiliation.destroy! }
       @registration.organizations.each { |organization| end_reopened(organization) }
+    end
+
+    # Another attended training there, run while this row was open, was skipped only
+    # because this row existed — so the row becomes that training's.
+    def hand_over(affiliation)
+      other = attended_while_open(affiliation)
+      return false unless other
+
+      starts_on = other.event.facilitator_start_on(attended_on: affiliation.start_date)
+      affiliation.update!(event_registration: other, start_date: starts_on)
+      affiliation.comments.create_as_system!(
+        topic: COMMENT_TOPIC,
+        body: "Moved to #{other.event.title} (starting #{self.class.format_date(starts_on)}): " \
+              "no longer marked attended at #{@event.title}."
+      )
+    end
+
+    def attended_while_open(affiliation)
+      @registration.registrant.event_registrations.attended
+        .where.not(id: [ @registration.id, affiliation.event_registration_id ])
+        .joins(:event).where(events: { facilitator_training: true })
+        .joins(:event_registration_organizations)
+        .where(event_registration_organizations: { organization_id: affiliation.organization_id })
+        .includes(:event).to_a
+        .select { |registration| ran_while_open?(registration.event, affiliation) }
+        .min_by { |registration| registration.event.starts_on }
+    end
+
+    def ran_while_open?(event, affiliation)
+      return false unless event.starts_on && affiliation.start_date
+
+      (event.ends_on || event.starts_on) >= affiliation.start_date &&
+        (affiliation.end_date.nil? || event.starts_on <= affiliation.end_date)
     end
 
     # The rows adopt_base_rows would have taken over.

@@ -10,3 +10,5 @@ pro_tips:
   - "Linking an organization after someone is marked Attended creates the facilitator affiliation right away."
   - "On-demand trainings start the affiliation the day you mark them Attended."
   - "Re-marking someone Attended reopens a facilitator affiliation that reconciliation had ended."
+  - "Partial attendance confers nothing: changing someone from Attended to partial attendance removes it too."
+  - "If they attended another training with that organization since, un-marking moves the affiliation to that training instead of removing it."

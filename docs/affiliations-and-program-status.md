@@ -49,7 +49,9 @@ They can legitimately disagree. An org can read **Ongoing** at a training in 202
 - **Marking them Attended** creates their facilitator affiliation with each linked
   organization, **dated to the training's start date** — not to the day you marked it.
   - **On-demand training:** it starts the day you mark them **Attended**.
-  - **Un-marking Attended** removes it.
+  - **Un-marking Attended** removes it — including changing them to partial attendance.
+    - If they attended another training with that organization since, it moves to that
+      training instead.
   - **Re-marking Attended** reopens one that reconciliation had ended; un-marking
     ends it again.
   - **Linking an organization after they're marked Attended** creates it then.
@@ -140,10 +142,10 @@ as two periods, not one unbroken range.
 - **A facilitator affiliation that starts and ends on the same day**, which is the
   trace a not-completed training leaves behind.
 
-A partial attendance is still **kept on the record** — the affiliation and its
-comments stay, and the organization still appears normally in that training's own
-dashboard and report figures, because it was an active registration. What it doesn't
-do is give the organization a facilitation period going forward.
+A partial attendance gives them **no facilitator affiliation** — the same as a
+no-show. It stays on their registration (status and day-by-day sign-ins), and the
+organization still appears normally in that training's own dashboard and report
+figures, because it was an active registration.
 
 On the org edit page, a training the org **only** registered for inactively gets a
 **red attendance chip** — "No show", "Cancelled", "Transferred out" — instead of a

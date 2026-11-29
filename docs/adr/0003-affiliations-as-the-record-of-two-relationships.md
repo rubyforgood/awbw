@@ -186,22 +186,14 @@ facilitator affiliation depends on what that row represents:
   dating it back to its own start, would erase years of history and retroactively
   change the org's status at every training in between.
 - **The row this training minted, when the person attended *part* of it**
-  (`incomplete_attendance`) — **ended**, not deleted. Provenance is not the whole
-  test: the question is whether anything happened. A no-show or a cancellation means
-  the assumption never came true and there is nothing to keep; a partial attendance
-  means they were here, so the row and its comments stay **on the record**. It
-  same-days (the end date can't precede its own start).
-
-  **Kept on the record is not the same as counted.** This bullet originally read that
-  same-day row as "a facilitator term that was brief"; it is not one.
-  [ADR-0001](0001-organization-affiliation-and-program-status.md) **D8a** drops every
-  zero-length row from every organization-level figure, and **only an attended training
-  confers facilitation** — so a partial attendance leaves an auditable row that counts
-  toward nothing. Two consequences to know: the bulk reconcile page **disables
-  Deactivate for a row this training minted** and preselects Delete, so in practice
-  these rows are usually deleted by an admin rather than same-dayed; and the org still
-  appears normally *at that training* either way, because `incomplete_attendance` is an
-  active registration status.
+  (`incomplete_attendance`) — **deleted**, like a no-show. **Revised 2026-11-29:** this
+  bullet used to end the row to keep it on the record. Only an attended training
+  confers facilitation (D6e), so a partial attendance never creates a row in the first
+  place; the partial attendance itself is recorded on the registration (its status and
+  day-by-day sign-ins), not on an affiliation. A minted row reaching this bullet was
+  created at registration before D6e, and deleting it leaves the same record a partial
+  attendance leaves today. The org still appears normally *at that training*, because
+  `incomplete_attendance` is an active registration status.
 
 **Everything ends the day BEFORE the training. One rule, no exceptions**, matching
 `AffiliationServices::EndOtherOrganizations`
@@ -389,8 +381,15 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
 - **Taken out of attended** — every facilitator affiliation tied to this registration is
   deleted, as is an open one left on the registration it was transferred from at an
   organization this one links (the rows the move above takes over). Each existed only
-  because of the attendance. A row marking attended reopened is ended again on the
-  date reconciliation gave it, unless a later reconciliation has spoken for it.
+  because of the attendance. This covers `incomplete_attendance` too: part of a
+  training confers nothing.
+  - **Another attended training at that organization ran while the row was open** —
+    the row is handed to it instead: re-tied to that registration and re-dated to its
+    start, end date kept. That training created no row of its own only because this
+    one already existed. The earliest such training wins; one that ran before the row
+    started (a separate, earlier engagement) doesn't count.
+  - **A row marking attended reopened** is ended again on the date reconciliation gave
+    it, unless a later reconciliation has spoken for it.
 - **Transferred out** — keeps the row; D6d moves it.
 - **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
   the facilitator affiliation is its own type, conferred by attendance.
