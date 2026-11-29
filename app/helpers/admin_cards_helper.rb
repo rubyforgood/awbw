@@ -124,7 +124,6 @@ module AdminCardsHelper
       custom_card("Invoices", invoices_path, icon: "🧾", color: :sky, intensity: 100),
       custom_card("Timesheets", signins_events_path, icon: "⏱️", color: :sky, intensity: 100),
       custom_card("Affiliations", affiliations_path, icon: "🤝", color: :sky, intensity: 100),
-      custom_card("Staff aliases", staff_aliases_path, icon: "🪪", color: :sky, intensity: 100),
       disabled_card("Reports", icon: "📄"),
       disabled_card("Discounts", icon: "💲"),
       disabled_card("Refunds", icon: "↩️"),
