@@ -653,7 +653,7 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Show age ranges", "Profile is searchable", "Display name", "Author credit reconciled at")
         expect(response.body.index("Profile settings")).to be < response.body.index("Display name")
         expect(response.body.index("Social media")).to be < response.body.index("Facebook url")
-        expect(response.body).to include("Name &amp; Email", "Details")
+        expect(response.body).to include("Name &amp; Email", "Details", "About")
       end
 
       it "lists each person's activity, which moves to the keeper" do
@@ -664,6 +664,8 @@ RSpec.describe "Dedupable concern", type: :request do
         page_text = Nokogiri::HTML(response.body).text.squish
         expect(page_text).to include("Activity (2) Moves to keeper", "2 events")
         expect(page_text).not_to include("+2 more")
+        activity_link = Nokogiri::HTML(response.body).at_css("a[href='#{admin_activities_events_path(resource_type: "Person", resource_id: delete_rec.id)}']")
+        expect(activity_link&.text).to eq("Activity")
       end
 
       it "shows each person's display name preference by its label" do

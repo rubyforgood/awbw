@@ -1,11 +1,18 @@
 <%# One aligned cell of the reassignment summary. Locals: entry ({ label:, count:,
-  names: [..], records: [..], history: true for per-kind tallies } or nil for a side that has none of this association), border, round,
+  names: [..], records: [..], history: true for per-kind tallies, url: optional link for the label } or nil for a side that has none of this association), border, round,
   record_outcomes ({ record => what the merge changes through it }, optional), kind (outcome chip, optional).
   A single record shows inline; several expand to a bulleted list of every loaded name.
   Logins show their email and sign-in state instead of a name. %>
 <%
   logins = entry && entry[:records]&.first.is_a?(User)
   record_outcomes = local_assigns[:record_outcomes] || {}
+  entry_label = ->(entry) {
+    if entry[:url]
+      link_to entry[:label], entry[:url], target: "_blank", rel: "noopener", class: "font-medium text-gray-800 underline"
+    else
+      tag.span entry[:label], class: "font-medium text-gray-800"
+    end
+  }
   item = ->(index) {
     record = entry[:records][index]
     label = logins ? render("users/login_status", user: record, show_email: true) : entry[:names][index]
@@ -17,7 +24,7 @@
   <% if entry.nil? %>
     <span class="text-gray-300">—</span>
   <% elsif entry[:count] <= 1 %>
-    <span class="font-medium text-gray-800"><%= entry[:label] %></span>
+    <%= entry_label.call(entry) %>
     <span class="text-gray-400">(<%= entry[:count] %>)</span>
     <%= render "dedupes/outcome_chip", kind: local_assigns[:kind] if local_assigns[:kind] %>
     <% if entry[:names].any? %>
@@ -27,7 +34,7 @@
     <% extra = entry[:history] ? 0 : entry[:count] - entry[:names].size %>
     <details class="group">
       <summary class="flex cursor-pointer list-none items-center gap-1 text-gray-600 [&::-webkit-details-marker]:hidden">
-        <span class="font-medium text-gray-800"><%= entry[:label] %></span>
+        <%= entry_label.call(entry) %>
         <span class="text-gray-400">(<%= entry[:count] %>)</span>
         <%= render "dedupes/outcome_chip", kind: local_assigns[:kind] if local_assigns[:kind] %>
         <i class="fa-solid fa-chevron-right ml-auto text-xs text-gray-400 transition-transform group-open:rotate-90"></i>

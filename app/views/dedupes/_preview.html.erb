@@ -331,8 +331,9 @@
     history_delete = local_assigns[:history_delete]
     history_keep = local_assigns[:history_keep]
     if history_delete || history_keep
-      delete_by_label["Activity"] = history_delete
-      keep_by_label["Activity"] = history_keep
+      activity_url = ->(record) { admin_activities_events_path(resource_type: record.class.polymorphic_name, resource_id: record.id) }
+      delete_by_label["Activity"] = history_delete&.merge(url: activity_url.call(record_to_delete))
+      keep_by_label["Activity"] = history_keep&.merge(url: activity_url.call(record_to_keep))
       labels << "Activity"
     end
     delete_total = reassignment_delete.sum { |entry| entry[:count] }

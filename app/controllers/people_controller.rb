@@ -391,12 +391,12 @@ class PeopleController < ApplicationController
         first_name legal_first_name last_name pronouns pronunciation
         email email_type email_2 email_2_type
         date_of_birth racial_ethnic_identity member_since best_time_to_call filemaker_code
-        bio shoutout_text blog_contributor notes
+        blog_contributor notes bio shoutout_text
         facebook_url instagram_url linked_in_url twitter_url youtube_url
         display_name_preference anonymous_contributions
       ] + Person::PROFILE_VISIBILITY_LABELS.keys,
       column_sections: {
-        "first_name" => "Name & Email", "date_of_birth" => "Details",
+        "first_name" => "Name & Email", "date_of_birth" => "Details", "bio" => "About",
         "facebook_url" => "Social media", "display_name_preference" => "Profile settings"
       },
       column_labels: Person::PROFILE_VISIBILITY_LABELS.merge("display_name_preference" => "Display name"),
