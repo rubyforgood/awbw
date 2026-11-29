@@ -1,0 +1,11 @@
+name: "Merging registrations from two events moves the forms too"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  When you merge a registration into one for a different event (say, someone
+  signed up for the wrong training), their forms for the wrong event move to the
+  kept event, so nothing is left behind on the training they never attended.
+pro_tips:
+  - "The merge preview says how many form submissions will move."
+  - "Bulk payment forms stay on their event, since they pay for other people there."

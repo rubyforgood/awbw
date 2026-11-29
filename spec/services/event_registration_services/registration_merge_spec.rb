@@ -59,4 +59,20 @@ RSpec.describe EventRegistrationServices::RegistrationMerge do
       expect(keep.certificate_sent_at).to eq(sent_at)
     end
   end
+
+  describe "#notes" do
+    it "says nothing about forms when both registrations are for the same event" do
+      create(:form_submission, person: delete.registrant, event: event, role: "registration")
+
+      expect(described_class.new(keep, delete).notes.join).not_to include("form submission")
+    end
+
+    it "counts the deleted registrant's forms that move to the kept event" do
+      other = create(:event, title: "Other training")
+      moved = create(:event_registration, event: other)
+      create_list(:form_submission, 2, person: moved.registrant, event: other, role: "registration")
+
+      expect(described_class.new(keep, moved).notes.join).to include("form submissions for Other training move to #{event.title}")
+    end
+  end
 end

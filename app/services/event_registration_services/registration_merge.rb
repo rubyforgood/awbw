@@ -17,10 +17,7 @@ module EventRegistrationServices
 
     # ticket_pickable: the registrations deduper lets the admin keep either ticket link; a people merge keeps the keeper's.
     def notes(ticket_pickable: false)
-      return [] if @delete.slug.blank?
-      return [ @delete.decorate.ticket_merge_note(ticket_emails(@delete).count) ] unless ticket_pickable
-
-      [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| ticket_emails(registration).count }) ]
+      [ ticket_note(ticket_pickable:), forms_note ].compact
     end
 
     # Delivered emails to the registrant, or about this registration, that carried its ticket link.
@@ -31,9 +28,27 @@ module EventRegistrationServices
       sent.where(person_id: registration.registrant_id).or(sent.where(noticeable: registration)).matching(registration.slug)
     end
 
+    # The deleted registrant's forms for the deleted registration's event. Submissions and
+    # completions name an event, not a registration, so when the two registrations are for
+    # different events (e.g. a mistaken sign-up folded into the right one) they'd stay behind.
+    # A bulk payment pays for others at its event, so it stays. (Empty for same-event merges.)
+    def moving_form_submissions
+      return FormSubmission.none if same_event?
+
+      FormSubmission.where(person_id: @delete.registrant_id, event_id: @delete.event_id).where.not(role: "bulk_payment")
+    end
+
+    def moving_form_completions
+      return FormCompletion.none if same_event?
+
+      FormCompletion.where(person_id: @delete.registrant_id, event_id: @delete.event_id)
+    end
+
     # Run before ModelDeduper, while the deleted registration still holds its own rows.
     def prepare
       @delete_id = @delete.id
+      @form_submission_ids = moving_form_submissions.ids
+      @form_completion_ids = moving_form_completions.ids
       @keep.filemaker_code = EventRegistration.join_filemaker_codes(@keep.filemaker_code, @delete.filemaker_code)
       @keep.created_at = [ @keep.created_at, @delete.created_at ].compact.min
       @organization_pins = organization_pins
@@ -61,6 +76,7 @@ module EventRegistrationServices
       recredit_scholarships
       ReconcileMergedContinuingEducation.new(@keep).call
       relink_bulk_payments
+      move_forms_to_kept_event
       restore_organization_pins
       unlink_other_registrants_affiliations
       days_changed = @keep.changed.intersect?(EventRegistration::DAY_FIELDS)
@@ -69,6 +85,38 @@ module EventRegistrationServices
     end
 
     private
+
+    def same_event?
+      @keep.event_id == @delete.event_id
+    end
+
+    def ticket_note(ticket_pickable:)
+      return if @delete.slug.blank?
+      return @delete.decorate.ticket_merge_note(ticket_emails(@delete).count) unless ticket_pickable
+
+      EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| ticket_emails(registration).count })
+    end
+
+    def forms_note
+      count = moving_form_submissions.count
+      return if count.zero?
+
+      "#{@delete.registrant&.full_name}'s #{"form submission".pluralize(count)} for #{@delete.event&.title} " \
+        "#{count == 1 ? "moves" : "move"} to #{@keep.event&.title}."
+    end
+
+    # Each submission keeps its person; only its event changes. A completion the kept event
+    # already has for that form is the same fact, so the deleted event's copy goes.
+    def move_forms_to_kept_event
+      FormSubmission.where(id: @form_submission_ids).find_each { |submission| submission.update!(event_id: @keep.event_id) }
+      FormCompletion.where(id: @form_completion_ids).find_each do |completion|
+        if FormCompletion.exists?(person_id: completion.person_id, form_id: completion.form_id, event_id: @keep.event_id)
+          completion.destroy!
+        else
+          completion.update!(event_id: @keep.event_id)
+        end
+      end
+    end
 
     def fill_blanks(record, columns)
       columns.each { |column| record[column] = @delete[column] if record[column].blank? && @delete[column].present? }

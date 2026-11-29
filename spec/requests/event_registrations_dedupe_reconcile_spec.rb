@@ -221,4 +221,45 @@ RSpec.describe "Event registration dedupe — reconciling the merge", type: :req
       expect(flash[:alert]).to include("Stripe checkout")
     end
   end
+
+  context "when the registrations are for different events" do
+    let(:person) { create(:person) }
+    let(:right_event) { create(:event, title: "Right training") }
+    let(:wrong_event) { create(:event, title: "Wrong training") }
+    let!(:keep_reg) { create(:event_registration, registrant: person, event: right_event) }
+    let!(:delete_reg) do
+      reg = create(:event_registration, registrant: person, event: wrong_event)
+      reg.update!(status: "transferred_out")
+      keep_reg.update!(transferred_from_registration: reg)
+      reg
+    end
+
+    it "moves the deleted registrant's forms for the wrong event onto the kept event" do
+      submission = create(:form_submission, person: person, event: wrong_event, role: "registration")
+      bulk = create(:form_submission, person: person, event: wrong_event, role: "bulk_payment")
+      someone_else = create(:form_submission, event: wrong_event, role: "registration")
+      form = create(:form)
+      duplicate = create(:form_completion, person: person, form: form, event: wrong_event)
+      create(:form_completion, person: person, form: form, event: right_event)
+      moving = create(:form_completion, person: person, event: wrong_event)
+
+      merge!
+
+      expect(EventRegistration.exists?(delete_reg.id)).to be false
+      expect(keep_reg.reload.transferred_from_registration_id).to be_nil
+      expect(submission.reload.event_id).to eq(right_event.id)
+      expect(bulk.reload.event_id).to eq(wrong_event.id)
+      expect(someone_else.reload.event_id).to eq(wrong_event.id)
+      expect(FormCompletion.exists?(duplicate.id)).to be false
+      expect(moving.reload.event_id).to eq(right_event.id)
+    end
+
+    it "says on the preview that the forms move" do
+      create(:form_submission, person: person, event: wrong_event, role: "registration")
+
+      preview!
+
+      expect(response.body).to include("form submission for Wrong training moves to Right training")
+    end
+  end
 end
