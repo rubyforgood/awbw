@@ -7,8 +7,8 @@
         <span class="text-2xs font-semibold tracking-widest uppercase <%= DomainTheme.text_class_for(:people, intensity: 700) %>">Directory</span>
         <% if @staff_organization %>
           <h1 class="text-primary font-display text-3xl">Staff</h1>
-          <p class="mt-1 max-w-2xl text-sm text-gray-600">
-            Every affiliation with <%= @staff_organization.name %>, the organization this portal runs as. Clear the status filter to see past staff.
+          <p class="mt-1 text-sm text-gray-600">
+            Every affiliation with <%= @staff_organization.name %>. Clear the status filter to see past staff.
           </p>
         <% else %>
           <h1 class="text-primary font-display text-3xl">Affiliations</h1>
