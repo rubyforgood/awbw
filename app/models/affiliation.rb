@@ -276,6 +276,7 @@ class Affiliation < ApplicationRecord
   # Runs before validation so a reassigned org drops its stale organization_address_id
   # before organization_address_belongs_to_organization would reject it.
   before_validation :reset_org_scoped_links_on_org_change, on: :update
+  before_validation :default_to_sole_address, on: :create
   before_save :set_inactive_from_dates
   after_save :sync_organization_status_with_affiliations
   after_save :sync_organization_affiliation_dates
@@ -383,18 +384,22 @@ class Affiliation < ApplicationRecord
   #    link is separate and is updated in its org-linking step.
   #  - organization_address_id is re-pointed at the new org: an old-org address
   #    would fail organization_address_belongs_to_organization. If the new org has
-  #    exactly one address we adopt it; otherwise it's left blank for an admin to
-  #    set after saving.
+  #    exactly one active address we adopt it; otherwise it's left blank for an
+  #    admin to set after saving.
   def reset_org_scoped_links_on_org_change
     return unless organization_id_changed?
 
     self.event_registration_id = nil
-    self.organization_address_id = sole_address_id_for_new_organization
+    self.organization_address_id = sole_address_id
   end
 
-  def sole_address_id_for_new_organization
-    addresses = Organization.find_by(id: organization_id)&.addresses
-    addresses.first.id if addresses&.one?
+  def default_to_sole_address
+    self.organization_address_id ||= sole_address_id
+  end
+
+  def sole_address_id
+    ids = Address.active.where(addressable_type: "Organization", addressable_id: organization_id).limit(2).pluck(:id)
+    ids.first if ids.one?
   end
 
   # An explicit assignment wins: the date rule alone still reads a row ending today

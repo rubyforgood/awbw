@@ -69,6 +69,31 @@ RSpec.describe Affiliation, type: :model do
       address.destroy
       expect(affiliation.reload.organization_address_id).to be_nil
     end
+
+    context "when created without one" do
+      it "defaults to the organization's only address" do
+        address
+        expect(create(:affiliation, organization: organization).organization_address).to eq(address)
+      end
+
+      it "ignores an inactive address when picking the only one" do
+        address
+        create(:address, addressable: organization, inactive: true)
+        expect(create(:affiliation, organization: organization).organization_address).to eq(address)
+      end
+
+      it "stays blank when the organization has several addresses" do
+        create_list(:address, 2, addressable: organization)
+        expect(create(:affiliation, organization: organization).organization_address).to be_nil
+      end
+
+      it "stays blank on a later save after the organization gains its only address" do
+        affiliation = create(:affiliation, organization: organization)
+        address
+        affiliation.update!(start_date: Date.current)
+        expect(affiliation.reload.organization_address).to be_nil
+      end
+    end
   end
 
   describe '#active?' do
