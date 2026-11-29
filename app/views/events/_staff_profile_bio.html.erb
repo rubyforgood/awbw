@@ -3,7 +3,7 @@
     label_class (match the form's other labels; pass the same as the controller's label class). %>
 <% profile_bio = person.bio if person&.profile_show_bio? %>
 <% label_class = local_assigns.fetch(:label_class, "text-sm font-medium text-gray-700") %>
-<div>
+<div class="h-full rounded-lg border border-gray-200 bg-gray-50 p-4">
   <div data-event-staff-bio-target="profile">
     <div class="mb-1 flex items-center justify-between">
       <span class="<%= label_class %>">Profile bio</span>
