@@ -92,6 +92,7 @@
     <%= render certificate_partial,
           event: event,
           recipient: @event_registration.registrant.full_name,
+          completed_on: (@event_registration.day_marked_attended if category == :on_demand),
           frame_file: @frame_file,
           signature_file: @signature_file %>
   </div>

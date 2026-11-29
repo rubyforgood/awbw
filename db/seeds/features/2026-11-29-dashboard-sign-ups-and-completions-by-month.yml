@@ -1,0 +1,10 @@
+name: "Sign-ups and on-demand completions by month"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  The event dashboard's Registrants card charts sign-ups by month. For an
+  on-demand training, the Attended card charts completions by the month each
+  person was marked Attended.
+pro_tips:
+  - "Hover a bar to see that month's count."
