@@ -11,7 +11,7 @@ namespace :fm do
   task payments_2026: :environment do
     dry_run = ENV["DRY_RUN"] != "false"
     import_user = Setting.import_user
-    abort "No import user chosen — pick one on /admin/settings (Imports)." unless import_user
+    abort "No import user chosen — pick one on /admin/settings (Roles)." unless import_user
 
     start_date = Date.new(2026, 1, 1)
     end_date = Date.new(2027, 1, 1)

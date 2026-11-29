@@ -23,7 +23,7 @@ namespace :fm do
       abort "No tag aliases recorded — run bin/rails data:seed_tag_aliases first, or every legacy term lands in the unmatched report."
     end
     unless Setting.import_user
-      abort "No import user chosen — pick one on /admin/settings (Imports); it's credited as created_by/updated_by when FileMaker names no staffer we can resolve."
+      abort "No import user chosen — pick one on /admin/settings (Roles); it's credited as created_by/updated_by when FileMaker names no staffer we can resolve."
     end
     unless StaffAlias.exists?
       abort "No staff aliases recorded — run bin/rails data:load_staff_aliases FILE=… first, or every person is credited to the import user."
