@@ -10,19 +10,18 @@ module WorkshopServices
   class DuplicateFinder
     Group = Struct.new(:key, :label, :records, :reasons, :tier, keyword_init: true)
 
+    # Just the matched columns of every workshop — full records load only for grouped workshops.
+    Candidate = Struct.new(:id, :title)
+
     def initialize(scope = Workshop.all)
-      @workshops = scope.to_a
+      @scope = scope
+      @workshops = scope.pluck(:id, :title).map { |values| Candidate.new(*values) }
     end
 
     def groups
-      union = UnionFind.new(@workshops.map(&:id))
-      cluster(union) { |workshop| [ normalized_title(workshop).presence ].compact }
-      cluster(union) { |workshop| [ alnum_title(workshop).presence ].compact }
-
-      by_id = @workshops.index_by(&:id)
-      union.components.filter_map do |ids|
-        next if ids.size < 2
-        records = ids.map { |id| by_id[id] }.sort_by(&:id)
+      by_id = @scope.where(id: components.flatten).includes(:windows_type, :author).index_by(&:id)
+      components.map do |ids|
+        records = ids.sort.map { |id| by_id[id] }
         Group.new(
           key: records.map(&:id).join("-"),
           label: records.first.title.to_s,
@@ -32,7 +31,18 @@ module WorkshopServices
       end.sort_by { |group| group.label.to_s.downcase }
     end
 
+    def group_count = components.size
+
     private
+
+    def components
+      @components ||= begin
+        union = UnionFind.new(@workshops.map(&:id))
+        cluster(union) { |workshop| [ normalized_title(workshop).presence ].compact }
+        cluster(union) { |workshop| [ alnum_title(workshop).presence ].compact }
+        union.components.select { |ids| ids.size > 1 }
+      end
+    end
 
     def cluster(union)
       buckets = Hash.new { |hash, key| hash[key] = [] }

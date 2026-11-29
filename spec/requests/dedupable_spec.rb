@@ -5,6 +5,17 @@ require "rails_helper"
 # Tests the Dedupable concern through CategoriesController (richer config)
 # and verifies it also works through SectorsController.
 RSpec.describe "Dedupable concern", type: :request do
+  def queries_for(path)
+    count = 0
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
+      count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+    end
+    get path
+    ActiveSupport::Notifications.unsubscribe(subscriber)
+    expect(response).to have_http_status(:ok)
+    count
+  end
+
   let(:admin) { create(:user, :admin) }
   let(:regular_user) { create(:user) }
   let!(:category_type) { create(:category_type) }
@@ -331,6 +342,22 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same name")
       end
+
+      it "does not issue more queries as more candidates are listed" do
+        create_candidate_pairs = ->(count) do
+          count.times do
+            name = "Shelter #{SecureRandom.hex(4)}"
+            [ name, "#{name} Inc" ].each { |org_name| create(:address, addressable: create(:organization, name: org_name)) }
+          end
+        end
+        create_candidate_pairs.call(1)
+        queries_for(dedupe_index_organizations_path)
+        baseline = queries_for(dedupe_index_organizations_path)
+
+        create_candidate_pairs.call(3)
+
+        expect(queries_for(dedupe_index_organizations_path)).to eq(baseline)
+      end
     end
 
     describe "GET dedupe_preview" do
@@ -630,23 +657,13 @@ RSpec.describe "Dedupable concern", type: :request do
             2.times { create(:person, first_name: "Pat", last_name: last_name, email: "#{SecureRandom.hex(4)}@example.com") }
           end
         end
-        count_queries = -> do
-          count = 0
-          subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
-            count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
-          end
-          get dedupe_index_people_path
-          ActiveSupport::Notifications.unsubscribe(subscriber)
-          expect(response).to have_http_status(:ok)
-          count
-        end
         create_candidate_pairs.call(1)
-        count_queries.call
-        baseline = count_queries.call
+        queries_for(dedupe_index_people_path)
+        baseline = queries_for(dedupe_index_people_path)
 
         create_candidate_pairs.call(3)
 
-        expect(count_queries.call).to eq(baseline)
+        expect(queries_for(dedupe_index_people_path)).to eq(baseline)
       end
 
       it "returns from the person edit page to their row on the deduper" do
@@ -1319,6 +1336,23 @@ RSpec.describe "Dedupable concern", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same title")
+      end
+
+      it "does not issue more queries as more candidates are listed" do
+        sign_in admin
+        create_candidate_pairs = ->(count) do
+          count.times do
+            title = "Mask Making #{SecureRandom.hex(4)}"
+            [ title, title.upcase ].each { |workshop_title| create(:workshop, title: workshop_title, author: create(:person)) }
+          end
+        end
+        create_candidate_pairs.call(1)
+        queries_for(dedupe_index_workshops_path)
+        baseline = queries_for(dedupe_index_workshops_path)
+
+        create_candidate_pairs.call(3)
+
+        expect(queries_for(dedupe_index_workshops_path)).to eq(baseline)
       end
 
       it "denies access to a regular user" do
