@@ -85,6 +85,14 @@
       <p class="mb-4 text-sm text-gray-600">
         People the portal names in specific places. While chosen, they can't be renamed, deleted, or merged.
       </p>
+      <% import_user = Setting.current.import_user %>
+      <%= f.input :import_user_id,
+                  collection: import_user.present? ? [ [ import_user.remote_search_label[:label], import_user.id ] ] : [],
+                  selected: import_user&.id,
+                  prompt: "Search users",
+                  label: "Import user stand-in",
+                  hint: "Credited as created by / updated by on imported records when the source names no staff member. It doesn't need to be able to sign in.",
+                  input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
         <% administrator = Setting.current.ce_administrator %>
         <%= f.input :ce_administrator_id,
@@ -99,14 +107,6 @@
                     placeholder: Setting.ce_administrator_title,
                     hint: "Printed beside their name on the signature line" %>
       </div>
-      <% import_user = Setting.current.import_user %>
-      <%= f.input :import_user_id,
-                  collection: import_user.present? ? [ [ import_user.remote_search_label[:label], import_user.id ] ] : [],
-                  selected: import_user&.id,
-                  prompt: "Search users",
-                  label: "Import user",
-                  hint: "Credited as created by / updated by on imported records when the source names no staff member. It doesn't need to be able to sign in.",
-                  input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
         <% participant_credit_person = Setting.current.participant_credit_person %>
         <%= f.input :participant_credit_person_id,
@@ -121,7 +121,7 @@
                     collection: external_payer_person.present? ? [ [ external_payer_person.remote_search_label[:label], external_payer_person.id ] ] : [],
                     selected: external_payer_person&.id,
                     prompt: "Search people",
-                    label: "External payer",
+                    label: "External payer stand-in",
                     hint: "Stripe payments the portal can't match to a person land here. Blank falls back to the person named \"External Payer\", which isn't locked",
                     input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
       </div>
