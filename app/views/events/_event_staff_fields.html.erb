@@ -53,6 +53,10 @@
     </div>
   </div>
 
+  <div class="mt-4 border-t border-gray-100 pt-4">
+    <%= render "events/staff_card_details", person: person, label_class: label_class %>
+  </div>
+
   <%# The event bio overrides the profile bio on the public staff page; blank
       falls back to it — see EventStaff#public_bio. %>
   <div class="<%= "hidden" unless expanded %> mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2" data-expandable-card-target="body">

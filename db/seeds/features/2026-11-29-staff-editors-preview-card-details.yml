@@ -1,0 +1,12 @@
+name: "Staff editors preview each person's card details"
+area: events
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/event_staffs"
+summary: >-
+  While editing an event's staff, each person shows the pronouns, organization,
+  credentials, facilitator-since year, and tags their "Meet the staff" card will
+  display, so you can spot gaps before registrants see them.
+pro_tips:
+  - "These come from the person's profile and its visibility settings; use \"Edit on profile\" to change them."
+  - "Tags include their facilitator experience badge, sectors, and age ranges; a star marks the primary one."

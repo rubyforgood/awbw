@@ -7,32 +7,23 @@
   <div class="flex flex-wrap justify-center gap-6">
     <% event_staffs.each do |event_staff| %>
       <% person = event_staff.person.decorate %>
-      <% active_affiliation = person.affiliations.find { |a| !a.inactive? } %>
-      <% org = active_affiliation&.organization %>
+      <% org = person.staff_card_organization %>
       <% bio = event_staff.public_bio %>
       <% credentials = person.visible_credentials %>
-      <%# Sectors and age ranges, each gated by its own profile toggle. The card
-          leads with the primary sector and primary age range (primary sorts first);
-          any remaining sectors/age ranges collapse into a "+N" chip that lists them
-          all on hover (title tooltip — the card clips overflow, so no popover). %>
-      <% sector_items = person.profile_show_sectors? ? person.sectorable_items.includes(:sector).sort_by { |si| [ si.is_primary? ? 0 : 1, si.sector&.name.to_s.downcase ] } : [] %>
-      <% primary_age_groups = person.profile_show_age_ranges? ? person.primary_age_groups : [] %>
-      <% additional_age_groups = person.profile_show_age_ranges? ? person.additional_age_groups : [] %>
-      <% age_groups = primary_age_groups + additional_age_groups %>
+      <%# The card leads with the primary sector and primary age range; any others
+          collapse into a "+N" chip listing them all on hover (title tooltip — the
+          card clips overflow, so no popover). %>
+      <% sector_items = person.staff_card_sector_items %>
+      <% primary_age_groups = person.staff_card_primary_age_groups %>
+      <% age_groups = primary_age_groups + person.staff_card_additional_age_groups %>
       <% lead_sector = sector_items.first %>
       <% lead_age = age_groups.first %>
       <% lead_age_primary = lead_age && primary_age_groups.include?(lead_age) %>
       <% overflow_count = (sector_items.size - (lead_sector ? 1 : 0)) + (age_groups.size - (lead_age ? 1 : 0)) %>
       <% overflow_title = [ ("Sectors: #{sector_items.map { |si| si.sector&.name }.compact.join(", ")}" if sector_items.any?),
                             ("Age ranges: #{age_groups.map(&:name).join(", ")}" if age_groups.any?) ].compact.join(" · ") %>
-      <%# Facilitator tenure → one experience badge, computed from already-loaded
-          affiliations (avoids the decorator's query-heavy badges call). Thresholds
-          match PersonDecorator#compute_badges. %>
-      <% facilitator_since = person.profile_show_member_since? ? person.affiliations.select(&:facilitator?).filter_map(&:start_date).min : nil %>
-      <% experience = if facilitator_since
-           years = Date.current.year - facilitator_since.year
-           years >= 10 ? [ :legacy_facilitator, "Legacy facilitator" ] : (years >= 3 ? [ :seasoned_facilitator, "Seasoned facilitator" ] : [ :new_facilitator, "New facilitator" ])
-         end %>
+      <% facilitator_since = person.staff_card_facilitator_since %>
+      <% experience = person.staff_card_experience %>
 
       <div class="group w-48 sm:w-56 h-96 [perspective:1000px] cursor-pointer transition-transform duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-xl"
            data-controller="flip-card"
