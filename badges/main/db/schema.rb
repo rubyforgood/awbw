@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_214500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_165621) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -1717,7 +1717,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_214500) do
     t.string "email_2"
     t.string "email_2_type"
     t.string "email_type"
-    t.boolean "external_payer"
     t.string "facebook_url"
     t.text "filemaker_code"
     t.string "first_name", null: false
@@ -1754,7 +1753,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_214500) do
     t.integer "updated_by_id"
     t.string "youtube_url"
     t.index ["created_by_id"], name: "index_people_on_created_by_id"
-    t.index ["external_payer"], name: "index_people_on_external_payer", unique: true
     t.index ["first_name", "last_name", "email"], name: "index_people_on_name_and_email", unique: true
     t.index ["updated_by_id"], name: "index_people_on_updated_by_id"
   end
@@ -2143,15 +2141,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_214500) do
     t.bigint "participant_credit_person_id"
     t.integer "membership_autopay_window_days"
     t.bigint "story_share_hero_story_id"
+    t.bigint "external_payer_person_id"
+    t.bigint "programs_person_id"
+    t.bigint "trainings_person_id"
+    t.bigint "facilitator_person_id"
+    t.bigint "staff_person_id"
+    t.bigint "info_email_person_id"
+    t.bigint "no_reply_email_person_id"
+    t.bigint "reply_to_email_person_id"
+    t.string "trainings_email"
     t.index ["ce_administrator_id"], name: "index_settings_on_ce_administrator_id"
     t.index ["created_by_id"], name: "index_settings_on_created_by_id"
+    t.index ["external_payer_person_id"], name: "index_settings_on_external_payer_person_id"
+    t.index ["facilitator_person_id"], name: "index_settings_on_facilitator_person_id"
     t.index ["import_user_id"], name: "index_settings_on_import_user_id"
+    t.index ["info_email_person_id"], name: "index_settings_on_info_email_person_id"
+    t.index ["no_reply_email_person_id"], name: "index_settings_on_no_reply_email_person_id"
     t.index ["organization_id"], name: "index_settings_on_organization_id"
     t.index ["participant_credit_person_id"], name: "index_settings_on_participant_credit_person_id"
+    t.index ["programs_person_id"], name: "index_settings_on_programs_person_id"
     t.index ["remittance_address_id"], name: "index_settings_on_remittance_address_id"
+    t.index ["reply_to_email_person_id"], name: "index_settings_on_reply_to_email_person_id"
     t.index ["return_address_id"], name: "index_settings_on_return_address_id"
     t.index ["singleton"], name: "index_settings_on_singleton", unique: true
+    t.index ["staff_person_id"], name: "index_settings_on_staff_person_id"
     t.index ["story_share_hero_story_id"], name: "index_settings_on_story_share_hero_story_id"
+    t.index ["trainings_person_id"], name: "index_settings_on_trainings_person_id"
     t.index ["updated_by_id"], name: "index_settings_on_updated_by_id"
   end
 
@@ -2991,7 +3006,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_214500) do
   add_foreign_key "settings", "addresses", column: "return_address_id", on_delete: :nullify
   add_foreign_key "settings", "organizations"
   add_foreign_key "settings", "people", column: "ce_administrator_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "external_payer_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "facilitator_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "info_email_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "no_reply_email_person_id", on_delete: :nullify
   add_foreign_key "settings", "people", column: "participant_credit_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "programs_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "reply_to_email_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "staff_person_id", on_delete: :nullify
+  add_foreign_key "settings", "people", column: "trainings_person_id", on_delete: :nullify
   add_foreign_key "settings", "stories", column: "story_share_hero_story_id", on_delete: :nullify
   add_foreign_key "settings", "users", column: "import_user_id", on_delete: :nullify
   add_foreign_key "staff_aliases", "users"

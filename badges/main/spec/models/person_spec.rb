@@ -1151,6 +1151,95 @@ RSpec.describe Person, "scholarship index helpers" do
     end
   end
 
+  describe ".external_payer" do
+    it "is the person chosen in settings" do
+      chosen = create(:person)
+      Setting.create!(external_payer_person: chosen)
+
+      expect(described_class.external_payer).to eq(chosen)
+    end
+
+    it "falls back to the person named External Payer" do
+      named = create(:person, first_name: "External", last_name: "Payer")
+
+      expect(described_class.external_payer).to eq(named)
+    end
+
+    it "creates the person named External Payer when none exists, then reuses it" do
+      payer = described_class.external_payer
+
+      expect(described_class.external_payer).to eq(payer)
+      expect(payer).to have_attributes(first_name: "External", last_name: "Payer")
+    end
+  end
+
+  describe "External Payer locks" do
+    let(:payer) { create(:person, first_name: "External", last_name: "Payer") }
+
+    before { Setting.create!(external_payer_person: payer) }
+
+    it "is the External Payer only while chosen in settings" do
+      expect(payer).to be_external_payer
+      expect(create(:person)).not_to be_external_payer
+    end
+
+    it "can't be renamed" do
+      expect(payer.update(first_name: "Jane")).to be(false)
+      expect(payer.errors[:base]).to include(a_string_including("can't be renamed"))
+    end
+
+    it "still saves other changes" do
+      expect(payer.update(notes: "Holds unmatched Stripe payments")).to be(true)
+    end
+
+    it "can't be deleted" do
+      expect(payer.destroy).to be(false)
+      expect(payer.errors[:base]).to include(a_string_including("can't be deleted"))
+      expect(described_class.exists?(payer.id)).to be(true)
+    end
+
+    it "leaves other people's renames alone" do
+      person = create(:person)
+
+      expect(person.update(first_name: "Renamed")).to be(true)
+    end
+  end
+
+  describe "shared record locks" do
+    let(:shared) { create(:person, first_name: "AWBW", last_name: "Programs") }
+
+    before { Setting.create!(programs_person: shared) }
+
+    it "says why while chosen in settings" do
+      expect(shared.lock_reason).to eq("it's chosen in App settings")
+      expect(create(:person).lock_reason).to be_nil
+    end
+
+    it "can't be renamed" do
+      expect(shared.update(last_name: "Staff")).to be(false)
+      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's chosen in App settings.")
+    end
+
+    it "can't be deleted" do
+      expect(shared.destroy).to be(false)
+      expect(described_class.exists?(shared.id)).to be(true)
+    end
+
+    it "unlocks once no longer chosen" do
+      Setting.current.update!(programs_person: nil)
+
+      expect(shared.reload.update(last_name: "Staff")).to be(true)
+    end
+
+    it "locks the CE administrator and participant stand-in too" do
+      administrator, stand_in = create_list(:person, 2)
+      Setting.current.update!(ce_administrator: administrator, participant_credit_person: stand_in)
+
+      expect(administrator.reload.update(last_name: "Renamed")).to be(false)
+      expect(stand_in.reload.destroy).to be(false)
+    end
+  end
+
   describe "FileMaker codes" do
     it "parses a trimmed, de-duplicated list from the column" do
       person = build(:person, filemaker_code: " 00006 , 00012,00006 ")

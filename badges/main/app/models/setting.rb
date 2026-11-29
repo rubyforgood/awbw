@@ -13,19 +13,46 @@ class Setting < ApplicationRecord
   DEFAULT_ANNUAL_MEMBERSHIP_CENTS = 10000
   DEFAULT_MEMBERSHIP_RENEWAL_WINDOW_DAYS = 30
   DEFAULT_MEMBERSHIP_AUTOPAY_WINDOW_DAYS = 7
+  MAILBOX_PEOPLE = {
+    info_email: :info_email_person,
+    no_reply_email: :no_reply_email_person,
+    reply_to_email: :reply_to_email_person,
+    programs_email: :programs_person,
+    trainings_email: :trainings_person
+  }.freeze
+  MAILBOX_NAMES = {
+    info_email: "Contact",
+    no_reply_email: "No-reply",
+    reply_to_email: "Reply-to",
+    programs_email: "Programs",
+    trainings_email: "Trainings"
+  }.freeze
+  LOCKED_PERSON_FIELDS = (
+    %i[ce_administrator_id participant_credit_person_id external_payer_person_id
+       facilitator_person_id staff_person_id] +
+    MAILBOX_PEOPLE.values.map { |association| :"#{association}_id" }
+  ).freeze
 
   belongs_to :organization, optional: true
   belongs_to :return_address, class_name: "Address", optional: true
   belongs_to :remittance_address, class_name: "Address", optional: true
   belongs_to :ce_administrator, class_name: "Person", optional: true
   belongs_to :participant_credit_person, class_name: "Person", optional: true
+  belongs_to :external_payer_person, class_name: "Person", optional: true
+  belongs_to :programs_person, class_name: "Person", optional: true
+  belongs_to :info_email_person, class_name: "Person", optional: true
+  belongs_to :no_reply_email_person, class_name: "Person", optional: true
+  belongs_to :reply_to_email_person, class_name: "Person", optional: true
+  belongs_to :trainings_person, class_name: "Person", optional: true
+  belongs_to :facilitator_person, class_name: "Person", optional: true
+  belongs_to :staff_person, class_name: "Person", optional: true
   belongs_to :import_user, class_name: "User", optional: true
   belongs_to :story_share_hero_story, class_name: "Story", optional: true
 
   # singleton is a constant true behind a unique index: MySQL has no CHECK-based
   # way to cap a table at one row, but a unique index on a constant does it.
   validates :singleton, uniqueness: true
-  validates :info_email, :reply_to_email, :programs_email, :no_reply_email,
+  validates :info_email, :reply_to_email, :programs_email, :no_reply_email, :trainings_email,
             format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" },
             allow_blank: true
   validates :invoice_prefix, length: { maximum: 20 }
@@ -174,6 +201,16 @@ class Setting < ApplicationRecord
     stored(:participant_credit_person_id)
   end
 
+  # The person unmatched Stripe payments are recorded against.
+  def self.external_payer_person_id
+    stored(:external_payer_person_id)
+  end
+
+  # The designated people, who can't be renamed, deleted, or merged while chosen.
+  def self.locked_person_ids
+    LOCKED_PERSON_FIELDS.filter_map { |field| stored(field) }
+  end
+
   # The signatory's title, printed beside their name on the certificate.
   def self.ce_administrator_title
     stored(:ce_administrator_title) || DEFAULT_CE_ADMINISTRATOR_TITLE
@@ -202,23 +239,36 @@ class Setting < ApplicationRecord
   # The public contact mailbox, shown on the contact page, the story-share footer,
   # and the invoice/receipt header.
   def self.info_email
-    stored(:info_email) || ENV["INFO_EMAIL"].presence || programs_email
+    mailbox_person_email(:info_email) || stored(:info_email) || ENV["INFO_EMAIL"].presence || programs_email
   end
 
   # The staffed programs mailbox: the reply_to on portal mail and the address users
   # are told to write to.
   def self.programs_email
-    stored(:programs_email) || ENV["PROGRAMS_EMAIL"].presence || reply_to_email
+    mailbox_person_email(:programs_email) || stored(:programs_email) || ENV["PROGRAMS_EMAIL"].presence || reply_to_email
+  end
+
+  # The registration mailbox, which shares the programs one until it's chosen.
+  def self.trainings_email
+    mailbox_person_email(:trainings_email) || stored(:trainings_email) || programs_email
+  end
+
+  # The address of the record chosen for a mailbox, skipping a placeholder nobody reads.
+  def self.mailbox_person_email(mailbox)
+    person = stored_association(MAILBOX_PEOPLE.fetch(mailbox))
+    return if person.nil? || person.placeholder_email?
+
+    person.email.presence
   end
 
   # The unattended sending mailbox, used as the from: on event mail so replies land
   # in the programs mailbox instead.
   def self.no_reply_email
-    stored(:no_reply_email) || ENV["NO_REPLY_EMAIL"].presence || reply_to_email
+    mailbox_person_email(:no_reply_email) || stored(:no_reply_email) || ENV["NO_REPLY_EMAIL"].presence || reply_to_email
   end
 
   def self.reply_to_email
-    stored(:reply_to_email) || ENV["REPLY_TO_EMAIL"].presence
+    mailbox_person_email(:reply_to_email) || stored(:reply_to_email) || ENV["REPLY_TO_EMAIL"].presence
   end
 
   # The domain marking an address as a stand-in rather than a real one. Fixed, not

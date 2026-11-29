@@ -87,7 +87,7 @@ class Person < ApplicationRecord
 
   before_validation :normalize_names
   before_destroy :destroy_memberships, prepend: true
-  before_destroy :prevent_external_payer_destroy, prepend: true
+  before_destroy :prevent_locked_destroy, prepend: true
 
   # Unicode-aware, plus the zero-width characters [[:space:]] skips; pasted addresses carry both.
   EMAIL_WHITESPACE = /[[:space:]\u200B-\u200D\u2060\uFEFF]/
@@ -113,7 +113,7 @@ class Person < ApplicationRecord
   validates :youtube_url, length: { maximum: 255 }
   validates :twitter_url, length: { maximum: 255 }
   validate :unique_name_and_email_combination
-  validate :external_payer_name_is_fixed, on: :update
+  validate :locked_name_is_fixed, on: :update
 
   # Autocorrect and pasted text swap in look-alike dashes; storing a plain hyphen keeps "Smith-Jones" one person.
   DASH_VARIANTS = /[\u2010-\u2015\u2212]/
@@ -681,6 +681,17 @@ class Person < ApplicationRecord
     persisted? && id == Setting.participant_credit_person_id
   end
 
+  def external_payer?
+    persisted? && id == Setting.external_payer_person_id
+  end
+
+  # Why a person chosen in App settings can't be renamed, deleted, or merged; nil for everyone else.
+  def lock_reason
+    return unless persisted? && Setting.locked_person_ids.include?(id)
+
+    external_payer? ? "unmatched payments fall back to it" : "it's chosen in App settings"
+  end
+
   # The lowest numbered placeholder nobody with this name is using yet.
   def next_free_placeholder_email
     scope = Person.where("LOWER(first_name) = ? AND LOWER(last_name) = ?", first_name.downcase, last_name.downcase)
@@ -729,14 +740,8 @@ class Person < ApplicationRecord
   end
 
   def self.external_payer
-    find_by(external_payer: true) || begin
-      payer = find_by(first_name: "External", last_name: "Payer") ||
-              new(first_name: "External", last_name: "Payer")
-      payer.update!(external_payer: true)
-      payer
-    rescue ActiveRecord::RecordNotUnique
-      find_by!(external_payer: true)
-    end
+    find_by(id: Setting.external_payer_person_id) ||
+      find_or_create_by!(first_name: "External", last_name: "Payer")
   end
 
   remote_searchable_by :first_name, :last_name, :email, :legal_first_name, :email_2
@@ -807,17 +812,20 @@ class Person < ApplicationRecord
     end
   end
 
-  def external_payer_name_is_fixed
-    return unless external_payer?
+  def locked_name_is_fixed
     return unless will_save_change_to_first_name? || will_save_change_to_last_name?
 
-    errors.add(:base, "The External Payer record can't be renamed — unmatched payments fall back to it.")
+    reason = lock_reason
+    return unless reason
+
+    errors.add(:base, "The #{first_name_was} #{last_name_was} record can't be renamed — #{reason}.")
   end
 
-  def prevent_external_payer_destroy
-    return unless external_payer?
+  def prevent_locked_destroy
+    reason = lock_reason
+    return unless reason
 
-    errors.add(:base, "The External Payer record can't be deleted — unmatched payments fall back to it.")
+    errors.add(:base, "The #{full_name} record can't be deleted — #{reason}.")
     throw :abort
   end
 
