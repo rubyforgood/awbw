@@ -1,0 +1,11 @@
+name: "Lock the people chosen in App settings"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/admin/settings"
+summary: >-
+  People chosen in App settings (the CE administrator, the defaults, and the records behind
+  each mailbox) can't be renamed, deleted, or merged while chosen.
+pro_tips:
+  - "Their profile and edit pages say they're locked and link back to App settings."
+  - "The External payer default holds Stripe payments the portal can't match to anyone."

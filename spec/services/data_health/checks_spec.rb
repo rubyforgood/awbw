@@ -412,6 +412,16 @@ RSpec.describe DataHealth::UnconfiguredAppSettings do
 
   def address_for(owner) = create(:address, addressable: owner)
 
+  def mailbox_addresses = Setting::MAILBOX_NAMES.keys.index_with { |mailbox| "#{mailbox.to_s.dasherize}@example.test" }
+
+  def configured_setting(**attributes)
+    Setting.create!(organization: organization,
+                    return_address: address_for(organization),
+                    remittance_address: address_for(organization),
+                    external_payer_person: create(:person),
+                    **mailbox_addresses, **attributes)
+  end
+
   it "flags a deployment with no settings row at all" do
     check = described_class.new
 
@@ -421,7 +431,7 @@ RSpec.describe DataHealth::UnconfiguredAppSettings do
   end
 
   it "names only what is still unset" do
-    Setting.create!(organization: organization, return_address: address_for(organization))
+    configured_setting(remittance_address: nil)
 
     expect(described_class.new.explanation)
       .to end_with("Not chosen: a remittance address for checks.")
@@ -429,17 +439,13 @@ RSpec.describe DataHealth::UnconfiguredAppSettings do
 
   it "counts a missing tax ID, which the invoice header prints" do
     untaxed = create(:organization, tax_id: nil)
-    Setting.create!(organization: untaxed,
-                    return_address: address_for(untaxed),
-                    remittance_address: address_for(untaxed))
+    configured_setting(organization: untaxed)
 
     expect(described_class.new.explanation).to end_with("Not chosen: a tax ID on #{untaxed.name}.")
   end
 
   it "stays quiet once an admin has chosen them" do
-    Setting.create!(organization: organization,
-                    return_address: address_for(organization),
-                    remittance_address: address_for(organization))
+    configured_setting
 
     check = described_class.new
 
@@ -447,15 +453,32 @@ RSpec.describe DataHealth::UnconfiguredAppSettings do
     expect(check.explanation).not_to include("Not chosen")
   end
 
+  it "counts an unset External payer, whose fallback isn't locked" do
+    configured_setting(external_payer_person: nil)
+
+    expect(described_class.new.explanation).to end_with("Not chosen: the External payer default person.")
+  end
+
+  it "counts a mailbox with neither a record nor an address" do
+    configured_setting(no_reply_email: nil)
+
+    expect(described_class.new.explanation).to end_with("Not chosen: a record or address for the No-reply mailbox.")
+  end
+
+  it "accepts a record in place of a mailbox address" do
+    configured_setting(no_reply_email: nil, no_reply_email_person: create(:person))
+
+    expect(described_class.new).not_to be_any
+  end
+
+  it "leaves an unset Trainings mailbox alone, since it uses the Programs one" do
+    configured_setting(trainings_email: nil)
+
+    expect(described_class.new).not_to be_any
+  end
+
   context "when the portal issues CE credit" do
     let!(:ce_registration) { create(:continuing_education_registration) }
-
-    def configured_setting(**attributes)
-      Setting.create!(organization: organization,
-                      return_address: address_for(organization),
-                      remittance_address: address_for(organization),
-                      **attributes)
-    end
 
     it "counts a missing CE signatory, which certificates print" do
       configured_setting

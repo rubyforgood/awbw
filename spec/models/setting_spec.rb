@@ -275,6 +275,80 @@ RSpec.describe Setting do
     end
   end
 
+  describe ".external_payer_person_id" do
+    it "is the id of the person the row points at" do
+      person = create(:person)
+      Setting.create!(external_payer_person: person)
+
+      expect(described_class.external_payer_person_id).to eq(person.id)
+    end
+
+    it "is blank until an admin picks someone" do
+      expect(described_class.external_payer_person_id).to be_nil
+    end
+  end
+
+  describe ".locked_person_ids" do
+    it "is every person chosen in App settings" do
+      administrator, stand_in, payer, programs, staff = create_list(:person, 5)
+      Setting.create!(ce_administrator: administrator, participant_credit_person: stand_in,
+                      external_payer_person: payer, programs_person: programs, staff_person: staff)
+
+      expect(described_class.locked_person_ids)
+        .to contain_exactly(administrator.id, stand_in.id, payer.id, programs.id, staff.id)
+    end
+
+    it "is empty until an admin picks someone" do
+      expect(described_class.locked_person_ids).to be_empty
+    end
+  end
+
+  describe ".programs_email from the Programs record" do
+    it "uses the Programs record's email over the stored field" do
+      person = create(:person, email: "programs-person@example.test")
+      described_class.create!(programs_person: person, programs_email: "stored@example.test")
+
+      expect(described_class.programs_email).to eq("programs-person@example.test")
+    end
+
+    it "falls back to the stored field when the record has no real email" do
+      person = create(:person, email: PlaceholderEmail.first)
+      described_class.create!(programs_person: person, programs_email: "stored@example.test")
+
+      expect(described_class.programs_email).to eq("stored@example.test")
+    end
+  end
+
+  describe "mailboxes from their records" do
+    it "uses each chosen record's email over the stored field" do
+      contact, no_reply, reply_to = create_list(:person, 3)
+      described_class.create!(info_email_person: contact, no_reply_email_person: no_reply,
+                              reply_to_email_person: reply_to, info_email: "stored@example.test")
+
+      expect(described_class.info_email).to eq(contact.email)
+      expect(described_class.no_reply_email).to eq(no_reply.email)
+      expect(described_class.reply_to_email).to eq(reply_to.email)
+    end
+
+    it "sends registration mail from the Programs mailbox until Trainings is chosen" do
+      described_class.create!(programs_email: "programs@example.test")
+
+      expect(described_class.trainings_email).to eq("programs@example.test")
+
+      trainings = create(:person)
+      described_class.current.update!(trainings_person: trainings)
+
+      expect(described_class.trainings_email).to eq(trainings.email)
+    end
+
+    it "locks the records chosen for mailboxes" do
+      contact = create(:person)
+      described_class.create!(info_email_person: contact)
+
+      expect(described_class.locked_person_ids).to contain_exactly(contact.id)
+    end
+  end
+
   describe ".participant_credit_person_id" do
     it "is the id of the person the row points at" do
       person = create(:person)

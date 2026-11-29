@@ -61,6 +61,9 @@
                                        person_snapshot_link(@person, link_class: "ms-1 align-middle") ].compact, " "),
                      back: back, actions: actions, width: "max-w-7xl",
                      sticky_header: true, card: false } do %>
+  <% if allowed_to?(:dedupe?, Person) %>
+    <%= render "people/locked_record_notice", person: @person %>
+  <% end %>
   <% if allowed_to?(:index?, User) %>
     <%= render "people/multiple_user_accounts_warning", person: @person, return_to: "person_edit" %>
   <% end %>

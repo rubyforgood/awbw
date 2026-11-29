@@ -6,7 +6,7 @@ namespace :fm do
     dry_run = ENV["DRY_RUN"] != "false"
     verbose = ENV["VERBOSE"] == "true"
     import_user = Setting.import_user
-    abort "No import user chosen — pick one on /admin/settings (Imports)." unless import_user
+    abort "No import user chosen — pick one on /admin/settings (Default people)." unless import_user
 
     payer_row_ids = %w[P78311 P78755 P78969].freeze
     partner_rate_cents = 5_000

@@ -1,12 +1,13 @@
 module DataHealth
-  # Whether an admin has told the portal which organization it runs as, and which
-  # addresses its invoices print. Each of these falls back to the deployment's own
-  # configuration, so an unset one is silent until it prints the wrong thing.
+  # Whether an admin has told the portal which organization it runs as, which addresses
+  # its invoices print, who unmatched payments land on, and what its mailboxes are.
+  # Each falls back to the deployment's own configuration, so an unset one is silent
+  # until it prints or sends the wrong thing.
   class UnconfiguredAppSettings < Check
     def title = "App settings not configured"
 
     def explanation
-      sentence = "Invoices, receipts and the public contact page print these. Until they're chosen " \
+      sentence = "Invoices, receipts, portal mail and the public contact page use these. Until they're chosen " \
                  "the portal falls back to the values the deployment was configured with, which " \
                  "nobody can see or correct from here."
       return sentence if missing.empty?
@@ -45,6 +46,13 @@ module DataHealth
           labels << "a return address for invoices" if setting.return_address.blank?
           labels << "a remittance address for checks" if setting.remittance_address.blank?
           labels << "who signs CE certificates" if setting.ce_administrator.blank? && ContinuingEducationRegistration.exists?
+          labels << "the External payer default person" if setting.external_payer_person.blank?
+          # Trainings falls back to the Programs mailbox, so it's never unset.
+          Setting::MAILBOX_PEOPLE.except(:trainings_email).each do |mailbox, association|
+            next if setting.public_send(association).present? || setting.public_send(mailbox).present?
+
+            labels << "a record or address for the #{Setting::MAILBOX_NAMES.fetch(mailbox)} mailbox"
+          end
         end
       end
     end
