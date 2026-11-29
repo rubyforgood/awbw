@@ -111,7 +111,7 @@
       <% [ [ :info_email, "Contact", "Shown on the contact page, the story-share footer, and the invoice header" ],
            [ :no_reply_email, "No-reply", "The from: on event mail, so replies land in the programs mailbox" ],
            [ :reply_to_email, "Reply-to", "Fallback for the other three. Outbound mail is sent from addresses tied to this domain's DNS records, so change these with care" ],
-           [ :programs_email, "Programs", "Where staff notifications go, and the reply-to on portal mail" ] ].each do |mailbox, name, purpose| %>
+           [ :programs_email, "Programs", "e.g. \"AWBW Programs\". Where staff notifications go, and the reply-to on portal mail" ] ].each do |mailbox, name, purpose| %>
         <% record_email = Setting.mailbox_person_email(mailbox) %>
         <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
           <%= render "person_picker", f: f, association: Setting::MAILBOX_PEOPLE.fetch(mailbox), label: "#{name} record", hint: purpose %>
