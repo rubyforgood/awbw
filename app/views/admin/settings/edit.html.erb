@@ -90,7 +90,7 @@
                   collection: import_user.present? ? [ [ import_user.remote_search_label[:label], import_user.id ] ] : [],
                   selected: import_user&.id,
                   prompt: "Search users",
-                  label: "Default import user",
+                  label: "Import user",
                   hint: "Credited as created by / updated by on imported records when the source names no staff member. It doesn't need to be able to sign in.",
                   input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
@@ -113,7 +113,7 @@
                     collection: participant_credit_person.present? ? [ [ participant_credit_person.remote_search_label[:label], participant_credit_person.id ] ] : [],
                     selected: participant_credit_person&.id,
                     prompt: "Search people",
-                    label: "Default participant",
+                    label: "Participant",
                     hint: "Credited on content by an unnamed person (e.g. \"AWBW Participant\") with no profile link",
                     input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
         <% external_payer_person = Setting.current.external_payer_person %>
@@ -121,7 +121,7 @@
                     collection: external_payer_person.present? ? [ [ external_payer_person.remote_search_label[:label], external_payer_person.id ] ] : [],
                     selected: external_payer_person&.id,
                     prompt: "Search people",
-                    label: "Default payer",
+                    label: "External payer",
                     hint: "Stripe payments the portal can't match to a person land here. Blank falls back to the person named \"External Payer\", which isn't locked",
                     input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
       </div>
