@@ -333,7 +333,7 @@ module Ahoy
         { text: record.full_name.strip.presence || h.commentable_label(record), path: edit_path_for(record) }
       when User
         name = record.full_name.presence || h.commentable_label(record)
-        { text: "#{name} (user)", path: edit_path_for(record) }
+        { text: "#{name} (user)", path: show_path_for(record) }
       when Affiliation
         { text: [ record.display_title.presence, record.organization&.name, affiliation_dates(record) ].compact.join(" · "),
           path: edit_path_for(record) }

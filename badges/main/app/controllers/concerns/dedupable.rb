@@ -90,6 +90,8 @@ module Dedupable
                                reference_columns: config[:reference_columns])
     @reassignment_delete = deduper.reassignment_preview(@record_to_delete)
     @reassignment_keep = deduper.reassignment_preview(@record_to_keep)
+    @history_delete = deduper.history_preview(@record_to_delete)
+    @history_keep = deduper.history_preview(@record_to_keep)
     @lost_references = deduper.lost_references(@record_to_delete)
     @attachment_plan = deduper.attachment_plan(@record_to_keep, @record_to_delete)
     @unhandled_references = deduper.unhandled_references(@record_to_delete)
@@ -258,6 +260,8 @@ module Dedupable
   #                       for a target set too large to enumerate (e.g. author_id => "person") (optional)
   #   field_notes:        Hash of { column_name => hint } rendered under the keeper's field, to guide
   #                       an admin on what to enter (e.g. full_name is a legacy free-text author) (optional)
+  #   column_sections:    Hash of { column_name => heading } starting a titled group of field rows at
+  #                       that column, e.g. a person's profile settings (optional)
   #   field_logins:       Lambda(record) returning { column_name => User } for fields holding a login's
   #                       email, so the preview flags them with the login's status (optional)
   #   deprecated_columns: Array of column names to render muted with a "Deprecated" badge (optional)
@@ -360,6 +364,7 @@ module Dedupable
       belongs_to_options: opts.is_a?(Proc) ? opts.call : (opts || {}),
       remote_select_options: config[:remote_select_options] || {},
       field_notes: config[:field_notes] || {},
+      column_sections: config[:column_sections] || {},
       field_logins: config[:field_logins],
       deprecated_columns: Array(config[:deprecated_columns]).map(&:to_s),
       preview_images: config[:preview_images],
