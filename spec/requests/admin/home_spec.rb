@@ -22,16 +22,16 @@ RSpec.describe "Admin home", type: :request do
     )
   end
 
-  it "links the Affiliations (AWBW) card to the app organization's active affiliations, without a staff aliases card" do
+  it "links the Affiliations (AWBW-only) card to the app organization's active affiliations, without a staff aliases card" do
     app_org = create(:organization, name: Setting.organization_name)
 
     get "/admin"
 
     page = Capybara.string(response.body)
-    expect(page).to have_link("Affiliations (AWBW)", href: affiliations_path(organization_id: app_org.id, status: "Active"))
+    expect(page).to have_link("Affiliations (AWBW-only)", href: affiliations_path(organization_id: app_org.id, status: "Active"))
     expect(page).not_to have_link(href: staff_aliases_path)
     titles = page.all("h3").map { |node| node.text.strip }
-    expect(titles.each_cons(3)).to include([ "Affiliations", "Affiliations (AWBW)", "Allocations" ])
+    expect(titles.each_cons(3)).to include([ "Affiliations", "Affiliations (AWBW-only)", "Allocations" ])
   end
 
   it "links to the registrant importer from the Actions section, returning here" do

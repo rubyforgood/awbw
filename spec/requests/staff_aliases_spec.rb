@@ -25,12 +25,12 @@ RSpec.describe "Staff aliases", type: :request do
       expect(Capybara.string(response.body).find("##{ActionView::RecordIdentifier.dom_id(ignored)}")).to have_text("Ignored")
     end
 
-    it "links back to Affiliations (AWBW) when the app organization is known" do
+    it "links back to Affiliations (AWBW-only) when the app organization is known" do
       app_org = create(:organization, name: Setting.organization_name)
 
       get staff_aliases_path
 
-      expect(Capybara.string(response.body)).to have_link("Affiliations (AWBW)", href: affiliations_path(organization_id: app_org.id, status: "Active"))
+      expect(Capybara.string(response.body)).to have_link("Affiliations (AWBW-only)", href: affiliations_path(organization_id: app_org.id, status: "Active"))
     end
   end
 end
