@@ -390,7 +390,7 @@ class PeopleController < ApplicationController
       editable_columns: %w[
         first_name legal_first_name last_name pronouns pronunciation
         email email_type email_2 email_2_type
-        date_of_birth racial_ethnic_identity member_since best_time_to_call filemaker_code
+        date_of_birth racial_ethnic_identity best_time_to_call filemaker_code member_since
         blog_contributor notes bio shoutout_text
         facebook_url instagram_url linked_in_url twitter_url youtube_url
         display_name_preference anonymous_contributions
