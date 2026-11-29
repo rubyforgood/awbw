@@ -1,0 +1,10 @@
+name: "Users list opens each login's page"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/users"
+summary: >-
+  On the users list, click a login's email or its Confirmed, Access or Admin cell to open
+  its page; the back link returns to the same filtered page with that row highlighted.
+pro_tips:
+  - "The red lock in Access now means locked; an unconfirmed login shows a grey dash instead."

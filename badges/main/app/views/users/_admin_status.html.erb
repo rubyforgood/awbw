@@ -1,5 +1,7 @@
-<% if user.super_user? %>
-  <i class="fa-solid fa-user-shield text-blue-600" title="<%= "Granted at #{l(user.updated_at, format: :long)}" if user.updated_at.present? %><%= " by #{person_name(user.updated_by)}" if user.updated_by.present? %>"></i>
-<% else %>
-  <span>--</span>
+<%= link_to user_path(user, **local_assigns.fetch(:link_params, {})), data: { turbo_frame: "_top" }, class: "inline-flex items-center rounded px-1 hover:bg-gray-100" do %>
+  <% if user.super_user? %>
+    <i class="fa-solid fa-user-shield text-blue-600" title="<%= "Granted at #{l(user.updated_at, format: :long)}" if user.updated_at.present? %><%= " by #{person_name(user.updated_by)}" if user.updated_by.present? %>"></i>
+  <% else %>
+    <span>--</span>
+  <% end %>
 <% end %>

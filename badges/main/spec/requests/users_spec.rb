@@ -49,6 +49,46 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include("users_results")
       end
 
+      it "links each email to the user's show page, with no Edit or View buttons" do
+        user = create(:user, email: "row-link@example.com")
+
+        get users_url(search: "row-link"), headers: { "Turbo-Frame" => "users_results" }
+
+        expect(response.body).to include(%(href="#{user_path(user)}?))
+        expect(response.body).not_to include(edit_user_path(user))
+        expect(response.body).not_to include(">View</a>")
+      end
+
+      it "carries the list's filters on row links and highlights the row a user returns to" do
+        user = create(:user, email: "return-row@example.com")
+
+        get users_url(search: "return-row", page: 1, highlight: user.id), headers: { "Turbo-Frame" => "users_results" }
+
+        expect(response.body).to include(%(id="user_row_#{user.id}"), "ring-yellow-500", "reveal-section")
+        expect(response.body).to include(user_path(user, page: 1, search: "return-row", return_to: "users", highlight: user.id).gsub("&", "&amp;"))
+      end
+
+      it "keeps the red lock in Access for locked accounts, not unconfirmed ones" do
+        unconfirmed = create(:user, :unconfirmed, email: "access-unconfirmed@example.com")
+        locked = create(:user, :locked, email: "access-locked@example.com")
+
+        get users_url(search: "access-"), headers: { "Turbo-Frame" => "users_results" }
+
+        rows = Nokogiri::HTML(response.body).css("tr[id]").index_by { |row| row["id"] }
+        expect(rows["user_row_#{unconfirmed.id}"].css(".fa-lock")).to be_empty
+        expect(rows["user_row_#{unconfirmed.id}"].text).to include("--")
+        expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
+      end
+
+      it "links the confirmed, access and admin cells to the user's show page" do
+        user = create(:user, :admin, email: "cells@example.com")
+
+        get users_url(search: "cells@"), headers: { "Turbo-Frame" => "users_results" }
+
+        cells = Nokogiri::HTML(response.body).css("td a[href^='#{user_path(user)}?']")
+        expect(cells.size).to eq(4)
+      end
+
       it "sorts by a column and offers the reverse direction" do
         create(:user, email: "aaa-sort@example.com")
         create(:user, email: "zzz-sort@example.com")
@@ -134,6 +174,35 @@ RSpec.describe "/users", type: :request do
       it "renders successfully" do
         get user_url(user)
         expect(response).to be_successful
+      end
+
+      it "sends the Users link back to the filtered list at the row when opened from it" do
+        get user_url(user, return_to: "users", search: "abc", page: 2, highlight: user.id)
+
+        expect(response.body).to include("fa-arrow-left")
+        expect(response.body).to include(users_path(highlight: user.id, page: 2, search: "abc", anchor: "user_row_#{user.id}").gsub("&", "&amp;"))
+      end
+
+      it "shows each account activity change as before and after" do
+        create(:ahoy_event, name: "update.user", user: admin,
+               properties: { resource_type: "User", resource_id: user.id, record_type: "User", record_id: user.id,
+                             changes: { first_name: { before: "Sam", after: "Samantha" } } })
+
+        get user_url(user, section: "account_activity"), headers: { "Turbo-Frame" => "account_activity_section" }
+
+        expect(response.body).to include("First name:", "line-through", "&rarr;")
+      end
+
+      it "hides Update rows that only repeat an account event, keeping other edits" do
+        props = { resource_type: "User", resource_id: user.id }
+        create(:ahoy_event, name: "update.user", user: admin, properties: props.merge(changes: { locked_at: { before: nil, after: "2026-11-28T17:44:09-08:00" }, updated_by_id: { before: nil, after: admin.id } }))
+        create(:ahoy_event, name: "update.user", user: admin, properties: props.merge(changes: { first_name: { before: "Sam", after: "Samantha" } }))
+        create(:ahoy_event, name: "auth.account_locked", user: admin, properties: props.merge(record_type: "User", record_id: user.id))
+
+        get user_url(user, section: "account_activity"), headers: { "Turbo-Frame" => "account_activity_section" }
+
+        expect(response.body).to include("Account Locked", "Samantha")
+        expect(response.body).not_to include("Locked at:")
       end
     end
 

@@ -96,6 +96,15 @@ RSpec.describe Ahoy::EventDecorator do
       expect(event.comment_note).to eq(topic: "Follow-up", body: "Called to confirm.")
     end
 
+    it "shows a timestamp change as a readable date and an emptied value as (empty)" do
+      event = build(:ahoy_event, name: "update.user",
+                    properties: { "changes" => { "locked_at" => { "before" => "2026-11-28T17:44:09.961-08:00", "after" => nil } } }).decorate
+
+      summary = Time.use_zone("Pacific Time (US & Canada)") { event.changes_summary }
+
+      expect(summary).to eq([ { field: "Locked at", before: "Nov 28, 2026 5:44 PM", after: "(empty)" } ])
+    end
+
     it "names the account holder for a comment left on a user" do
       user = create(:user, first_name: "Sam", last_name: "Cole")
       comment = create(:comment, commentable: user)

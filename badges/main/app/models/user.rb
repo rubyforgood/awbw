@@ -361,7 +361,7 @@ class User < ApplicationRecord
 
   def after_unlock
     super
-    track_auth_event("auth.account_unlocked")
+    track_auth_event("auth.account_unlocked", { unlocked_at: Time.current })
   end
 
   def track_welcome_instructions
@@ -388,7 +388,7 @@ class User < ApplicationRecord
     if locked_at.present?
       track_auth_event("auth.account_locked", { locked_at: locked_at })
     else
-      track_auth_event("auth.account_unlocked")
+      track_auth_event("auth.account_unlocked", { unlocked_at: Time.current })
     end
   end
 

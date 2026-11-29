@@ -1,6 +1,22 @@
 class UsersController < ApplicationController
   include AhoyTracking, Dedupable
 
+  # An update.user payload left empty once every column an auth.* event already
+  # reports (lock, confirm, invite, login, password, admin, email) is removed,
+  # along with the stamps that ride along with any save.
+  AUTH_DUPLICATE_UPDATE_SQL = <<~SQL.squish.freeze
+    JSON_LENGTH(JSON_REMOVE(JSON_EXTRACT(properties, '$.changes'),
+      '$.locked_at', '$.failed_attempts', '$.unlock_token',
+      '$.confirmed_at', '$.confirmation_token', '$.confirmation_sent_at',
+      '$.email', '$.unconfirmed_email', '$.super_user', '$.inactive',
+      '$.encrypted_password', '$.reset_password_token', '$.reset_password_sent_at',
+      '$.welcome_instructions_token', '$.welcome_instructions_created_at',
+      '$.welcome_instructions_sent_at', '$.welcome_instructions_sent_by_id',
+      '$.sign_in_count', '$.current_sign_in_at', '$.last_sign_in_at',
+      '$.current_sign_in_ip', '$.last_sign_in_ip', '$.remember_created_at',
+      '$.updated_at', '$.updated_by_id')) = 0
+  SQL
+
   before_action :set_user, only: [ :show, :edit, :update, :destroy,
                                    :toggle_lock_status, :confirm_email,
                                    :send_welcome_instructions, :send_reset_password_instructions,
@@ -396,13 +412,19 @@ class UsersController < ApplicationController
   end
 
   def account_events_for(user, search: nil, by_user_id: nil)
-    scope = user_auth_events_base(user).includes(:user).order(time: :desc)
+    scope = user_auth_events_base(user).includes(:user).order(time: :desc).where.not(id: auth_duplicate_update_ids(user))
     if search.present?
       q = "%#{search}%"
       scope = scope.where("ahoy_events.name LIKE :q OR CAST(ahoy_events.properties AS CHAR) LIKE :q", q: q)
     end
     scope = scope.where(user_id: by_user_id) if by_user_id.present?
     scope
+  end
+
+  # update.user rows whose every change an auth.* event already shows (e.g. the
+  # locked_at save beside "Account locked").
+  def auth_duplicate_update_ids(user)
+    user_auth_events_base(user).where(name: "update.user").where(AUTH_DUPLICATE_UPDATE_SQL).select(:id)
   end
 
   def account_event_user_options(user)
