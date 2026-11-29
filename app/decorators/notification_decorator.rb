@@ -203,6 +203,10 @@ class NotificationDecorator < ApplicationDecorator
     "Failed (#{queued_on})"
   end
 
+  def delivered_at_label
+    delivered_at&.in_time_zone&.strftime("%B %-d, %Y %-l:%M %p %Z")
+  end
+
   # Whole-row tint on the communications index: red error for a failed send,
   # amber warning for one stuck pending past the grace period, default hover
   # otherwise (delivered, or still within the fresh-send window).
