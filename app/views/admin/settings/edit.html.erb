@@ -91,7 +91,7 @@
                   selected: import_user&.id,
                   prompt: "Search users",
                   label: "Import user",
-                  hint: "Credited as created by / updated by on imported records when the source names no staff member. It doesn't need to be able to sign in.",
+                  hint: "Credited as created by / updated by on imported records when the source names no staff member",
                   input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
         <%= render "person_picker", f: f, association: :facilitator_person, label: "Facilitator", hint: "e.g. \"AWBW Facilitator\"" %>
