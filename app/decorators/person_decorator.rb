@@ -181,7 +181,7 @@ class PersonDecorator < ApplicationDecorator
     @badges ||= compute_badges
   end
 
-  # What the event "Meet the staff" card shows, each piece gated by the person's
+  # What the event "Your event team" card shows, each piece gated by the person's
   # profile toggles. Computed from loaded associations so the roster avoids
   # per-person queries.
   def staff_card_organization

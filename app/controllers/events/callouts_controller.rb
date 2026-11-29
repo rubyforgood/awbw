@@ -374,7 +374,7 @@ module Events
       @event = @event_registration.event.decorate
     end
 
-    # "Meet the staff" roster: the event's staff as the same flip-cards the admin
+    # "Your event team" roster: the event's staff as the same flip-cards the admin
     # staff page shows (shared _staff_cards partial). Reachable only when the
     # built-in is published; the admin sample preview bypasses that gate.
     def staff

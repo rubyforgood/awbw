@@ -36,7 +36,7 @@
       <div class="ml-auto flex flex-wrap gap-1">
         <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
         <% if @event.event_registrations.active.exists? %>
-          <%= link_to "Meet the staff", staff_event_path(@event), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+          <%= link_to "Your event team", staff_event_path(@event), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
         <% end %>
         <% if allowed_to?(:edit?, @event) %>
           <%= link_to "Edit event", edit_event_path(@event), class: "text-sm #{eyebrow_link_class} px-2 py-1 admin-only bg-blue-100" %>

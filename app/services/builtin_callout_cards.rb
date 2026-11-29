@@ -58,7 +58,7 @@ class BuiltinCalloutCards
       EditorCard.new("payment", "fa-solid fa-credit-card", "orange", "Payment", "Your balance and payment history", "When the event has a cost", nil),
       EditorCard.new("scholarship", "fa-solid fa-award", "fuchsia", "Scholarship", "Your scholarship request and award", "When the registrant requested a scholarship", nil),
       EditorCard.new("videoconference", "fa-solid fa-video", "blue", "Videoconference", "Join details and add to calendar links", "When the event has a videoconference link", "Details come from this event's videoconference settings."),
-      EditorCard.new("staff", "fa-solid fa-people-group", "blue", "Meet the staff", "The team for this event", "When the event has staff", "The roster comes from this event's staff."),
+      EditorCard.new("staff", "fa-solid fa-people-group", "blue", "Your event team", "The team for this event", "When the event has staff", "The roster comes from this event's staff."),
       EditorCard.new("handouts", "fa-solid fa-folder-open", "blue", "Handouts", "Worksheets and resources for the event", "On facilitator trainings", "Items link to their relevant resources."),
       EditorCard.new("certificate", "fa-solid fa-certificate", "green", "Certificate of completion", "View and download your certificate", "Once the certificate is unlocked", nil),
       EditorCard.new("faq", "fa-solid fa-circle-question", "blue", "Frequently asked questions", "Common questions about the 2-day training", "On facilitator trainings", nil)
@@ -468,7 +468,7 @@ class BuiltinCalloutCards
     return if config_gap?("staff")
     return if registration.transferred_out?
     Card.new(icon_class: "fa-solid fa-people-group", color: "blue",
-             title: "Meet the staff",
+             title: "Your event team",
              subtitle: "The team for this event",
              href: registration_staff_path(registration.slug),
              target: nil, trailing_icon: "fa-solid fa-arrow-right")

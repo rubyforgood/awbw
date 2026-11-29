@@ -65,7 +65,7 @@ class EventPolicy < ApplicationPolicy
     end
   end
 
-  # Who can see the public "Meet the staff" roster. Mirrors event visibility for
+  # Who can see the public "Your event team" roster. Mirrors event visibility for
   # now, but kept as its own rule (rather than delegating to show?) so we can
   # tighten it later — e.g. registrants only — without affecting event show access.
   def staff?
