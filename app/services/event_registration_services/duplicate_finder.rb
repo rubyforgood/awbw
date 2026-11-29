@@ -12,30 +12,49 @@ module EventRegistrationServices
   class DuplicateFinder
     Group = Struct.new(:key, :label, :records, :reasons, :tier, keyword_init: true)
 
+    # The registration and registrant columns the signals compare, read for every
+    # registration — full records load only for grouped registrations.
+    MATCH_COLUMNS = {
+      id: "event_registrations.id", event_id: "event_registrations.event_id",
+      first_name: "people.first_name", legal_first_name: "people.legal_first_name", last_name: "people.last_name",
+      email: "people.email", email_2: "people.email_2", filemaker_code: "people.filemaker_code"
+    }.freeze
+
+    Candidate = Struct.new(*MATCH_COLUMNS.keys)
+
     def initialize(scope = EventRegistration.all)
-      @registrations = scope.includes(:registrant, :event).to_a
+      @scope = scope
+      @registrations = scope.joins(:registrant).pluck(*MATCH_COLUMNS.values.map { |column| Arel.sql(column) })
+                            .map { |values| Candidate.new(*values) }
     end
 
     def groups
-      union = UnionFind.new(@registrations.map(&:id))
-      cluster(union) { |registration| name_keys(registration) }
-      cluster(union) { |registration| email_keys(registration) }
-      cluster(union) { |registration| Array(filemaker_key(registration)) }
-
-      by_id = @registrations.index_by(&:id)
-      union.components.filter_map do |ids|
-        next if ids.size < 2
-        records = ids.map { |id| by_id[id] }.sort_by(&:id)
+      candidates = @registrations.index_by(&:id)
+      by_id = @scope.where(id: components.flatten).includes({ registrant: :user }, :event).index_by(&:id)
+      components.map do |ids|
+        records = ids.sort.map { |id| by_id[id] }
         Group.new(
           key: records.map(&:id).join("-"),
           label: label_for(records),
           records: records,
-          reasons: reasons_for(records)
+          reasons: reasons_for(ids.sort.map { |id| candidates[id] })
         )
       end.sort_by { |group| group.label.to_s.downcase }
     end
 
+    def group_count = components.size
+
     private
+
+    def components
+      @components ||= begin
+        union = UnionFind.new(@registrations.map(&:id))
+        cluster(union) { |registration| name_keys(registration) }
+        cluster(union) { |registration| email_keys(registration) }
+        cluster(union) { |registration| Array(filemaker_key(registration)) }
+        union.components.select { |ids| ids.size > 1 }
+      end
+    end
 
     def cluster(union)
       buckets = Hash.new { |hash, key| hash[key] = [] }
@@ -59,7 +78,7 @@ module EventRegistrationServices
     end
 
     def filemaker_reasons(records)
-      codes = records.filter_map { |registration| registration.registrant&.filemaker_code.presence }.uniq.sort
+      codes = records.filter_map { |registration| registration.filemaker_code.presence }.uniq.sort
       return [] if codes.empty?
       return [ "⚠ Different FileMaker codes (#{codes.join(", ")}) — verify these are the same person" ] if codes.size > 1
 
@@ -76,11 +95,10 @@ module EventRegistrationServices
     # First-name variant (nickname or legal first name) paired with the last name,
     # so "Bob Smith" and "Robert Smith" on one event cluster together.
     def name_keys(registration)
-      registrant = registration.registrant
-      last = normalized(registrant&.last_name)
+      last = normalized(registration.last_name)
       return [] if last.blank?
 
-      first_forms = [ registrant&.first_name, registrant&.legal_first_name ].filter_map { |name| name.presence }
+      first_forms = [ registration.first_name, registration.legal_first_name ].filter_map { |name| name.presence }
       first_forms
         .flat_map { |name| NicknameMap.variants_for(name) }
         .uniq
@@ -88,14 +106,13 @@ module EventRegistrationServices
     end
 
     def email_keys(registration)
-      registrant = registration.registrant
-      [ registrant&.email, registrant&.email_2 ]
+      [ registration.email, registration.email_2 ]
         .filter_map { |email| email.to_s.strip.downcase.presence }
         .map { |email| "#{registration.event_id}|#{email}" }
     end
 
     def filemaker_key(registration)
-      code = registration.registrant&.filemaker_code.to_s.strip.downcase
+      code = registration.filemaker_code.to_s.strip.downcase
       "#{registration.event_id}|fm|#{code}" if code.present?
     end
 
