@@ -3445,7 +3445,7 @@ RSpec.describe "Events", type: :request do
         expect(page).to have_link("Online Facilitator Training", href: edit_event_path(event))
       end
 
-      it "charts sign-ups by month, and on-demand completions by the month marked attended" do
+      it "charts sign-ups by month, and on-demand completions by the month marked attended too" do
         get dashboard_event_path(event)
         expect(response.body).to include("Sign-ups by month")
         expect(response.body).not_to include("Completions by month")
@@ -3453,8 +3453,7 @@ RSpec.describe "Events", type: :request do
         event.update!(on_demand: true)
         registration.update_columns(status: "attended", marked_attended_on: Date.new(2026, 3, 3))
         get dashboard_event_path(event)
-        expect(response.body).to include("Completions by month marked attended", "Mar 2026: 1")
-        expect(response.body).not_to include("Sign-ups by month")
+        expect(response.body).to include("Sign-ups by month", "Completions by month marked attended", "Mar 2026: 1")
       end
 
       it "renders the dashboard with registrant count and organizations" do
