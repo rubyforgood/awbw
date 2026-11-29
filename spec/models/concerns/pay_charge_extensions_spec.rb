@@ -76,6 +76,26 @@ RSpec.describe PayChargeExtensions do
     it "adjusts amount_cents_remaining after allocation" do
       expect(ExternalProcessorPayment.last.amount_cents_remaining).to eq(15_00)
     end
+
+    it "logs the allocation under the Stripe source, so the registration's change log shows it" do
+      logged = Ahoy::Event.find_by(name: "create.allocation", resource_id: Allocation.last.id)
+
+      expect(logged.properties["source"]).to eq(PayChargeExtensions::STRIPE_SOURCE)
+    end
+
+    it "leaves the log to the request when someone is signed in" do
+      unpaid = create(:event_registration, registrant: person, event: create(:event, cost_cents: 15_00))
+      Current.set(user: user) do
+        expect {
+          Pay::Charge.create!(customer: pay_customer, processor_id: "ch_signed_in", amount: 15_00, amount_refunded: 0,
+            currency: "usd", object: charge_object.merge("id" => "ch_signed_in", "amount" => 15_00),
+            metadata: { "event_registration_id" => unpaid.id })
+        }.not_to change(Ahoy::Event, :count)
+        expect(Analytics::LifecycleBuffer.store.map { |payload| payload[:name] }).to include("create.allocation")
+      end
+    ensure
+      Analytics::LifecycleBuffer.store.clear
+    end
   end
 
   describe "CE payment via ce_registration_id metadata" do

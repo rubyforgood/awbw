@@ -1,0 +1,11 @@
+name: "A registration's change log shows its money"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  The change log on a registration now lists every payment, scholarship, and
+  discount applied to it, including ones later removed. A person's history also
+  shows discounts on their registrations.
+pro_tips:
+  - "Card payments made through Stripe show with the source \"stripe\"."
+  - "Stripe payments from before this change have no log entry."

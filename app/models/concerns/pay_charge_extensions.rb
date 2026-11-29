@@ -1,12 +1,23 @@
 module PayChargeExtensions
   extend ActiveSupport::Concern
 
+  STRIPE_SOURCE = "stripe".freeze
+
   included do
-    after_save_commit :create_external_processor_payment
+    after_save_commit :record_external_processor_payment
     after_save_commit :sync_refunds
   end
 
   private
+
+  # A Stripe webhook job has no signed-in user or request to flush the activity log, so the
+  # payment and its allocations are logged here under a "stripe" source.
+  def record_external_processor_payment
+    return create_external_processor_payment if Current.user || Current.source
+
+    Current.set(source: STRIPE_SOURCE) { create_external_processor_payment }
+    Analytics::LifecycleBuffer.flush_to(Ahoy::Tracker.new)
+  end
 
   def create_external_processor_payment
     return if processor_id.present? && ExternalProcessorPayment.exists?(stripe_charge_id: processor_id)
