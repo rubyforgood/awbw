@@ -3,7 +3,7 @@
 <div class="mx-auto max-w-5xl <%= DomainTheme.bg_class_for(:events) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
   <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
     <%= link_to "← Event staff", event_staffs_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-    <%= link_to "Event's staff page", staff_event_path(@event_staff.event), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <%= link_to "Event's staff page", staff_event_path(@event_staff.event, return_to: "event_staff", event_staff_id: @event_staff.id), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
   </div>
 
   <div class="mb-6">

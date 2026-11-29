@@ -29,6 +29,7 @@ RSpec.describe "EventStaffs", type: :request do
       get event_staffs_path, headers: { "Turbo-Frame" => "event_staffs_results" }
 
       expect_frame_breakout(response.body, edit_event_staff_path(event_staff))
+      expect_frame_breakout(response.body, staff_event_path(event, return_to: "event_staffs"))
       expect(response.body).not_to include(edit_person_path(person))
     end
 
@@ -92,6 +93,18 @@ RSpec.describe "EventStaffs", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("is already staff on this event")
+    end
+
+    it "returns from the event's staff page to the index" do
+      get staff_event_path(event, return_to: "event_staffs")
+
+      expect(response.body).to include("← Event staff", event_staffs_path)
+    end
+
+    it "returns from the event's staff page to the staff record" do
+      get staff_event_path(event, return_to: "event_staff", event_staff_id: event_staff.id)
+
+      expect(response.body).to include("← Edit event staff", edit_event_staff_path(event_staff))
     end
 
     it "renders the edit page" do

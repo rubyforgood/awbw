@@ -17,7 +17,8 @@
         </div>
         <div>
           <span class="<%= label_class %>">Event</span>
-          <%= event_show_button(event_staff.event, subtitle: event_staff.event.decorate.short_date_range, stacked: true) %>
+          <%= event_show_button(event_staff.event, subtitle: event_staff.event.decorate.short_date_range, stacked: true,
+                path: staff_event_path(event_staff.event, return_to: "event_staff", event_staff_id: event_staff.id)) %>
         </div>
       </div>
     </div>
