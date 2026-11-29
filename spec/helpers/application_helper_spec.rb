@@ -8,10 +8,21 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
 
     it "takes the admin-only coloring when asked" do
-      classes = helper.tooltip_class(admin_only: true).split
+      classes = helper.tooltip_class(:admin_only).split
 
       expect(classes).to include("admin-only", "bg-blue-100", "ring-blue-200")
       expect(classes).not_to include("bg-white")
+    end
+
+    it "is solid red with white text as a warning" do
+      classes = helper.tooltip_class(:warning).split
+
+      expect(classes).to include("bg-red-600", "text-white", "ring-red-700")
+      expect(classes).not_to include("bg-white", "text-gray-700")
+    end
+
+    it "rejects an unknown tone" do
+      expect { helper.tooltip_class(:loud) }.to raise_error(KeyError)
     end
   end
 
