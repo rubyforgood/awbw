@@ -291,6 +291,12 @@ class EventsController < ApplicationController
     emails = @event_registrations.map { |r| r.registrant.preferred_email&.downcase }.compact
     @duplicate_emails = emails.tally.select { |_, count| count > 1 }.keys.to_set
 
+    # Event staff list under the registrants table. Not narrowed by the registrant
+    # filters; flags staff who also hold an active registration.
+    @event_staffs = @event.event_staffs.ordered_by_name.includes(person: [ :user, { avatar_attachment: :blob } ]).to_a
+    @registered_staff_ids = @event.event_registrations.active
+      .where(registrant_id: @event_staffs.map(&:person_id)).pluck(:registrant_id).to_set
+
     respond_to do |format|
       format.html
       format.csv do
