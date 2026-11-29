@@ -1,0 +1,8 @@
+name: "Hover a communication's sent time to see the exact date"
+area: communications
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  On the communications list, hover "4 months ago" in the Sent column to see the
+  exact date and time the email went out.
+action_path: /notifications
