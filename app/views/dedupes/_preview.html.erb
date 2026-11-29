@@ -20,6 +20,7 @@
     record_label:        Callable naming a record in the headers (defaults to #name)
     union_columns:       Column names whose values are combined into the keeper (not replaced)
     fill_blank_columns:  Column names the merge fills from the deleted record when the keeper's is blank
+    column_sections:     Optional { column_name => heading } starting a titled group of field rows at that column
     form_builder:        The parent form builder (f)
     belongs_to_options:  Hash of { column_name => collection } for select fields
 %>
@@ -41,6 +42,7 @@
   belongs_to_options ||= {}
   remote_select_options ||= {}
   field_notes ||= {}
+  column_sections ||= {}
   delete_logins = local_assigns[:field_logins]&.call(record_to_delete) || {}
   keep_logins = local_assigns[:field_logins]&.call(record_to_keep) || {}
   field_outcomes = local_assigns[:merge_outcomes]&.dig(:fields) || {}
@@ -171,6 +173,14 @@
   <!-- Field rows -->
   <%= form_builder.fields_for keep_param_key, record_to_keep do |keep_f| %>
     <% columns.each do |col| %>
+      <% if (section = column_sections[col.name]) %>
+        <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+          <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= section %> <span class="ml-1 text-gray-400 normal-case">(the keeper's stay unless marked)</span></h3>
+        </div>
+        <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+          <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= section %> <span class="ml-1 text-gray-400 normal-case">(editable)</span></h3>
+        </div>
+      <% end %>
       <%
         delete_val = record_to_delete.public_send(col.name)
         keep_val = record_to_keep.public_send(col.name)

@@ -394,6 +394,7 @@ class PeopleController < ApplicationController
         bio shoutout_text facebook_url instagram_url linked_in_url twitter_url youtube_url
         blog_contributor notes display_name_preference anonymous_contributions
       ] + Person::PROFILE_VISIBILITY_LABELS.keys,
+      column_sections: { "display_name_preference" => "Profile settings" },
       column_labels: Person::PROFILE_VISIBILITY_LABELS.merge("display_name_preference" => "Display name"),
       choice_options: ->(_keep, _delete) {
         { "display_name_preference" => Person::DISPLAY_NAME_PREFERENCE_LABELS.map { |value, label| [ label, value ] } }
