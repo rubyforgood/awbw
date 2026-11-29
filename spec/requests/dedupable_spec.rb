@@ -5,8 +5,6 @@ require "rails_helper"
 # Tests the Dedupable concern through CategoriesController (richer config)
 # and verifies it also works through SectorsController.
 RSpec.describe "Dedupable concern", type: :request do
-  let(:groups_frame) { { "Turbo-Frame" => "dedupe_groups" } }
-
   let(:admin) { create(:user, :admin) }
   let(:regular_user) { create(:user) }
   let!(:category_type) { create(:category_type) }
@@ -328,7 +326,7 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:organization, name: "Hope Center")
         create(:organization, name: "Hope-Center")
 
-        get dedupe_index_organizations_path, headers: groups_frame
+        get dedupe_index_organizations_path
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same name")
@@ -609,27 +607,17 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:person, first_name: "Jane", last_name: "Doe", email: "jane@example.com", user: nil)
         create(:person, first_name: "Jane", last_name: "Doe", email: "jane@work.com", user: nil)
 
-        get dedupe_index_people_path, headers: groups_frame
-
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Same name")
-      end
-
-      it "renders the page without finding duplicates, leaving them to the lazy frame" do
-        expect(PersonServices::DuplicateFinder).not_to receive(:new)
-
         get dedupe_index_people_path
 
         expect(response).to have_http_status(:ok)
-        frame = Nokogiri::HTML(response.body).at_css("turbo-frame#dedupe_groups")
-        expect(frame["src"]).to eq(dedupe_index_people_path)
+        expect(response.body).to include("Same name")
       end
 
       it "links each candidate's name and email to their edit page" do
         jane = create(:person, first_name: "Jane", last_name: "Doe", email: "jane@example.com", user: nil)
         create(:person, first_name: "Jane", last_name: "Doe", email: "jane@work.com", user: nil)
 
-        get dedupe_index_people_path, headers: groups_frame
+        get dedupe_index_people_path
 
         edit_link = %(href="#{edit_person_path(jane, return_to: "dedupe")}")
         expect(response.body.scan(edit_link).size).to eq(2)
@@ -647,7 +635,7 @@ RSpec.describe "Dedupable concern", type: :request do
           subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
             count += 1 unless payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
           end
-          get dedupe_index_people_path, headers: groups_frame
+          get dedupe_index_people_path
           ActiveSupport::Notifications.unsubscribe(subscriber)
           expect(response).to have_http_status(:ok)
           count
@@ -1327,7 +1315,7 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:workshop, title: "Paper Bag Puppets")
         create(:workshop, title: "paper bag puppets")
 
-        get dedupe_index_workshops_path, headers: groups_frame
+        get dedupe_index_workshops_path
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same title")
@@ -1525,7 +1513,7 @@ RSpec.describe "Dedupable concern", type: :request do
         registration_for(first_name: "Jane", last_name: "Doe", email: "jane@example.com")
         registration_for(first_name: "Jane", last_name: "Doe", email: "jane@work.com")
 
-        get dedupe_index_event_registrations_path, headers: groups_frame
+        get dedupe_index_event_registrations_path
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same registrant name")
@@ -1544,15 +1532,11 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:event_registration, event: other_event, registrant: create(:person, first_name: "Zed", last_name: "Zed", email: "z1@example.com", user: nil))
         create(:event_registration, event: other_event, registrant: create(:person, first_name: "Zed", last_name: "Zed", email: "z2@example.com", user: nil))
 
-        get dedupe_index_event_registrations_path(event_id: event.id), headers: groups_frame
+        get dedupe_index_event_registrations_path(event_id: event.id)
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Jane Doe")
         expect(response.body).not_to include("Zed Zed")
-
-        get dedupe_index_event_registrations_path(event_id: event.id)
-
-        expect(response.body).to include(%(src="#{dedupe_index_event_registrations_path(event_id: event.id)}"))
         expect(response.body).to include(registrants_event_path(event))
         expect(response.body).to include("Showing possible duplicate registrations for")
       end
@@ -1662,7 +1646,7 @@ RSpec.describe "Dedupable concern", type: :request do
 
     describe "GET dedupe_index" do
       it "lists logins that share a person, labelled by email" do
-        get dedupe_index_users_path, headers: groups_frame
+        get dedupe_index_users_path
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same person", "jane.keep@example.com", "jane.old@example.com")
@@ -1672,9 +1656,8 @@ RSpec.describe "Dedupable concern", type: :request do
         delete_rec.update_columns(confirmed_at: nil)
 
         get dedupe_index_users_path
-        expect(response.body).to include('data-remote-select-model-value="user_any_status_dedupe"')
 
-        get dedupe_index_users_path, headers: groups_frame
+        expect(response.body).to include('data-remote-select-model-value="user_any_status_dedupe"')
         expect(response.body).to include("Unconfirmed")
       end
 

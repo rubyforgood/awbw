@@ -57,13 +57,10 @@ module Dedupable
     mc = config[:model_class]
     authorize! mc, to: :dedupe?
 
+    @possible_duplicate_groups = dedupe_candidate_groups(config)
     @dedupe = build_dedupe_vars(config)
-    if turbo_frame_request?
-      @possible_duplicate_groups = dedupe_candidate_groups(config)
-      return render "dedupes/dedupe_groups"
-    end
-
     @just_merged = dedupe_just_merged(config)
+
     render "dedupes/index"
   end
 
