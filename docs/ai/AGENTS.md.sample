@@ -59,10 +59,10 @@ This codebase (Rails 8.1)
 
 | Directory | Purpose | Count |
 |---|---|---|
-| `app/controllers/` | Rails controllers (admin/, events/, home/) | ~121 files |
+| `app/controllers/` | Rails controllers (admin/, events/, home/) | ~128 files |
 | `app/views/` | ERB templates | ~1149 files |
 | `app/decorators/` | Draper decorators for view logic | ~65 files |
-| `app/policies/` | ActionPolicy authorization rules | ~73 files |
+| `app/policies/` | ActionPolicy authorization rules | ~74 files |
 | `app/presenters/` | Presentation objects | 11 files |
 | `app/helpers/` | View helpers | ~52 files |
 | `app/mailers/` | ActionMailer classes | 6 files |
@@ -176,7 +176,7 @@ This codebase (Rails 8.1)
 
 ### Namespaces
 
-- **Root level** (~80 controllers): Workshops, stories, resources, events, people, organizations, registration ticket callouts, etc.
+- **Root level** (~83 controllers): Workshops, stories, resources, events, people, organizations, registration ticket callouts, etc.
 - **`admin/`**: HomeController, AnalyticsController, AhoyActivitiesController
 - **`events/`**: Registrations sub-resource (create/destroy + slug-based show at `/registration/:slug`)
 - **Devise overrides**: Registrations, Confirmations, Passwords
@@ -618,7 +618,7 @@ Tailwind only scans the paths listed in the `@source` directives at the top of t
 | `spec/requests/` | ~201 | HTTP request/integration tests |
 | `spec/system/` | ~50 | End-to-end browser tests (Capybara) |
 | `spec/routing/` | ~20 | Route definition tests |
-| `spec/policies/` | ~29 | Authorization policy tests |
+| `spec/policies/` | ~32 | Authorization policy tests |
 | `spec/decorators/` | ~44 | Decorator tests |
 | `spec/services/` | ~152 | Service object tests |
 | `spec/mailers/` | ~7 | Mailer tests |

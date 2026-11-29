@@ -1,0 +1,20 @@
+<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="animate-pulse bg-gray-50">
+      <tr>
+        <% %w[w-28 w-40 w-20 w-16 w-20 w-10].each do |w| %>
+          <th class="px-4 py-3 text-left"><div class="h-4 <%= w %> rounded bg-gray-200"></div></th>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody class="animate-pulse divide-y divide-gray-100">
+      <% 10.times do %>
+        <tr>
+          <% %w[w-32 w-48 w-24 w-10 w-20 w-8].each do |w| %>
+            <td class="px-4 py-4"><div class="h-4 <%= w %> rounded bg-gray-200"></div></td>
+          <% end %>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

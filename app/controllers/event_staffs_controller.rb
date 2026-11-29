@@ -1,0 +1,51 @@
+class EventStaffsController < ApplicationController
+  VALID_SORTS = %w[person event title created_at].freeze
+
+  def index
+    authorize!
+    return render :index unless turbo_frame_request?
+
+    base_scope = EventStaff.includes(:person, :event)
+    filtered = sorted(base_scope.search_by_params(params))
+    @count_display = count_display(filtered.count, base_scope.count)
+    @event_staffs = filtered.paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 25)
+    render :event_staffs_results
+  end
+
+  def new
+    @event_staff = EventStaff.new(event_id: params[:event_id], person_id: params[:person_id], title: "Staff")
+    authorize! @event_staff
+  end
+
+  def create
+    @event_staff = EventStaff.new(event_staff_params)
+    authorize! @event_staff
+
+    if @event_staff.save
+      redirect_to event_staffs_path, notice: "#{@event_staff.person.full_name} added as staff on #{@event_staff.event.title}.", status: :see_other
+    else
+      render :new, status: :unprocessable_content
+    end
+  end
+
+  private
+
+  def sorted(scope)
+    @sort = VALID_SORTS.include?(params[:sort]) ? params[:sort] : "created_at"
+    @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+    case @sort
+    when "person"
+      scope.joins(:person).reorder(Arel.sql("people.first_name #{@sort_direction}, people.last_name #{@sort_direction}"))
+    when "event"
+      scope.joins(:event).reorder(Arel.sql("events.start_date #{@sort_direction}, events.title #{@sort_direction}"))
+    when "title"
+      scope.reorder(title: @sort_direction)
+    else
+      scope.reorder(created_at: @sort_direction)
+    end
+  end
+
+  def event_staff_params
+    params.require(:event_staff).permit(:event_id, :person_id, :title, :expected_to_attend, :bio)
+  end
+end

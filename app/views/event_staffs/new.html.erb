@@ -1,0 +1,60 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<% field_class = search_field_class(extra: "bg-white") %>
+<% label_class = search_label_class %>
+
+<div class="mx-auto max-w-2xl <%= DomainTheme.bg_class_for(:events) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <div class="mb-6">
+    <%= link_to "← Event staff", event_staffs_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+  </div>
+
+  <div class="mb-6">
+    <h1 class="text-primary font-display text-2xl font-semibold">Add event staff</h1>
+    <p class="mt-1 text-gray-600">Put a person on an event's staff roster</p>
+  </div>
+
+  <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">
+    <%= simple_form_for @event_staff, url: event_staffs_path, html: { class: "space-y-4" } do |f| %>
+      <%= render "shared/errors", resource: @event_staff if @event_staff.errors.any? %>
+
+      <div>
+        <label for="event_staff_event_id" class="<%= label_class %>">Event</label>
+        <%= f.collection_select :event_id, [ @event_staff.event ].compact, :id, :title,
+              { include_blank: true },
+              { class: field_class, prompt: "Search for an event",
+                data: { controller: "remote-select", remote_select_model_value: "event" } } %>
+      </div>
+
+      <div>
+        <label for="event_staff_person_id" class="<%= label_class %>">Person</label>
+        <%= f.collection_select :person_id, [ @event_staff.person ].compact, :id, :full_name,
+              { include_blank: true },
+              { class: field_class, prompt: "Search for a person",
+                data: { controller: "remote-select", remote_select_model_value: "person" } } %>
+      </div>
+
+      <div>
+        <label for="event_staff_title" class="<%= label_class %>">Event role</label>
+        <%= f.input_field :title, class: field_class %>
+      </div>
+
+      <div>
+        <span class="<%= label_class %>">Expected to attend</span>
+        <label class="relative inline-flex cursor-pointer items-center">
+          <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
+          <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
+
+      <div>
+        <label for="event_staff_bio" class="<%= label_class %>">Bio <span class="font-normal text-gray-400">(optional)</span></label>
+        <%= f.text_area :bio, rows: 4, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
+        <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <%= link_to "Cancel", event_staffs_path, class: button_classes(:secondary) %>
+        <%= f.button :submit, "Add staff", class: button_classes(:primary) %>
+      </div>
+    <% end %>
+  </div>
+</div>

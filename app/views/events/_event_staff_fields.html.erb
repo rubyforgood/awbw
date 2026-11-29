@@ -4,7 +4,7 @@
      data-event-staff-bio-url-template-value="<%= bio_person_path("__ID__") %>"
      data-expandable-card-expanded-value="<%= !f.object.persisted? %>"
      <% if f.object.persisted? %>id="<%= dom_id(f.object) %>"<% end %>>
-  <%# Saved staff collapse to the summary row (person, title, attendance); the
+  <%# Saved staff collapse to the summary row (person, event role, attendance); the
       chevron expands to reveal the bio editor. New rows start expanded. %>
   <button type="button"
           class="absolute top-3 right-3 leading-none text-gray-400 hover:text-gray-600"
@@ -36,7 +36,7 @@
     </div>
 
     <div class="w-full sm:w-auto" style="min-width: 200px;">
-      <label class="mb-1 block text-sm font-medium text-gray-700">Title</label>
+      <label class="mb-1 block text-sm font-medium text-gray-700">Event role</label>
       <%= f.text_field :title,
                        value: f.object.title.presence || "Staff",
                        class: "w-full h-14 rounded-lg border-gray-300 shadow-sm px-3 focus:ring-blue-500 focus:border-blue-500" %>
