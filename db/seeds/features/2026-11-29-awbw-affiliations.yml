@@ -1,11 +1,12 @@
-name: "AWBW affiliations list"
+name: "Affiliations (AWBW) list"
 area: people
 display_status: admin_facing
 released_on: 2026-11-29
 action_path: "/admin"
 summary: >-
-  An AWBW affiliations card on the admin home opens every active affiliation with the
+  An Affiliations (AWBW) card on the admin home opens every active affiliation with the
   organization this portal runs as (set in App settings), with the usual affiliation filters
   and inline edits.
 pro_tips:
+  - "Address, registration, and trained-at filters sit under More filters on this view."
   - "Clear the status filter to include past affiliations; clearing filters keeps the list scoped to AWBW."

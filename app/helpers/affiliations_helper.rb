@@ -1,5 +1,5 @@
 module AffiliationsHelper
-  APP_ORGANIZATION_AFFILIATIONS_TITLE = "#{PageTitleHelper::APP_TITLE} affiliations".freeze
+  APP_ORGANIZATION_AFFILIATIONS_TITLE = "Affiliations (#{PageTitleHelper::APP_TITLE})".freeze
 
   def app_organization_affiliations_path(organization = Setting.app_organization)
     return unless organization
