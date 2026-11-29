@@ -34,10 +34,8 @@
               <% end %>
               was kept.
             </p>
-            <p><span class="font-semibold"><%= @just_merged[:deleted_label] %></span> was merged into it and deleted.</p>
-          <% else %>
-            <p><span class="font-semibold"><%= @just_merged[:deleted_label] %></span> was merged into the kept <%= @dedupe[:model_label].downcase %> and deleted.</p>
           <% end %>
+          <p><span class="font-semibold"><%= @just_merged[:deleted_label] %></span> was merged into the kept <%= @dedupe[:model_label].downcase %>, then deleted.</p>
         <!--email_on--></div>
       </div>
     <% end %>

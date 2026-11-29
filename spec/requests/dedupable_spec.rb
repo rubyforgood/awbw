@@ -760,11 +760,11 @@ RSpec.describe "Dedupable concern", type: :request do
 
         banner = Nokogiri::HTML(response.body).at_css("[role=status]")
         expect(banner.text.squish).to include("Keeper Person · keeper@example.com · ID #{keep.id} was kept. " \
-                                              "Duplicate Person · duplicate@example.com · ID #{delete_rec.id} was merged into it and deleted.")
+                                              "Duplicate Person · duplicate@example.com · ID #{delete_rec.id} was merged into the kept person, then deleted.")
         expect(banner.at_css("a[href='#{person_path(keep)}']").text).to eq("Keeper Person · keeper@example.com · ID #{keep.id}")
 
         get dedupe_index_people_path
-        expect(response.body).not_to include("was merged into it")
+        expect(response.body).not_to include("was merged into the kept person")
       end
 
       it "names the merged people by full name, email, and ID, not their display preference" do
@@ -778,7 +778,7 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(flash[:notice]).to include("'#{deleted}' was merged into '#{kept}'")
         follow_redirect!
         banner = Nokogiri::HTML(response.body).at_css("[role=status]")
-        expect(banner.text.squish).to include("#{kept} was kept. #{deleted} was merged into it and deleted.")
+        expect(banner.text.squish).to include("#{kept} was kept. #{deleted} was merged into the kept person, then deleted.")
       end
 
       it "leaves the keeper's empty created by alone instead of filling it from the duplicate" do
