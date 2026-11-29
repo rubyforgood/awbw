@@ -3,9 +3,8 @@ area: registration
 display_status: admin_facing
 released_on: 2026-11-29
 summary: >-
-  The change log on a registration now lists every payment, scholarship, and
-  discount applied to it, including ones later removed. A person's history also
-  shows discounts on their registrations.
+  The change log on a registration now lists the payments, scholarships, and
+  discounts staff apply to it, including ones later removed. A person's history
+  also shows discounts on their registrations.
 pro_tips:
-  - "Card payments made through Stripe show with the source \"stripe\"."
-  - "Stripe payments from before this change have no log entry."
+  - "Card payments made through Stripe aren't in the change log; see them under Registration payments and allocations on the registration."
