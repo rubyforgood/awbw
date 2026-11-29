@@ -1,0 +1,10 @@
+name: "Record dates on the person snapshot"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/people"
+summary: >-
+  The person snapshot now shows when the person record was last updated and when it
+  was created.
+pro_tips:
+  - "Hover a date to see the exact time."

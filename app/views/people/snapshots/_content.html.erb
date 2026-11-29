@@ -1,13 +1,16 @@
 <% person = snapshot.person %>
 <div class="p-6">
-  <p id="person_snapshot_title" class="pr-8 text-sm text-gray-600">
-    <span class="font-semibold text-gray-900"><%= person_name(person) %></span>
-
+  <header class="pr-8">
+    <p id="person_snapshot_title" class="font-semibold text-gray-900"><%= person_name(person) %></p>
     <% if person.preferred_email.present? %>
-      <span class="text-gray-400">·</span>
-      <%= person.preferred_email %>
+      <p class="text-sm text-gray-600"><%= person.preferred_email %></p>
     <% end %>
-  </p>
+    <p class="mt-1 text-xs text-gray-400">
+      <span title="<%= person.updated_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Updated <%= person.updated_at.strftime("%b %-d, %Y") %></span>
+      ·
+      <span title="<%= person.created_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Created <%= person.created_at.strftime("%b %-d, %Y") %></span>
+    </p>
+  </header>
 
   <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
     <% if snapshot.affiliations.any? || snapshot.affiliated_since.present? %>
