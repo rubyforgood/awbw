@@ -11,6 +11,9 @@
 #      fm:import_people: organizations, projects (as programs nested under them), their
 #      addresses, phones, emails, agencies' own Rolodex cards, and the organization a card
 #      names for someone staffing an unimported project. Creates only organizations.
+#   2. fm:import_organization_data — OrganizationServices::ImportFilemakerData: only fills the
+#      organizations already carrying codes (blanks, addresses, phones, email, project
+#      localities) — creates, nests and folds nothing, and reads no agency cards.
 # Each is idempotent: a row whose code a record already carries is left alone.
 #
 # Dry-run by default. Set DRY_RUN=false to write changes; VERBOSE=true lists every row.
@@ -80,8 +83,14 @@ namespace :fm do
         end
 
         if import.try(:differences).present?
-          say.("\nKept the portal's value where FileMaker differs (#{import.differences.size}, also left as a comment):")
+          commented = !import.class.const_defined?(:DIFFERENCES_COMMENTED) || import.class::DIFFERENCES_COMMENTED
+          say.("\nKept the portal's value where FileMaker differs (#{import.differences.size}#{", also left as a comment" if commented}):")
           import.differences.each { |difference| say.("  #{difference}") }
+        end
+
+        if import.try(:shared_codes).present?
+          say.("\nCodes on more than one organization — only the one FileMaker means was filled (#{import.shared_codes.size}):")
+          import.shared_codes.each { |line| say.("  #{line}") }
         end
 
         if import.try(:code_mismatches).present?
@@ -152,6 +161,13 @@ namespace :fm do
   task import_organizations: :environment do
     import_from_archive.call("import_organizations", {
       "Organizations and projects" => ->(**options) { OrganizationServices::ImportFromFilemaker.new(**options) }
+    })
+  end
+
+  desc "Fill organizations already carrying FileMaker codes — blanks, addresses, phones, email, project localities — creating none. Idempotent. DRY_RUN=false to execute."
+  task import_organization_data: :environment do
+    import_from_archive.call("import_organization_data", {
+      "Organizations already coded" => ->(**options) { OrganizationServices::ImportFilemakerData.new(**options) }
     })
   end
 
