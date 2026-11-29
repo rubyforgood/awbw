@@ -37,6 +37,26 @@ RSpec.describe "Affiliations index", type: :request do
   context "as an admin" do
     before { sign_in admin }
 
+    describe "staff view" do
+      let!(:app_org) { create(:organization, name: Setting.organization_name) }
+
+      it "titles the page Staff and links the staff aliases when scoped to the app organization" do
+        get affiliations_path(organization_id: app_org.id, status: "Active")
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css("h1", text: "Staff")
+        expect(page).to have_link("Staff aliases", href: staff_aliases_path)
+        expect(page).to have_link(href: affiliations_path(organization_id: app_org.id))
+      end
+
+      it "keeps the Affiliations title for any other organization" do
+        get affiliations_path(organization_id: alpha_org.id)
+
+        expect(Capybara.string(response.body)).to have_css("h1", text: "Affiliations")
+        expect(response.body).not_to include("Staff aliases")
+      end
+    end
+
     it "renders the page shell with the lazy results frame" do
       get affiliations_path
       expect(response).to be_successful

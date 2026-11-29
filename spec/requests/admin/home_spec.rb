@@ -22,6 +22,16 @@ RSpec.describe "Admin home", type: :request do
     )
   end
 
+  it "links the Staff card to the app organization's active affiliations, and the staff aliases" do
+    app_org = create(:organization, name: Setting.organization_name)
+
+    get "/admin"
+
+    page = Capybara.string(response.body)
+    expect(page).to have_link("Staff", href: affiliations_path(organization_id: app_org.id, status: "Active"))
+    expect(page).to have_link("Staff aliases", href: staff_aliases_path)
+  end
+
   it "links to the registrant importer from the Actions section, returning here" do
     get "/admin"
 

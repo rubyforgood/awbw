@@ -43,5 +43,5 @@
         selected: params[:end_source], blank: "Any", field_class: field_class, wrapper_class: "w-full md:w-44" %>
 <% end %>
 <%= render "events/filter_bar", url: affiliations_path, frame: "affiliations_results",
-      clear_url: affiliations_path, more_active: params.values_at(:comments, :primary, :import, :end_source).any?(&:present?),
+      clear_url: affiliations_path(params.permit(:person_id, :organization_id)), more_active: params.values_at(:comments, :primary, :import, :end_source).any?(&:present?),
       hidden: hidden, primary: primary, more: more %>

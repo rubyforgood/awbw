@@ -1,11 +1,15 @@
 module AdminCardsHelper
+  include AffiliationsHelper
+
   # -----------------------------
   # SYSTEM / ADMIN CARDS
   # -----------------------------
   def system_cards
+    staff_path = staff_affiliations_path
     [
       model_card(:people, icon: "👥"),
       model_card(:users, icon: "👥",  title: "User accounts"),
+      (custom_card("Staff", staff_path, icon: "🧑‍💼", color: DomainTheme.color_for(:people), intensity: 100) if staff_path),
       model_card(:organizations, icon: "🏫"),
       model_card(:events, icon: "📆"),
       model_card(:grants, icon: "💰"),
@@ -17,7 +21,7 @@ module AdminCardsHelper
       model_card(:workshop_variations, icon: "🔀"),
       model_card(:video_recordings, icon: "🎬", title: "Video Gallery"),
       model_card(:community_news, icon: "📰")
-    ]
+    ].compact
   end
 
   # -----------------------------
@@ -120,6 +124,7 @@ module AdminCardsHelper
       custom_card("Invoices", invoices_path, icon: "🧾", color: :sky, intensity: 100),
       custom_card("Timesheets", signins_events_path, icon: "⏱️", color: :sky, intensity: 100),
       custom_card("Affiliations", affiliations_path, icon: "🤝", color: :sky, intensity: 100),
+      custom_card("Staff aliases", staff_aliases_path, icon: "🪪", color: :sky, intensity: 100),
       disabled_card("Reports", icon: "📄"),
       disabled_card("Discounts", icon: "💲"),
       disabled_card("Refunds", icon: "↩️"),
