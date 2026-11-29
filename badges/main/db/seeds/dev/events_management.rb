@@ -1323,8 +1323,11 @@ record_organization_answers = ->(registration, submission, i) do
   linked_org = registration.organizations.first
   unless linked_org
     linked_org = org_answer_orgs[i % org_answer_orgs.size]
-    Affiliation.find_or_create_by!(person: person, organization: linked_org) do |aff|
-      aff.title = job_titles[i % job_titles.size]
+    title = job_titles[i % job_titles.size]
+    facilitator = title == Affiliation::FACILITATOR_LABEL
+    Affiliation.find_or_create_by!(person: person, organization: linked_org,
+                                   type: facilitator ? Affiliation::TYPE_FACILITATOR : Affiliation::TYPE_JOB) do |aff|
+      aff.title = title unless facilitator
       aff.start_date = Date.current
     end
     registration.event_registration_organizations.find_or_create_by!(organization: linked_org)
@@ -1576,8 +1579,8 @@ if facilitator_training && registration_form
   end
 
   link_org = ->(registration, organization) do
-    Affiliation.find_or_create_by!(person: registration.registrant, organization: organization) do |aff|
-      aff.title = "Facilitator"
+    Affiliation.find_or_create_by!(person: registration.registrant, organization: organization,
+                                   type: Affiliation::TYPE_FACILITATOR) do |aff|
       aff.start_date = Date.current
     end
     registration.event_registration_organizations.find_or_create_by!(organization: organization)
