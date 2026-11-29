@@ -7,38 +7,42 @@
      data-event-staff-bio-url-template-value="<%= bio_person_path("__ID__") %>"
      data-event-staff-bio-label-class="<%= label_class %>"
      <% if staff.persisted? %>id="<%= dom_id(staff) %>"<% end %>>
-  <div class="flex items-start gap-4">
-    <%= render "events/staff_avatar", person: person, size_class: "h-16 w-16 text-2xl" %>
-
-    <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-12">
-      <div class="md:col-span-5">
-        <% if staff.persisted? && person.present? %>
-          <span class="<%= label_class %>">Person</span>
-          <% show_email = person.profile_show_email? || allowed_to?(:manage?, Person) %>
-          <%= person_edit_button(person, truncate_at: 30, subtitle: (person.preferred_email if show_email)) %>
-          <%= f.hidden_field :person_id %>
-        <% else %>
-          <label for="<%= f.field_id(:person_id) %>" class="<%= label_class %>">Person</label>
-          <%= f.collection_select :person_id, [ person ].compact, :id, :full_name,
-                { include_blank: true },
-                { class: field_class, required: true, prompt: "Search for a person",
-                  data: { controller: "remote-select", remote_select_model_value: "person", action: "change->event-staff-bio#personChanged" } } %>
-        <% end %>
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
+    <div class="md:col-span-5">
+      <% if staff.persisted? && person.present? %>
+        <span class="<%= label_class %>">Person</span>
+      <% else %>
+        <label for="<%= f.field_id(:person_id) %>" class="<%= label_class %>">Person</label>
+      <% end %>
+      <div class="flex items-center gap-3">
+        <%= render "events/staff_avatar", person: person, size_class: "h-14 w-14 text-xl" %>
+        <div class="min-w-0 flex-1">
+          <% if staff.persisted? && person.present? %>
+            <% show_email = person.profile_show_email? || allowed_to?(:manage?, Person) %>
+            <%= person_edit_button(person, truncate_at: 30, subtitle: (person.preferred_email if show_email)) %>
+            <%= f.hidden_field :person_id %>
+          <% else %>
+            <%= f.collection_select :person_id, [ person ].compact, :id, :full_name,
+                  { include_blank: true },
+                  { class: field_class, required: true, prompt: "Search for a person",
+                    data: { controller: "remote-select", remote_select_model_value: "person", action: "change->event-staff-bio#personChanged" } } %>
+          <% end %>
+        </div>
       </div>
+    </div>
 
-      <div class="md:col-span-4">
-        <label for="<%= f.field_id(:title) %>" class="<%= label_class %>">Event role</label>
-        <%= f.text_field :title, value: staff.title.presence || "Staff", class: field_class %>
-        <p class="mt-1 text-xs text-gray-400">Shown on their card on this event's staff page.</p>
-      </div>
+    <div class="md:col-span-4">
+      <label for="<%= f.field_id(:title) %>" class="<%= label_class %>">Event role</label>
+      <%= f.text_field :title, value: staff.title.presence || "Staff", class: field_class %>
+      <p class="mt-1 text-xs text-gray-400">Shown on their card on this event's staff page.</p>
+    </div>
 
-      <div class="md:col-span-3">
-        <span class="<%= label_class %>">Expected to attend</span>
-        <label class="relative inline-flex cursor-pointer items-center">
-          <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
-          <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
-        </label>
-      </div>
+    <div class="md:col-span-3">
+      <span class="<%= label_class %>">Expected to attend</span>
+      <label class="relative inline-flex cursor-pointer items-center">
+        <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
+        <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+      </label>
     </div>
   </div>
 
