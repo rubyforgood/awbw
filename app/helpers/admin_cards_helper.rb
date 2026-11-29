@@ -123,7 +123,7 @@ module AdminCardsHelper
       disabled_card("Reports", icon: "📄"),
       disabled_card("Discounts", icon: "💲"),
       disabled_card("Refunds", icon: "↩️"),
-      disabled_card("Event staff", icon: "🧑‍💼")
+      custom_card("Event staff", event_staffs_path, icon: "🧑‍💼", color: :sky, intensity: 100)
     ].sort_by { |card| card[:title].downcase.gsub(" ", "~") }
   end
 

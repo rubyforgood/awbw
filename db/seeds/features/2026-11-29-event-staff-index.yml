@@ -1,0 +1,14 @@
+name: "Event staff index"
+area: events
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/event_staffs"
+summary: >-
+  A list of everyone on staff for an event, across all events. Filter by
+  event, person, event role, or who is expected to attend, sort the columns, and
+  add, change, or remove a person on an event's staff right from the page.
+pro_tips:
+  - "Click a column header (Person, Event, Event role, Attending, Added) to sort; click again to flip the direction."
+  - "\"Add staff\" picks the event and person in one step; filter to an event first and it comes pre-selected."
+  - "Click a person to change their event role, attendance, or bio, or remove them from the event's staff."
+  - "Reach it from the admin home page under \"Event staff\"."

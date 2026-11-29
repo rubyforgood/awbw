@@ -1,0 +1,39 @@
+<% field_class = search_field_class %>
+<% label_class = search_label_class %>
+
+<div class="mb-6 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+  <%= form_tag event_staffs_path, method: :get,
+    data: { controller: "collection", turbo_frame: "event_staffs_results" }, autocomplete: "off" do %>
+    <div class="flex flex-wrap items-end gap-3 lg:flex-nowrap">
+      <div class="min-w-[200px] flex-1">
+        <%= label_tag :event_id, "Event", class: label_class %>
+        <%= select_tag :event_id,
+              options_for_select(Event.where(id: params[:event_id]).map { |event| [ event.title, event.id ] }, params[:event_id]),
+              include_blank: true,
+              prompt: "Search for an event",
+              class: field_class,
+              data: { controller: "remote-select", remote_select_model_value: "event" } %>
+      </div>
+
+      <%= render "shared/filter_text", param: :person_query, label: "Person", placeholder: "Name or email",
+            wrapper_class: "min-w-[160px] flex-1", input_options: { autocomplete: "off" } %>
+
+      <%= render "shared/filter_text", param: :title, label: "Event role", placeholder: "e.g. Facilitator",
+            wrapper_class: "w-full sm:w-40", input_options: { autocomplete: "off" } %>
+
+      <div class="w-full sm:w-36">
+        <%= label_tag :expected_to_attend, "Attending", class: label_class %>
+        <%= select_tag :expected_to_attend,
+              options_for_select({ "All" => "", "Yes" => "yes", "No" => "no" }, params[:expected_to_attend]),
+              class: "#{field_class} search-select-placeholder" %>
+      </div>
+
+      <%= render "shared/per_page_select" %>
+
+      <div class="w-full sm:w-auto">
+        <span class="<%= search_label_class(extra: "invisible") %>" aria-hidden="true">Clear</span>
+        <%= render "shared/search_clear", url: event_staffs_path %>
+      </div>
+    </div>
+  <% end %>
+</div>

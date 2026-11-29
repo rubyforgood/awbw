@@ -181,6 +181,46 @@ class PersonDecorator < ApplicationDecorator
     @badges ||= compute_badges
   end
 
+  # What the event "Your event team" card shows, each piece gated by the person's
+  # profile toggles. Computed from loaded associations so the roster avoids
+  # per-person queries.
+  def staff_card_organization
+    affiliations.find { |affiliation| !affiliation.inactive? }&.organization
+  end
+
+  def staff_card_facilitator_since
+    return unless profile_show_member_since?
+
+    affiliations.select(&:facilitator?).filter_map(&:start_date).min
+  end
+
+  # Thresholds match compute_badges.
+  def staff_card_experience
+    since = staff_card_facilitator_since
+    return unless since
+
+    years = Date.current.year - since.year
+    return [ :legacy_facilitator, "Legacy facilitator" ] if years >= 10
+    return [ :seasoned_facilitator, "Seasoned facilitator" ] if years >= 3
+
+    [ :new_facilitator, "New facilitator" ]
+  end
+
+  # Primary sector first, then alphabetical.
+  def staff_card_sector_items
+    return [] unless profile_show_sectors?
+
+    sectorable_items.includes(:sector).sort_by { |item| [ item.is_primary? ? 0 : 1, item.sector&.name.to_s.downcase ] }
+  end
+
+  def staff_card_primary_age_groups
+    profile_show_age_ranges? ? primary_age_groups : []
+  end
+
+  def staff_card_additional_age_groups
+    profile_show_age_ranges? ? additional_age_groups : []
+  end
+
   def facilitator_since_date
     @facilitator_since_date ||= begin
       facilitator_affiliations = affiliations.facilitators

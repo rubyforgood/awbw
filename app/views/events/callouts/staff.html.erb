@@ -1,4 +1,4 @@
-<% title = @builtin_callout&.title.presence || "Meet the staff" %>
+<% title = @builtin_callout&.title.presence || "Your event team" %>
 <% content_for(:page_bg_class, "public") %>
 <% content_for(:page_title, "#{title} — #{@event.title}") %>
 <%# Admin-only jump to the staff editor, shown top-right of the body above the

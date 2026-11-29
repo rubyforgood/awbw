@@ -257,10 +257,10 @@ class BuiltinCallouts
       },
       {
         builtin_key: "staff",
-        # Links to the "Meet the staff" roster page, which shares its card grid
+        # Links to the "Your event team" roster page, which shares its card grid
         # with the admin staff page. Behavioral (BuiltinCalloutCards#staff_card
         # supplies the link); the row still owns the editable title/subtitle/copy.
-        title: "Meet the staff",
+        title: "Your event team",
         subtitle: "The team for this event",
         callout_type: "reference",
         icon_class: "fa-solid fa-people-group",

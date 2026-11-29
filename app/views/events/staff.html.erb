@@ -9,7 +9,12 @@
   <div class="p-4 sm:p-6">
   <%# Top bar: back link on the left; sub-nav (admins only) on the right %>
   <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-4 mb-6 print:hidden">
-    <%= link_to "← Event", event_path(@event), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% back_label, back_path = case params[:return_to]
+       when "event_staffs" then [ "← Event staff", event_staffs_path ]
+       when "event_staff" then params[:event_staff_id].present? ? [ "← Edit event staff", edit_event_staff_path(params[:event_staff_id]) ] : [ "← Event staff", event_staffs_path ]
+       else [ "← Event", event_path(@event) ]
+       end %>
+    <%= link_to back_label, back_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
     <% if allowed_to?(:manage?, @event) %>
       <%= render "events/subnav", event: @event, current: nil %>
     <% end %>
@@ -34,7 +39,7 @@
       <% end %>
       <h1 class="font-display text-primary mt-2 flex items-center justify-center gap-2 text-3xl">
         <i class="fa-solid fa-users <%= DomainTheme.text_class_for(:people, intensity: 600) %>"></i>
-        Meet the staff
+        Your event team
       </h1>
     </div>
   </div>

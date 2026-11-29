@@ -772,7 +772,7 @@ family_day = Event.find_by(title: "Family Creative Expression Day")
 # "Community Open Studio Night" and "Annual Celebration of Voices" have no registration forms — left with zero registrations
 
 puts "Creating Event Staff…"
-# Staff the flagship training (event 1) so its "Meet the staff" page has content.
+# Staff the flagship training (event 1) so its "Your event team" page has content.
 # Amy carries an event-specific bio that OVERRIDES her profile bio here, while
 # Maria has no event bio so the page falls back to her profile bio — exercising
 # both sides of the per-event bio feature. Profile bios are set so the fallback

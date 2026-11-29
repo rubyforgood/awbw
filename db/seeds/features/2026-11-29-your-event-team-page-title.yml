@@ -1,0 +1,10 @@
+name: "\"Meet the staff\" is now \"Your event team\""
+area: events
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  The event roster page and its ticket card are now titled "Your event team",
+  since "staff" read as AWBW employees. Events whose ticket card was already set
+  up keep their saved title until it's edited.
+pro_tips:
+  - "Change an event's card title under Registration ticket callouts on the event form."

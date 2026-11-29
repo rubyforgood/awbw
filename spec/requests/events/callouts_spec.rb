@@ -229,14 +229,14 @@ RSpec.describe "Events::Callouts", type: :request do
   describe "GET /registration/:slug/staff" do
     it "renders the staff roster with the event's staff cards when published" do
       create(:registration_ticket_callout, event:, builtin_key: "staff", hidden: false,
-             title: "Meet the staff")
+             title: "Your event team")
       create(:event_staff, event:, person: create(:person, first_name: "Dana", last_name: "Facil"))
 
       get registration_staff_path(registration.slug)
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("Dana")
-      expect(response.body).to include("Meet the staff")
+      expect(response.body).to include("Your event team")
     end
 
     it "renders the empty state when the event has no staff" do

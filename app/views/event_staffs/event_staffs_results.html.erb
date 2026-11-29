@@ -1,0 +1,56 @@
+<% sort_base = params.permit(:event_id, :person_query, :title, :expected_to_attend, :number_of_items_per_page).to_h.symbolize_keys %>
+<% sort_link = sort_header_link(frame: "event_staffs_results", path: ->(p) { event_staffs_path(p) }, base: sort_base) %>
+<%= turbo_frame_tag :event_staffs_results do %>
+  <div class="border-primary/10 overflow-hidden rounded-2xl border bg-white shadow-sm blur-on-submit">
+    <div class="border-b border-gray-100 px-6 py-4">
+      <p class="text-sm text-gray-500"><%= @count_display %> staff</p>
+    </div>
+
+    <% if @event_staffs.any? %>
+      <div class="animate-fade overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("person", "Person") %></th>
+              <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("event", "Event") %></th>
+              <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("title", "Event role") %></th>
+              <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("expected_to_attend", "Attending") %></th>
+              <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("created_at", "Added") %></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 bg-white">
+            <% @event_staffs.each do |staff| %>
+              <tr class="transition-colors duration-150 hover:bg-gray-50">
+                <td class="px-4 py-3 text-sm whitespace-nowrap">
+                  <%= link_to edit_event_staff_path(staff),
+                        title: [ staff.person.full_name, staff.person.preferred_email ].compact_blank.join(" — "),
+                        class: "flex w-56 max-w-full items-center gap-2 overflow-hidden rounded-lg border border-gray-300 bg-gray-100 px-2 py-1 leading-tight text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-200",
+                        data: { turbo_frame: "_top", turbo_prefetch: false } do %>
+                    <i class="fa-solid fa-id-badge flex-shrink-0 text-gray-500"></i>
+                    <div class="flex min-w-0 flex-col justify-center">
+                      <span class="truncate text-xs font-semibold"><%= truncate(staff.person.full_name.to_s, length: 30) %></span>
+                      <% if staff.person.preferred_email.present? %>
+                        <!--email_off--><span class="truncate text-xs font-normal text-gray-500"><%= staff.person.preferred_email %></span><!--email_on-->
+                      <% end %>
+                    </div>
+                  <% end %>
+                </td>
+                <td class="min-w-[40ch] px-4 py-3 text-sm">
+                  <%= event_show_button(staff.event, truncate_at: 50, compact: true, path: staff_event_path(staff.event, return_to: "event_staffs"),
+                        subtitle: staff.event.decorate.short_date_range, stacked: true, data: { turbo_frame: "_top" }) %>
+                </td>
+                <td class="px-4 py-3 text-sm text-gray-800"><%= staff.title.presence || "—" %></td>
+                <td class="px-4 py-3 text-sm text-gray-700"><%= staff.expected_to_attend? ? "Yes" : "No" %></td>
+                <td class="px-4 py-3 text-sm whitespace-nowrap text-gray-600"><%= staff.created_at.strftime("%b %-d, %Y") %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="py-8 text-center text-gray-500">No event staff match your search.</p>
+    <% end %>
+  </div>
+
+  <div class="pagination mt-6 flex justify-center"><%= tailwind_paginate @event_staffs %></div>
+<% end %>
