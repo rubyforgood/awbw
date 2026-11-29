@@ -8,18 +8,15 @@
   <%= render "shared/errors", resource: event_staff if event_staff.errors.any? %>
 
   <% if event_staff.persisted? %>
-    <div class="flex items-center gap-5">
-      <%= render "events/staff_avatar", person: staff_person %>
-      <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <span class="<%= label_class %>">Person</span>
-          <%= person_edit_button(staff_person, subtitle: staff_person.preferred_email) %>
-        </div>
-        <div>
-          <span class="<%= label_class %>">Event</span>
-          <%= event_show_button(event_staff.event, subtitle: event_staff.event.decorate.short_date_range, stacked: true,
-                path: staff_event_path(event_staff.event, return_to: "event_staff", event_staff_id: event_staff.id)) %>
-        </div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <span class="<%= label_class %>">Person</span>
+        <%= person_profile_button(staff_person, subtitle: staff_person.preferred_email) %>
+      </div>
+      <div>
+        <span class="<%= label_class %>">Event</span>
+        <%= event_show_button(event_staff.event, subtitle: event_staff.event.decorate.short_date_range, stacked: true,
+              path: staff_event_path(event_staff.event, return_to: "event_staff", event_staff_id: event_staff.id)) %>
       </div>
     </div>
   <% else %>
