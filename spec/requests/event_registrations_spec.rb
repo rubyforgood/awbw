@@ -82,9 +82,14 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(row_ids.index(dom_id(zed))).to be < row_ids.index(dom_id(amy))
         end
 
-        it "sorts by date registered, newest first" do
-          get event_registrations_path(sort: "created_at", direction: "desc")
+        it "sorts by date registered, newest first, by default" do
+          get event_registrations_path
           expect(row_ids.index(dom_id(amy))).to be < row_ids.index(dom_id(zed))
+        end
+
+        it "sorts by date registered, oldest first" do
+          get event_registrations_path(sort: "created_at", direction: "asc")
+          expect(row_ids.index(dom_id(zed))).to be < row_ids.index(dom_id(amy))
         end
 
         it "keeps the active filters on the header links" do
@@ -362,8 +367,9 @@ RSpec.describe "EventRegistrations", type: :request do
 
         expect(response).to have_http_status(:success)
 
-        first_dom_id = ActionView::RecordIdentifier.dom_id(existing_registration)
-        other_dom_id = ActionView::RecordIdentifier.dom_id(additional.first)
+        # Newest registration first by default.
+        first_dom_id = ActionView::RecordIdentifier.dom_id(additional.last)
+        other_dom_id = ActionView::RecordIdentifier.dom_id(existing_registration)
 
         expect(response.body).to include(first_dom_id)
         expect(response.body).not_to include(other_dom_id)

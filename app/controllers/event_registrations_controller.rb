@@ -20,9 +20,9 @@ class EventRegistrationsController < ApplicationController
     base_scope = authorized_scope(EventRegistration.all)
     filtered = base_scope.search_by_params(params)
     @event_registrations_count = filtered.size
-    @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : nil
+    @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : "created_at"
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
-    filtered = apply_sort(filtered, @sort, @sort_direction) if @sort
+    filtered = apply_sort(filtered, @sort, @sort_direction)
     registrant_includes = [ :user, { avatar_attachment: :blob } ]
     # The phone/scholarship/payment/CE cells are CSV-only, so preload what they
     # read (per-row queries otherwise) without eager-loading it for the HTML index.
