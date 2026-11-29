@@ -344,6 +344,8 @@ class Event < ApplicationRecord
   # the viewer's zone, since those answer "is it that day for me right now".
   PROGRAM_ZONE = "Pacific Time (US & Canada)".freeze
 
+  def self.program_today = Time.current.in_time_zone(PROGRAM_ZONE).to_date
+
   def starts_on
     start_date&.in_time_zone(PROGRAM_ZONE)&.to_date
   end

@@ -373,7 +373,11 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
 
 - **Tied to the registration, dated to the training's first day** (`Event#facilitator_start_on`).
   A live training has one date everyone trains on; an on-demand one runs all year, so
-  its row starts the day they're marked attended, kept within the event's dates.
+  its row starts the day they're marked attended, kept within the event's dates. That
+  day is kept on the registration (`attended_on`), so a row handed to an on-demand
+  training later still starts on it; a registration marked before the column existed
+  reads its sign-up day (on-demand sign-ups were marked attended on arrival until
+  Nov 24, 2026).
 - **A row reconciliation ended for this training** is reopened instead (D6a) — no
   second row for one unbroken engagement.
 - **A transferred-in registration** takes over the open row left on the registration

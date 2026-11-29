@@ -2517,4 +2517,30 @@ RSpec.describe EventRegistration, type: :model do
       expect(original.form_answers_registration).to eq(original)
     end
   end
+
+  describe "#attended_on" do
+    let(:zone) { Time.find_zone(Event::PROGRAM_ZONE) }
+    let(:registration) { create(:event_registration, status: "registered") }
+
+    after { travel_back }
+
+    it "records the program day it's marked attended and clears it when un-marked" do
+      travel_to(zone.local(2026, 3, 3, 22))
+      registration.update!(status: "attended")
+      expect(registration.attended_on).to eq(Date.new(2026, 3, 3))
+
+      travel_to(zone.local(2026, 4, 9, 12))
+      registration.update!(scholarship_requested: true)
+      expect(registration.reload.attended_on).to eq(Date.new(2026, 3, 3))
+
+      registration.update!(status: "no_show")
+      expect(registration.attended_on).to be_nil
+    end
+
+    it "reads a registration marked attended before the day was recorded as its sign-up day" do
+      registration.update_columns(status: "attended", attended_on: nil, created_at: zone.local(2026, 5, 6, 10))
+
+      expect(registration.marked_attended_on).to eq(Date.new(2026, 5, 6))
+    end
+  end
 end

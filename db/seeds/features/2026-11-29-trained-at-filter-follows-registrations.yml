@@ -1,0 +1,9 @@
+name: "Trained at filter follows registrations"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/affiliations"
+summary: >-
+  Filtering affiliations by "Trained at" now shows everyone who registered for
+  that training under the organization, even when their facilitator affiliation
+  came from an earlier training.

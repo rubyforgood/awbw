@@ -49,6 +49,7 @@ class EventRegistration < ApplicationRecord
 
   before_create :generate_slug
   before_save :capture_pre_transfer_status, if: :becoming_transferred_out?
+  before_save :stamp_attended_on, if: :will_save_change_to_status?
   after_update :release_scholarships, if: :status_changed_to_cancelled?
   after_update :follow_attendance, if: :attendance_gained_or_lost?
   after_commit :send_cancellation_emails, if: :status_changed_to_cancelled?, unless: :skip_cancellation_emails
@@ -893,8 +894,13 @@ class EventRegistration < ApplicationRecord
   end
 
   def facilitator_start_on
-    today = Time.current.in_time_zone(Event::PROGRAM_ZONE).to_date
-    event&.facilitator_start_on(attended_on: (today if attended?))
+    event&.facilitator_start_on(attended_on: (marked_attended_on if attended?))
+  end
+
+  # On-demand sign-ups were marked attended on arrival until Nov 24, 2026, so a
+  # registration marked before attended_on existed reads its sign-up day.
+  def marked_attended_on
+    attended_on || created_at&.in_time_zone(Event::PROGRAM_ZONE)&.to_date || Event.program_today
   end
 
   # Set by the registrant submitting or an admin toggling. Mirrors certificate_sent_at
@@ -1401,6 +1407,10 @@ class EventRegistration < ApplicationRecord
 
   def becoming_transferred_out?
     will_save_change_to_status? && status == "transferred_out"
+  end
+
+  def stamp_attended_on
+    self.attended_on = (Event.program_today if attended?)
   end
 
   # Remember the status held just before a reg is transferred out, so a later

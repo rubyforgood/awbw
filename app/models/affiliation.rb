@@ -148,11 +148,16 @@ class Affiliation < ApplicationRecord
     present ? where(person_id: ids) : where.not(person_id: ids)
   }
 
-  # Its own linked registration's event; with no link, any facilitator training the person registered for and didn't drop.
+  # Its own linked registration's event, or a facilitator training the person didn't drop
+  # whose registration links this organization — whichever registration the row is tied to.
   scope :trained_at_event, ->(event_id) {
-    trainings = EventRegistration.active.where(event_id: Event.facilitator_trainings.where(id: event_id).select(:id))
+    registered_here = EventRegistrationOrganization.joins(:event_registration)
+      .merge(EventRegistration.active)
+      .where(event_registrations: { event_id: Event.facilitator_trainings.where(id: event_id).select(:id) })
+      .where("event_registrations.registrant_id = affiliations.person_id")
+      .where("event_registration_organizations.organization_id = affiliations.organization_id")
     where(event_registration_id: EventRegistration.where(event_id:).select(:id))
-      .or(where(event_registration_id: nil, person_id: trainings.select(:registrant_id)))
+      .or(where(registered_here.arel.exists))
   }
 
   def self.training_event_choices
