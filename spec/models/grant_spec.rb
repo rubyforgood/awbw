@@ -230,6 +230,12 @@ RSpec.describe Grant, type: :model do
       expect(grant.renewal.name).to eq("Annual Fund 2027")
     end
 
+    it "moves both years of a fiscal-year span forward" do
+      expect(build(:grant, name: "Family Fund 2025/2026").renewal.name).to eq("Family Fund 2026/2027")
+      expect(build(:grant, name: "Family Fund 2025-26").renewal.name).to eq("Family Fund 2026-27")
+      expect(build(:grant, name: "2026 Salser Scholarship").renewal.name).to eq("2027 Salser Scholarship")
+    end
+
     it "saves with its tags once given an amount" do
       renewal = grant.renewal
       renewal.amount_cents = 1_000_000
@@ -268,6 +274,9 @@ RSpec.describe Grant, type: :model do
     it "names the grant without its year" do
       expect(last_year.base_name).to eq("Annual Fund")
       expect(build(:grant, name: "Annual Fund - 2025").base_name).to eq("Annual Fund")
+      expect(build(:grant, name: "Family Fund 2025/2026").base_name).to eq("Family Fund")
+      expect(build(:grant, name: "Family Fund 2025-26").base_name).to eq("Family Fund")
+      expect(build(:grant, name: "Rooted 2026 Funding").base_name).to eq("Rooted Funding")
     end
 
     it "groups a funder's grants sharing a name minus the year" do
