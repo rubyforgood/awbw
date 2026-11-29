@@ -27,7 +27,7 @@ module DataHealth
         Entry.new("People", PersonServices::DuplicateFinder.new.group_count, "group", dedupe_index_people_path),
         Entry.new("Organizations", OrganizationServices::DuplicateFinder.new.group_count, "group", dedupe_index_organizations_path),
         Entry.new("Workshops", WorkshopServices::DuplicateFinder.new.group_count, "group", dedupe_index_workshops_path),
-        Entry.new("Event registrations", EventRegistrationServices::DuplicateFinder.new.groups.size, "group", dedupe_index_event_registrations_path),
+        Entry.new("Event registrations", EventRegistrationServices::DuplicateFinder.new.group_count, "group", dedupe_index_event_registrations_path),
         Entry.new("Categories", Dedupable.name_groups(Category).size, "group", dedupe_index_categories_path),
         Entry.new("Sectors", Dedupable.name_groups(Sector).size, "group", dedupe_index_sectors_path)
       ]

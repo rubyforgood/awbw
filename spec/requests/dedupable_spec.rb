@@ -1553,6 +1553,22 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Same registrant name")
       end
 
+      it "does not issue more queries as more candidates are listed" do
+        create_candidate_pairs = ->(count) do
+          count.times do
+            last_name = "Dup#{SecureRandom.hex(4)}"
+            2.times { create(:event_registration, event: event, registrant: create(:person, first_name: "Pat", last_name: last_name)) }
+          end
+        end
+        create_candidate_pairs.call(1)
+        queries_for(dedupe_index_event_registrations_path)
+        baseline = queries_for(dedupe_index_event_registrations_path)
+
+        create_candidate_pairs.call(3)
+
+        expect(queries_for(dedupe_index_event_registrations_path)).to eq(baseline)
+      end
+
       it "denies access to a regular user" do
         sign_in regular_user
         get dedupe_index_event_registrations_path
@@ -1684,6 +1700,21 @@ RSpec.describe "Dedupable concern", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Same person", "jane.keep@example.com", "jane.old@example.com")
+      end
+
+      it "does not issue more queries as more candidates are listed" do
+        create_candidate_pairs = ->(count) do
+          count.times do
+            shared = create(:person, user: nil)
+            2.times { create(:user, person: shared) }
+          end
+        end
+        queries_for(dedupe_index_users_path)
+        baseline = queries_for(dedupe_index_users_path)
+
+        create_candidate_pairs.call(3)
+
+        expect(queries_for(dedupe_index_users_path)).to eq(baseline)
       end
 
       it "searches every login and shows a login's status in the suggestions" do
