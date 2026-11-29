@@ -1151,6 +1151,47 @@ RSpec.describe Person, "scholarship index helpers" do
     end
   end
 
+  describe ".external_payer" do
+    it "flags the existing External Payer by name the first time" do
+      named = create(:person, first_name: "External", last_name: "Payer")
+
+      expect(described_class.external_payer).to eq(named)
+      expect(named.reload).to be_external_payer
+    end
+
+    it "creates the record when none exists, then reuses it" do
+      payer = described_class.external_payer
+
+      expect(described_class.external_payer).to eq(payer)
+      expect(payer).to have_attributes(first_name: "External", last_name: "Payer", external_payer: true)
+    end
+  end
+
+  describe "External Payer locks" do
+    let(:payer) { described_class.external_payer }
+
+    it "can't be renamed" do
+      expect(payer.update(first_name: "Jane")).to be(false)
+      expect(payer.errors[:base]).to include(a_string_including("can't be renamed"))
+    end
+
+    it "still saves other changes" do
+      expect(payer.update(notes: "Holds unmatched Stripe payments")).to be(true)
+    end
+
+    it "can't be deleted" do
+      expect(payer.destroy).to be(false)
+      expect(payer.errors[:base]).to include(a_string_including("can't be deleted"))
+      expect(described_class.exists?(payer.id)).to be(true)
+    end
+
+    it "leaves other people's renames alone" do
+      person = create(:person)
+
+      expect(person.update(first_name: "Renamed")).to be(true)
+    end
+  end
+
   describe "FileMaker codes" do
     it "parses a trimmed, de-duplicated list from the column" do
       person = build(:person, filemaker_code: " 00006 , 00012,00006 ")

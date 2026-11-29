@@ -1085,6 +1085,31 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(invoice.reload.bill_to_address_id).to eq(keep_address.id)
         end
       end
+
+      describe "External Payer" do
+        it "blocks merging another person into the External Payer" do
+          payer = Person.external_payer
+
+          get dedupe_preview_people_path(person_to_keep_id: payer.id, person_to_delete_id: delete_rec.id)
+
+          expect(response.body).to include("Merge blocked")
+          expect(response.body).to include("The External Payer record can&#39;t be merged")
+
+          expect {
+            post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: payer.id }
+          }.not_to change(Person, :count)
+          expect(response).to redirect_to(dedupe_index_people_path)
+        end
+
+        it "blocks merging the External Payer into another person" do
+          payer = Person.external_payer
+
+          expect {
+            post dedupe_perform_people_path, params: { person_to_delete_id: payer.id, person_to_keep_id: keep.id }
+          }.not_to change(Person, :count)
+          expect(payer.reload).to be_external_payer
+        end
+      end
     end
 
     describe "when both people have a linked login" do
