@@ -937,6 +937,16 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(email_row.text).not_to include("Will be dropped")
         end
 
+        it "marks the duplicate's login email that the keeper already has" do
+          create(:user, person: delete_rec, email: "keeper@example.com")
+          delete_rec.update!(email: "keeper@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          email_row = Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='Email']/..")
+          expect(email_row.text.squish).to include("Matches keeper")
+        end
+
         it "doesn't move an email type onto a different address" do
           keep.update!(email_type: nil, email_2: "keeper.two@example.com")
           delete_rec.update!(email_type: "work")
