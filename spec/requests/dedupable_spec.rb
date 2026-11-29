@@ -1334,6 +1334,18 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(bookmark.reload.user_id).to eq(keep_user.id)
       end
 
+      it "records the folded login on the person merge's event, with no separate login merge event" do
+        keep.user.update_columns(last_sign_in_at: 1.day.ago)
+        folded_email = delete_rec.user.email
+        allow(Analytics::AhoyTracker).to receive(:track_event).and_call_original
+        expect(Analytics::AhoyTracker).to receive(:track_event).with(anything, "dedupe.person", hash_including(
+          folded_logins: [ hash_including("email" => folded_email, "encrypted_password" => "[FILTERED]") ]
+        )).and_call_original
+        expect(Analytics::AhoyTracker).not_to receive(:track_event).with(anything, "dedupe.user", anything)
+
+        post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+      end
+
       it "moves the deleted person's login over when it was used most recently" do
         keep_user = keep.user
         delete_user = delete_rec.user

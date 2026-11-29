@@ -426,6 +426,11 @@ class PeopleController < ApplicationController
         [ dropped_email_note(keep, delete), login_merge_note(keep, delete), *login_fold_notes(keep, delete) ].compact +
           registration_merges(keep, delete).flat_map(&:notes)
       },
+      # The logins the merge folds away ride on the dedupe.person event, so it alone holds the undo data.
+      event_details: ->(keep, delete) {
+        folded = folded_logins(keep, delete)
+        folded.empty? ? {} : { folded_logins: folded.map { |login| dedupe_parameter_filter.filter(login.attributes) } }
+      },
       merge_blocks: ->(keep, delete) {
         membership_merge_blocks(keep, delete) + locked_merge_blocks(keep, delete) +
           login_fold_blocks(keep, delete) +
@@ -688,16 +693,7 @@ class PeopleController < ApplicationController
     primary = User.find_by(id: @primary_login_id)
     return unless primary
 
-    User.where(id: @folded_login_ids).find_each do |login|
-      track_event("dedupe.user", {
-        resource_type: "User",
-        resource_id: primary.id,
-        deleted_record: dedupe_parameter_filter.filter(login.attributes),
-        kept_record: { id: primary.id, name: primary.full_name_with_email },
-        associations_moved: UserServices::MergeLogins.deduper.reassignment_counts(login).values.sum
-      })
-      UserServices::MergeLogins.new(primary, login).call
-    end
+    User.where(id: @folded_login_ids).find_each { |login| UserServices::MergeLogins.new(primary, login).call }
   end
 
   # The login whose email the kept person's primary email follows: an adopted login,
