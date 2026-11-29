@@ -67,20 +67,6 @@ class EventDashboard
     attendance_count_for("attended")
   end
 
-  # Active registrations per month they signed up — { first of month => count }.
-  def registrations_by_month
-    @registrations_by_month ||= counts_by_month(active_registration_sign_ups.map { |_id, created_at| program_day(created_at) })
-  end
-
-  # On-demand runs all year, so its completions are counted by the month each was
-  # marked attended.
-  def completions_by_month
-    @completions_by_month ||= counts_by_month(
-      event.event_registrations.attended.pluck(:marked_attended_on, :created_at)
-        .map { |marked_on, created_at| EventRegistration.day_marked_attended(marked_on, created_at) }
-    )
-  end
-
   def no_show_count
     attendance_count_for("no_show")
   end
@@ -1043,26 +1029,7 @@ class EventDashboard
   end
 
   def active_registration_ids
-    @active_registration_ids ||= active_registration_sign_ups.map(&:first)
-  end
-
-  def active_registration_sign_ups
-    @active_registration_sign_ups ||= active_registrations.pluck(:id, :created_at)
-  end
-
-  def program_day(time)
-    time.in_time_zone(Event::PROGRAM_ZONE).to_date
-  end
-
-  # Every month from the first to the last with a count, zeros filled in, latest 12.
-  def counts_by_month(dates)
-    return {} if dates.empty?
-
-    counts = dates.map(&:beginning_of_month).tally
-    first, last = counts.keys.minmax
-    months = [ first ]
-    months << months.last.next_month while months.last < last
-    months.last(12).index_with { |month| counts.fetch(month, 0) }
+    @active_registration_ids ||= active_registrations.pluck(:id)
   end
 
   # Ids of active registrations that have at least one organization linked.

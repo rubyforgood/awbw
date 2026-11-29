@@ -140,20 +140,6 @@ RSpec.describe AffiliationServices::FollowAttendance do
     expect { registration.update!(status: "attended") }.not_to change { facilitator_rows.count }.from(0)
   end
 
-  it "hands a row to this on-demand training dated to the day it was marked attended here" do
-    live = create(:event, facilitator_training: true, start_date: zone.local(2026, 2, 1, 9), end_date: zone.local(2026, 2, 2, 17))
-    first = create(:event_registration, event: live, registrant: person, status: "registered")
-    create(:event_registration_organization, event_registration: first, organization: organization)
-    first.update!(status: "attended")
-    registration.update!(status: "attended")
-    expect(row.event_registration_id).to eq(first.id)
-
-    travel_to(zone.local(2026, 4, 9, 12))
-    first.update!(status: "no_show")
-
-    expect(row).to have_attributes(event_registration_id: registration.id, start_date: marked_on)
-  end
-
   context "for a live training" do
     let(:on_demand) { false }
 

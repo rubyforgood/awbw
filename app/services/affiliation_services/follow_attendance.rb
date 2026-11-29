@@ -94,7 +94,7 @@ module AffiliationServices
       other = attended_while_open(affiliation)
       return false unless other
 
-      starts_on = other.facilitator_start_on
+      starts_on = other.event.facilitator_start_on(attended_on: affiliation.start_date)
       affiliation.update!(event_registration: other, start_date: starts_on)
       affiliation.comments.create_as_system!(
         topic: COMMENT_TOPIC,
