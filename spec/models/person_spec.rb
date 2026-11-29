@@ -1211,13 +1211,13 @@ RSpec.describe Person, "scholarship index helpers" do
     before { Setting.create!(programs_person: shared) }
 
     it "says why while chosen in settings" do
-      expect(shared.lock_reason).to eq("it's a shared record chosen in App settings")
+      expect(shared.lock_reason).to eq("it's a designated person in App settings")
       expect(create(:person).lock_reason).to be_nil
     end
 
     it "can't be renamed" do
       expect(shared.update(last_name: "Staff")).to be(false)
-      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's a shared record chosen in App settings.")
+      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's a designated person in App settings.")
     end
 
     it "can't be deleted" do
@@ -1229,6 +1229,14 @@ RSpec.describe Person, "scholarship index helpers" do
       Setting.current.update!(programs_person: nil)
 
       expect(shared.reload.update(last_name: "Staff")).to be(true)
+    end
+
+    it "locks the CE administrator and participant stand-in too" do
+      administrator, stand_in = create_list(:person, 2)
+      Setting.current.update!(ce_administrator: administrator, participant_credit_person: stand_in)
+
+      expect(administrator.reload.update(last_name: "Renamed")).to be(false)
+      expect(stand_in.reload.destroy).to be(false)
     end
   end
 

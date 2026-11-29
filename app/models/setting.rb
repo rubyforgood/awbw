@@ -14,7 +14,8 @@ class Setting < ApplicationRecord
   DEFAULT_MEMBERSHIP_RENEWAL_WINDOW_DAYS = 30
   DEFAULT_MEMBERSHIP_AUTOPAY_WINDOW_DAYS = 7
   LOCKED_PERSON_FIELDS = %i[
-    external_payer_person_id programs_person_id trainings_person_id facilitator_person_id staff_person_id
+    ce_administrator_id participant_credit_person_id external_payer_person_id
+    programs_person_id trainings_person_id facilitator_person_id staff_person_id
   ].freeze
 
   belongs_to :organization, optional: true
@@ -187,7 +188,7 @@ class Setting < ApplicationRecord
     stored(:external_payer_person_id)
   end
 
-  # The people chosen here that can't be renamed, deleted, or merged while chosen.
+  # The designated people, who can't be renamed, deleted, or merged while chosen.
   def self.locked_person_ids
     LOCKED_PERSON_FIELDS.filter_map { |field| stored(field) }
   end

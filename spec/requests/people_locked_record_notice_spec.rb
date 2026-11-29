@@ -25,7 +25,7 @@ RSpec.describe "People locked record notice", type: :request do
 
     get person_path(shared)
 
-    expect(response.body).to include("Shared record")
+    expect(response.body).to include("Designated person")
     expect(response.body).to include("can't be renamed, deleted, or merged")
     expect(response.body).not_to include("Unmatched payments land here")
   end

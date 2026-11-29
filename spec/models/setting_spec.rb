@@ -289,11 +289,13 @@ RSpec.describe Setting do
   end
 
   describe ".locked_person_ids" do
-    it "is every person chosen as the External Payer or a shared record" do
-      payer, programs, staff = create_list(:person, 3)
-      Setting.create!(external_payer_person: payer, programs_person: programs, staff_person: staff)
+    it "is every designated person" do
+      administrator, stand_in, payer, programs, staff = create_list(:person, 5)
+      Setting.create!(ce_administrator: administrator, participant_credit_person: stand_in,
+                      external_payer_person: payer, programs_person: programs, staff_person: staff)
 
-      expect(described_class.locked_person_ids).to contain_exactly(payer.id, programs.id, staff.id)
+      expect(described_class.locked_person_ids)
+        .to contain_exactly(administrator.id, stand_in.id, payer.id, programs.id, staff.id)
     end
 
     it "is empty until an admin picks someone" do
