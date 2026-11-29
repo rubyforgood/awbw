@@ -1,4 +1,5 @@
 class EventStaffsController < ApplicationController
+  before_action :set_event_staff, only: %i[ edit update destroy ]
   VALID_SORTS = %w[person event title created_at].freeze
 
   def index
@@ -28,7 +29,31 @@ class EventStaffsController < ApplicationController
     end
   end
 
+  def edit
+    authorize! @event_staff
+  end
+
+  def update
+    authorize! @event_staff
+
+    if @event_staff.update(event_staff_update_params)
+      redirect_to event_staffs_path, notice: "Updated #{@event_staff.person.full_name} on #{@event_staff.event.title}.", status: :see_other
+    else
+      render :edit, status: :unprocessable_content
+    end
+  end
+
+  def destroy
+    authorize! @event_staff
+    @event_staff.destroy!
+    redirect_to event_staffs_path, notice: "Removed #{@event_staff.person.full_name} from #{@event_staff.event.title}'s staff.", status: :see_other
+  end
+
   private
+
+  def set_event_staff
+    @event_staff = EventStaff.includes(:person, :event).find(params[:id])
+  end
 
   def sorted(scope)
     @sort = VALID_SORTS.include?(params[:sort]) ? params[:sort] : "created_at"
@@ -47,5 +72,9 @@ class EventStaffsController < ApplicationController
 
   def event_staff_params
     params.require(:event_staff).permit(:event_id, :person_id, :title, :expected_to_attend, :bio)
+  end
+
+  def event_staff_update_params
+    params.require(:event_staff).permit(:title, :expected_to_attend, :bio)
   end
 end

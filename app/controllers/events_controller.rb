@@ -698,12 +698,11 @@ class EventsController < ApplicationController
   helper_method :ce_paying_only?
 
   # Where to land after saving staff: back to the origin the editor was opened
-  # from (the sample preview, a registrant's staff callout page, or the event
-  # staff index), else the admin staff roster. Kept in sync with the edit_staff eyebrow.
+  # from (the sample preview, or a registrant's staff callout page), else the
+  # admin staff roster. Kept in sync with the edit_staff eyebrow.
   def staff_update_return_path
     case params[:return_to]
     when "sample_staff" then sample_staff_event_path(@event)
-    when "event_staffs" then event_staffs_path
     when "registration_staff"
       params[:reg].present? ? registration_staff_path(params[:reg]) : staff_event_path(@event)
     else staff_event_path(@event)

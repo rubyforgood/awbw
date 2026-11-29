@@ -6,8 +6,8 @@ action_path: "/event_staffs"
 summary: >-
   A list of everyone on staff for an event, across all events. Filter by
   event, person, event role, or who is expected to attend, sort the columns, and
-  add a person to an event's staff right from the page.
+  add, change, or remove a person on an event's staff right from the page.
 pro_tips:
   - "\"Add staff\" picks the event and person in one step; filter to an event first and it comes pre-selected."
-  - "\"Edit\" on a row opens that event's staff editor and returns you to this list when you save."
+  - "Click a person to change their event role, attendance, or bio, or remove them from the event's staff."
   - "Reach it from the admin home page under \"Event staff\"."

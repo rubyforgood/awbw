@@ -1,0 +1,22 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+
+<div class="mx-auto max-w-5xl <%= DomainTheme.bg_class_for(:events) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+    <%= link_to "← Event staff", event_staffs_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <%= link_to "Event's staff page", staff_event_path(@event_staff.event), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+  </div>
+
+  <div class="mb-6">
+    <h1 class="text-primary font-display text-2xl font-semibold">Edit event staff</h1>
+  </div>
+
+  <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">
+    <%= render "form", event_staff: @event_staff %>
+  </div>
+
+  <div class="mt-4 text-right">
+    <%= button_to "Remove from staff", event_staff_path(@event_staff), method: :delete,
+          form: { data: { turbo_confirm: "Remove #{@event_staff.person.full_name} from this event's staff?" } },
+          class: "text-sm text-gray-500 underline hover:text-red-600" %>
+  </div>
+</div>

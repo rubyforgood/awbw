@@ -28,8 +28,8 @@ RSpec.describe "EventStaffs", type: :request do
     it "breaks row links out of the results frame" do
       get event_staffs_path, headers: { "Turbo-Frame" => "event_staffs_results" }
 
-      expect_frame_breakout(response.body, edit_person_path(person))
-      expect_frame_breakout(response.body, edit_staff_event_path(event, return_to: "event_staffs"))
+      expect_frame_breakout(response.body, edit_event_staff_path(event_staff))
+      expect(response.body).not_to include(edit_person_path(person))
     end
 
     it "filters by event" do
@@ -85,10 +85,41 @@ RSpec.describe "EventStaffs", type: :request do
       expect(response.body).to include("is already staff on this event")
     end
 
-    it "returns to the index after saving the event's staff editor" do
-      patch staff_event_path(event, return_to: "event_staffs"),
-        params: { event: { event_staffs_attributes: { "0" => { id: event_staff.id, title: "Co-facilitator" } } } }
+    it "renders the edit page" do
+      get edit_event_staff_path(event_staff)
 
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Quillon", "Spring facilitator training", "Lead facilitator")
+    end
+
+    it "shows the person's profile bio read-only with a pointer to their profile" do
+      person.update!(bio: "Paints with community groups.", profile_show_bio: true)
+
+      get edit_event_staff_path(event_staff)
+
+      expect(response.body).to include("Paints with community groups.", "the change shows on every event", edit_person_path(person))
+    end
+
+    it "updates role, attendance, and bio but not the event or person" do
+      other_event = create(:event)
+
+      patch event_staff_path(event_staff), params: {
+        event_staff: { title: "Co-facilitator", expected_to_attend: "1", bio: "Event bio", event_id: other_event.id }
+      }
+
+      expect(response).to redirect_to(event_staffs_path)
+      expect(event_staff.reload).to have_attributes(title: "Co-facilitator", expected_to_attend: true, bio: "Event bio", event: event)
+    end
+
+    it "re-renders edit when invalid" do
+      patch event_staff_path(event_staff), params: { event_staff: { title: "x" * 256 } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Event role is too long")
+    end
+
+    it "removes the staff record" do
+      expect { delete event_staff_path(event_staff) }.to change(EventStaff, :count).by(-1)
       expect(response).to redirect_to(event_staffs_path)
     end
   end
@@ -99,6 +130,15 @@ RSpec.describe "EventStaffs", type: :request do
     it "denies the index" do
       get event_staffs_path
       expect(response).to redirect_to(root_path)
+    end
+
+    it "denies edit" do
+      get edit_event_staff_path(event_staff)
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "denies destroy" do
+      expect { delete event_staff_path(event_staff) }.not_to change(EventStaff, :count)
     end
 
     it "denies create" do

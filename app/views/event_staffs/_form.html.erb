@@ -1,0 +1,80 @@
+<% field_class = search_field_class(extra: "bg-white") %>
+<% label_class = search_label_class %>
+<% form_url = event_staff.persisted? ? event_staff_path(event_staff) : event_staffs_path %>
+<% staff_person = event_staff.person %>
+
+<%= simple_form_for event_staff, url: form_url,
+      html: { class: "space-y-6", data: { controller: "event-staff-bio", event_staff_bio_url_template_value: bio_person_path("__ID__") } } do |f| %>
+  <%= render "shared/errors", resource: event_staff if event_staff.errors.any? %>
+
+  <% if event_staff.persisted? %>
+    <div class="flex items-center gap-5">
+      <% if staff_person.avatar&.attached? %>
+        <%= image_tag staff_person.avatar.variant(:thumbnail), alt: "",
+              class: "h-24 w-24 shrink-0 rounded-full border-2 border-gray-200 object-cover shadow" %>
+      <% else %>
+        <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 <%= DomainTheme.border_class_for(:events) %> <%= DomainTheme.bg_class_for(:events, intensity: 200) %> text-3xl font-bold <%= DomainTheme.text_class_for(:events, intensity: 700) %> shadow">
+          <%= person_name(staff_person).to_s.first.to_s.upcase %>
+        </span>
+      <% end %>
+      <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <span class="<%= label_class %>">Person</span>
+          <%= person_edit_button(staff_person, subtitle: staff_person.preferred_email) %>
+        </div>
+        <div>
+          <span class="<%= label_class %>">Event</span>
+          <%= event_show_button(event_staff.event, subtitle: event_staff.event.decorate.short_date_range) %>
+        </div>
+      </div>
+    </div>
+  <% else %>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label for="event_staff_event_id" class="<%= label_class %>">Event</label>
+        <%= f.collection_select :event_id, [ event_staff.event ].compact, :id, :title,
+              { include_blank: true },
+              { class: field_class, prompt: "Search for an event",
+                data: { controller: "remote-select", remote_select_model_value: "event" } } %>
+      </div>
+      <div>
+        <label for="event_staff_person_id" class="<%= label_class %>">Person</label>
+        <%= f.collection_select :person_id, [ staff_person ].compact, :id, :full_name,
+              { include_blank: true },
+              { class: field_class, prompt: "Search for a person",
+                data: { controller: "remote-select", remote_select_model_value: "person", action: "change->event-staff-bio#personChanged" } } %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div>
+      <label for="event_staff_title" class="<%= label_class %>">Event role</label>
+      <%= f.input_field :title, class: field_class %>
+      <p class="mt-1 text-xs text-gray-400">Shown on their card on this event's staff page.</p>
+    </div>
+    <div>
+      <span class="<%= label_class %>">Expected to attend</span>
+      <label class="relative inline-flex cursor-pointer items-center">
+        <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
+        <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+      </label>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div>
+      <label for="event_staff_bio" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
+      <%= f.text_area :bio, rows: 6, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
+      <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+    </div>
+    <div class="md:border-l md:border-gray-100 md:pl-4">
+      <%= render "events/staff_profile_bio", person: staff_person %>
+    </div>
+  </div>
+
+  <div class="flex justify-end gap-2">
+    <%= link_to "Cancel", event_staffs_path, class: button_classes(:secondary) %>
+    <%= f.button :submit, event_staff.persisted? ? "Save staff" : "Add staff", class: button_classes(:primary) %>
+  </div>
+<% end %>

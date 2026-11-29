@@ -6,7 +6,6 @@
       with EventsController#update_staff's post-save redirect. %>
   <% back_path, back_label = case params[:return_to]
      when "sample_staff" then [ sample_staff_event_path(@event), "← Back to staff preview" ]
-     when "event_staffs" then [ event_staffs_path, "← Event staff" ]
      when "registration_staff" then params[:reg].present? ? [ registration_staff_path(params[:reg]), "← Back to staff" ] : [ staff_event_path(@event), "← Back to staff" ]
      else [ staff_event_path(@event), "← Back to staff" ]
      end %>

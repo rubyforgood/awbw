@@ -16,14 +16,24 @@
               <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("title", "Event role") %></th>
               <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase">Attending</th>
               <th class="px-4 py-3 text-left text-xs font-medium tracking-wider text-gray-500 uppercase"><%= sort_link.call("created_at", "Added") %></th>
-              <th class="px-4 py-3"><span class="sr-only">Edit</span></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 bg-white">
             <% @event_staffs.each do |staff| %>
               <tr class="transition-colors duration-150 hover:bg-gray-50">
                 <td class="px-4 py-3 text-sm whitespace-nowrap">
-                  <%= person_edit_button(staff.person, compact: true, truncate_at: 30, data: { turbo_frame: "_top" }) %>
+                  <%= link_to edit_event_staff_path(staff),
+                        title: [ staff.person.full_name, staff.person.preferred_email ].compact_blank.join(" — "),
+                        class: "flex w-56 max-w-full items-center gap-2 overflow-hidden rounded-lg border border-gray-300 bg-gray-100 px-2 py-1 leading-tight text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-200",
+                        data: { turbo_frame: "_top", turbo_prefetch: false } do %>
+                    <i class="fa-solid fa-id-badge flex-shrink-0 text-gray-500"></i>
+                    <div class="flex min-w-0 flex-col justify-center">
+                      <span class="truncate text-xs font-semibold"><%= truncate(staff.person.full_name.to_s, length: 30) %></span>
+                      <% if staff.person.preferred_email.present? %>
+                        <!--email_off--><span class="truncate text-xs font-normal text-gray-500"><%= staff.person.preferred_email %></span><!--email_on-->
+                      <% end %>
+                    </div>
+                  <% end %>
                 </td>
                 <td class="min-w-[40ch] px-4 py-3 text-sm">
                   <%= event_show_button(staff.event, truncate_at: 50, compact: true,
@@ -32,13 +42,6 @@
                 <td class="px-4 py-3 text-sm text-gray-800"><%= staff.title.presence || "—" %></td>
                 <td class="px-4 py-3 text-sm text-gray-700"><%= staff.expected_to_attend? ? "Yes" : "No" %></td>
                 <td class="px-4 py-3 text-sm whitespace-nowrap text-gray-600"><%= staff.created_at.strftime("%b %-d, %Y") %></td>
-                <td class="px-4 py-3 text-right text-sm whitespace-nowrap">
-                  <%= link_to edit_staff_event_path(staff.event, return_to: "event_staffs", anchor: dom_id(staff)),
-                        title: "Edit this event's staff", data: { turbo_frame: "_top" },
-                        class: "inline-flex items-center gap-1 text-gray-500 hover:text-gray-800" do %>
-                    <i class="fa-solid fa-pen text-xs"></i> Edit
-                  <% end %>
-                </td>
               </tr>
             <% end %>
           </tbody>
