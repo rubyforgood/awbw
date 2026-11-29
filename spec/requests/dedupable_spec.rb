@@ -650,7 +650,16 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Keep", "Delete")
         expect(response.body).to include("Connected records that will move", "Affiliations")
         expect(response.body).to include("Date of birth")
-        expect(response.body).not_to include("Profile show age ranges")
+        expect(response.body).to include("Show age ranges", "Profile is searchable", "Display name", "Author credit reconciled at")
+      end
+
+      it "shows each person's display name preference by its label" do
+        delete_rec.update!(display_name_preference: "first_name_only")
+        keep.update!(display_name_preference: "full_name")
+
+        get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+        expect(left_row_for("Display name").text).to include("First name only", "Will be dropped")
       end
 
       def left_row_for(label)
@@ -869,6 +878,23 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(keep.email_2_type).to eq("work")
         end
 
+        it "saves the duplicate's email 2 in the keeper's empty email 2 when the primaries match" do
+          delete_rec.update!(email: "keeper@example.com", email_2: "dropped.two@example.com", email_2_type: "personal")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          page_text = Nokogiri::HTML(response.body).text.squish
+          expect(page_text).to include("On merge: saved to Email 2", "On merge: becomes dropped.two@example.com", "On merge: becomes personal")
+          %w[Email\ 2 Email\ 2\ type].each do |label|
+            row = Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='#{label}']/..")
+            expect(row.text).not_to include("Will be dropped")
+          end
+
+          post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+
+          expect(keep.reload).to have_attributes(email_2: "dropped.two@example.com", email_2_type: "personal")
+        end
+
         it "leaves the keeper's own email 2 in place" do
           keep.update!(email_2: "keeper.two@example.com")
 
@@ -885,6 +911,39 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(response.body).to include("On merge: saved to Email 2", "On merge: becomes dropped@example.com")
           expect(response.body).to include("On merge: saved to Email 2 type", "On merge: becomes work")
           expect(response.body).not_to include("will be dropped. To keep")
+        end
+
+        it "fills the keeper's blank email type from the duplicate's type for the same address" do
+          keep.update!(email_type: nil)
+          delete_rec.update!(email: "Keeper@example.com", email_type: "personal")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          page_text = Nokogiri::HTML(response.body).text.squish
+          expect(page_text).to include("On merge: fills the keeper's email type", "On merge: becomes personal")
+
+          post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+
+          expect(keep.reload.email_type).to eq("personal")
+        end
+
+        it "marks the duplicate's email that the keeper already has" do
+          delete_rec.update!(email: "KEEPER@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          email_row = Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='Email']/..")
+          expect(email_row.text.squish).to include("Matches keeper")
+          expect(email_row.text).not_to include("Will be dropped")
+        end
+
+        it "doesn't move an email type onto a different address" do
+          keep.update!(email_type: nil, email_2: "keeper.two@example.com")
+          delete_rec.update!(email_type: "work")
+
+          post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+
+          expect(keep.reload.email_type).to be_nil
         end
 
         it "lets the login sync fill email 2 when it replaces the keeper's primary" do

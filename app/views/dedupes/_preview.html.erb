@@ -183,6 +183,8 @@
             delete_val ? "Yes" : "No"
           elsif col.type == :datetime
             delete_val&.strftime("%Y-%m-%d %H:%M") || "—"
+          elsif choices
+            choices.find { |_label, value| value.to_s == delete_val.to_s }&.first || delete_val.presence || "—"
           else
             delete_val.presence || "—"
           end

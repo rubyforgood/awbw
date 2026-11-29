@@ -392,8 +392,14 @@ class PeopleController < ApplicationController
         email email_type email_2 email_2_type
         date_of_birth racial_ethnic_identity member_since best_time_to_call filemaker_code
         bio shoutout_text facebook_url instagram_url linked_in_url twitter_url youtube_url
-        anonymous_contributions blog_contributor notes
-      ],
+        anonymous_contributions blog_contributor notes display_name_preference
+      ] + Person::PROFILE_VISIBILITY_LABELS.keys,
+      column_labels: Person::PROFILE_VISIBILITY_LABELS.merge("display_name_preference" => "Display name"),
+      choice_options: ->(_keep, _delete) {
+        { "display_name_preference" => Person::DISPLAY_NAME_PREFERENCE_LABELS.map { |value, label| [ label, value ] } }
+      },
+      # Listed read-only with the audit stamps; the keeper's own reconciliation stays.
+      audit_columns: Dedupable::AUDIT_COLUMNS + %w[author_credit_reconciled_at],
       union_columns: %w[filemaker_code],
       # Filled from the deleted person when the keeper's is blank or a "no" flag.
       fill_blank_columns: %w[
@@ -423,8 +429,9 @@ class PeopleController < ApplicationController
         if (notes = combined_notes(keep, delete))
           keep.notes = notes
         end
-        if (saved_email = email_2_fallback(keep, delete))
-          keep.assign_attributes(email_2: saved_email, email_2_type: delete.email_type)
+        email_type_fills(keep, delete).each { |column, fill| keep[column] = fill[:type] }
+        if (column = email_2_fallback(keep, delete))
+          keep.assign_attributes(email_2: delete[column], email_2_type: delete["#{column}_type"])
         end
         @keeper_primary_sector_id = keep.sectorable_items.find_by(is_primary: true)&.sector_id ||
           delete.sectorable_items.find_by(is_primary: true)&.sector_id
@@ -509,16 +516,17 @@ class PeopleController < ApplicationController
     outcomes.deep_merge(fields: { "notes" => { delete: "added to the keeper's notes" } })
   end
 
-  # The deleted person's primary email, saved to the keeper's empty Email 2 so it isn't
-  # dropped. Skipped when the login sync changes the keeper's primary, since that sync
-  # rewrites Email 2 with the primary it replaces.
+  # The deleted person's email column (primary first, then Email 2) whose address, with
+  # its type, fills the keeper's empty Email 2 so it isn't dropped. Skipped when the login
+  # sync changes the keeper's primary, since that sync rewrites Email 2 with the primary
+  # it replaces.
   def email_2_fallback(keep, delete)
     return if keep.email_2.present? || login_replaces_primary?(keep, delete)
 
-    address = delete.email.presence
-    return if address.nil? || PlaceholderEmail.match?(address) || address.casecmp?(keep.email.to_s)
-
-    address
+    %w[email email_2].find do |column|
+      address = delete.public_send(column).presence
+      address && !PlaceholderEmail.match?(address) && !address.casecmp?(keep.email.to_s)
+    end
   end
 
   def login_replaces_primary?(keep, delete)
@@ -528,7 +536,8 @@ class PeopleController < ApplicationController
 
   # The primary login's email becomes the keeper's primary, so it isn't dropped.
   def dropped_email_note(keep, delete)
-    held = [ keep.email, keep.email_2, primary_login(keep, delete)&.email, email_2_fallback(keep, delete) ].compact_blank
+    held = [ keep.email, keep.email_2, primary_login(keep, delete)&.email,
+             email_2_fallback(keep, delete)&.then { |column| delete[column] } ].compact_blank
     dropped = [ delete.email, delete.email_2 ].compact_blank
       .reject { |address| PlaceholderEmail.match?(address) || held.any? { |kept| kept.casecmp?(address) } }
       .uniq(&:downcase)
@@ -547,11 +556,47 @@ class PeopleController < ApplicationController
 
   # What the merge changes on the kept person's emails, flagged beside each email and login.
   def email_merge_outcomes(keep, delete)
-    if (saved_email = email_2_fallback(keep, delete))
-      fields = { "email" => { delete: "saved to Email 2" }, "email_2" => { keep: "becomes #{saved_email}" } }
-      if delete.email_type.present?
-        fields["email_type"] = { delete: "saved to Email 2 type" }
-        fields["email_2_type"] = { keep: "becomes #{delete.email_type}" }
+    type_fields = email_type_fills(keep, delete).each_with_object({}) do |(column, fill), fields|
+      fields.deep_merge!(fill[:from] => { delete: "fills the keeper's #{column.humanize.downcase}" })
+      fields.deep_merge!(column => { keep: "becomes #{fill[:type]}" })
+    end
+    outcomes = address_merge_outcomes(keep, delete).deep_merge(fields: type_fields)
+    matching_email_columns(keep, delete).each do |column|
+      field = outcomes[:fields][column] ||= {}
+      field[:delete] ||= :matches
+    end
+    outcomes
+  end
+
+  # The duplicate's email columns holding an address the keeper already has, in either slot.
+  def matching_email_columns(keep, delete)
+    held = [ keep.email, keep.email_2 ].compact_blank
+    %w[email email_2].select do |column|
+      address = delete.public_send(column)
+      address.present? && held.any? { |kept| kept.casecmp?(address) }
+    end
+  end
+
+  # A type describes its address, so it only fills the keeper's blank type when both
+  # people hold that same address. { keeper type column => { type:, from: duplicate's column } }
+  def email_type_fills(keep, delete)
+    %w[email email_2].each_with_object({}) do |column, fills|
+      address = keep.public_send(column)
+      next if address.blank? || keep.public_send("#{column}_type").present?
+
+      source = %w[email email_2].find { |c| delete.public_send(c).to_s.casecmp?(address) }
+      type = source && delete.public_send("#{source}_type").presence
+      fills["#{column}_type"] = { type: type, from: "#{source}_type" } if type
+    end
+  end
+
+  def address_merge_outcomes(keep, delete)
+    if (column = email_2_fallback(keep, delete))
+      fields = { column => { delete: "saved to Email 2" } }
+      fields.deep_merge!("email_2" => { keep: "becomes #{delete[column]}" })
+      if (type = delete["#{column}_type"].presence)
+        fields.deep_merge!("#{column}_type" => { delete: "saved to Email 2 type" })
+        fields.deep_merge!("email_2_type" => { keep: "becomes #{type}" })
       end
       return { fields: fields }
     end
