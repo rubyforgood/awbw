@@ -388,7 +388,7 @@ class PeopleController < ApplicationController
       # otherwise it's purged with the deleted person (has_one_attached dependent: :purge).
       movable_attachments: %w[avatar],
       editable_columns: %w[
-        first_name legal_first_name last_name pronouns pronunciation
+        first_name legal_first_name last_name pronunciation pronouns
         email email_type email_2 email_2_type
         date_of_birth racial_ethnic_identity best_time_to_call filemaker_code member_since
         blog_contributor notes bio shoutout_text
