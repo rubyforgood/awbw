@@ -330,6 +330,17 @@ RSpec.describe Setting do
       expect(described_class.reply_to_email).to eq(reply_to.email)
     end
 
+    it "sends registration mail from the Programs mailbox until Trainings is chosen" do
+      described_class.create!(programs_email: "programs@example.test")
+
+      expect(described_class.trainings_email).to eq("programs@example.test")
+
+      trainings = create(:person)
+      described_class.current.update!(trainings_person: trainings)
+
+      expect(described_class.trainings_email).to eq(trainings.email)
+    end
+
     it "locks the records chosen for mailboxes" do
       contact = create(:person)
       described_class.create!(info_email_person: contact)

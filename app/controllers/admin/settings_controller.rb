@@ -29,7 +29,7 @@ module Admin
                                       :info_email_person_id, :no_reply_email_person_id, :reply_to_email_person_id,
                                       :ce_provider_number, :ce_accreditation_abbreviation,
                                       :ce_accreditation_body, :ce_accreditation_url,
-                                      :programs_email, :no_reply_email,
+                                      :programs_email, :no_reply_email, :trainings_email,
                                       :annual_membership_cents, :membership_renewal_window_days,
                                       :membership_autopay_window_days,
                                       :home_featured_stories_limit)

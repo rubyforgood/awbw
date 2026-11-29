@@ -94,8 +94,8 @@
                   hint: "Credited as created by / updated by on imported records when the source names no staff member",
                   input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
-        <%= render "person_picker", f: f, association: :facilitator_person, label: "Facilitator", hint: "e.g. \"AWBW Facilitator\"" %>
-        <%= render "person_picker", f: f, association: :staff_person, label: "Staff", hint: "e.g. \"AWBW Staff\"" %>
+        <%= render "person_picker", f: f, association: :facilitator_person, label: "Facilitator", hint: "e.g. \"AWBW Facilitator\". Not used yet" %>
+        <%= render "person_picker", f: f, association: :staff_person, label: "Staff", hint: "e.g. \"AWBW Staff\". Not used yet" %>
         <%= render "person_picker", f: f, association: :participant_credit_person, label: "Participant",
                    hint: "e.g. \"AWBW Participant\". Credited on content by an unnamed person, with no profile link" %>
         <%= render "person_picker", f: f, association: :external_payer_person, label: "External payer",
@@ -108,10 +108,12 @@
       <p class="mb-4 text-sm text-gray-600">
         Choose a record to use its email, or type an address when none is chosen. Chosen records can't be renamed, deleted, or merged.
       </p>
-      <% [ [ :info_email, "Contact", "Shown on the contact page, the story-share footer, and the invoice header" ],
-           [ :no_reply_email, "No-reply", "The from: on event mail" ],
-           [ :reply_to_email, "Reply-to", "Fallback for the other three. Outbound mail is sent from addresses tied to this domain's DNS records, so change these with care" ],
-           [ :programs_email, "Programs", "e.g. \"AWBW Programs\". Where staff notifications go, and the reply-to on portal mail" ] ].each do |mailbox, name, purpose| %>
+      <% { info_email: "Shown on the contact page, the story-share footer, and the invoice header",
+           no_reply_email: "The from: on event mail",
+           reply_to_email: "Fallback for the others. Outbound mail is sent from addresses tied to this domain's DNS records, so change these with care",
+           programs_email: "e.g. \"AWBW Programs\". Where staff notifications go, and the reply-to on portal mail",
+           trainings_email: "e.g. \"AWBW Trainings\". Will send registration emails; not used yet. Blank uses the Programs email" }.each do |mailbox, purpose| %>
+        <% name = Setting::MAILBOX_NAMES.fetch(mailbox) %>
         <% record_email = Setting.mailbox_person_email(mailbox) %>
         <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
           <%= render "person_picker", f: f, association: Setting::MAILBOX_PEOPLE.fetch(mailbox), label: "#{name} record", hint: purpose %>
@@ -121,10 +123,6 @@
                       hint: record_email ? "Using #{record_email}, the record's email" : "Used when no record is chosen" %>
         </div>
       <% end %>
-      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
-        <%= render "person_picker", f: f, association: :trainings_person, label: "Trainings record",
-                   hint: "e.g. \"AWBW Trainings\". Will send registration emails; not used yet" %>
-      </div>
     </section>
 
     <section class="rounded-xl border border-gray-200 bg-white p-6">
@@ -134,7 +132,7 @@
       </p>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
         <%= render "person_picker", f: f, association: :ce_administrator, label: "CE administrator",
-                   hint: "Signs CE confirmations. Signature image: the \"CE certificate signatures\" resource. Can't be renamed, deleted, or merged while chosen" %>
+                   hint: "Signs CE confirmations. Signature image: the \"CE certificate signatures\" resource. Person can't be renamed, deleted, or merged while chosen" %>
         <%= f.input :ce_administrator_title,
                     label: "CE administrator title",
                     placeholder: Setting.ce_administrator_title,

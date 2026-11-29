@@ -17,11 +17,19 @@ class Setting < ApplicationRecord
     info_email: :info_email_person,
     no_reply_email: :no_reply_email_person,
     reply_to_email: :reply_to_email_person,
-    programs_email: :programs_person
+    programs_email: :programs_person,
+    trainings_email: :trainings_person
+  }.freeze
+  MAILBOX_NAMES = {
+    info_email: "Contact",
+    no_reply_email: "No-reply",
+    reply_to_email: "Reply-to",
+    programs_email: "Programs",
+    trainings_email: "Trainings"
   }.freeze
   LOCKED_PERSON_FIELDS = (
     %i[ce_administrator_id participant_credit_person_id external_payer_person_id
-       trainings_person_id facilitator_person_id staff_person_id] +
+       facilitator_person_id staff_person_id] +
     MAILBOX_PEOPLE.values.map { |association| :"#{association}_id" }
   ).freeze
 
@@ -44,7 +52,7 @@ class Setting < ApplicationRecord
   # singleton is a constant true behind a unique index: MySQL has no CHECK-based
   # way to cap a table at one row, but a unique index on a constant does it.
   validates :singleton, uniqueness: true
-  validates :info_email, :reply_to_email, :programs_email, :no_reply_email,
+  validates :info_email, :reply_to_email, :programs_email, :no_reply_email, :trainings_email,
             format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" },
             allow_blank: true
   validates :invoice_prefix, length: { maximum: 20 }
@@ -238,6 +246,11 @@ class Setting < ApplicationRecord
   # are told to write to.
   def self.programs_email
     mailbox_person_email(:programs_email) || stored(:programs_email) || ENV["PROGRAMS_EMAIL"].presence || reply_to_email
+  end
+
+  # The registration mailbox, which shares the programs one until it's chosen.
+  def self.trainings_email
+    mailbox_person_email(:trainings_email) || stored(:trainings_email) || programs_email
   end
 
   # The address of the record chosen for a mailbox, skipping a placeholder nobody reads.

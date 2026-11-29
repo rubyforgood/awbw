@@ -21,7 +21,9 @@ RSpec.describe "Admin::DataHealth", type: :request do
     org = create(:organization, tax_id: "00-0000000", organization_status: pending)
     Setting.create!(organization: org,
                     return_address: create(:address, addressable: org),
-                    remittance_address: create(:address, addressable: org))
+                    remittance_address: create(:address, addressable: org),
+                    external_payer_person: create(:person),
+                    **Setting::MAILBOX_NAMES.keys.index_with { |mailbox| "#{mailbox.to_s.dasherize}@example.test" })
   end
 
   describe "GET index" do
