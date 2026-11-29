@@ -386,12 +386,14 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
   second row for one unbroken engagement.
 - **A transferred-in registration** takes over the open row left on the registration
   it was transferred from (D6d's move, applied late).
-- **Taken out of attended** — every facilitator affiliation tied to this registration,
-  or to the one it was transferred from, is deleted. It existed only because of the
-  attendance.
+- **Taken out of attended** — every facilitator affiliation tied to this registration is
+  deleted, as is an open one left on the registration it was transferred from at an
+  organization this one links (the rows the move above takes over). Each existed only
+  because of the attendance. A row marking attended reopened is ended again on the
+  date reconciliation gave it, unless a later reconciliation has spoken for it.
 - **Transferred out** — keeps the row; D6d moves it.
-- **A typed job title of exactly "Facilitator"** on a training registration isn't
-  created as a job affiliation — it would confer facilitation before attendance.
+- **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
+  the facilitator affiliation is its own type, conferred by attendance.
 - **Rows created at registration before this rule** stay (no backfill). An on-demand
   one waiting on the event's end date moves to the attended day.
 

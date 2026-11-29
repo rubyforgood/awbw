@@ -108,11 +108,8 @@ module AffiliationServices
       @person.affiliations.active_or_pending.where(organization: @organization, title: title)
     end
 
-    # Uses the model's canonical `facilitators` scope (exactly "Facilitator",
-    # trimmed and case-sensitive) so this agrees with #facilitator? and the rest of
-    # the app on what counts as a facilitator affiliation. Counts pending
-    # (future-dated) facilitator affiliations too, so registering for a second
-    # upcoming training doesn't mint a duplicate.
+    # Counts pending (future-dated) facilitator affiliations too, so registering for a
+    # second upcoming training doesn't mint a duplicate.
     def active_or_pending_facilitator_affiliations
       @person.affiliations.active_or_pending.facilitators.where(organization: @organization)
     end

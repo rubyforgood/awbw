@@ -6,8 +6,9 @@ module AffiliationServices
   #   training's: the day they're marked attended). A row reconciliation ended for this
   #   training is reopened; a row left on the registration this one was transferred
   #   from moves here. An org linked later gets its row from the linking itself.
-  # - Taken out of attended, every facilitator affiliation tied to this registration,
-  #   or to the one it was transferred from, is deleted.
+  # - Taken out of attended, every facilitator affiliation tied to this registration
+  #   is deleted, as is an open one left on the registration it was transferred from
+  #   at an organization this one links. A row marking attended reopened is ended again.
   class FollowAttendance
     COMMENT_TOPIC = "Attendance".freeze
 
@@ -59,9 +60,14 @@ module AffiliationServices
       reconcile = ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
                                       registration: @registration, include_unowned: true)
       reopens = reconcile.plan.select { |decision| decision.action == :reactivate }
-      reopens.each { |decision| reconcile.perform(:reactivate, affiliation: decision.affiliation) }
+      reopens.each do |decision|
+        reconcile.perform(:reactivate, affiliation: decision.affiliation)
+        decision.affiliation.comments.create_as_system!(topic: COMMENT_TOPIC, body: reopen_note)
+      end
       reopens.any?
     end
+
+    def reopen_note = "Reopened: marked attended at #{@event.title}."
 
     # A row created at registration, before attendance created them, waits on a later date.
     def start_waiting_rows
@@ -76,8 +82,35 @@ module AffiliationServices
     end
 
     def take_back
-      registration_ids = [ @registration.id, @registration.transferred_from_registration_id ].compact
-      Affiliation.facilitators.where(event_registration_id: registration_ids).find_each(&:destroy!)
+      Affiliation.facilitators.where(event_registration_id: @registration.id).find_each(&:destroy!)
+      left_on_base.find_each(&:destroy!)
+      @registration.organizations.each { |organization| end_reopened(organization) }
+    end
+
+    # The rows adopt_base_rows would have taken over.
+    def left_on_base
+      base_id = @registration.transferred_from_registration_id
+      return Affiliation.none unless base_id
+
+      Affiliation.facilitators.where(event_registration_id: base_id, end_date: nil, inactive: false,
+                                     organization_id: @registration.organizations.select(:id))
+    end
+
+    # Ending it the way reconciliation did restores the date it had before marking attended.
+    def end_reopened(organization)
+      reconcile = ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
+                                      registration: @registration, include_unowned: true)
+      @registration.registrant.affiliations.facilitators
+        .where(organization: organization, end_date: nil, inactive: false).includes(:comments)
+        .select { |affiliation| reopened_here?(affiliation) }
+        .each { |affiliation| reconcile.perform(:deactivate, affiliation: affiliation) }
+    end
+
+    # Only while the reopening is the latest word on the row; a later reconciliation decides it.
+    def reopened_here?(affiliation)
+      topics = [ COMMENT_TOPIC, ReconcilePerson::COMMENT_TOPIC ]
+      latest = affiliation.comments.select { |comment| comment.topic.in?(topics) }.max_by(&:id)
+      latest&.topic == COMMENT_TOPIC && latest.body == reopen_note
     end
 
     # The address their current affiliation there already has (the one their
