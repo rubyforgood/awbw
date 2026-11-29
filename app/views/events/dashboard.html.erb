@@ -303,7 +303,7 @@
                 path: registrants_event_path(@event, status_filter: "active") %>
           <i class="fa-solid fa-chevron-down text-gray-400 transition-transform group-open/card:rotate-180"></i>
         </div>
-        <p class="text-xs text-gray-500 mt-1"><%= render "stat_link", label: "#{@dashboard.registrant_count} active", path: registrants_event_path(@event, status_filter: "active") %><% if @dashboard.inactive_registration_count.positive? %> · <%= render "stat_link", label: "#{@dashboard.inactive_registration_count} inactive", path: registrants_event_path(@event, status_filter: "inactive") %><% end %></p>
+        <p class="text-xs text-gray-500 mt-1"><%= render "stat_link", label: "#{@dashboard.registrant_count} active", path: registrants_event_path(@event, status_filter: "active") %><% if @dashboard.inactive_registration_count.positive? %> · <%= render "stat_link", label: "#{@dashboard.inactive_registration_count} inactive", path: registrants_event_path(@event, status_filter: "inactive") %><% end %><% if @event_staffs.any? %> · <%= render "stat_link", label: "#{@event_staffs.size} event staff", path: registrants_event_path(@event, anchor: "event-staff") %><% end %></p>
         <% unreconciled_count = @dashboard.unreconciled_registration_count %>
         <% if @dashboard.unlinked_registration_count.positive? || unreconciled_count.positive? %>
           <%# Rectangular amber callouts matching the "Unallocated bulk payments"
@@ -340,6 +340,22 @@
           </ul>
         <% else %>
           <p class="text-sm text-gray-400">None yet</p>
+        <% end %>
+        <%# Event staff, listed apart from registrants (some are both). %>
+        <% if @event_staffs.any? %>
+          <p class="mt-3 mb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Event staff</p>
+          <ul class="space-y-1 text-xs text-gray-700">
+            <% @event_staffs.each do |staff| %>
+              <li>
+                <%= link_to registrants_event_path(@event, anchor: "event-staff"),
+                      title: [ person_name(staff.person), staff.title.presence ].compact.join(" · "),
+                      class: "group/rowlink flex items-center justify-between gap-2 rounded px-1 -mx-1 py-0.5 hover:bg-gray-50" do %>
+                  <span class="truncate min-w-0 group-hover/rowlink:underline"><%= person_name(staff.person) %></span>
+                  <span class="shrink-0 truncate text-gray-400"><%= staff.title %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
         <% end %>
       </div>
     </details>

@@ -189,6 +189,7 @@ class EventsController < ApplicationController
     authorize! @event
     @event = @event.decorate
     @dashboard = EventDashboard.new(@event)
+    @event_staffs = @event.event_staffs.ordered_by_name.includes(:person).to_a
   end
 
   # Admin preview of the registration ticket. Builds an in-memory sample

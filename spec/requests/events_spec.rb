@@ -3421,6 +3421,17 @@ RSpec.describe "Events", type: :request do
     context "as admin" do
       before { sign_in admin }
 
+      it "lists event staff under the registrants with a staff total" do
+        create(:event_staff, event: event, person: create(:person, first_name: "Stella", last_name: "Staffer"), title: "Host")
+
+        get dashboard_event_path(event)
+
+        page = Capybara.string(response.body)
+        staff_href = registrants_event_path(event, anchor: "event-staff")
+        expect(page).to have_link("1 event staff", href: staff_href)
+        expect(page).to have_link("Stella Staffer", href: staff_href, visible: :all)
+      end
+
       it "renders the dashboard with registrant count and organizations" do
         get dashboard_event_path(event)
 
