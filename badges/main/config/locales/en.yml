@@ -67,6 +67,10 @@ en:
     attributes:
       community_news:
         rhino_body: "Body / Description"
+      event_staff:
+        title: "Event role"
+      event/event_staffs:
+        title: "Event role"
       event/registration_ticket_callouts:
         registration_ticket_callout_forms: "Linked forms"
       event/registration_ticket_callouts/registration_ticket_callout_forms:

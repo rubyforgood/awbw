@@ -1,0 +1,15 @@
+<%# Event bio (editable) beside the profile bio (read-only). The bios share the
+    first grid row and the hints the second, so the two boxes end level whatever
+    the hints' lengths. Locals: f, person (may be nil), label_class, field_class,
+    rows. %>
+<div class="grid grid-cols-1 gap-x-4 md:grid-cols-2">
+  <div class="flex flex-col md:col-start-1 md:row-start-1">
+    <label for="<%= f.field_id(:bio) %>" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
+    <%= f.text_area :bio, rows: rows, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: "#{field_class} flex-1" %>
+  </div>
+  <p class="mt-1 text-xs text-gray-400 md:col-start-1 md:row-start-2">Shown on this event's staff page instead of their profile bio.</p>
+  <%= render "events/staff_profile_bio", person: person, label_class: label_class %>
+  <p class="mt-1 text-xs text-gray-400 md:col-start-2 md:row-start-2">
+    Lives on their profile and shows on every event<% if person.present? && allowed_to?(:edit?, person) %> · <%= link_to "Edit on profile", edit_person_path(person), class: "underline hover:text-gray-600" %><% end %>
+  </p>
+</div>

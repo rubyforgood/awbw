@@ -4144,7 +4144,7 @@ RSpec.describe "Events", type: :request do
       get staff_event_path(public_event)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Meet the staff")
+      expect(response.body).to include("Your event team")
       expect(response.body).to include("Ada")
       expect(response.body).to include("Lovelace")
       expect(response.body).to include("Lead facilitator")

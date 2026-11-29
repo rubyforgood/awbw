@@ -376,4 +376,36 @@ RSpec.describe PersonDecorator do
       expect(person.decorate.full_name_with_display_name).to eq("Mariana Lopez (Mariana L.)")
     end
   end
+
+  describe "staff card details" do
+    let(:person) { create(:person, profile_show_member_since: true) }
+
+    it "reads organization, facilitator-since, and experience from affiliations" do
+      org = create(:organization, name: "Harbor House")
+      create(:affiliation, :facilitator, person: person, organization: org, start_date: Date.new(Date.current.year - 4, 1, 1))
+
+      decorated = person.reload.decorate
+      expect(decorated.staff_card_organization).to eq(org)
+      expect(decorated.staff_card_facilitator_since.year).to eq(Date.current.year - 4)
+      expect(decorated.staff_card_experience).to eq([ :seasoned_facilitator, "Seasoned facilitator" ])
+    end
+
+    it "hides facilitator-since and experience when the profile hides member since" do
+      person.update!(profile_show_member_since: false)
+      create(:affiliation, :facilitator, person: person, start_date: 12.years.ago.to_date)
+
+      decorated = person.reload.decorate
+      expect(decorated.staff_card_facilitator_since).to be_nil
+      expect(decorated.staff_card_experience).to be_nil
+    end
+
+    it "returns no sectors or age groups when the profile hides them" do
+      person.update!(profile_show_sectors: false, profile_show_age_ranges: false)
+
+      decorated = person.decorate
+      expect(decorated.staff_card_sector_items).to eq([])
+      expect(decorated.staff_card_primary_age_groups).to eq([])
+      expect(decorated.staff_card_additional_age_groups).to eq([])
+    end
+  end
 end

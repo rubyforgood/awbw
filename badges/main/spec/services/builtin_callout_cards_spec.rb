@@ -23,7 +23,7 @@ RSpec.describe BuiltinCalloutCards do
       expect(card_titles(registration)).to eq([ "Make your payment" ])
 
       create(:event_staff, event:)
-      expect(card_titles(registration)).to eq([ "Make your payment", "Meet the staff" ])
+      expect(card_titles(registration)).to eq([ "Make your payment", "Your event team" ])
     end
 
     it "omits the payment card for a free event" do
@@ -78,7 +78,7 @@ RSpec.describe BuiltinCalloutCards do
 
       titles = card_titles(registration)
       expect(titles).to include("Make your payment")
-      expect(titles).not_to include("Videoconference", "Meet the staff")
+      expect(titles).not_to include("Videoconference", "Your event team")
     end
 
     it "never surfaces the row-driven Handouts or FAQ cards in the code fallback" do
@@ -424,7 +424,7 @@ RSpec.describe BuiltinCalloutCards do
         "Scholarship",
         event.ce_hours_label,
         "Videoconference",
-        "Meet the staff",
+        "Your event team",
         "Certificate of completion"
       ])
     end
@@ -495,7 +495,7 @@ RSpec.describe BuiltinCalloutCards do
 
     it "returns nil for a materialized staff row when the event has no staff" do
       callout = create(:registration_ticket_callout, event:, builtin_key: "staff",
-        title: "Meet the staff")
+        title: "Your event team")
 
       expect(described_class.new(registration).card_for(callout)).to be_nil
     end
