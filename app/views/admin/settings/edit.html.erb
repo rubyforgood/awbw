@@ -97,9 +97,9 @@
         <%= render "person_picker", f: f, association: :facilitator_person, label: "Facilitator", hint: "e.g. \"AWBW Facilitator\"" %>
         <%= render "person_picker", f: f, association: :staff_person, label: "Staff", hint: "e.g. \"AWBW Staff\"" %>
         <%= render "person_picker", f: f, association: :participant_credit_person, label: "Participant",
-                   hint: "Credited on content by an unnamed person (e.g. \"AWBW Participant\") with no profile link" %>
+                   hint: "e.g. \"AWBW Participant\". Credited on content by an unnamed person, with no profile link" %>
         <%= render "person_picker", f: f, association: :external_payer_person, label: "External payer",
-                   hint: "Stripe payments the portal can't match to a person land here. Blank falls back to the person named \"External Payer\", which isn't locked" %>
+                   hint: "e.g. \"External Payer\". Stripe payments the portal can't match to a person land here. Blank uses the person by that name, unlocked" %>
       </div>
     </section>
 
