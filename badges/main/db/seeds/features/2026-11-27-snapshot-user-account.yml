@@ -1,0 +1,12 @@
+name: "User account on the person snapshot"
+area: people
+display_status: admin_facing
+released_on: 2026-11-27
+action_path: "/people"
+summary: >-
+  The person snapshot now shows whether their login works: one badge (Active, Locked,
+  Invited, Inactive and more) and the date that matters, such as their last login.
+pro_tips:
+  - "Click the user account block to open their user page."
+  - "A locked account shows how many failed logins locked it, or \"By staff\"."
+  - "Admin, a pending email change and an open password reset show only when they apply."

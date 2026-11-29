@@ -73,30 +73,11 @@
                   </p>
                 </div>
               <% end %>
-              <div class="flex flex-wrap gap-2">
-                <% if @user.confirmed_at.nil? || @user.unconfirmed_email.present? %>
-                  <%= link_to "Confirm or resend email",
-                              confirm_email_manual_user_path(@user),
-                              class: button_classes(:warning_outline) %>
-                <% end %>
-                <% unless @user.confirmed_at.present? %>
-                  <%= button_to "Resend invite email",
-                                send_welcome_instructions_user_path(@user),
-                                method: :post,
-                                form_class: "inline",
-                                class: button_classes(:secondary_outline) %>
-                <% end %>
-                <%= button_to "Send reset password email",
-                              send_reset_password_instructions_user_path(@user),
-                              method: :post,
-                              form_class: "inline",
-                              class: button_classes(:secondary_outline) %>
-                <% if allowed_to?(:own_account?, @user) %>
-                  <%= link_to "Change password",
-                              change_password_path,
-                              class: button_classes(:secondary_outline) %>
-                <% end %>
-              </div>
+              <% if allowed_to?(:own_account?, @user) %>
+                <%= link_to "Change password",
+                            change_password_path,
+                            class: button_classes(:secondary_outline) %>
+              <% end %>
             </div>
           </div>
         </div>

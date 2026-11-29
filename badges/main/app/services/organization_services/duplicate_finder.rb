@@ -141,8 +141,16 @@ module OrganizationServices
       word.length > 3 ? word.sub(/s\z/, "") : word
     end
 
+    MATCH_COLUMNS = %i[id name filemaker_code website_url created_at].freeze
+
+    # Just the matched columns of every organization — full records load only for grouped organizations.
+    Candidate = Struct.new(*MATCH_COLUMNS) do
+      def filemaker_codes = Organization.split_filemaker_codes(filemaker_code)
+    end
+
     def initialize(scope = Organization.all)
-      @organizations = scope.to_a
+      @scope = scope
+      @organizations = scope.pluck(*MATCH_COLUMNS).map { |values| Candidate.new(*values) }
       @by_id = @organizations.index_by(&:id)
       @by_code = Hash.new { |hash, key| hash[key] = [] }
       @tokens = {}
@@ -156,23 +164,35 @@ module OrganizationServices
     end
 
     def groups
-      union = UnionFind.new(@organizations.map(&:id))
-
-      link_names(union)
-      link_typos(union)
-      link_programs(union)
-      link_filemaker(union)
-      link_phones(union)
-      link_websites(union)
-      link_declared_duplicates(union)
-
-      union.components
-           .filter_map { |ids| grouped(ids) }
-           .sort_by { |tier, group| [ TIER_ORDER.index(tier), group.label.to_s.downcase ] }
-           .map(&:last)
+      by_id = @scope.where(id: candidate_groups.flat_map { |group| group.records.map(&:id) })
+                    .includes(:addresses).index_by(&:id)
+      candidate_groups.map do |group|
+        group.dup.tap { |copy| copy.records = group.records.map { |candidate| by_id[candidate.id] } }
+      end
     end
 
+    def group_count = candidate_groups.size
+
     private
+
+    def candidate_groups
+      @candidate_groups ||= begin
+        union = UnionFind.new(@organizations.map(&:id))
+
+        link_names(union)
+        link_typos(union)
+        link_programs(union)
+        link_filemaker(union)
+        link_phones(union)
+        link_websites(union)
+        link_declared_duplicates(union)
+
+        union.components
+             .filter_map { |ids| grouped(ids) }
+             .sort_by { |tier, group| [ TIER_ORDER.index(tier), group.label.to_s.downcase ] }
+             .map(&:last)
+      end
+    end
 
     def grouped(ids)
       return if ids.size < 2

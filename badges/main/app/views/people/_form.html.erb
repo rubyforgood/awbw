@@ -42,7 +42,7 @@
               <label class="mb-1 block text-md font-medium text-gray-700">Primary email</label>
               <span class="font-medium text-gray-900"><%= f.object.user.email %></span>
               <p class="mt-1 text-sm text-gray-500">
-                Edit on <%= link_to "user account", edit_user_path(f.object.user), class: "underline" %>
+                Edit on <%= link_to "user account", user_path(f.object.user), class: "underline" %>
               </p>
               <%= render "people/pending_email_change_badge", person: f.object %>
               <% if f.object.decorate.record_email_differs_from_login? %>
