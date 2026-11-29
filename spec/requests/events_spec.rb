@@ -1852,7 +1852,10 @@ RSpec.describe "Events", type: :request do
         expect(section).to have_text("Event staff (2)")
         expect(section).to have_text("Host")
         expect(section).to have_link(href: edit_event_staff_path(other))
-        expect(section.find("##{ActionView::RecordIdentifier.dom_id(other)}")).to have_text("No")
+        registered_row = section.find("##{ActionView::RecordIdentifier.dom_id(EventStaff.find_by(person: person))}")
+        expect(registered_row).to have_link("Registered", href: edit_event_registration_path(registration, return_to: "registrants"))
+        expect(registered_row.find("[role=tooltip]", visible: :all).text(:all)).to include("counts toward attendees")
+        expect(section.find("##{ActionView::RecordIdentifier.dom_id(other)}")).to have_text("Not registered")
       end
 
       it "omits the section and total when the event has no staff" do

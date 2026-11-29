@@ -293,10 +293,11 @@ class EventsController < ApplicationController
     @duplicate_emails = emails.tally.select { |_, count| count > 1 }.keys.to_set
 
     # Event staff list under the registrants table. Not narrowed by the registrant
-    # filters; flags staff who also hold an active registration.
+    # filters; flags staff who also hold an active registration (it would count
+    # them as an attendee).
     @event_staffs = @event.event_staffs.ordered_by_name.includes(person: [ :user, { avatar_attachment: :blob } ]).to_a
-    @registered_staff_ids = @event.event_registrations.active
-      .where(registrant_id: @event_staffs.map(&:person_id)).pluck(:registrant_id).to_set
+    @staff_registrations = @event.event_registrations.active
+      .where(registrant_id: @event_staffs.map(&:person_id)).index_by(&:registrant_id)
 
     respond_to do |format|
       format.html
