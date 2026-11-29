@@ -19,6 +19,7 @@ class Setting < ApplicationRecord
   belongs_to :remittance_address, class_name: "Address", optional: true
   belongs_to :ce_administrator, class_name: "Person", optional: true
   belongs_to :participant_credit_person, class_name: "Person", optional: true
+  belongs_to :external_payer_person, class_name: "Person", optional: true
   belongs_to :import_user, class_name: "User", optional: true
   belongs_to :story_share_hero_story, class_name: "Story", optional: true
 
@@ -172,6 +173,11 @@ class Setting < ApplicationRecord
   # reads as a generic label, so it never links to a profile.
   def self.participant_credit_person_id
     stored(:participant_credit_person_id)
+  end
+
+  # The person unmatched Stripe payments are recorded against.
+  def self.external_payer_person_id
+    stored(:external_payer_person_id)
   end
 
   # The signatory's title, printed beside their name on the certificate.

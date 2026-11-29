@@ -275,6 +275,19 @@ RSpec.describe Setting do
     end
   end
 
+  describe ".external_payer_person_id" do
+    it "is the id of the person the row points at" do
+      person = create(:person)
+      Setting.create!(external_payer_person: person)
+
+      expect(described_class.external_payer_person_id).to eq(person.id)
+    end
+
+    it "is blank until an admin picks someone" do
+      expect(described_class.external_payer_person_id).to be_nil
+    end
+  end
+
   describe ".participant_credit_person_id" do
     it "is the id of the person the row points at" do
       person = create(:person)

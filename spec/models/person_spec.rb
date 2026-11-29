@@ -1152,23 +1152,36 @@ RSpec.describe Person, "scholarship index helpers" do
   end
 
   describe ".external_payer" do
-    it "flags the existing External Payer by name the first time" do
+    it "is the person chosen in settings" do
+      chosen = create(:person)
+      Setting.create!(external_payer_person: chosen)
+
+      expect(described_class.external_payer).to eq(chosen)
+    end
+
+    it "falls back to the person named External Payer" do
       named = create(:person, first_name: "External", last_name: "Payer")
 
       expect(described_class.external_payer).to eq(named)
-      expect(named.reload).to be_external_payer
     end
 
-    it "creates the record when none exists, then reuses it" do
+    it "creates the person named External Payer when none exists, then reuses it" do
       payer = described_class.external_payer
 
       expect(described_class.external_payer).to eq(payer)
-      expect(payer).to have_attributes(first_name: "External", last_name: "Payer", external_payer: true)
+      expect(payer).to have_attributes(first_name: "External", last_name: "Payer")
     end
   end
 
   describe "External Payer locks" do
-    let(:payer) { described_class.external_payer }
+    let(:payer) { create(:person, first_name: "External", last_name: "Payer") }
+
+    before { Setting.create!(external_payer_person: payer) }
+
+    it "is the External Payer only while chosen in settings" do
+      expect(payer).to be_external_payer
+      expect(create(:person)).not_to be_external_payer
+    end
 
     it "can't be renamed" do
       expect(payer.update(first_name: "Jane")).to be(false)

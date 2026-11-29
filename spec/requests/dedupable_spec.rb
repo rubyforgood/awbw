@@ -1088,7 +1088,8 @@ RSpec.describe "Dedupable concern", type: :request do
 
       describe "External Payer" do
         it "blocks merging another person into the External Payer" do
-          payer = Person.external_payer
+          payer = create(:person, first_name: "External", last_name: "Payer")
+          Setting.create!(external_payer_person: payer)
 
           get dedupe_preview_people_path(person_to_keep_id: payer.id, person_to_delete_id: delete_rec.id)
 
@@ -1102,7 +1103,8 @@ RSpec.describe "Dedupable concern", type: :request do
         end
 
         it "blocks merging the External Payer into another person" do
-          payer = Person.external_payer
+          payer = create(:person, first_name: "External", last_name: "Payer")
+          Setting.create!(external_payer_person: payer)
 
           expect {
             post dedupe_perform_people_path, params: { person_to_delete_id: payer.id, person_to_keep_id: keep.id }

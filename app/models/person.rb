@@ -681,6 +681,10 @@ class Person < ApplicationRecord
     persisted? && id == Setting.participant_credit_person_id
   end
 
+  def external_payer?
+    persisted? && id == Setting.external_payer_person_id
+  end
+
   # The lowest numbered placeholder nobody with this name is using yet.
   def next_free_placeholder_email
     scope = Person.where("LOWER(first_name) = ? AND LOWER(last_name) = ?", first_name.downcase, last_name.downcase)
@@ -729,14 +733,8 @@ class Person < ApplicationRecord
   end
 
   def self.external_payer
-    find_by(external_payer: true) || begin
-      payer = find_by(first_name: "External", last_name: "Payer") ||
-              new(first_name: "External", last_name: "Payer")
-      payer.update!(external_payer: true)
-      payer
-    rescue ActiveRecord::RecordNotUnique
-      find_by!(external_payer: true)
-    end
+    find_by(id: Setting.external_payer_person_id) ||
+      find_or_create_by!(first_name: "External", last_name: "Payer")
   end
 
   remote_searchable_by :first_name, :last_name, :email, :legal_first_name, :email_2
@@ -808,8 +806,8 @@ class Person < ApplicationRecord
   end
 
   def external_payer_name_is_fixed
-    return unless external_payer?
     return unless will_save_change_to_first_name? || will_save_change_to_last_name?
+    return unless external_payer?
 
     errors.add(:base, "The External Payer record can't be renamed — unmatched payments fall back to it.")
   end

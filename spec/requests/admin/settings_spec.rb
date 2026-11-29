@@ -99,20 +99,14 @@ RSpec.describe "Admin::Settings", type: :request do
       expect(options.find { |option| option["selected"] }.text).to include("AWBW Participant")
     end
 
-    it "links the External Payer record that unmatched payments fall back to" do
-      payer = Person.external_payer
+    it "offers the chosen external payer as the picker's current choice" do
+      Setting.create!(external_payer_person: create(:person, first_name: "External", last_name: "Payer"))
       sign_in admin
 
       get admin_settings_path
 
-      expect(Nokogiri::HTML(response.body).at_css("a[href='#{person_path(payer)}']").text).to include("External Payer")
-    end
-
-    it "says when no External Payer record exists yet, without creating one" do
-      sign_in admin
-
-      expect { get admin_settings_path }.not_to change(Person, :count)
-      expect(response.body).to include("Created the first time an unmatched payment arrives")
+      options = Nokogiri::HTML(response.body).at_css("select[name='setting[external_payer_person_id]']").css("option")
+      expect(options.find { |option| option["selected"] }.text).to include("External Payer")
     end
 
     it "links the deployed build to what's merged on GitHub since" do
@@ -222,6 +216,14 @@ RSpec.describe "Admin::Settings", type: :request do
 
       expect(response).to redirect_to(admin_settings_path)
       expect(Setting.contact_attention).to eq("Front Desk, Operations")
+    end
+
+    it "names who unmatched payments are recorded against" do
+      person = create(:person)
+
+      patch admin_settings_path, params: { setting: { external_payer_person_id: person.id } }
+
+      expect(Setting.external_payer_person_id).to eq(person.id)
     end
 
     it "re-renders with errors on a malformed email" do

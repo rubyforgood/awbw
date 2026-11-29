@@ -107,6 +107,16 @@ RSpec.describe StripeChargeSucceededProcessor do
       expect { processor.call(event) }.not_to change(Person, :count)
       expect(ExternalProcessorPayment.last.person).to eq(existing)
     end
+
+    it "falls back to the external payer chosen in settings" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      chosen = create(:person)
+      Setting.create!(external_payer_person: chosen)
+
+      processor.call(event)
+
+      expect(ExternalProcessorPayment.last.person).to eq(chosen)
+    end
   end
 
   describe "payment creation" do
