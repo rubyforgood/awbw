@@ -37,7 +37,7 @@
                 </td>
                 <td class="min-w-[40ch] px-4 py-3 text-sm">
                   <%= event_show_button(staff.event, truncate_at: 50, compact: true,
-                        subtitle: staff.event.decorate.short_date_range, data: { turbo_frame: "_top" }) %>
+                        subtitle: staff.event.decorate.short_date_range, stacked: true, data: { turbo_frame: "_top" }) %>
                 </td>
                 <td class="px-4 py-3 text-sm text-gray-800"><%= staff.title.presence || "—" %></td>
                 <td class="px-4 py-3 text-sm text-gray-700"><%= staff.expected_to_attend? ? "Yes" : "No" %></td>

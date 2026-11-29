@@ -95,7 +95,7 @@ module EventHelper
     end
   end
 
-  def event_show_button(event, truncate_at: nil, subtitle: nil, data: {}, path: nil, compact: false, icon: "fa-calendar-days")
+  def event_show_button(event, truncate_at: nil, subtitle: nil, data: {}, path: nil, compact: false, icon: "fa-calendar-days", stacked: false)
     bg = DomainTheme.bg_class_for(:events, intensity: 50)
     hover_bg = DomainTheme.bg_class_for(:events, intensity: 50, hover: true)
     text = DomainTheme.text_class_for(:events)
@@ -120,6 +120,11 @@ module EventHelper
       display_name = truncate_at ? truncate(event.name.to_s, length: truncate_at) : event.name.to_s
 
       name = content_tag(:span, display_name, title: event.name.to_s, class: "font-semibold #{name_size} #{text} truncate")
+
+      if stacked
+        date_line = content_tag(:span, subtitle, class: "truncate text-xs text-gray-500 font-normal") if subtitle.present?
+        next icon_tag + content_tag(:div, safe_join([ name, date_line ].compact), class: "flex flex-col leading-tight text-left min-w-0")
+      end
 
       # Title and date on one line, separated by a dot; the title truncates while
       # the date stays whole.
