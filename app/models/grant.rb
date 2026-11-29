@@ -47,7 +47,8 @@ class Grant < ApplicationRecord
   validate :amount_covers_scholarships_already_issued
   validate :one_per_series_each_year
 
-  YEAR_PATTERN = /\b(?:19|20)\d{2}\b/
+  # A year, or a fiscal-year span like "2025/2026" or "2025-26".
+  YEAR_PATTERN = %r{\b(?<start>(?:19|20)\d{2})(?:(?<separator>\s*[/\-–]\s*)(?<end>(?:19|20)?\d{2}))?\b}
 
   # Matches on the name minus any year, word by word, so "Annual Fund 2026"
   # finds every year of that grant whether or not its name carries a year.
@@ -203,9 +204,8 @@ class Grant < ApplicationRecord
   # allocation deadline a year on, and no amount or received date yet (those are
   # the new year's to fill in). A year in the name moves forward with it.
   def renewal
-    next_year = year && year + 1
     Grant.new(
-      name: next_year ? name.to_s.sub(year.to_s, next_year.to_s) : name,
+      name: name_a_year_on,
       funder: funder,
       funder_display_name: funder_display_name,
       description: description,
@@ -217,6 +217,15 @@ class Grant < ApplicationRecord
       sector_ids: sector_ids,
       category_ids: category_ids
     )
+  end
+
+  # Every year in the name moved forward one: "2025/2026" → "2026/2027", "2025-26" → "2026-27".
+  def name_a_year_on
+    name.to_s.gsub(YEAR_PATTERN) do
+      match = Regexp.last_match
+      span_end = match[:end] && format("%0#{match[:end].length}d", (match[:end].to_i + 1) % (10**match[:end].length))
+      "#{match[:start].to_i + 1}#{match[:separator]}#{span_end}"
+    end
   end
 
   # Tag ids the form shows checked: the stashed ones on an unsaved grant (a
