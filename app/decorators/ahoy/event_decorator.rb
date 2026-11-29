@@ -3,6 +3,9 @@ module Ahoy
     # Already surfaced in their own table columns, so redundant inside the details cell.
     REDUNDANT_KEYS = %w[resource_type resource_id resource_title].freeze
 
+    # Lifecycle payloads store times as ISO-8601 strings; show them as a reader would.
+    ISO_TIMESTAMP = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
     # An auth event names the acting user twice (record_* duplicates resource_*) and
     # carries an updated_by that's always that same actor — all noise beside the
     # headline, so leave them out of a login's details.
@@ -597,6 +600,7 @@ module Ahoy
     def display_value(value)
       case value
       when nil, "" then "(empty)"
+      when ISO_TIMESTAMP then Time.zone.parse(value)&.strftime("%b %-d, %Y %-l:%M %p") || value
       when true then "Yes"
       when false then "No"
       when Hash, Array then value.to_json
