@@ -358,8 +358,7 @@ class UsersController < ApplicationController
       search_model: SearchController::USER_ANY_STATUS_MODEL,
       read_only_columns: %w[email super_user confirmed_at last_sign_in_at sign_in_count inactive locked_at],
       editable_columns: %w[time_zone notes],
-      # Audit stamps and analytics carry no DB foreign key to users, so name them for the merge to move.
-      reference_columns: %w[user_id created_by_id updated_by_id welcome_instructions_sent_by_id],
+      reference_columns: UserServices::MergeLogins::REFERENCE_COLUMNS,
       record_extras: ->(user) {
         last_sign_in = user.last_sign_in_at ? "last signed in #{user.last_sign_in_at.to_date}" : "never signed in"
         [ user.super_user? && "Admin", *user.decorate.access_statuses, last_sign_in ].compact_blank.join(" · ")
@@ -383,10 +382,7 @@ class UsersController < ApplicationController
         keep.person_id ||= delete.person_id
         @merged_login_id = delete.id
       },
-      # paper_trail records the acting login as a string id, outside the foreign-key scan.
-      after_merge: ->(keep) {
-        PaperTrail::Version.where(whodunnit: @merged_login_id.to_s).update_all(whodunnit: keep.id.to_s)
-      }
+      after_merge: ->(keep) { UserServices::MergeLogins.reassign_whodunnit(@merged_login_id, keep.id) }
     }
   end
 
