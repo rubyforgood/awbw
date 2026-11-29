@@ -3,6 +3,8 @@ class EventRegistrationsController < ApplicationController
 
   require "csv"
 
+  SORTABLE_COLUMNS = %w[registrant event created_at].freeze
+
   # show redirects to slug URL; kept for backwards compatibility
   before_action :set_event_registration, only: [ :show, :edit, :update, :destroy, :update_onboarding, :toggle_certificate_issued, :toggle_ce_certificate_issued, :update_attendance, :toggle_post_survey, :transfer, :process_transfer, :revert_transfer ]
   # A transferred-out reg is locked (issue #1944): its inline write endpoints are
@@ -18,6 +20,9 @@ class EventRegistrationsController < ApplicationController
     base_scope = authorized_scope(EventRegistration.all)
     filtered = base_scope.search_by_params(params)
     @event_registrations_count = filtered.size
+    @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : nil
+    @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+    filtered = apply_sort(filtered, @sort, @sort_direction) if @sort
     registrant_includes = [ :user, { avatar_attachment: :blob } ]
     # The phone/scholarship/payment/CE cells are CSV-only, so preload what they
     # read (per-row queries otherwise) without eager-loading it for the HTML index.
@@ -525,6 +530,22 @@ class EventRegistrationsController < ApplicationController
   end
 
   private
+
+  # Sorts on the text each index column shows: the registrant's "First Last",
+  # the event's title, and the registration date.
+  def apply_sort(scope, column, direction)
+    dir = direction.to_sym
+    case column
+    when "registrant"
+      people = Person.arel_table
+      scope.joins(:registrant).reorder(people[:first_name].public_send(dir), people[:last_name].public_send(dir), id: dir)
+    when "event"
+      events = Event.arel_table
+      scope.joins(:event).reorder(events[:title].public_send(dir), events[:start_date].public_send(dir), id: dir)
+    when "created_at"
+      scope.reorder(created_at: dir, id: dir)
+    end
+  end
 
   def respond_to_certificate_toggle
     respond_to do |format|

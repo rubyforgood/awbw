@@ -2,6 +2,8 @@ require "rails_helper"
 require "csv"
 
 RSpec.describe "EventRegistrations", type: :request do
+  include ActionView::RecordIdentifier
+
   let(:regular_user) { create(:user, :with_person, email: "john.doe@example.com") }
   let(:admin)        { create(:user, :with_person, super_user: true) }
   let(:other_user)   { create(:user, :with_person) }
@@ -55,6 +57,41 @@ RSpec.describe "EventRegistrations", type: :request do
         get event_registrations_path(event_id: event.id)
         expect(response.body).to include("TAC261 event dashboard")
         expect(response.body).to include(dashboard_event_path(event))
+      end
+
+      describe "sorting" do
+        let(:row_ids) { Nokogiri::HTML(response.body).css("tbody tr[id^='event_registration_']").map { |tr| tr["id"] } }
+        let!(:zed) do
+          create(:event_registration, event: create(:event, title: "Alpha Event"),
+                                      registrant: create(:person, first_name: "Zed", last_name: "Sortable"),
+                                      created_at: 3.days.ago)
+        end
+        let!(:amy) do
+          create(:event_registration, event: create(:event, title: "Zulu Event"),
+                                      registrant: create(:person, first_name: "Amy", last_name: "Sortable"),
+                                      created_at: 1.day.ago)
+        end
+
+        it "sorts by registrant name" do
+          get event_registrations_path(sort: "registrant", direction: "asc")
+          expect(row_ids.index(dom_id(amy))).to be < row_ids.index(dom_id(zed))
+        end
+
+        it "sorts by event title" do
+          get event_registrations_path(sort: "event", direction: "asc")
+          expect(row_ids.index(dom_id(zed))).to be < row_ids.index(dom_id(amy))
+        end
+
+        it "sorts by date registered, newest first" do
+          get event_registrations_path(sort: "created_at", direction: "desc")
+          expect(row_ids.index(dom_id(amy))).to be < row_ids.index(dom_id(zed))
+        end
+
+        it "keeps the active filters on the header links" do
+          get event_registrations_path(event_type: "live")
+          link = Nokogiri::HTML(response.body).css("thead a").find { |a| a.text.include?("Registrant") }
+          expect(link["href"]).to include("event_type=live", "sort=registrant")
+        end
       end
 
       it "shows no event-dashboard link with no event filtered" do

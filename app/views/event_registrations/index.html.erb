@@ -44,12 +44,15 @@
             <div class="overflow-x-auto">
               <table class="w-full border-collapse border border-gray-200">
                 <thead class="bg-gray-100">
+                <% sort_link = sort_header_link(frame: nil,
+                                                path: ->(p) { event_registrations_path(p) },
+                                                base: request.query_parameters.symbolize_keys.except(:sort, :direction, :page)) %>
                 <tr>
-                  <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Registrant</th>
+                  <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700"><%= sort_link.call("registrant", "Registrant") %></th>
                   <% unless @filtered_event %>
-                    <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Event</th>
+                    <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700"><%= sort_link.call("event", "Event") %></th>
                   <% end %>
-                  <th class="px-4 py-2 text-left text-sm font-semibold whitespace-nowrap text-gray-700">Date registered</th>
+                  <th class="px-4 py-2 text-left text-sm font-semibold whitespace-nowrap text-gray-700"><%= sort_link.call("created_at", "Date registered") %></th>
                 </tr>
                 </thead>
 
