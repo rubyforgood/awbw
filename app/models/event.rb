@@ -357,11 +357,11 @@ class Event < ApplicationRecord
   # The day a facilitator affiliation from this training starts. On-demand has no
   # shared training day: it starts when the person is marked attended, and waits on
   # the training's last day until then.
-  def facilitator_start_on(attended_on: nil)
+  def facilitator_start_on(marked_attended_on: nil)
     return starts_on unless on_demand_facilitator_training?
-    return ends_on || starts_on unless attended_on
+    return ends_on || starts_on unless marked_attended_on
 
-    [ [ attended_on, starts_on ].compact.max, ends_on ].compact.min
+    [ [ marked_attended_on, starts_on ].compact.max, ends_on ].compact.min
   end
 
   def multi_day?

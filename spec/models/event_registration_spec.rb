@@ -2518,7 +2518,7 @@ RSpec.describe EventRegistration, type: :model do
     end
   end
 
-  describe "#attended_on" do
+  describe "#marked_attended_on" do
     let(:zone) { Time.find_zone(Event::PROGRAM_ZONE) }
     let(:registration) { create(:event_registration, status: "registered") }
 
@@ -2527,20 +2527,23 @@ RSpec.describe EventRegistration, type: :model do
     it "records the program day it's marked attended and clears it when un-marked" do
       travel_to(zone.local(2026, 3, 3, 22))
       registration.update!(status: "attended")
-      expect(registration.attended_on).to eq(Date.new(2026, 3, 3))
+      expect(registration.marked_attended_on).to eq(Date.new(2026, 3, 3))
 
       travel_to(zone.local(2026, 4, 9, 12))
       registration.update!(scholarship_requested: true)
-      expect(registration.reload.attended_on).to eq(Date.new(2026, 3, 3))
+      expect(registration.reload.marked_attended_on).to eq(Date.new(2026, 3, 3))
 
       registration.update!(status: "no_show")
-      expect(registration.attended_on).to be_nil
+      expect(registration.marked_attended_on).to be_nil
     end
 
-    it "reads a registration marked attended before the day was recorded as its sign-up day" do
-      registration.update_columns(status: "attended", attended_on: nil, created_at: zone.local(2026, 5, 6, 10))
+    it "starts an on-demand registration marked before the day was recorded on its sign-up day" do
+      on_demand = create(:event, facilitator_training: true, on_demand: true,
+                                 start_date: zone.local(2026, 1, 1, 9), end_date: zone.local(2026, 12, 31, 17))
+      registration = create(:event_registration, event: on_demand)
+      registration.update_columns(status: "attended", marked_attended_on: nil, created_at: zone.local(2026, 5, 6, 10))
 
-      expect(registration.marked_attended_on).to eq(Date.new(2026, 5, 6))
+      expect(registration.facilitator_start_on).to eq(Date.new(2026, 5, 6))
     end
   end
 end
