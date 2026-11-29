@@ -140,14 +140,16 @@
                     placeholder: Setting.ce_administrator_title,
                     hint: "Printed beside their name on the signature line" %>
       </div>
-      <%= f.input :ce_accreditation_abbreviation,
-                  label: "Accreditor short name",
-                  placeholder: Setting.ce_accreditation_abbreviation,
-                  hint: "Printed as \"CAMFT-approved Continuing Education Provider # 1000151\" — the accreditor dictates this wording" %>
-      <%= f.input :ce_provider_number,
-                  label: "CE provider number",
-                  placeholder: Setting.ce_provider_number,
-                  hint: "This portal's approved-provider number with that accreditor" %>
+      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
+        <%= f.input :ce_accreditation_abbreviation,
+                    label: "Accreditor short name",
+                    placeholder: Setting.ce_accreditation_abbreviation,
+                    hint: "Printed as \"CAMFT-approved Continuing Education Provider # 1000151\" — the accreditor dictates this wording" %>
+        <%= f.input :ce_provider_number,
+                    label: "CE provider number",
+                    placeholder: Setting.ce_provider_number,
+                    hint: "This portal's approved-provider number with that accreditor" %>
+      </div>
       <%= f.input :ce_accreditation_body,
                   label: "Accreditor full name",
                   placeholder: Setting.ce_accreditation_body,
