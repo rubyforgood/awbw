@@ -222,12 +222,10 @@
           <% if delete_url %>
             <%= link_to display_val, delete_url, target: "_blank", rel: "noopener", class: "text-gray-900 underline" %>
           <% elsif col.type == :boolean && !col_assoc %>
-            <label class="inline-flex items-center gap-2">
-              <%# Not `disabled`: the browser greys a disabled box, so a checked one reads like an unchecked one. %>
-              <%= tag.input type: "checkbox", checked: delete_val, tabindex: -1, aria: { disabled: true },
-                            class: "pointer-events-none rounded border-gray-300 text-blue-600 accent-blue-600 opacity-50" %>
+            <span class="inline-flex items-center gap-2">
+              <i class="<%= delete_val ? "fa-solid fa-square-check text-blue-600 opacity-50" : "fa-regular fa-square text-gray-300" %>" aria-label="<%= delete_val ? "Checked" : "Not checked" %>"></i>
               <span class="text-gray-600">Yes</span>
-            </label>
+            </span>
           <% else %>
             <span class="<%= deprecated ? "text-gray-400 italic" : "text-gray-900" %> <%= "font-semibold" if col.name == "name" %>"><%= display_val %></span>
           <% end %>
