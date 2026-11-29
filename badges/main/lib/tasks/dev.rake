@@ -193,5 +193,17 @@ namespace :db do
     task transfers: :environment do
       load Rails.root.join("db/seeds/dev/transfers.rb")
     end
+
+    # Dev runs jobs on the async adapter, and every job execution reloads app code
+    # if a file changed since boot (an agent or editor touching the workspace while
+    # setup runs). That unload happens on the job's thread mid-seed, so the seed
+    # thread hits "uninitialized constant" errors. Seeding never wants a reload.
+    task hold_code: :environment do
+      Rails.application.reloader.check = -> { false }
+    end
+
+    ([ "users" ] + dev_seed_files).each { |name| task name => :hold_code }
   end
+
+  task seed: "db:seed:hold_code"
 end
