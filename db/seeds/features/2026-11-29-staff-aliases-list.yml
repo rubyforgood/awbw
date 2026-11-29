@@ -1,8 +1,0 @@
-name: "Staff aliases list"
-area: people
-display_status: admin_facing
-released_on: 2026-11-29
-action_path: "/staff_aliases"
-summary: >-
-  A read-only list of the staff names FileMaker recorded on records, the portal user and
-  person each one means, and which shared logins are ignored.
