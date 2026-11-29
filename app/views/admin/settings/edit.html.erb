@@ -85,18 +85,20 @@
       <p class="mb-4 text-sm text-gray-600">
         The people the portal signs, credits, or bills as when a record doesn't name anyone.
       </p>
-      <% administrator = Setting.current.ce_administrator %>
-      <%= f.input :ce_administrator_id,
-                  collection: administrator.present? ? [ [ administrator.remote_search_label[:label], administrator.id ] ] : [],
-                  selected: administrator&.id,
-                  prompt: "Search people",
-                  label: "CE administrator",
-                  hint: "Signs CE confirmations of attendance. Their signature image is the \"CE certificate signatures\" resource",
-                  input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
-      <%= f.input :ce_administrator_title,
-                  label: "CE administrator title",
-                  placeholder: Setting.ce_administrator_title,
-                  hint: "Printed beside their name on the signature line" %>
+      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
+        <% administrator = Setting.current.ce_administrator %>
+        <%= f.input :ce_administrator_id,
+                    collection: administrator.present? ? [ [ administrator.remote_search_label[:label], administrator.id ] ] : [],
+                    selected: administrator&.id,
+                    prompt: "Search people",
+                    label: "CE administrator",
+                    hint: "Signs CE confirmations of attendance. Their signature image is the \"CE certificate signatures\" resource",
+                    input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
+        <%= f.input :ce_administrator_title,
+                    label: "CE administrator title",
+                    placeholder: Setting.ce_administrator_title,
+                    hint: "Printed beside their name on the signature line" %>
+      </div>
       <% import_user = Setting.current.import_user %>
       <%= f.input :import_user_id,
                   collection: import_user.present? ? [ [ import_user.remote_search_label[:label], import_user.id ] ] : [],
