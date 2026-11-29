@@ -5,11 +5,9 @@ module AdminCardsHelper
   # SYSTEM / ADMIN CARDS
   # -----------------------------
   def system_cards
-    staff_path = staff_affiliations_path
     [
       model_card(:people, icon: "👥"),
       model_card(:users, icon: "👥",  title: "User accounts"),
-      (custom_card("Staff", staff_path, icon: "🧑‍💼", color: DomainTheme.color_for(:people), intensity: 100) if staff_path),
       model_card(:organizations, icon: "🏫"),
       model_card(:events, icon: "📆"),
       model_card(:grants, icon: "💰"),
@@ -21,7 +19,7 @@ module AdminCardsHelper
       model_card(:workshop_variations, icon: "🔀"),
       model_card(:video_recordings, icon: "🎬", title: "Video Gallery"),
       model_card(:community_news, icon: "📰")
-    ].compact
+    ]
   end
 
   # -----------------------------
@@ -106,6 +104,7 @@ module AdminCardsHelper
   # ADDITIONAL DATA CARDS
   # -----------------------------
   def additional_data_cards
+    staff_path = staff_affiliations_path
     [
       custom_card("Allocations", allocations_path, icon: "📤", color: :sky, intensity: 100),
       custom_card("Bulk payments", bulk_payments_path, icon: "💳", color: :sky, intensity: 100),
@@ -124,11 +123,12 @@ module AdminCardsHelper
       custom_card("Invoices", invoices_path, icon: "🧾", color: :sky, intensity: 100),
       custom_card("Timesheets", signins_events_path, icon: "⏱️", color: :sky, intensity: 100),
       custom_card("Affiliations", affiliations_path, icon: "🤝", color: :sky, intensity: 100),
+      (custom_card("Staff", staff_path, icon: "🧑‍💼", color: :sky, intensity: 100) if staff_path),
       disabled_card("Reports", icon: "📄"),
       disabled_card("Discounts", icon: "💲"),
       disabled_card("Refunds", icon: "↩️"),
       custom_card("Event staff", event_staffs_path, icon: "🧑‍💼", color: :sky, intensity: 100)
-    ].sort_by { |card| card[:title].downcase.gsub(" ", "~") }
+    ].compact.sort_by { |card| card[:title].downcase.gsub(" ", "~") }
   end
 
   # ============================================================
