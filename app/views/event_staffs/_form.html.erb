@@ -9,14 +9,7 @@
 
   <% if event_staff.persisted? %>
     <div class="flex items-center gap-5">
-      <% if staff_person.avatar&.attached? %>
-        <%= image_tag staff_person.avatar.variant(:thumbnail), alt: "",
-              class: "h-24 w-24 shrink-0 rounded-full border-2 border-gray-200 object-cover shadow" %>
-      <% else %>
-        <span class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 <%= DomainTheme.border_class_for(:events) %> <%= DomainTheme.bg_class_for(:events, intensity: 200) %> text-3xl font-bold <%= DomainTheme.text_class_for(:events, intensity: 700) %> shadow">
-          <%= person_name(staff_person).to_s.first.to_s.upcase %>
-        </span>
-      <% end %>
+      <%= render "events/staff_avatar", person: staff_person %>
       <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <span class="<%= label_class %>">Person</span>

@@ -1,0 +1,16 @@
+<%# Round avatar for an event staff person: photo, else their initial, else a
+    person icon for a row whose person isn't picked yet. Locals: person (may be
+    nil), size_class (height/width + text size). %>
+<% size_class = local_assigns.fetch(:size_class, "h-24 w-24 text-3xl") %>
+<% if person&.avatar&.attached? %>
+  <%= image_tag person.avatar.variant(:thumbnail), alt: "",
+        class: "#{size_class} shrink-0 rounded-full border-2 border-gray-200 object-cover shadow" %>
+<% else %>
+  <span class="flex <%= size_class %> shrink-0 items-center justify-center rounded-full border-2 <%= DomainTheme.border_class_for(:events) %> <%= DomainTheme.bg_class_for(:events, intensity: 200) %> font-bold <%= DomainTheme.text_class_for(:events, intensity: 700) %> shadow">
+    <% if person %>
+      <%= person_name(person).to_s.first.to_s.upcase %>
+    <% else %>
+      <i class="fa-solid fa-user" aria-hidden="true"></i>
+    <% end %>
+  </span>
+<% end %>

@@ -1,73 +1,58 @@
-<div class="nested-fields relative rounded-lg border border-gray-300 bg-white p-4 shadow-sm"
-     data-controller="event-staff-bio expandable-card"
-     data-action="expandable-cards:expandAll@window->expandable-card#expand expandable-cards:collapseAll@window->expandable-card#collapse"
+<% staff = f.object %>
+<% person = staff.person %>
+<% label_class = search_label_class %>
+<% field_class = search_field_class(extra: "bg-white") %>
+<div class="nested-fields scroll-mt-24 rounded-lg border border-gray-300 bg-white p-4 shadow-sm"
+     data-controller="event-staff-bio"
      data-event-staff-bio-url-template-value="<%= bio_person_path("__ID__") %>"
-     data-expandable-card-expanded-value="<%= !f.object.persisted? %>"
-     <% if f.object.persisted? %>id="<%= dom_id(f.object) %>"<% end %>>
-  <%# Saved staff collapse to the summary row and profile bio; the chevron
-      expands to reveal the event bio editor. New rows start expanded. %>
-  <button type="button"
-          class="absolute top-3 right-3 leading-none text-gray-400 hover:text-gray-600"
-          data-action="expandable-card#toggle"
-          aria-label="Collapse or expand staff details">
-    <i class="fa-solid fa-chevron-down text-xs transition-transform <%= "rotate-180" unless f.object.persisted? %>" data-expandable-card-target="icon"></i>
-  </button>
+     data-event-staff-bio-label-class="<%= label_class %>"
+     <% if staff.persisted? %>id="<%= dom_id(staff) %>"<% end %>>
+  <div class="flex items-start gap-4">
+    <%= render "events/staff_avatar", person: person, size_class: "h-16 w-16 text-2xl" %>
 
-  <div class="flex flex-wrap items-end gap-x-4 gap-y-2 pr-8">
-    <div style="width: 320px; min-width: 320px; flex-shrink: 0;">
-      <% if f.object.persisted? && f.object.person.present? %>
-        <label class="mb-1 block text-sm font-medium text-gray-700">Person</label>
-        <% show_email = f.object.person.profile_show_email? || allowed_to?(:manage?, Person) %>
-        <%= person_edit_button(f.object.person, truncate_at: 30, subtitle: (f.object.person.preferred_email if show_email)) %>
-        <%= f.hidden_field :person_id %>
-      <% else %>
-        <%= f.input :person_id,
-          include_blank: true,
-          required: true,
-          input_html: {
-            data: {
-              controller: "remote-select",
-              remote_select_model_value: "person",
-              action: "change->event-staff-bio#personChanged"
-            }
-          },
-          label: "Person" %>
-      <% end %>
-    </div>
+    <div class="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-12">
+      <div class="md:col-span-5">
+        <% if staff.persisted? && person.present? %>
+          <span class="<%= label_class %>">Person</span>
+          <% show_email = person.profile_show_email? || allowed_to?(:manage?, Person) %>
+          <%= person_edit_button(person, truncate_at: 30, subtitle: (person.preferred_email if show_email)) %>
+          <%= f.hidden_field :person_id %>
+        <% else %>
+          <label for="<%= f.field_id(:person_id) %>" class="<%= label_class %>">Person</label>
+          <%= f.collection_select :person_id, [ person ].compact, :id, :full_name,
+                { include_blank: true },
+                { class: field_class, required: true, prompt: "Search for a person",
+                  data: { controller: "remote-select", remote_select_model_value: "person", action: "change->event-staff-bio#personChanged" } } %>
+        <% end %>
+      </div>
 
-    <div class="w-full sm:w-auto" style="min-width: 200px;">
-      <label class="mb-1 block text-sm font-medium text-gray-700">Event role</label>
-      <%= f.text_field :title,
-                       value: f.object.title.presence || "Staff",
-                       class: "w-full h-14 rounded-lg border-gray-300 shadow-sm px-3 focus:ring-blue-500 focus:border-blue-500" %>
-    </div>
+      <div class="md:col-span-4">
+        <label for="<%= f.field_id(:title) %>" class="<%= label_class %>">Event role</label>
+        <%= f.text_field :title, value: staff.title.presence || "Staff", class: field_class %>
+        <p class="mt-1 text-xs text-gray-400">Shown on their card on this event's staff page.</p>
+      </div>
 
-    <div class="w-full pb-2 sm:w-auto">
-      <label class="mb-1 block text-sm font-medium text-gray-700">Expected to attend</label>
-      <label class="relative inline-flex cursor-pointer items-center">
-        <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
-        <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
-      </label>
+      <div class="md:col-span-3">
+        <span class="<%= label_class %>">Expected to attend</span>
+        <label class="relative inline-flex cursor-pointer items-center">
+          <%= f.check_box :expected_to_attend, class: "sr-only peer" %>
+          <div class="relative h-6 w-11 rounded-full bg-gray-200 peer-checked:bg-blue-600 after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
     </div>
   </div>
 
-  <div class="mt-3 border-t border-gray-100 pt-3">
-    <%= render "events/staff_profile_bio", person: f.object.person %>
-  </div>
-
-  <%# Event bio — collapsed by default on saved rows (see the card root). It
-      overrides the profile bio on the public staff page; blank falls back to the
-      profile bio — see EventStaff#public_bio. %>
-  <div class="<%= "hidden" if f.object.persisted? %> mt-3 border-t border-gray-100 pt-3" data-expandable-card-target="body">
-    <label class="mb-1 block text-sm font-medium text-gray-700" for="<%= f.field_id(:bio) %>">
-      Event bio <span class="font-normal text-gray-400">(optional)</span>
-    </label>
-    <%= f.text_area :bio,
-                    rows: 4,
-                    maxlength: 1650,
-                    placeholder: "Leave blank to use their profile bio",
-                    class: "w-full rounded-md border-gray-300 shadow-sm px-3 py-2 focus:border-blue-500 focus:ring focus:ring-blue-200 focus:ring-opacity-50" %>
-    <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+  <%# The event bio overrides the profile bio on the public staff page; blank
+      falls back to it — see EventStaff#public_bio. %>
+  <div class="mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2">
+    <div>
+      <label for="<%= f.field_id(:bio) %>" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
+      <%= f.text_area :bio, rows: 3, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
+      <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+    </div>
+    <div class="md:border-l md:border-gray-100 md:pl-4">
+      <%= render "events/staff_profile_bio", person: person, label_class: label_class %>
+    </div>
   </div>
 
   <div class="mt-2 text-right">

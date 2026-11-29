@@ -4,8 +4,8 @@ display_status: admin_facing
 released_on: 2026-11-29
 action_path: "/event_staffs"
 summary: >-
-  When editing an event's staff, each person's profile bio now shows right on
-  their card, read-only. Click the person to edit it on their profile; the change
-  shows on every event. The event bio box still overrides it for one event.
+  When editing an event's staff, each person's profile bio now shows on their
+  card, read-only, next to the event bio box. Click the person to edit it on
+  their profile; the change shows on every event.
 pro_tips:
-  - "Expand a staff card to write an event bio that replaces the profile bio for that event only."
+  - "The event bio box sits beside the profile bio; fill it in to replace the profile bio for that event only."
