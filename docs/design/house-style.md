@@ -153,8 +153,10 @@ each caller adds its own position, width, padding, and hover toggle.
 </span>
 ```
 
-- **Admin blue is the exception** — `tooltip_class(admin_only: true)` only when the
+- **Admin blue is an exception** — `tooltip_class(:admin_only)` only when the
   page is visible to non-admins and the bubble is for admins alone. On an admin-only
   page, or inside a blue admin section, the background already says so: stay white.
-- Signal a warning with the trigger icon, not the bubble color.
+- **Warning red is an exception** — `tooltip_class(:warning)` when going ahead could
+  go badly (e.g. loading thousands of emails at once), paired with a red ⚠ trigger.
+  Keep it rare so it stays alarming; a note or a mismatch stays white.
 - Inside a card with a stretched link, give the trigger `z-10` so its hover works.
