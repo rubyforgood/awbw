@@ -13,10 +13,17 @@ class Setting < ApplicationRecord
   DEFAULT_ANNUAL_MEMBERSHIP_CENTS = 10000
   DEFAULT_MEMBERSHIP_RENEWAL_WINDOW_DAYS = 30
   DEFAULT_MEMBERSHIP_AUTOPAY_WINDOW_DAYS = 7
-  LOCKED_PERSON_FIELDS = %i[
-    ce_administrator_id participant_credit_person_id external_payer_person_id
-    programs_person_id trainings_person_id facilitator_person_id staff_person_id
-  ].freeze
+  MAILBOX_PEOPLE = {
+    info_email: :info_email_person,
+    no_reply_email: :no_reply_email_person,
+    reply_to_email: :reply_to_email_person,
+    programs_email: :programs_person
+  }.freeze
+  LOCKED_PERSON_FIELDS = (
+    %i[ce_administrator_id participant_credit_person_id external_payer_person_id
+       trainings_person_id facilitator_person_id staff_person_id] +
+    MAILBOX_PEOPLE.values.map { |association| :"#{association}_id" }
+  ).freeze
 
   belongs_to :organization, optional: true
   belongs_to :return_address, class_name: "Address", optional: true
@@ -25,6 +32,9 @@ class Setting < ApplicationRecord
   belongs_to :participant_credit_person, class_name: "Person", optional: true
   belongs_to :external_payer_person, class_name: "Person", optional: true
   belongs_to :programs_person, class_name: "Person", optional: true
+  belongs_to :info_email_person, class_name: "Person", optional: true
+  belongs_to :no_reply_email_person, class_name: "Person", optional: true
+  belongs_to :reply_to_email_person, class_name: "Person", optional: true
   belongs_to :trainings_person, class_name: "Person", optional: true
   belongs_to :facilitator_person, class_name: "Person", optional: true
   belongs_to :staff_person, class_name: "Person", optional: true
@@ -221,18 +231,18 @@ class Setting < ApplicationRecord
   # The public contact mailbox, shown on the contact page, the story-share footer,
   # and the invoice/receipt header.
   def self.info_email
-    stored(:info_email) || ENV["INFO_EMAIL"].presence || programs_email
+    mailbox_person_email(:info_email) || stored(:info_email) || ENV["INFO_EMAIL"].presence || programs_email
   end
 
   # The staffed programs mailbox: the reply_to on portal mail and the address users
   # are told to write to.
   def self.programs_email
-    programs_person_email || stored(:programs_email) || ENV["PROGRAMS_EMAIL"].presence || reply_to_email
+    mailbox_person_email(:programs_email) || stored(:programs_email) || ENV["PROGRAMS_EMAIL"].presence || reply_to_email
   end
 
-  # The chosen Programs record's own address, skipping a placeholder nobody reads.
-  def self.programs_person_email
-    person = stored_association(:programs_person)
+  # The address of the record chosen for a mailbox, skipping a placeholder nobody reads.
+  def self.mailbox_person_email(mailbox)
+    person = stored_association(MAILBOX_PEOPLE.fetch(mailbox))
     return if person.nil? || person.placeholder_email?
 
     person.email.presence
@@ -241,11 +251,11 @@ class Setting < ApplicationRecord
   # The unattended sending mailbox, used as the from: on event mail so replies land
   # in the programs mailbox instead.
   def self.no_reply_email
-    stored(:no_reply_email) || ENV["NO_REPLY_EMAIL"].presence || reply_to_email
+    mailbox_person_email(:no_reply_email) || stored(:no_reply_email) || ENV["NO_REPLY_EMAIL"].presence || reply_to_email
   end
 
   def self.reply_to_email
-    stored(:reply_to_email) || ENV["REPLY_TO_EMAIL"].presence
+    mailbox_person_email(:reply_to_email) || stored(:reply_to_email) || ENV["REPLY_TO_EMAIL"].presence
   end
 
   # The domain marking an address as a stand-in rather than a real one. Fixed, not

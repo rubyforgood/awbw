@@ -1211,13 +1211,13 @@ RSpec.describe Person, "scholarship index helpers" do
     before { Setting.create!(programs_person: shared) }
 
     it "says why while chosen in settings" do
-      expect(shared.lock_reason).to eq("it's a designated person in App settings")
+      expect(shared.lock_reason).to eq("it's chosen in App settings")
       expect(create(:person).lock_reason).to be_nil
     end
 
     it "can't be renamed" do
       expect(shared.update(last_name: "Staff")).to be(false)
-      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's a designated person in App settings.")
+      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's chosen in App settings.")
     end
 
     it "can't be deleted" do

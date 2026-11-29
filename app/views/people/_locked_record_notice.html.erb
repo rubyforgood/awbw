@@ -5,7 +5,7 @@
         <i class="fa-solid fa-lock text-blue-600"></i>
       </div>
       <div class="flex-1">
-        <h3 class="text-sm font-medium text-blue-800"><%= person.external_payer? ? "External Payer record" : "Designated person" %></h3>
+        <h3 class="text-sm font-medium text-blue-800"><%= person.external_payer? ? "External Payer record" : "Locked record" %></h3>
         <p class="mt-1 text-sm text-blue-700">
           <%= "Unmatched payments land here." if person.external_payer? %>
           This record can't be renamed, deleted, or merged.

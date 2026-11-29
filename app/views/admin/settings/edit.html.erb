@@ -81,9 +81,9 @@
     </section>
 
     <section class="rounded-xl border border-gray-200 bg-white p-6">
-      <h2 class="mb-1 text-lg font-semibold text-gray-800">Designated people</h2>
+      <h2 class="mb-1 text-lg font-semibold text-gray-800">Defaults</h2>
       <p class="mb-4 text-sm text-gray-600">
-        People the portal names in specific places. While chosen, they can't be renamed, deleted, or merged.
+        Used when a record doesn't name anyone. People chosen here can't be renamed, deleted, or merged.
       </p>
       <% import_user = Setting.current.import_user %>
       <%= f.input :import_user_id,
@@ -94,82 +94,52 @@
                   hint: "Credited as created by / updated by on imported records when the source names no staff member. It doesn't need to be able to sign in.",
                   input_html: { data: { controller: "remote-select", remote_select_model_value: SearchController::USER_ANY_STATUS_MODEL } } %>
       <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
-        <% administrator = Setting.current.ce_administrator %>
-        <%= f.input :ce_administrator_id,
-                    collection: administrator.present? ? [ [ administrator.remote_search_label[:label], administrator.id ] ] : [],
-                    selected: administrator&.id,
-                    prompt: "Search people",
-                    label: "CE administrator",
-                    hint: "Signs CE confirmations. Signature image: the \"CE certificate signatures\" resource",
-                    input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
-        <%= f.input :ce_administrator_title,
-                    label: "CE administrator title",
-                    placeholder: Setting.ce_administrator_title,
-                    hint: "Printed beside their name on the signature line" %>
-      </div>
-      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
-        <% participant_credit_person = Setting.current.participant_credit_person %>
-        <%= f.input :participant_credit_person_id,
-                    collection: participant_credit_person.present? ? [ [ participant_credit_person.remote_search_label[:label], participant_credit_person.id ] ] : [],
-                    selected: participant_credit_person&.id,
-                    prompt: "Search people",
-                    label: "Participant",
-                    hint: "Credited on content by an unnamed person (e.g. \"AWBW Participant\") with no profile link",
-                    input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
-        <% external_payer_person = Setting.current.external_payer_person %>
-        <%= f.input :external_payer_person_id,
-                    collection: external_payer_person.present? ? [ [ external_payer_person.remote_search_label[:label], external_payer_person.id ] ] : [],
-                    selected: external_payer_person&.id,
-                    prompt: "Search people",
-                    label: "External payer",
-                    hint: "Stripe payments the portal can't match to a person land here. Blank falls back to the person named \"External Payer\", which isn't locked",
-                    input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
-      </div>
-      <h3 class="mt-6 mb-2 text-base font-semibold text-gray-800">Shared records</h3>
-      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
-        <% { programs_person: [ "Programs record", "e.g. \"AWBW Programs\". Its email is the Programs email below" ],
-             trainings_person: [ "Trainings record", "e.g. \"AWBW Trainings\"" ],
-             facilitator_person: [ "Facilitator record", "e.g. \"AWBW Facilitator\"" ],
-             staff_person: [ "Staff record", "e.g. \"AWBW Staff\"" ] }.each do |association, (label, hint)| %>
-          <% chosen = Setting.current.public_send(association) %>
-          <%= f.input :"#{association}_id",
-                      collection: chosen.present? ? [ [ chosen.remote_search_label[:label], chosen.id ] ] : [],
-                      selected: chosen&.id,
-                      prompt: "Search people",
-                      label: label,
-                      hint: hint,
-                      input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
-        <% end %>
+        <%= render "person_picker", f: f, association: :facilitator_person, label: "Facilitator", hint: "e.g. \"AWBW Facilitator\"" %>
+        <%= render "person_picker", f: f, association: :staff_person, label: "Staff", hint: "e.g. \"AWBW Staff\"" %>
+        <%= render "person_picker", f: f, association: :participant_credit_person, label: "Participant",
+                   hint: "Credited on content by an unnamed person (e.g. \"AWBW Participant\") with no profile link" %>
+        <%= render "person_picker", f: f, association: :external_payer_person, label: "External payer",
+                   hint: "Stripe payments the portal can't match to a person land here. Blank falls back to the person named \"External Payer\", which isn't locked" %>
       </div>
     </section>
 
     <section class="rounded-xl border border-gray-200 bg-white p-6">
-      <h2 class="mb-4 text-lg font-semibold text-gray-800">Mailboxes</h2>
-      <% programs_person_email = Setting.programs_person_email %>
-      <%= f.input :info_email,
-                  label: "Contact email",
-                  placeholder: Setting.info_email,
-                  hint: "Shown on the contact page, the story-share footer, and the invoice header" %>
-      <%= f.input :no_reply_email,
-                  label: "No-reply email",
-                  placeholder: Setting.no_reply_email,
-                  hint: "The from: on event mail, so replies land in the programs mailbox" %>
-      <%= f.input :reply_to_email,
-                  label: "Reply-to email",
-                  placeholder: Setting.reply_to_email,
-                  hint: "Fallback for the other three. Outbound mail is sent from addresses tied to this domain's DNS records, so change these with care" %>
-      <%= f.input :programs_email,
-                  label: "Programs email",
-                  placeholder: Setting.programs_email,
-                  hint: programs_person_email.present? ? "Using #{programs_person_email}, the Programs record's email. This field applies only when no Programs record is chosen" : "Where staff notifications go, and the reply-to on portal mail. Choosing a Programs record above uses its email instead" %>
+      <h2 class="mb-1 text-lg font-semibold text-gray-800">Mailboxes</h2>
+      <p class="mb-4 text-sm text-gray-600">
+        Choose a record to use its email, or type an address when none is chosen. Chosen records can't be renamed, deleted, or merged.
+      </p>
+      <% [ [ :info_email, "Contact", "Shown on the contact page, the story-share footer, and the invoice header" ],
+           [ :no_reply_email, "No-reply", "The from: on event mail, so replies land in the programs mailbox" ],
+           [ :reply_to_email, "Reply-to", "Fallback for the other three. Outbound mail is sent from addresses tied to this domain's DNS records, so change these with care" ],
+           [ :programs_email, "Programs", "Where staff notifications go, and the reply-to on portal mail" ] ].each do |mailbox, name, purpose| %>
+        <% record_email = Setting.mailbox_person_email(mailbox) %>
+        <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
+          <%= render "person_picker", f: f, association: Setting::MAILBOX_PEOPLE.fetch(mailbox), label: "#{name} record", hint: purpose %>
+          <%= f.input mailbox,
+                      label: "#{name} email",
+                      placeholder: Setting.public_send(mailbox),
+                      hint: record_email ? "Using #{record_email}, the record's email" : "Used when no record is chosen" %>
+        </div>
+      <% end %>
+      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
+        <%= render "person_picker", f: f, association: :trainings_person, label: "Trainings record",
+                   hint: "e.g. \"AWBW Trainings\". Will send registration emails; not used yet" %>
+      </div>
     </section>
 
     <section class="rounded-xl border border-gray-200 bg-white p-6">
       <h2 class="mb-1 text-lg font-semibold text-gray-800">CE certificates</h2>
       <p class="mb-4 text-sm text-gray-600">
-        How CE confirmations of attendance name this portal as an approved provider.
-        Who signs them is under Designated people.
+        Who signs CE confirmations of attendance, and how they name this portal as an approved provider.
       </p>
+      <div class="grid grid-cols-1 items-start gap-x-4 sm:grid-cols-2">
+        <%= render "person_picker", f: f, association: :ce_administrator, label: "CE administrator",
+                   hint: "Signs CE confirmations. Signature image: the \"CE certificate signatures\" resource. Can't be renamed, deleted, or merged while chosen" %>
+        <%= f.input :ce_administrator_title,
+                    label: "CE administrator title",
+                    placeholder: Setting.ce_administrator_title,
+                    hint: "Printed beside their name on the signature line" %>
+      </div>
       <%= f.input :ce_accreditation_abbreviation,
                   label: "Accreditor short name",
                   placeholder: Setting.ce_accreditation_abbreviation,

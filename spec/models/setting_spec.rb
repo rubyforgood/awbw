@@ -289,7 +289,7 @@ RSpec.describe Setting do
   end
 
   describe ".locked_person_ids" do
-    it "is every designated person" do
+    it "is every person chosen in App settings" do
       administrator, stand_in, payer, programs, staff = create_list(:person, 5)
       Setting.create!(ce_administrator: administrator, participant_credit_person: stand_in,
                       external_payer_person: payer, programs_person: programs, staff_person: staff)
@@ -316,6 +316,25 @@ RSpec.describe Setting do
       described_class.create!(programs_person: person, programs_email: "stored@example.test")
 
       expect(described_class.programs_email).to eq("stored@example.test")
+    end
+  end
+
+  describe "mailboxes from their records" do
+    it "uses each chosen record's email over the stored field" do
+      contact, no_reply, reply_to = create_list(:person, 3)
+      described_class.create!(info_email_person: contact, no_reply_email_person: no_reply,
+                              reply_to_email_person: reply_to, info_email: "stored@example.test")
+
+      expect(described_class.info_email).to eq(contact.email)
+      expect(described_class.no_reply_email).to eq(no_reply.email)
+      expect(described_class.reply_to_email).to eq(reply_to.email)
+    end
+
+    it "locks the records chosen for mailboxes" do
+      contact = create(:person)
+      described_class.create!(info_email_person: contact)
+
+      expect(described_class.locked_person_ids).to contain_exactly(contact.id)
     end
   end
 

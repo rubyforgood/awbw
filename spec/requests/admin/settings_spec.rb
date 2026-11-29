@@ -119,6 +119,15 @@ RSpec.describe "Admin::Settings", type: :request do
       expect(options.find { |option| option["selected"] }.text).to include("AWBW Trainings")
     end
 
+    it "says which record's email a mailbox is using" do
+      Setting.create!(info_email_person: create(:person, email: "programs@awbw.test"))
+      sign_in admin
+
+      get admin_settings_path
+
+      expect(response.body).to include("Using programs@awbw.test, the record&#39;s email")
+    end
+
     it "links the deployed build to what's merged on GitHub since" do
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:[]).with("GIT_SHA").and_return("a1b2c3d4e5f6")
@@ -229,6 +238,17 @@ RSpec.describe "Admin::Settings", type: :request do
 
       expect(response).to have_http_status(:see_other)
       expect(Setting.locked_person_ids).to contain_exactly(programs.id, trainings.id, facilitator.id, staff.id)
+    end
+
+    it "points each mailbox at a record" do
+      contact, no_reply, reply_to = create_list(:person, 3)
+
+      patch admin_settings_path, params: { setting: { info_email_person_id: contact.id, no_reply_email_person_id: no_reply.id,
+                                                      reply_to_email_person_id: reply_to.id } }
+
+      expect(Setting.info_email).to eq(contact.email)
+      expect(Setting.no_reply_email).to eq(no_reply.email)
+      expect(Setting.reply_to_email).to eq(reply_to.email)
     end
 
     it "saves the attention line shown on the contact page" do

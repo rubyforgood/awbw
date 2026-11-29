@@ -689,7 +689,7 @@ class Person < ApplicationRecord
   def lock_reason
     return unless persisted? && Setting.locked_person_ids.include?(id)
 
-    external_payer? ? "unmatched payments fall back to it" : "it's a designated person in App settings"
+    external_payer? ? "unmatched payments fall back to it" : "it's chosen in App settings"
   end
 
   # The lowest numbered placeholder nobody with this name is using yet.

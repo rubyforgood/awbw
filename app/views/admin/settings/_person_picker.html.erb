@@ -1,0 +1,8 @@
+<% chosen = f.object.public_send(association) %>
+<%= f.input :"#{association}_id",
+            collection: chosen.present? ? [ [ chosen.remote_search_label[:label], chosen.id ] ] : [],
+            selected: chosen&.id,
+            prompt: "Search people",
+            label: label,
+            hint: hint,
+            input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
