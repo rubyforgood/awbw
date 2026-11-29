@@ -13,6 +13,12 @@
 
       <!-- Top links -->
       <div class="flex flex-wrap items-center justify-end gap-2">
+        <% if params[:return_to] == "users" %>
+          <%# Returned from the users list: mr-auto pins this back link left while the rest stay right. %>
+          <%= link_to users_index_back_path, class: "mr-auto inline-flex items-center gap-1 text-sm #{eyebrow_link_class} px-2 py-1" do %>
+            <i class="fa-solid fa-arrow-left text-xs"></i> Users
+          <% end %>
+        <% end %>
         <% unless @user.person %>
           <div class="admin-only bg-blue-100 p-2">
             Not associated with a person
@@ -29,7 +35,7 @@
                         class: button_classes(:secondary_outline) %>
         <% end %>
         <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-        <% if allowed_to?(:index?, User) %>
+        <% if params[:return_to] != "users" && allowed_to?(:index?, User) %>
           <%= link_to "Users", users_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
         <% end %>
         <% if @user.person %>

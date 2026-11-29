@@ -1,1 +1,5 @@
-<!--email_off--><%= safe_join(user.email.split("@", 2), tag.wbr + "@") %><!--email_on-->
+<%= link_to user_path(user, **local_assigns.fetch(:link_params, {})), data: { turbo_frame: "_top" }, title: "Open user account",
+            class: "flex w-fit max-w-full items-center gap-2 rounded-lg border #{DomainTheme.border_class_for(:users)} #{DomainTheme.bg_class_for(:users)} #{DomainTheme.bg_class_for(:users, hover: true)} px-4 py-2 shadow-sm transition-colors" do %>
+  <i class="fa-regular fa-circle-user <%= DomainTheme.text_class_for(:users, intensity: 600) %>"></i>
+  <span class="min-w-0 wrap-anywhere"><!--email_off--><%= safe_join(user.email.split("@", 2), tag.wbr + "@") %><!--email_on--></span>
+<% end %>

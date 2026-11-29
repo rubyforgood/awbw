@@ -17,26 +17,24 @@
 
         <ul class="divide-y divide-gray-200">
           <% @users.each do |user| %>
-            <li class="space-y-3 p-4">
-              <div class="flex items-center justify-between gap-3">
-                <div class="min-w-0"><%= render "users/person_cell", user: user, width_class: "w-fit max-w-full" %></div>
-                <div class="flex shrink-0 gap-2"><%= render "users/row_actions", user: user %></div>
-              </div>
+            <% link_params = users_index_return_params(user) %>
+            <li class="space-y-3 p-4 <%= "bg-yellow-50 ring-2 ring-inset ring-yellow-500" if params[:highlight].to_s == user.id.to_s %>">
+              <div class="min-w-0"><%= render "users/person_cell", user: user, width_class: "w-fit max-w-full" %></div>
 
-              <div class="text-sm font-semibold wrap-anywhere text-gray-800"><%= render "users/email", user: user %></div>
+              <div class="text-sm font-semibold wrap-anywhere text-gray-800"><%= render "users/email", user: user, link_params: link_params %></div>
 
               <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Confirmed</dt>
-                  <dd><%= render "users/confirmed_status", user: user, invite_params: invite_params %></dd>
+                  <dd><%= render "users/confirmed_status", user: user, invite_params: invite_params, return_params: link_params %></dd>
                 </div>
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Access</dt>
-                  <dd><%= render "users/access_status", user: user %></dd>
+                  <dd><%= render "users/access_status", user: user, link_params: link_params %></dd>
                 </div>
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Admin</dt>
-                  <dd><%= render "users/admin_status", user: user %></dd>
+                  <dd><%= render "users/admin_status", user: user, link_params: link_params %></dd>
                 </div>
               </dl>
             </li>
@@ -54,21 +52,21 @@
             <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("confirmed", "Confirmed") %></th>
             <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("access", "Access") %></th>
             <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("admin", "Admin") %></th>
-            <th class="w-[80px] px-4 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
           </tr>
           </thead>
 
           <tbody class="divide-y divide-gray-200">
           <% @users.each do |user| %>
-            <tr class="transition-colors duration-150 hover:bg-gray-50">
-              <td class="px-4 py-2 text-sm font-semibold wrap-anywhere text-gray-800"><%= render "users/email", user: user %></td>
+            <% link_params = users_index_return_params(user) %>
+            <% highlighted = params[:highlight].to_s == user.id.to_s %>
+            <tr id="<%= user_row_id(user) %>"
+                class="scroll-mt-24 transition-colors duration-150 <%= highlighted ? "bg-yellow-50 ring-2 ring-inset ring-yellow-500" : "hover:bg-gray-50" %>"
+                <%= tag.attributes(data: { controller: "reveal-section", reveal_section_anchor_value: user_row_id(user) }) if highlighted %>>
+              <td class="px-4 py-2 text-sm font-semibold wrap-anywhere text-gray-800"><%= render "users/email", user: user, link_params: link_params %></td>
               <td class="px-4 py-2 text-left"><%= render "users/person_cell", user: user %></td>
-              <td class="px-4 py-2 text-center"><%= render "users/confirmed_status", user: user, invite_params: invite_params %></td>
-              <td class="px-4 py-2 text-center"><%= render "users/access_status", user: user %></td>
-              <td class="px-4 py-2 text-center"><%= render "users/admin_status", user: user %></td>
-              <td class="px-4 py-2">
-                <div class="flex justify-center gap-2"><%= render "users/row_actions", user: user %></div>
-              </td>
+              <td class="px-4 py-2 text-center"><%= render "users/confirmed_status", user: user, invite_params: invite_params, return_params: link_params %></td>
+              <td class="px-4 py-2 text-center"><%= render "users/access_status", user: user, link_params: link_params %></td>
+              <td class="px-4 py-2 text-center"><%= render "users/admin_status", user: user, link_params: link_params %></td>
             </tr>
           <% end %>
           </tbody>

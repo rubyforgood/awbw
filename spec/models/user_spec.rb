@@ -539,6 +539,19 @@ RSpec.describe User do
     end
   end
 
+  describe "#track_lock_change" do
+    it "records when the account was unlocked" do
+      user = create(:user, locked_at: 1.day.ago)
+
+      expect(Analytics::LifecycleBuffer).to receive(:push).with(
+        hash_including(name: "auth.account_unlocked", properties: hash_including(unlocked_at: kind_of(ActiveSupport::TimeWithZone)))
+      )
+      allow(Analytics::LifecycleBuffer).to receive(:push)
+
+      user.update!(locked: false)
+    end
+  end
+
   describe "#track_password_changed" do
     let(:user) { create(:user, password: "original_password") }
 
