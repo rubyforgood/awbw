@@ -149,6 +149,21 @@
     </section>
 
     <section class="rounded-xl border border-gray-200 bg-white p-6">
+      <h2 class="mb-1 text-lg font-semibold text-gray-800">Unmatched payments</h2>
+      <p class="mb-4 text-sm text-gray-600">
+        A Stripe payment the portal can't match to a person by customer or email is recorded
+        against this person. It's set by the portal, so it can't be changed here, and the
+        record can't be renamed, deleted, or merged.
+      </p>
+      <% if @external_payer %>
+        <%= link_to person_name(@external_payer), person_path(@external_payer),
+                    class: "text-sm text-blue-600 underline hover:text-blue-800" %>
+      <% else %>
+        <p class="text-sm text-gray-600">Created the first time an unmatched payment arrives.</p>
+      <% end %>
+    </section>
+
+    <section class="rounded-xl border border-gray-200 bg-white p-6">
       <h2 class="mb-4 text-lg font-semibold text-gray-800">Mailboxes</h2>
       <%= f.input :info_email,
                   label: "Contact email",

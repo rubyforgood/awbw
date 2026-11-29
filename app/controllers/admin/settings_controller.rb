@@ -5,6 +5,7 @@ module Admin
     def edit
       @setting = Setting.current
       authorize! @setting
+      @external_payer = Person.find_by(external_payer: true)
     end
 
     def update
@@ -14,6 +15,7 @@ module Admin
       if @setting.update(setting_params)
         redirect_to admin_settings_path, status: :see_other, notice: "Settings saved."
       else
+        @external_payer = Person.find_by(external_payer: true)
         render :edit, status: :unprocessable_entity
       end
     end

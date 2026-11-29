@@ -1,0 +1,10 @@
+name: "See which person holds unmatched payments"
+area: payments
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/admin/settings"
+summary: >-
+  The External Payer record, which holds Stripe payments the portal can't match to anyone,
+  now says so on its profile and edit pages and is linked from App settings.
+pro_tips:
+  - "It can't be renamed, deleted, or merged, so its payments never land on a real person."
