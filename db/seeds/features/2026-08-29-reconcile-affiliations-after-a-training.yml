@@ -2,7 +2,6 @@ name: "Reconcile affiliations after a training"
 area: events
 display_status: admin_facing
 released_on: 2026-08-29
-action_path: "/events/1/reconcile_affiliations"
 pr_number: 2195
 summary: >-
   A bulk action on an event that brings facilitator affiliations in line with who
@@ -49,3 +48,4 @@ pro_tips:
   - "Job affiliations are never changed. Rows that would remove a facilitator affiliation say whether the person still has a job with that organization."
   - "It's safe to run again after fixing attendance. The page shows when it was last reconciled and warns you if attendance has changed since."
   - "Facilitator affiliations entered by hand for a linked organization are included too, not just the ones registration created."
+published: false

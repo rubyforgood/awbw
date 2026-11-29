@@ -159,7 +159,7 @@ RSpec.describe "facilitator affiliation math" do
     end
   end
 
-  describe "reconciliation does not move an anchored verdict" do
+  describe "ending a no-show's affiliation does not move an anchored verdict" do
     # Ending the day before the training (ADR-0003 D6) puts the row outside the
     # training's own anchor, so the org reads Reinstated there rather than Ongoing.
     # The years before it are still intact — every earlier anchor is unchanged.
@@ -174,10 +174,7 @@ RSpec.describe "facilitator affiliation math" do
 
       expect(status_on(anchor)).to eq(:ongoing)
 
-      AffiliationServices::ReconcilePerson.new(
-        person: person, organization: organization, event: event,
-        registration: registration, include_unowned: true
-      ).perform(:deactivate, affiliation: older)
+      older.update!(end_date: anchor - 1.day, inactive: true)
 
       expect(status_on(anchor)).to eq(:reinstated)
       expect(status_on(anchor - 1.year)).to eq(:ongoing)
@@ -196,18 +193,15 @@ RSpec.describe "facilitator affiliation math" do
 
       expect(status_on(anchor)).to eq(:new)
 
-      AffiliationServices::ReconcilePerson.new(
-        person: person, organization: organization, event: event,
-        registration: registration, include_unowned: true
-      ).perform(:delete, affiliation: minted)
+      minted.destroy!
 
       expect(status_on(anchor)).to eq(:new)
       expect(Affiliation.exists?(minted.id)).to be(false)
       expect(bucket).to eq(:never_active)
     end
 
-    # Deactivating (rather than deleting) the row the training minted clamps its end
-    # to its own start, leaving a zero-length row. Both questions must read that as
+    # Ending (rather than deleting) the row the training minted at its own start
+    # leaves a zero-length row. Both questions must read that as
     # no facilitation, or the org edit form shows "Formerly active" beside a red
     # no-show chip (ADR-0001 D8a).
     it "leaves a deactivated no-show reading New and Never active, with no facilitator period" do
@@ -219,10 +213,7 @@ RSpec.describe "facilitator affiliation math" do
       minted = create(:affiliation, organization: organization, person: person, type: "facilitator",
                                     start_date: anchor, event_registration: registration)
 
-      AffiliationServices::ReconcilePerson.new(
-        person: person, organization: organization, event: event,
-        registration: registration, include_unowned: true
-      ).perform(:deactivate, affiliation: minted)
+      minted.update!(end_date: minted.start_date, inactive: true)
 
       expect(minted.reload.end_date).to eq(minted.start_date)
       expect(status_on(anchor)).to eq(:new)

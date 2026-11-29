@@ -23,7 +23,7 @@ There are two kinds, and they are not interchangeable:
 | **Facilitator affiliation** | Exactly **"Facilitator"** | This org was **running an art program**, staffed by this person, over this period | Dated to the training that conferred it |
 
 **Only facilitator affiliations decide anything about the organization's program.** A
-job affiliation never makes an org active and is never touched by reconciliation. One
+job affiliation never makes an org active. One
 person usually has both at the same org — a "Lead Facilitator" job affiliation *and* a
 plain "Facilitator" one.
 
@@ -53,8 +53,8 @@ They can legitimately disagree. An org can read **Ongoing** at a training in 202
   affiliation only. Attending an event does not make anyone a facilitator.
 - **By hand** — you can add, edit, and end affiliations on the person's edit page, the
   organization's edit page, or the affiliation's own edit page.
-- **Reconcile affiliations** (after the training) trues them up against who actually
-  turned up. See below.
+- **After the training**, end or delete the affiliations of anyone who didn't turn
+  up. See below.
 
 ---
 
@@ -148,33 +148,25 @@ training, it keeps its normal program status chip.
 
 ---
 
-## After a training: reconciling affiliations
+## After a training: no-shows and cancellations
 
-Open the event → **Bulk actions → Reconcile affiliations**. Every facilitator
-affiliation for a linked org is compared against attendance, a suggested outcome is
-preselected, and every row also has a leave-it-alone option. **Preview changes** shows
-what will happen before anything is written.
+Nothing ends a no-show's facilitator affiliation automatically — do it by hand on the
+affiliation's edit page.
 
-| Outcome | When it's offered | What it does |
-|---|---|---|
-| **Create new FA** | They attended but have no facilitator affiliation | Adds one, dated to the training |
-| **Keep active** | Anything | Leaves the row alone |
-| **Delete affiliation** | The row **this** training created, and they never turned up | Removes it — it recorded an assumption that never came true |
-| **Deactivate affiliation** | An **older** row (hand-entered, or from an earlier training) | Ends it — never deletes it, because it records facilitation that really happened |
-| **Reactivate** | A row this reconciliation previously ended, now that attendance says otherwise | Reopens it, with no lapse recorded |
+- **Delete** the row **this** training created when they never turned up — it recorded
+  an assumption that never came true.
+- **End** an **older** row (hand-entered, or from an earlier training) — never delete
+  it, because it records facilitation that really happened.
 
 Two rules worth knowing:
 
-- **Endings land the day *before* the training.** A row that ended the same day
+- **End it the day *before* the training.** A row that ended the same day
   another starts would count on both and double the person in any date total — and the
   row is being ended precisely because we have no record they completed a training
   there, so it must not still count as active on that date.
 - **A transfer is not a failure.** Recording the transfer moves the affiliation the
-  registration created to the destination training (re-dated to it) — there's
-  nothing to reconcile, and undoing the transfer moves it back. An older affiliation
-  is left alone.
-
-Whatever reconciliation does, it leaves a **comment on the affiliation** saying why.
+  registration created to the destination training (re-dated to it), and undoing the
+  transfer moves it back. An older affiliation is left alone.
 
 ---
 
@@ -222,7 +214,7 @@ dates alone would still read as active for the rest of the day.
 |---|---|
 | …say **Never active** when someone's clearly linked? | Their title isn't exactly "Facilitator", or their only training was a no-show |
 | …say **New** at a training it has attended before? | The earlier training didn't leave a facilitator affiliation — check for a red attendance chip on its edit page |
-| …say **Reinstated** rather than Ongoing at a training? | Every earlier facilitator affiliation had ended before that date. Reconciliation ends rows the day before a training nobody completed, which produces exactly this |
+| …say **Reinstated** rather than Ongoing at a training? | Every earlier facilitator affiliation had ended before that date. Ending a no-show's row the day before the training produces exactly this |
 | …read **Ongoing** in 2022 but **Formerly active** today? | Those are the two different questions. Both are correct |
 | …show a **status mismatch warning**? | The legacy stored status field disagrees with the affiliations. The affiliations win; the warning is there to surface the drift |
 | …have a **red chip** on a training? | Nobody from the org had an active registration there — no show, cancelled, or transferred out |
@@ -237,8 +229,6 @@ dates alone would still read as active for the rest of the day.
 - **Job affiliation** — any other title; records the person's role, nothing more.
 - **Anchor date** — the date a program status is judged on, normally a training's start
   date, otherwise January 1 of the current year.
-- **Reconciliation** — comparing an event's facilitator affiliations against who
-  actually attended, and creating / ending / deleting / moving them accordingly.
 - **Inactive flag** — ends an affiliation as of now without changing its dates.
 
 ---
@@ -261,4 +251,4 @@ The rules and the reasoning behind them are pinned in
 [ADR-0001](adr/0001-organization-affiliation-and-program-status.md) (the figures, the
 anchor date, the boundaries) and
 [ADR-0003](adr/0003-affiliations-as-the-record-of-two-relationships.md) (what an
-affiliation records, and what reconciliation may do to it).
+affiliation records, and how it may be ended).

@@ -270,13 +270,6 @@ class Event < ApplicationRecord
     end_date < Time.current
   end
 
-  # A registrant changed since the last reconciliation, so it's worth re-running.
-  def affiliations_reconciliation_stale?
-    return false unless affiliations_reconciled_at
-
-    event_registrations.where("event_registrations.updated_at > ?", affiliations_reconciled_at).exists?
-  end
-
   # Whether the event shows as a full card on the events index. Unpublished
   # events and events that ended more than a month ago collapse into the compact
   # archive list instead of taking up a card.

@@ -20,7 +20,7 @@ class EventCopyService
 
   DATETIME_COLUMNS = %w[start_date end_date registration_close_date ce_payment_due_deadline ce_timesheet_closes_at payment_due_deadline].freeze
   DATE_COLUMNS = %w[ce_hours_request_deadline completion_deadline].freeze
-  UNCOPIED_COLUMNS = %w[id created_at updated_at created_by_id updated_by_id location_id affiliations_reconciled_at].freeze
+  UNCOPIED_COLUMNS = %w[id created_at updated_at created_by_id updated_by_id location_id].freeze
   # A copy starts as a draft: hidden from the public and without the source's unique abbreviation.
   DRAFT_ATTRIBUTES = { "published" => false, "featured" => false, "publicly_visible" => false,
                        "publicly_featured" => false, "abbreviation" => nil }.freeze

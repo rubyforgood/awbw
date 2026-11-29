@@ -3,9 +3,6 @@ module DataHealth
   # facilitator training. Being a facilitator is conferred by a training, not by
   # attending anything org-linked (ADR-0003 D1), so these rows should not exist —
   # they inflate an organization's program status and its Facilitators-since.
-  #
-  # The reconcile page removes them one event at a time; this finds them across
-  # every event at once.
   class FacilitatorAffiliationsFromNonTrainings < Check
     def title = "Facilitator affiliations from non-training events"
 

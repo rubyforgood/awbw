@@ -57,7 +57,7 @@ module Ahoy
     # carry no event_id; per-event pages do.
     EVENT_PAGE_ACTIONS = %w[
       dashboard attendance registrants roster onboarding staff recipients
-      bulk_payments reconcile_affiliations revenue participation reports
+      bulk_payments revenue participation reports
       scholarships program_statuses attendees signins templates_gallery
     ].freeze
     private_constant :EVENT_PAGE_ACTIONS
