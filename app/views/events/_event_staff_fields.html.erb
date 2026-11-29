@@ -1,21 +1,22 @@
+<%# Locals: f, expanded (optional; defaults to collapsed for saved staff). %>
 <% staff = f.object %>
+<% expanded = local_assigns.fetch(:expanded, !staff.persisted?) %>
 <% person = staff.person %>
 <% label_class = search_label_class %>
 <% field_class = search_field_class(extra: "bg-white") %>
 <div class="nested-fields relative scroll-mt-24 rounded-lg border border-gray-300 bg-white p-4 shadow-sm"
      data-controller="event-staff-bio expandable-card"
      data-action="expandable-cards:expandAll@window->expandable-card#expand expandable-cards:collapseAll@window->expandable-card#collapse"
-     data-expandable-card-expanded-value="<%= !staff.persisted? %>"
+     data-expandable-card-expanded-value="<%= expanded %>"
      data-event-staff-bio-url-template-value="<%= bio_person_path("__ID__") %>"
      data-event-staff-bio-label-class="<%= label_class %>"
      <% if staff.persisted? %>id="<%= dom_id(staff) %>"<% end %>>
-  <%# Saved staff collapse to the person/role/attendance row; the chevron
-      expands the bio row. New rows start expanded. %>
+  <%# Collapsed shows the person/role/attendance row; the chevron expands the bio row. %>
   <button type="button"
           class="absolute top-3 right-3 leading-none text-gray-400 hover:text-gray-600"
           data-action="expandable-card#toggle"
           aria-label="Collapse or expand staff bios">
-    <i class="fa-solid fa-chevron-down text-xs transition-transform <%= "rotate-180" unless staff.persisted? %>" data-expandable-card-target="icon"></i>
+    <i class="fa-solid fa-chevron-down text-xs transition-transform <%= "rotate-180" if expanded %>" data-expandable-card-target="icon"></i>
   </button>
 
   <div class="grid grid-cols-1 gap-4 pr-6 md:grid-cols-12">
@@ -54,7 +55,7 @@
 
   <%# The event bio overrides the profile bio on the public staff page; blank
       falls back to it — see EventStaff#public_bio. %>
-  <div class="<%= "hidden" if staff.persisted? %> mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2" data-expandable-card-target="body">
+  <div class="<%= "hidden" unless expanded %> mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2" data-expandable-card-target="body">
     <div>
       <label for="<%= f.field_id(:bio) %>" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
       <%= f.text_area :bio, rows: 3, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
