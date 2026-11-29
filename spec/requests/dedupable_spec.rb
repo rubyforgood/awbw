@@ -652,6 +652,7 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Date of birth")
         expect(response.body).to include("Show age ranges", "Profile is searchable", "Display name", "Author credit reconciled at")
         expect(response.body.index("Profile settings")).to be < response.body.index("Display name")
+        expect(response.body.index("Social media")).to be < response.body.index("Facebook url")
       end
 
       it "lists each person's history, which moves to the keeper" do
