@@ -112,7 +112,15 @@ RSpec.describe Ahoy::EventDecorator do
                                   resource_id: comment.id, properties: { "resource_title" => "Comment" }).decorate
 
       expect(event.resource_link[:text]).to eq("Sam Cole (user)")
-      expect(event.resource_link[:path]).to eq(Rails.application.routes.url_helpers.edit_user_path(user))
+      expect(event.resource_link[:path]).to eq(Rails.application.routes.url_helpers.user_path(user))
+    end
+
+    it "links an account event to the user's show page" do
+      user = create(:user, first_name: "Sam", last_name: "Cole")
+      event = create(:ahoy_event, name: "auth.account_locked", resource_type: "User", resource_id: user.id,
+                                  properties: { "resource_title" => "Sam Cole" }).decorate
+
+      expect(event.resource_link[:path]).to eq(Rails.application.routes.url_helpers.user_path(user))
     end
 
     it "points a deleted comment at the record it was left on, read from its snapshot" do

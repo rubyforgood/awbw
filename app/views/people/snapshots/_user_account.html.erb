@@ -1,0 +1,35 @@
+<% account = snapshot.person.user&.decorate %>
+<% heading_class = "col-span-full mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
+<% if account %>
+  <%= link_to user_path(account), title: "Open user account", data: { turbo_frame: "_top" },
+              class: "col-span-full mt-5 grid grid-cols-subgrid rounded-sm transition-colors hover:bg-gray-50 hover:outline-8 hover:outline-gray-50" do %>
+    <h2 class="<%= heading_class %>">User account</h2>
+    <% account.account_states.each_with_index do |state, index| %>
+      <span class="<%= "mt-2" unless index.zero? %>"><%= account.account_state_badge(state) %></span>
+      <p class="<%= "mt-2" unless index.zero? %> min-w-0 pt-0.5 text-xs text-gray-500"><%= account.account_state_detail(state) %></p>
+    <% end %>
+    <% if account.unconfirmed_email.present? || account.password_reset_pending? %>
+      <div class="col-start-2 mt-0.5 min-w-0 space-y-0.5 text-xs text-gray-500">
+        <% if account.unconfirmed_email.present? %>
+          <p><%= account.email_change_note %></p>
+        <% end %>
+        <% if account.password_reset_pending? %>
+          <p class="flex items-center gap-1.5 text-blue-700">
+            <i class="fa-solid fa-key"></i>
+            <%= account.password_reset_label %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
+    <% if account.super_user? %>
+      <span class="mt-2"><%= account.admin_badge %></span>
+      <p class="mt-2 min-w-0 pt-0.5 text-xs text-gray-500"><%= account.admin_detail %></p>
+    <% end %>
+  <% end %>
+<% else %>
+  <section class="col-span-full mt-5 grid grid-cols-subgrid">
+    <h2 class="<%= heading_class %>">User account</h2>
+    <span><%= render "shared/badge", label: "No account", icon: "fa-solid fa-user-slash", classes: "bg-gray-50 text-gray-600 border-gray-200" %></span>
+    <p class="min-w-0 pt-0.5 text-xs text-gray-500">Can't log in until an account is created</p>
+  </section>
+<% end %>
