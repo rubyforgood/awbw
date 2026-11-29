@@ -18,4 +18,14 @@ RSpec.describe "Memberships index", type: :request do
     expect(response.body).to include("Index Member")
     expect(response.body).not_to include("Revenue brought in")
   end
+
+  it "warns in red before loading a very long email list" do
+    stub_const("MembershipDirectory::LARGE_SET_THRESHOLD", 1)
+    2.times { create(:membership, person: create(:person, :without_user), start_date: Date.current, end_date: 1.year.from_now.to_date) }
+
+    get memberships_path, headers: { "Turbo-Frame" => "memberships_results" }
+
+    warning = Nokogiri::HTML5(response.body).css("summary span").find { |s| s.text.include?("really long") }
+    expect(warning["class"].split).to include("bg-red-600", "text-white")
+  end
 end

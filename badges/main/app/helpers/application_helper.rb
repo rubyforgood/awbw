@@ -5,11 +5,17 @@ module ApplicationHelper
     "text-gray-500 hover:text-gray-700"
   end
 
+  # Hover-bubble tones (house-style.md "Hover tooltips"): :admin_only for an admin-only
+  # bubble on a page non-admins see; :warning when acting on the hint could go badly.
+  TOOLTIP_TONES = {
+    default: "bg-white text-gray-700 ring-gray-200",
+    admin_only: "admin-only bg-blue-100 text-gray-700 ring-blue-200",
+    warning: "bg-red-600 font-medium text-white ring-red-700"
+  }.freeze
+
   # Shared hover-bubble look; callers add position, width, padding, and the hover toggle.
-  # admin_only: is for an admin-only bubble on a page non-admins see, outside a blue admin section.
-  def tooltip_class(admin_only: false)
-    color = admin_only ? "admin-only bg-blue-100 ring-blue-200" : "bg-white ring-gray-200"
-    "rounded-lg text-xs font-normal text-gray-700 shadow-lg ring-1 #{color}"
+  def tooltip_class(tone = :default)
+    "rounded-lg text-xs shadow-lg ring-1 #{TOOLTIP_TONES.fetch(tone)}"
   end
 
   # Hidden inputs carrying a params hash through a GET form, preserving array
