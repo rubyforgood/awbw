@@ -653,6 +653,17 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).not_to include("Profile show age ranges")
       end
 
+      it "names both people by full name, not their display preference" do
+        keep.update!(display_name_preference: "first_name_only")
+        delete_rec.update!(display_name_preference: "first_name_last_initial")
+
+        get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+        headers = Nokogiri::HTML(response.body).css("strong").map { |node| node.text.squish }
+        expect(headers).to include("Keep Person", "Delete Person")
+        expect(headers).not_to include("Keep", "Delete P.")
+      end
+
       def left_row_for(label)
         Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='#{label}']/..")
       end
@@ -742,15 +753,32 @@ RSpec.describe "Dedupable concern", type: :request do
       end
 
       it "names who was just merged on the returned index and links the kept person's profile" do
+        delete_rec.update!(email: "duplicate@example.com")
+        keep.update!(email: "keeper@example.com")
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
         follow_redirect!
 
         banner = Nokogiri::HTML(response.body).at_css("[role=status]")
-        expect(banner.text.squish).to include("Duplicate Person was successfully merged into Keeper Person and deleted.")
-        expect(banner.at_css("a[href='#{person_path(keep)}']").text).to eq("Keeper Person")
+        expect(banner.text.squish).to include("Keeper Person · keeper@example.com · ID #{keep.id} was kept. " \
+                                              "Duplicate Person · duplicate@example.com · ID #{delete_rec.id} was merged into it and deleted.")
+        expect(banner.at_css("a[href='#{person_path(keep)}']").text).to eq("Keeper Person · keeper@example.com · ID #{keep.id}")
 
         get dedupe_index_people_path
-        expect(response.body).not_to include("successfully merged into")
+        expect(response.body).not_to include("was merged into it")
+      end
+
+      it "names the merged people by full name, email, and ID, not their display preference" do
+        keep.update!(display_name_preference: "first_name_only", email: "keeper@example.com")
+        delete_rec.update!(display_name_preference: "last_name_only", email: "duplicate@example.com")
+
+        post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+
+        deleted = "Duplicate Person · duplicate@example.com · ID #{delete_rec.id}"
+        kept = "Keeper Person · keeper@example.com · ID #{keep.id}"
+        expect(flash[:notice]).to include("'#{deleted}' was merged into '#{kept}'")
+        follow_redirect!
+        banner = Nokogiri::HTML(response.body).at_css("[role=status]")
+        expect(banner.text.squish).to include("#{kept} was kept. #{deleted} was merged into it and deleted.")
       end
 
       it "leaves the keeper's empty created by alone instead of filling it from the duplicate" do
