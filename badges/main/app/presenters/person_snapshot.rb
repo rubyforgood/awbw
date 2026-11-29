@@ -61,4 +61,8 @@ class PersonSnapshot
 
     "Affiliated since #{affiliated_since.strftime("%b %Y")}"
   end
+
+  def empty?
+    affiliations.empty? && trainings.empty? && membership.nil?
+  end
 end

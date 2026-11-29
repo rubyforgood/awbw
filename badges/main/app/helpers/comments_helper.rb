@@ -98,13 +98,13 @@ module CommentsHelper
     link_to(inner, path, target: "_blank", rel: "noopener", class: "#{chip_class} hover:underline", title: title)
   end
 
-  # Where a feed row's chip links to — mostly the record's edit page, so a click lands
-  # where it can be changed; a user account opens its show page, where account state
-  # lives. Nil for a type with no admin screen, which the caller renders as a plain chip.
+  # Where a feed row's chip links to — the attached record's edit page, so a click
+  # lands where it can actually be changed. Nil for a type with no admin edit
+  # screen, which the caller renders as a plain chip.
   def record_edit_path(record)
     case record
     when Person then edit_person_path(record)
-    when User then user_path(record)
+    when User then edit_user_path(record)
     when EventRegistration then edit_event_registration_path(record)
     when Scholarship then edit_scholarship_path(record)
     when ContinuingEducationRegistration then edit_continuing_education_registration_path(record)

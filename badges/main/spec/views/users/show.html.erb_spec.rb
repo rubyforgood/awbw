@@ -39,14 +39,22 @@ RSpec.describe "users/show", type: :view do
       expect(rendered).to include("email@example.com")
     end
 
-    it "renders the account progress timeline in place of an account status section" do
-      expect(rendered).to include("Account progress")
-      expect(rendered).not_to include("Account status")
+    it "renders account status section" do
+      expect(rendered).to include("Account status")
+      expect(rendered).to include("Admin")
     end
 
-    it "puts the login count under the current login on the timeline" do
-      expect(rendered).to include("Current login", user.current_sign_in_at.strftime("%b %-d, %Y"), "3 logins")
-      expect(rendered).not_to include("Sign-in count")
+    it "renders authentication data when available" do
+      expect(rendered).to include("Sign-in count")
+      expect(rendered).to include("3")
+
+      expect(rendered).to include("Current sign-in")
+      expect(rendered).to include(I18n.l(user.current_sign_in_at, format: :long))
+    end
+
+    it "renders audit timestamps" do
+      expect(rendered).to include("Created at")
+      expect(rendered).to include(I18n.l(user.updated_at, format: :long))
     end
   end
 
@@ -69,7 +77,7 @@ RSpec.describe "users/show", type: :view do
     end
 
     it "shows invite button" do
-      expect(rendered).to have_button("Send email invite")
+      expect(rendered).to have_button("Invite")
     end
   end
 
@@ -83,7 +91,7 @@ RSpec.describe "users/show", type: :view do
     end
 
     it "does not show invite button" do
-      expect(rendered).not_to have_button("Send email invite")
+      expect(rendered).not_to have_button("Invite")
     end
   end
 

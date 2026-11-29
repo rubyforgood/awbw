@@ -10,7 +10,7 @@
     <i class="fa-solid fa-clock text-warning"></i>
   <% end %>
 <% else %>
-  <%= link_to "Send email invite",
+  <%= link_to "Invite",
               send_welcome_instructions_user_path(user, **(invite_params || {})),
               class: button_classes(:secondary_outline),
               data: { turbo_method: :post, turbo_frame: "_top" } %>

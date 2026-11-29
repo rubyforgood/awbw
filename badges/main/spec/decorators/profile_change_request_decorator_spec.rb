@@ -51,15 +51,6 @@ RSpec.describe ProfileChangeRequestDecorator do
     end
   end
 
-  describe "#manual_edit_path" do
-    it "sends a primary email change to the user's show page" do
-      person = create(:person)
-      request = build_stubbed(:profile_change_request, :primary_email, person: person).decorate
-
-      expect(request.manual_edit_path).to eq("/users/#{person.user.id}")
-    end
-  end
-
   describe "review confirm prompts" do
     let(:requester) { build_stubbed(:user, email: "requester@example.com") }
     let(:request) { build_stubbed(:profile_change_request, :other, requested_by: requester).decorate }

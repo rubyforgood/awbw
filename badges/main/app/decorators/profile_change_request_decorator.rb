@@ -223,7 +223,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   def manual_edit_path
     case field
     when "primary_email"
-      person.user ? h.user_path(person.user) : h.edit_person_path(person)
+      person.user ? h.edit_user_path(person.user) : h.edit_person_path(person)
     when "secondary_email", ProfileChangeRequest::OTHER_FIELD
       h.edit_person_path(person)
     when ProfileChangeRequest::LICENSE_FIELD

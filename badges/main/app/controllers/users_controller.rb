@@ -56,6 +56,10 @@ class UsersController < ApplicationController
     end
 
     @comments = @user.comments.includes(:created_by).newest_first.paginate(page: params[:comments_page], per_page: 5)
+
+    user_auth_events = user_auth_events_base(@user)
+    @last_admin_event = user_auth_events.where(name: %w[auth.admin_granted auth.admin_revoked]).order(time: :desc).first
+    @last_lock_event = user_auth_events.where(name: %w[auth.account_locked auth.account_unlocked]).order(time: :desc).first
   end
 
   def new
@@ -206,8 +210,7 @@ class UsersController < ApplicationController
     # Set before the Devise call, which saves the reset token onto the record.
     @user.updated_by = current_user
     @user.send_reset_password_instructions
-    redirect_to params[:return_to] == "user" ? user_path(@user) : users_path,
-                notice: "Reset password instructions sent to #{@user.email}."
+    redirect_to users_path, notice: "Reset password instructions sent to #{@user.email}."
   end
 
   # ---------------------------------------------------------
@@ -227,11 +230,9 @@ class UsersController < ApplicationController
       message = "User has been locked."
     end
 
-    return redirect_to(user_path(@user), notice: message, status: :see_other) if params[:return_to] == "user"
-
     respond_to do |format|
       format.turbo_stream { flash.now[:notice] = message }
-      format.html { redirect_to user_path(@user), notice: message }
+      format.html { redirect_to edit_user_path(@user), notice: message }
     end
   end
 
@@ -251,7 +252,7 @@ class UsersController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream { flash.now[:notice] = message }
-      format.html { redirect_to user_path(@user), notice: message }
+      format.html { redirect_to edit_user_path(@user), notice: message }
     end
   end
 
@@ -312,11 +313,6 @@ class UsersController < ApplicationController
     # Back to the form submissions index with the row highlighted, when invited
     # from there; back to the submission itself when invited from its processing
     # panel; the users index otherwise.
-    if params[:return_to] == "user"
-      redirect_to user_path(@user), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
     if params[:return_to] == "form_submissions" && params[:form_submission_id].present?
       redirect_to form_submissions_path(anchor: helpers.form_submission_row_id(params[:form_submission_id]), highlight: params[:form_submission_id]), notice: "Invitation sent to #{@user.email}."
       return

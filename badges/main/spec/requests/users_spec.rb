@@ -176,56 +176,6 @@ RSpec.describe "/users", type: :request do
         expect(response).to be_successful
       end
 
-      it "labels an admin, locked account with chips beside the email" do
-        user.update_columns(super_user: true, locked_at: Time.current)
-
-        get user_url(user)
-
-        expect(response.body).to include("fa-user-shield", "Admin", "fa-lock", "Locked")
-      end
-
-      it "offers Send email invite on the timeline for an account that was never invited" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: nil)
-
-        get user_url(user)
-
-        html = Nokogiri::HTML(response.body)
-        expect(html.css("ol form[action^='#{send_welcome_instructions_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
-      end
-
-      it "offers Resend email invite on the timeline for an invited account that hasn't confirmed" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
-
-        get user_url(user)
-
-        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to eq([ "Resend email invite" ])
-      end
-
-      it "offers Confirm or resend email under an unconfirmed step" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
-
-        get user_url(user)
-
-        expect(response.body).to include(confirm_email_manual_user_path(user), "Confirm or resend email")
-      end
-
-      it "offers a password reset under the login step and Unlock on a locked account" do
-        user.update_columns(locked_at: Time.current)
-
-        get user_url(user)
-
-        buttons = Nokogiri::HTML(response.body).css("ol form button").map(&:text)
-        expect(buttons).to eq([ "Send reset password email", "Unlock account" ])
-      end
-
-      it "shows the account progress timeline" do
-        user.update_columns(current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
-
-        get user_url(user)
-
-        expect(response.body).to include("Account progress", "Current login", "Nov 20, 2026")
-      end
-
       it "sends the Users link back to the filtered list at the row when opened from it" do
         get user_url(user, return_to: "users", search: "abc", page: 2, highlight: user.id)
 
@@ -529,16 +479,9 @@ RSpec.describe "/users", type: :request do
         expect(user.failed_attempts).to eq(0)
       end
 
-      it "redirects to the user's show page" do
+      it "redirects to edit page" do
         post toggle_lock_status_user_url(user)
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "reloads user show after unlocking from its timeline, even for a Turbo request" do
-        user.update_columns(locked_at: Time.current)
-        post toggle_lock_status_user_url(user, return_to: "user"), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-        expect(response).to redirect_to(user_path(user))
-        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(edit_user_path(user))
       end
 
       it "records the admin who locked the account as updated_by" do
@@ -590,7 +533,6 @@ RSpec.describe "/users", type: :request do
         user.reload
         expect(user.confirmed_at).not_to be_nil
         expect(flash[:notice]).to eq("Email has been manually confirmed.")
-        expect(response).to redirect_to(user_path(user))
       end
 
       it "records the admin who confirmed the email as updated_by" do
@@ -770,11 +712,6 @@ RSpec.describe "/users", type: :request do
         expect(response).to redirect_to(users_path)
       end
 
-      it "returns to the user's show page when invited from its timeline" do
-        post send_welcome_instructions_user_url(user, return_to: "user")
-        expect(response).to redirect_to(user_path(user))
-      end
-
       it "returns to the form submissions index with the row highlighted when invited from there" do
         submission = create(:form_submission)
         post send_welcome_instructions_user_url(user, return_to: "form_submissions", form_submission_id: submission.id)
@@ -819,11 +756,6 @@ RSpec.describe "/users", type: :request do
         post send_reset_password_instructions_user_url(user)
         expect(flash[:notice]).to include("Reset password instructions sent")
         expect(response).to redirect_to(users_path)
-      end
-
-      it "returns to the user's show page when sent from its timeline" do
-        post send_reset_password_instructions_user_url(user, return_to: "user")
-        expect(response).to redirect_to(user_path(user))
       end
 
       it "records the admin who sent the instructions as updated_by" do
