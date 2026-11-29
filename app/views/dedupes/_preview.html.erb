@@ -219,8 +219,11 @@
           <% else %>
             <span class="<%= deprecated ? "text-gray-400 italic" : "text-gray-900" %> <%= "font-semibold" if col.name == "name" %>"><%= display_val %></span>
           <% end %>
-          <% if field_outcomes.dig(col.name, :delete) %>
-            <%= render "dedupes/merge_outcome", text: field_outcomes.dig(col.name, :delete) %>
+          <%# A status chip (e.g. :matches) sits beside the value; an "On merge" note goes below, like the keeper's side. %>
+          <% delete_outcome = field_outcomes.dig(col.name, :delete) %>
+          <% if delete_outcome.is_a?(Symbol) %>
+            <%= render "dedupes/outcome_chip", kind: delete_outcome %>
+          <% elsif delete_outcome %>
           <% elsif merged_in %>
             <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800">Kept on merge</span>
           <% elsif fills_keeper %>
@@ -231,6 +234,9 @@
         </div>
         <% if delete_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: delete_logins[col.name] %></div>
+        <% end %>
+        <% if delete_outcome && !delete_outcome.is_a?(Symbol) %>
+          <div class="mt-1"><%= render "dedupes/merge_outcome", text: delete_outcome %></div>
         <% end %>
       </div>
 
