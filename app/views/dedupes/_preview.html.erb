@@ -27,7 +27,9 @@
 
 <%
   border = DomainTheme.border_class_for(domain, intensity: 200)
-  header_bg = DomainTheme.bg_class_for(domain, intensity: 50)
+  # Record headers sit two steps darker than the page background, section headers one.
+  header_bg = DomainTheme.bg_class_for(domain, intensity: 200)
+  section_bg = DomainTheme.bg_class_for(domain, intensity: 100)
   model_class = record_to_delete.class
   union_columns ||= []
   fill_blank_columns ||= []
@@ -174,10 +176,10 @@
   <%= form_builder.fields_for keep_param_key, record_to_keep do |keep_f| %>
     <% columns.each do |col| %>
       <% if (section = column_sections[col.name]) %>
-        <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+        <div class="border-x border-t-2 border-b <%= border %> <%= section_bg %> px-5 py-3">
           <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= section %> <span class="ml-1 text-gray-400 normal-case">(the keeper's stay unless marked)</span></h3>
         </div>
-        <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+        <div class="border-x border-t-2 border-b <%= border %> <%= section_bg %> px-5 py-3">
           <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= section %> <span class="ml-1 text-gray-400 normal-case">(editable)</span></h3>
         </div>
       <% end %>
@@ -303,10 +305,10 @@
   <!-- Links & history: what the record itself points at, then its audit stamps -->
   <% if reference_rows.any? %>
     <% heading = audit_rows.any? ? "Links & history" : "Linked records" %>
-    <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+    <div class="border-x border-t-2 border-b <%= border %> <%= section_bg %> px-5 py-3">
       <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= heading %> <span class="ml-1 text-gray-400 normal-case">(fill the keeper's empty links, else dropped)</span></h3>
     </div>
-    <div class="border-x border-t-2 border-b <%= border %> <%= header_bg %> px-5 py-3">
+    <div class="border-x border-t-2 border-b <%= border %> <%= section_bg %> px-5 py-3">
       <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase"><%= heading %> <span class="ml-1 text-gray-400 normal-case">(read-only)</span></h3>
     </div>
     <% reference_rows.each_with_index do |row, index| %>
@@ -339,10 +341,10 @@
     delete_total = reassignment_delete.sum { |entry| entry[:count] }
     keep_total = reassignment_keep.sum { |entry| entry[:count] }
   %>
-  <div class="border <%= border %> rounded-t-xl <%= header_bg %> px-5 py-3">
+  <div class="border <%= border %> rounded-t-xl <%= section_bg %> px-5 py-3">
     <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase">Connected records that will move <span class="ml-1 text-gray-400 normal-case">(<%= delete_total %>)</span></h3>
   </div>
-  <div class="border <%= border %> rounded-t-xl <%= header_bg %> px-5 py-3">
+  <div class="border <%= border %> rounded-t-xl <%= section_bg %> px-5 py-3">
     <h3 class="text-2xs font-semibold tracking-widest text-gray-600 uppercase">Connected records already here <span class="ml-1 text-gray-400 normal-case">(<%= keep_total %>)</span></h3>
   </div>
 
