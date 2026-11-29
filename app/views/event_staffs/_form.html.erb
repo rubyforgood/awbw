@@ -53,10 +53,6 @@
     </div>
   </div>
 
-  <div class="border-t border-gray-100 pt-4">
-    <%= render "events/staff_card_details", person: staff_person, label_class: label_class %>
-  </div>
-
   <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
     <div>
       <label for="event_staff_bio" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
@@ -67,6 +63,8 @@
       <%= render "events/staff_profile_bio", person: staff_person, label_class: label_class %>
     </div>
   </div>
+
+  <%= render "events/staff_card_details", person: staff_person, label_class: label_class if event_staff.persisted? %>
 
   <div class="flex justify-end gap-2">
     <%= link_to "Cancel", event_staffs_path, class: button_classes(:secondary_outline) %>

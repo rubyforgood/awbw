@@ -11,7 +11,7 @@
      data-event-staff-bio-url-template-value="<%= bio_person_path("__ID__") %>"
      data-event-staff-bio-label-class="<%= label_class %>"
      <% if staff.persisted? %>id="<%= dom_id(staff) %>"<% end %>>
-  <%# Collapsed shows the person/role/attendance row; the chevron expands the bio row. %>
+  <%# Collapsed shows the person/role/attendance row; the chevron expands the rest. %>
   <button type="button"
           class="absolute top-3 right-3 leading-none text-gray-400 hover:text-gray-600"
           data-action="expandable-card#toggle"
@@ -53,21 +53,22 @@
     </div>
   </div>
 
-  <div class="mt-4 border-t border-gray-100 pt-4">
-    <%= render "events/staff_card_details", person: person, label_class: label_class %>
-  </div>
-
-  <%# The event bio overrides the profile bio on the public staff page; blank
+  <%# Collapsible: the bio row, then the read-only profile details the card shows.
+      The event bio overrides the profile bio on the public staff page; blank
       falls back to it — see EventStaff#public_bio. %>
-  <div class="<%= "hidden" unless expanded %> mt-4 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 md:grid-cols-2" data-expandable-card-target="body">
-    <div>
-      <label for="<%= f.field_id(:bio) %>" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
-      <%= f.text_area :bio, rows: 3, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
-      <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+  <div class="<%= "hidden" unless expanded %> mt-4 space-y-4 border-t border-gray-100 pt-4" data-expandable-card-target="body">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label for="<%= f.field_id(:bio) %>" class="<%= label_class %>">Event bio <span class="font-normal text-gray-400">(optional)</span></label>
+        <%= f.text_area :bio, rows: 3, maxlength: 1650, placeholder: "Leave blank to use their profile bio", class: field_class %>
+        <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
+      </div>
+      <div class="md:border-l md:border-gray-100 md:pl-4">
+        <%= render "events/staff_profile_bio", person: person, label_class: label_class %>
+      </div>
     </div>
-    <div class="md:border-l md:border-gray-100 md:pl-4">
-      <%= render "events/staff_profile_bio", person: person, label_class: label_class %>
-    </div>
+
+    <%= render "events/staff_card_details", person: person, label_class: label_class %>
   </div>
 
   <div class="mt-2 text-right">
