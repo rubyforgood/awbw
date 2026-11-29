@@ -8,12 +8,7 @@
 <% profile_bio = person.bio if person&.profile_show_bio? %>
 <% label_class = local_assigns.fetch(:label_class, "text-sm font-medium text-gray-700") %>
 <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 md:col-start-2 md:row-start-1 md:-mt-4.25" data-event-staff-bio-target="profile">
-  <div class="flex items-center justify-between">
-    <span class="<%= label_class %>">Profile bio</span>
-    <% if person.present? && allowed_to?(:edit?, person) %>
-      <%= link_to "Edit on profile", edit_person_path(person), class: "text-xs font-medium text-blue-600 hover:text-blue-800" %>
-    <% end %>
-  </div>
+  <span class="<%= label_class %>">Profile bio</span>
   <% if profile_bio.present? %>
     <%# Bold is dropped so the read-only preview doesn't compete with the form. %>
     <div class="pt-2.25 text-base font-normal text-gray-600"><%= sanitize(profile_bio, tags: %w[p br em a ul ol li i], attributes: %w[href]) %></div>
