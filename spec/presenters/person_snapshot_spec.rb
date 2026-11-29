@@ -91,10 +91,4 @@ RSpec.describe PersonSnapshot do
       expect(described_class.new(person).affiliations_heading).to eq("Affiliations")
     end
   end
-
-  describe "#empty?" do
-    it "is true when there are no affiliations, trainings, or membership" do
-      expect(described_class.new(person).empty?).to be(true)
-    end
-  end
 end

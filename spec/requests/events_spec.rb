@@ -2635,7 +2635,7 @@ RSpec.describe "Events", type: :request do
         it "shows invite button" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Invite")
+          expect(response.body).to include("Send email invite")
         end
       end
 
