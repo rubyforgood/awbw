@@ -76,6 +76,18 @@ class ModelDeduper
     end.sort_by { |entry| entry[:label] }
   end
 
+  # The record's history rows the merge repoints to the keeper (see
+  # REASSIGNED_POLYMORPHIC_REFERENCES), as a count-only preview entry, or nil when it
+  # has none. Flagged `history:` so it shows as one row and stays out of moved-record totals.
+  def history_preview(record)
+    count = REASSIGNED_POLYMORPHIC_REFERENCES.sum do |table, (type_column, id_column)|
+      next 0 unless reference_table_present?(table)
+
+      model_for_table(table).where(type_column => model_class.polymorphic_name, id_column => record.id).count
+    end
+    { label: "Activity", count: count, history: true, names: [], records: [] } if count.positive?
+  end
+
   # A best-effort human name for an associated record: its decorator's #dedupe_label,
   # else its own name/title, else a named parent (e.g. an affiliation's person), else its id.
   def record_display(record)
