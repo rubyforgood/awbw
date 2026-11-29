@@ -106,13 +106,14 @@ RSpec.describe "Event registration dedupe — reconciling the merge", type: :req
   end
 
   it "points at the delivered emails that carried the deleted ticket link" do
-    create(:notification, noticeable: delete_reg, person_id: delete_person.id, delivered_at: 1.day.ago,
-      email_body_text: "View your ticket: https://example.com/registration/#{delete_reg.slug}")
-    create(:notification, noticeable: delete_reg, delivered_at: 1.day.ago, email_body_text: "No link here")
+    carried = create(:notification, noticeable: delete_reg, person_id: delete_person.id, delivered_at: 1.day.ago,
+      email_subject: "Your ticket is ready", email_body_text: "View your ticket: https://example.com/registration/#{delete_reg.slug}")
+    create(:notification, noticeable: delete_reg, delivered_at: 1.day.ago, email_subject: "Unrelated note", email_body_text: "No link here")
 
     preview!
 
     expect(response.body).to include("1 email", notifications_path(query: delete_reg.slug))
+    expect(response.body).to include("Your ticket is ready", notification_path(carried))
   end
 
   it "shows both ticket links with what happens to each on merge" do

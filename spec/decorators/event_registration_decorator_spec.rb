@@ -5,13 +5,32 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     let(:registration) { create(:event_registration) }
 
     it "says no portal email carried the link when none did" do
-      expect(registration.decorate.ticket_merge_note(0)).to include("No portal email included it")
+      expect(registration.decorate.ticket_merge_note([])).to include("No portal email included it")
     end
 
-    it "links to the emails that carried the link" do
-      note = registration.decorate.ticket_merge_note(2)
+    it "links to the emails that carried the link and lists each one" do
+      emails = [ "Your ticket", "Reminder" ].map do |subject|
+        create(:notification, email_subject: subject, delivered_at: Time.zone.local(2026, 11, 3))
+      end
+      note = registration.decorate.ticket_merge_note(emails)
 
       expect(note).to include("2 emails", "query=#{CGI.escape(registration.slug)}")
+      expect(note).to include("Your ticket", "Reminder", "Nov 3, 2026", "/notifications/#{emails.first.id}")
+    end
+
+    it "names the registrant with their person id" do
+      expect(registration.decorate.ticket_merge_note([])).to include("(##{registration.registrant.id})")
+    end
+  end
+
+  describe ".ticket_choice_note" do
+    it "lists each registration's emails under its link" do
+      keep, other = create_list(:event_registration, 2)
+      email = create(:notification, email_subject: "Your ticket", delivered_at: Time.zone.local(2026, 11, 3))
+      note = described_class.ticket_choice_note(keep => [], other => [ email ])
+
+      expect(note).to include("(##{other.registrant.id})", "(#{other.slug})", "Your ticket", "Nov 3, 2026")
+      expect(note).not_to include("(##{keep.registrant.id})")
     end
   end
 

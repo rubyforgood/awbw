@@ -18,9 +18,9 @@ module EventRegistrationServices
     # ticket_pickable: the registrations deduper lets the admin keep either ticket link; a people merge keeps the keeper's.
     def notes(ticket_pickable: false)
       return [] if @delete.slug.blank?
-      return [ @delete.decorate.ticket_merge_note(ticket_emails(@delete).count) ] unless ticket_pickable
+      return [ @delete.decorate.ticket_merge_note(ticket_emails(@delete).to_a) ] unless ticket_pickable
 
-      [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| ticket_emails(registration).count }) ]
+      [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| ticket_emails(registration).to_a }) ]
     end
 
     # Delivered emails to the registrant, or about this registration, that carried its ticket link.
@@ -28,7 +28,8 @@ module EventRegistrationServices
       return Notification.none if registration.slug.blank?
 
       sent = Notification.delivered
-      sent.where(person_id: registration.registrant_id).or(sent.where(noticeable: registration)).matching(registration.slug)
+      sent.where(person_id: registration.registrant_id).or(sent.where(noticeable: registration))
+        .matching(registration.slug).order(delivered_at: :desc)
     end
 
     # Run before ModelDeduper, while the deleted registration still holds its own rows.

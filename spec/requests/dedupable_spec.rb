@@ -1783,6 +1783,7 @@ RSpec.describe "Dedupable concern", type: :request do
         )
 
         expect(response.body).to include("different registrants")
+        expect(response.body).to include("(##{keep.registrant.id}) vs", "(##{delete_rec.registrant.id}))")
         expect(response.body).not_to include("Merge blocked")
       end
     end
