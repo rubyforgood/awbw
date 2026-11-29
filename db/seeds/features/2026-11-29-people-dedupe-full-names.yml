@@ -1,0 +1,10 @@
+name: "People dedupe shows full names"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/people/dedupe_index"
+summary: >-
+  The people dedupe preview and merge message name people by their full name, not their
+  display preference; the merge message also shows each person's email and ID.
+pro_tips:
+  - "After a merge, the message lists the person you kept first, then the one merged into them and deleted."

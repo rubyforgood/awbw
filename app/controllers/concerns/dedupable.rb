@@ -183,11 +183,11 @@ module Dedupable
     end
 
     # The toast fades in seconds; this keeps the outcome on the index until the next merge.
-    flash[:dedupe_merged] = { "deleted_label" => dedupe_record_label(config, record_to_delete).to_s,
+    flash[:dedupe_merged] = { "deleted_label" => dedupe_merged_label(config, record_to_delete).to_s,
                               "kept_id" => record_to_keep.id }
     label = mc.model_name.human.pluralize
     redirect_to dedupe_return&.dig(:path) || url_for(action: :dedupe_index),
-      notice: "#{label} merged successfully. '#{dedupe_record_label(config, record_to_delete)}' was merged into '#{dedupe_record_label(config, record_to_keep)}'."
+      notice: "#{label} merged successfully. '#{dedupe_merged_label(config, record_to_delete)}' was merged into '#{dedupe_merged_label(config, record_to_keep)}'."
   rescue ActionPolicy::Unauthorized
     raise
   rescue StandardError => e
@@ -218,7 +218,7 @@ module Dedupable
     kept = config[:model_class].find_by(id: merged["kept_id"])
     path_helper = "#{config[:model_class].model_name.singular_route_key}_path"
     { deleted_label: merged["deleted_label"],
-      kept_label: kept && dedupe_record_label(config, kept),
+      kept_label: kept && dedupe_merged_label(config, kept),
       kept_path: kept && respond_to?(path_helper, true) ? public_send(path_helper, kept) : nil }
   end
 
@@ -238,6 +238,10 @@ module Dedupable
 
   def dedupe_record_label(config, record)
     (config[:record_label] || :name.to_proc).call(record)
+  end
+
+  def dedupe_merged_label(config, record)
+    config[:merged_label] ? config[:merged_label].call(record) : dedupe_record_label(config, record)
   end
 
   # Keeps credentials (a login's password hash and tokens) out of the tracked deleted record.
@@ -275,6 +279,8 @@ module Dedupable
   #                       the keeper (optional, defaults to whichever AUDIT_COLUMNS the model has)
   #   record_label:       Lambda(record) naming a record across the deduper when #name doesn't tell two
   #                       apart, e.g. two logins of one person (optional, defaults to #name)
+  #   merged_label:       Lambda(record) naming a record in the "just merged" banner and flash, when two
+  #                       same-named records need more to tell them apart (optional, defaults to record_label)
   #   search_model:       Search model the index pickers query (optional, defaults to the model's own
   #                       remote search), e.g. "user_any_status" to reach logins that can't sign in.
   #                       The pickers also match a portal id or FileMaker code (SearchController#dedupe_results)
