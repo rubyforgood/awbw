@@ -4,7 +4,7 @@
 <% staff_person = event_staff.person %>
 
 <%= simple_form_for event_staff, url: form_url,
-      html: { class: "space-y-6", data: { controller: "event-staff-bio", event_staff_bio_url_template_value: bio_person_path("__ID__") } } do |f| %>
+      html: { class: "space-y-6", data: { controller: "event-staff-bio", event_staff_bio_url_template_value: bio_person_path("__ID__"), event_staff_bio_label_class: label_class } } do |f| %>
   <%= render "shared/errors", resource: event_staff if event_staff.errors.any? %>
 
   <% if event_staff.persisted? %>
@@ -69,12 +69,12 @@
       <p class="mt-1 text-xs text-gray-400">Shown on this event's staff page instead of their profile bio.</p>
     </div>
     <div class="md:border-l md:border-gray-100 md:pl-4">
-      <%= render "events/staff_profile_bio", person: staff_person %>
+      <%= render "events/staff_profile_bio", person: staff_person, label_class: label_class %>
     </div>
   </div>
 
   <div class="flex justify-end gap-2">
-    <%= link_to "Cancel", event_staffs_path, class: button_classes(:secondary) %>
-    <%= f.button :submit, event_staff.persisted? ? "Save staff" : "Add staff", class: button_classes(:primary) %>
+    <%= link_to "Cancel", event_staffs_path, class: button_classes(:secondary_outline) %>
+    <%= f.button :submit, event_staff.persisted? ? "Save" : "Add staff", class: button_classes(:primary) %>
   </div>
 <% end %>

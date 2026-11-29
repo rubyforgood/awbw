@@ -10,6 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["profile"]
   static values = { urlTemplate: String }
+  static classes = ["label"]
 
   personChanged(event) {
     const id = event.target.value
@@ -50,7 +51,8 @@ export default class extends Controller {
     const link = editPath
       ? `<a href="${editPath}" class="text-xs font-medium text-blue-600 hover:text-blue-800">Edit on profile</a>`
       : ""
-    return `<div class="mb-1 flex items-center justify-between"><span class="text-sm font-medium text-gray-700">Profile bio</span>${link}</div>`
+    const labelClass = this.hasLabelClass ? this.labelClasses.join(" ") : "text-sm font-medium text-gray-700"
+    return `<div class="mb-1 flex items-center justify-between"><span class="${labelClass}">Profile bio</span>${link}</div>`
   }
 
   muted(text) {

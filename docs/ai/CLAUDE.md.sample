@@ -143,6 +143,12 @@ This project uses rubocop-rails-omakase. All code MUST follow these rules:
 - **No semicolons** to separate statements
 - **Use `format(...)`** for string formatting, not the `%` operator: `format("%.2f", amount)` not `"%.2f" % amount`
 
+## Form buttons
+
+- **An edit form's submit button says "Save"** — not "Save staff", "Save changes",
+  or "Update". Style it `button_classes(:primary)`.
+- **Cancel is `button_classes(:secondary_outline)`**, to the left of the submit button.
+
 ## Casing
 
 - **Use sentence case** for UI labels, headings, and display text — not title case
@@ -368,6 +374,10 @@ follow this). Match the existing pattern:
   in-card forms answering with turbo streams — omit it. When a results frame's
   cards contain several such links, prefer `turbo_frame_tag :x_results,
   target: "_top"` so no link can be forgotten.
+- **No Search button on a filter form.** The `collection` controller submits
+  selects on change and text as you type, like every other index. Put
+  `shared/_search_clear` at the end of the same row, under an invisible label
+  spacer so it lines up with the fields (staff taggings is the reference).
 - **Per-page dropdown: render `shared/_per_page_select` inside the filter form.**
   The form's `collection` controller submits it on change — no `onchange` or
   `<script>`. The param is always `number_of_items_per_page` (read it as

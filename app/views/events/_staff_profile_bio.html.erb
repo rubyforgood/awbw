@@ -1,10 +1,12 @@
 <%# Read-only profile bio for an event staff row; event-staff-bio#personChanged
-    re-renders the target when a new person is picked. Locals: person (may be nil). %>
+    re-renders the target when a new person is picked. Locals: person (may be nil),
+    label_class (match the form's other labels; pass the same as the controller's label class). %>
 <% profile_bio = person.bio if person&.profile_show_bio? %>
+<% label_class = local_assigns.fetch(:label_class, "text-sm font-medium text-gray-700") %>
 <div>
   <div data-event-staff-bio-target="profile">
     <div class="mb-1 flex items-center justify-between">
-      <span class="text-sm font-medium text-gray-700">Profile bio</span>
+      <span class="<%= label_class %>">Profile bio</span>
       <% if person.present? && allowed_to?(:edit?, person) %>
         <%= link_to "Edit on profile", edit_person_path(person), class: "text-xs font-medium text-blue-600 hover:text-blue-800" %>
       <% end %>
