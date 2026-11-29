@@ -947,6 +947,26 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(email_row.text.squish).to include("Matches keeper")
         end
 
+        it "applies what the preview chips say when the form posts the keeper's fields as shown" do
+          keep.update!(email_type: nil, display_name_preference: "full_name", profile_show_bio: false,
+                       author_credit_reconciled_at: nil)
+          delete_rec.update!(email: "keeper@example.com", email_type: "work", email_2: "dropped.two@example.com",
+                             email_2_type: "personal", display_name_preference: "first_name_only",
+                             profile_show_bio: true, author_credit_reconciled_at: 1.day.ago)
+
+          post dedupe_perform_people_path, params: {
+            person_to_delete_id: delete_rec.id,
+            person_to_keep_id: keep.id,
+            person_to_keep: { email: "keeper@example.com", email_type: "", email_2: "", email_2_type: "",
+                              display_name_preference: "full_name", profile_show_bio: "0" }
+          }
+
+          expect(keep.reload).to have_attributes(
+            email_type: "work", email_2: "dropped.two@example.com", email_2_type: "personal",
+            display_name_preference: "full_name", profile_show_bio: false, author_credit_reconciled_at: nil
+          )
+        end
+
         it "doesn't move an email type onto a different address" do
           keep.update!(email_type: nil, email_2: "keeper.two@example.com")
           delete_rec.update!(email_type: "work")
