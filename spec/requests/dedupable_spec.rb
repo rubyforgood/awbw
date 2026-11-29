@@ -662,8 +662,9 @@ RSpec.describe "Dedupable concern", type: :request do
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
 
         page_text = Nokogiri::HTML(response.body).text.squish
-        expect(page_text).to include("Activity (2) Moves to keeper", "2 events")
-        expect(page_text).not_to include("+2 more")
+        expect(page_text).to include("Activity (2) Moves to keeper")
+        expect(response.body).not_to include("+2 more")
+        expect(Nokogiri::HTML(response.body).at_xpath("//summary[.//a[text()='Activity']]")).to be_nil
         activity_link = Nokogiri::HTML(response.body).at_css("a[href='#{admin_activities_events_path(resource_type: "Person", resource_id: delete_rec.id)}']")
         expect(activity_link&.text).to eq("Activity")
       end

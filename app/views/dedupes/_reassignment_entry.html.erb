@@ -1,5 +1,5 @@
 <%# One aligned cell of the reassignment summary. Locals: entry ({ label:, count:,
-  names: [..], records: [..], history: true for per-kind tallies, url: optional link for the label } or nil for a side that has none of this association), border, round,
+  names: [..], records: [..], history: true for a count-only row, url: optional link for the label } or nil for a side that has none of this association), border, round,
   record_outcomes ({ record => what the merge changes through it }, optional), kind (outcome chip, optional).
   A single record shows inline; several expand to a bulleted list of every loaded name.
   Logins show their email and sign-in state instead of a name. %>
@@ -23,7 +23,7 @@
 <div class="border-x border-b <%= border %> <%= round %> bg-white px-5 py-3 text-sm">
   <% if entry.nil? %>
     <span class="text-gray-300">—</span>
-  <% elsif entry[:count] <= 1 %>
+  <% elsif entry[:count] <= 1 || entry[:history] %>
     <%= entry_label.call(entry) %>
     <span class="text-gray-400">(<%= entry[:count] %>)</span>
     <%= render "dedupes/outcome_chip", kind: local_assigns[:kind] if local_assigns[:kind] %>
@@ -31,7 +31,7 @@
       <span class="text-gray-500">· <%= item.call(0) %></span>
     <% end %>
   <% else %>
-    <% extra = entry[:history] ? 0 : entry[:count] - entry[:names].size %>
+    <% extra = entry[:count] - entry[:names].size %>
     <details class="group">
       <summary class="flex cursor-pointer list-none items-center gap-1 text-gray-600 [&::-webkit-details-marker]:hidden">
         <%= entry_label.call(entry) %>
