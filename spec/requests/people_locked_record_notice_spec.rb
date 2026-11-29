@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "People External Payer notice", type: :request do
+RSpec.describe "People locked record notice", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:payer) { create(:person, first_name: "External", last_name: "Payer") }
 
@@ -17,6 +17,17 @@ RSpec.describe "People External Payer notice", type: :request do
     get edit_person_path(payer)
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Unmatched payments land here")
+  end
+
+  it "explains a shared record's locks" do
+    shared = create(:person, first_name: "AWBW", last_name: "Trainings")
+    Setting.current.update!(trainings_person: shared)
+
+    get person_path(shared)
+
+    expect(response.body).to include("Shared record")
+    expect(response.body).to include("can't be renamed, deleted, or merged")
+    expect(response.body).not_to include("Unmatched payments land here")
   end
 
   it "does not show the notice on a regular person" do

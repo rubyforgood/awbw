@@ -1,0 +1,8 @@
+name: "Programs email follows the Programs record"
+area: communications
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/admin/settings"
+summary: >-
+  Once a Programs record is chosen in App settings, portal mail is sent from and replies
+  go to its email. The Programs email field is used only when none is chosen.

@@ -412,7 +412,7 @@ class PeopleController < ApplicationController
           registration_merges(keep, delete).flat_map(&:notes)
       },
       merge_blocks: ->(keep, delete) {
-        membership_merge_blocks(keep, delete) + external_payer_merge_blocks(keep, delete) +
+        membership_merge_blocks(keep, delete) + locked_merge_blocks(keep, delete) +
           registration_merges(keep, delete).flat_map(&:blocks)
       },
       # Before the merge moves the deleted person's taggings onto the keeper (where
@@ -488,10 +488,11 @@ class PeopleController < ApplicationController
       "memberships before merging, so all memberships are on one person." ]
   end
 
-  def external_payer_merge_blocks(keep, delete)
-    return [] unless keep.external_payer? || delete.external_payer?
-
-    [ "The External Payer record can't be merged — unmatched payments fall back to it." ]
+  def locked_merge_blocks(keep, delete)
+    [ keep, delete ].filter_map do |person|
+      reason = person.lock_reason
+      "The #{person.full_name} record can't be merged — #{reason}." if reason
+    end
   end
 
   # The keeper's notes with the deleted person's added below, or nil when there's nothing to add.

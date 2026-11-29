@@ -288,6 +288,35 @@ RSpec.describe Setting do
     end
   end
 
+  describe ".locked_person_ids" do
+    it "is every person chosen as the External Payer or a shared record" do
+      payer, programs, staff = create_list(:person, 3)
+      Setting.create!(external_payer_person: payer, programs_person: programs, staff_person: staff)
+
+      expect(described_class.locked_person_ids).to contain_exactly(payer.id, programs.id, staff.id)
+    end
+
+    it "is empty until an admin picks someone" do
+      expect(described_class.locked_person_ids).to be_empty
+    end
+  end
+
+  describe ".programs_email from the Programs record" do
+    it "uses the Programs record's email over the stored field" do
+      person = create(:person, email: "programs-person@example.test")
+      described_class.create!(programs_person: person, programs_email: "stored@example.test")
+
+      expect(described_class.programs_email).to eq("programs-person@example.test")
+    end
+
+    it "falls back to the stored field when the record has no real email" do
+      person = create(:person, email: PlaceholderEmail.first)
+      described_class.create!(programs_person: person, programs_email: "stored@example.test")
+
+      expect(described_class.programs_email).to eq("stored@example.test")
+    end
+  end
+
   describe ".participant_credit_person_id" do
     it "is the id of the person the row points at" do
       person = create(:person)

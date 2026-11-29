@@ -1,13 +1,14 @@
-<% if person.external_payer? %>
+<% if person.lock_reason %>
   <div class="admin-only mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
     <div class="flex items-start gap-3">
       <div class="flex-shrink-0 pt-0.5">
         <i class="fa-solid fa-lock text-blue-600"></i>
       </div>
       <div class="flex-1">
-        <h3 class="text-sm font-medium text-blue-800">External Payer record</h3>
+        <h3 class="text-sm font-medium text-blue-800"><%= person.external_payer? ? "External Payer record" : "Shared record" %></h3>
         <p class="mt-1 text-sm text-blue-700">
-          Unmatched payments land here. This record can't be renamed, deleted, or merged.
+          <%= "Unmatched payments land here." if person.external_payer? %>
+          This record can't be renamed, deleted, or merged.
           <%= link_to "Chosen in App settings", admin_settings_path, class: "underline hover:text-blue-900" %>.
         </p>
       </div>

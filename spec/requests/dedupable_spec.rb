@@ -1111,6 +1111,15 @@ RSpec.describe "Dedupable concern", type: :request do
           }.not_to change(Person, :count)
           expect(payer.reload).to be_external_payer
         end
+
+        it "blocks merging a shared record" do
+          shared = create(:person, first_name: "AWBW", last_name: "Staff")
+          Setting.create!(staff_person: shared)
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: shared.id)
+
+          expect(response.body).to include("The AWBW Staff record can&#39;t be merged")
+        end
       end
     end
 

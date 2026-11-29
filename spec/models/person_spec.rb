@@ -1205,6 +1205,33 @@ RSpec.describe Person, "scholarship index helpers" do
     end
   end
 
+  describe "shared record locks" do
+    let(:shared) { create(:person, first_name: "AWBW", last_name: "Programs") }
+
+    before { Setting.create!(programs_person: shared) }
+
+    it "says why while chosen in settings" do
+      expect(shared.lock_reason).to eq("it's a shared record chosen in App settings")
+      expect(create(:person).lock_reason).to be_nil
+    end
+
+    it "can't be renamed" do
+      expect(shared.update(last_name: "Staff")).to be(false)
+      expect(shared.errors[:base]).to include("The AWBW Programs record can't be renamed — it's a shared record chosen in App settings.")
+    end
+
+    it "can't be deleted" do
+      expect(shared.destroy).to be(false)
+      expect(described_class.exists?(shared.id)).to be(true)
+    end
+
+    it "unlocks once no longer chosen" do
+      Setting.current.update!(programs_person: nil)
+
+      expect(shared.reload.update(last_name: "Staff")).to be(true)
+    end
+  end
+
   describe "FileMaker codes" do
     it "parses a trimmed, de-duplicated list from the column" do
       person = build(:person, filemaker_code: " 00006 , 00012,00006 ")

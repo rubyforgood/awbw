@@ -109,6 +109,16 @@ RSpec.describe "Admin::Settings", type: :request do
       expect(options.find { |option| option["selected"] }.text).to include("External Payer")
     end
 
+    it "offers each chosen shared record as its picker's current choice" do
+      Setting.create!(trainings_person: create(:person, first_name: "AWBW", last_name: "Trainings"))
+      sign_in admin
+
+      get admin_settings_path
+
+      options = Nokogiri::HTML(response.body).at_css("select[name='setting[trainings_person_id]']").css("option")
+      expect(options.find { |option| option["selected"] }.text).to include("AWBW Trainings")
+    end
+
     it "links the deployed build to what's merged on GitHub since" do
       allow(ENV).to receive(:[]).and_call_original
       allow(ENV).to receive(:[]).with("GIT_SHA").and_return("a1b2c3d4e5f6")
@@ -209,6 +219,16 @@ RSpec.describe "Admin::Settings", type: :request do
 
       expect(response).to have_http_status(:see_other)
       expect(Setting.participant_credit_person_id).to eq(person.id)
+    end
+
+    it "saves the shared records" do
+      programs, trainings, facilitator, staff = create_list(:person, 4)
+
+      patch admin_settings_path, params: { setting: { programs_person_id: programs.id, trainings_person_id: trainings.id,
+                                                      facilitator_person_id: facilitator.id, staff_person_id: staff.id } }
+
+      expect(response).to have_http_status(:see_other)
+      expect(Setting.locked_person_ids).to contain_exactly(programs.id, trainings.id, facilitator.id, staff.id)
     end
 
     it "saves the attention line shown on the contact page" do
