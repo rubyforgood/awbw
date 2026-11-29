@@ -104,7 +104,7 @@ module AdminCardsHelper
   # ADDITIONAL DATA CARDS
   # -----------------------------
   def additional_data_cards
-    staff_path = staff_affiliations_path
+    app_organization_path = app_organization_affiliations_path
     [
       custom_card("Allocations", allocations_path, icon: "📤", color: :sky, intensity: 100),
       custom_card("Bulk payments", bulk_payments_path, icon: "💳", color: :sky, intensity: 100),
@@ -123,7 +123,7 @@ module AdminCardsHelper
       custom_card("Invoices", invoices_path, icon: "🧾", color: :sky, intensity: 100),
       custom_card("Timesheets", signins_events_path, icon: "⏱️", color: :sky, intensity: 100),
       custom_card("Affiliations", affiliations_path, icon: "🤝", color: :sky, intensity: 100),
-      (custom_card("Staff", staff_path, icon: "🧑‍💼", color: :sky, intensity: 100) if staff_path),
+      (custom_card(APP_ORGANIZATION_AFFILIATIONS_TITLE, app_organization_path, icon: "🧑‍💼", color: :sky, intensity: 100) if app_organization_path),
       disabled_card("Reports", icon: "📄"),
       disabled_card("Discounts", icon: "💲"),
       disabled_card("Refunds", icon: "↩️"),

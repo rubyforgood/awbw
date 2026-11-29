@@ -26,7 +26,7 @@ class AffiliationsController < ApplicationController
     authorize!
     unless turbo_frame_request?
       app_organization = Setting.app_organization
-      @staff_organization = app_organization if app_organization && params[:organization_id].to_s == app_organization.id.to_s
+      @app_organization = app_organization if app_organization && params[:organization_id].to_s == app_organization.id.to_s
       return render :index
     end
 

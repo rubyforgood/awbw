@@ -5,10 +5,10 @@
     <div class="mb-6 flex items-start justify-between">
       <div class="pr-6">
         <span class="text-2xs font-semibold tracking-widest uppercase <%= DomainTheme.text_class_for(:people, intensity: 700) %>">Directory</span>
-        <% if @staff_organization %>
-          <h1 class="text-primary font-display text-3xl">Staff</h1>
+        <% if @app_organization %>
+          <h1 class="text-primary font-display text-3xl"><%= AffiliationsHelper::APP_ORGANIZATION_AFFILIATIONS_TITLE %></h1>
           <p class="mt-1 text-sm text-gray-600">
-            Every affiliation with <%= @staff_organization.name %>. Clear the status filter to see past staff.
+            Every affiliation with <%= @app_organization.name %>. Clear the status filter to see past ones.
           </p>
         <% else %>
           <h1 class="text-primary font-display text-3xl">Affiliations</h1>
@@ -18,7 +18,7 @@
         <% end %>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-2 text-right">
-        <% if @staff_organization %>
+        <% if @app_organization %>
           <%= link_to "Staff aliases", staff_aliases_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
           <%= link_to "All affiliations", affiliations_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
         <% end %>

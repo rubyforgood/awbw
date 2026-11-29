@@ -22,13 +22,13 @@ RSpec.describe "Admin home", type: :request do
     )
   end
 
-  it "links the Staff card to the app organization's active affiliations, without a staff aliases card" do
+  it "links the AWBW affiliations card to the app organization's active affiliations, without a staff aliases card" do
     app_org = create(:organization, name: Setting.organization_name)
 
     get "/admin"
 
     page = Capybara.string(response.body)
-    expect(page).to have_link("Staff", href: affiliations_path(organization_id: app_org.id, status: "Active"))
+    expect(page).to have_link("AWBW affiliations", href: affiliations_path(organization_id: app_org.id, status: "Active"))
     expect(page).not_to have_link(href: staff_aliases_path)
   end
 

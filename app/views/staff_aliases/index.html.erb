@@ -9,8 +9,8 @@
           FileMaker imports use these to fill in who created and last updated what. Ignored names are shared logins that name no one.
         </p>
       </div>
-      <% if (staff_path = staff_affiliations_path(@app_organization)) %>
-        <%= link_to "Staff", staff_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <% if (app_organization_path = app_organization_affiliations_path(@app_organization)) %>
+        <%= link_to AffiliationsHelper::APP_ORGANIZATION_AFFILIATIONS_TITLE, app_organization_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
       <% end %>
     </div>
 
