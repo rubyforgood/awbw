@@ -119,7 +119,7 @@ RSpec.describe "EventStaffs", type: :request do
 
       get edit_event_staff_path(event_staff)
 
-      expect(response.body).to include("Paints with community groups.", "the change shows on every event", edit_person_path(person))
+      expect(response.body).to include("Paints with community groups.", "Lives on their profile and shows on every event", edit_person_path(person))
     end
 
     it "updates role, attendance, and bio but not the event or person" do

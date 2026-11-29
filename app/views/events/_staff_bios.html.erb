@@ -9,5 +9,7 @@
   </div>
   <p class="mt-1 text-xs text-gray-400 md:col-start-1 md:row-start-2">Shown on this event's staff page instead of their profile bio.</p>
   <%= render "events/staff_profile_bio", person: person, label_class: label_class %>
-  <p class="mt-1 text-xs text-gray-400 md:col-start-2 md:row-start-2">Saved on the person's record. Use “Edit on profile” to change it; the change shows on every event.</p>
+  <p class="mt-1 text-xs text-gray-400 md:col-start-2 md:row-start-2">
+    Lives on their profile and shows on every event<% if person.present? && allowed_to?(:edit?, person) %> · <%= link_to "Edit on profile", edit_person_path(person), class: "underline hover:text-gray-600" %><% end %>
+  </p>
 </div>
