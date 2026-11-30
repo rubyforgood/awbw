@@ -81,6 +81,18 @@ What changes for staff:
 Check in the dry run: "Org start dates that move", and anything skipped as ending before the
 sign-up day.
 
+### Also: `story_import_ja_start_dates.rb` (any time, on its own)
+
+Since Oct 30, 2026 (PR #2918) a story import adds the author's JA, with no start date. #3075 dates
+new ones from the sheet's publish date — the story's submission date, which the importer stores as
+the story's created_at. This dates the earlier ones the same way.
+
+A JA counts as the import's when it was created within 2 minutes of a story's create event whose
+author or co-author is that person at that organization; the importer writes both in one request.
+A story with no publish date carries the import time, so its JA is left blank and listed.
+
+Check in the dry run: "the story has no publish date".
+
 ## Audit
 
 Up to 100 changed JAs → one change-log event each. More, and for the registration re-time (change
