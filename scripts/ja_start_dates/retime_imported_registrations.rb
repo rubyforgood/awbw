@@ -2,8 +2,7 @@
 # Imports used to stamp the sign-up day (and survey/certificate days) at midnight UTC, which is the
 # afternoon before in Pacific — so anything reading the day in Pacific got the day before.
 #
-# Run order: fix_on_demand_2026_sign_up_times.rb → this script → link_old_jas_to_registrations.rb
-# → ja_start_dates_from_registration.rb.
+# Run order: this script → link_old_jas_to_registrations.rb → ja_start_dates_from_registration.rb.
 #
 # Rails console — paste this whole block at once.
 # 1. Paste as-is (DRY_RUN = true) and read the report — nothing is written.
