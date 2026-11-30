@@ -74,7 +74,6 @@ spec/requests/registration_ticket_callouts_spec.rb:5.771
 spec/models/workshop_variation_idea_spec.rb:5.769
 spec/services/person_services/import_from_rolodex_spec.rb:5.749
 spec/services/event_registration_readiness_spec.rb:5.668
-spec/requests/events/reconcile_affiliations_spec.rb:5.593
 spec/services/form_response_aggregator_spec.rb:5.549
 spec/services/survey_form_seeder_spec.rb:5.538
 spec/models/community_news_spec.rb:5.415
