@@ -2559,6 +2559,12 @@ RSpec.describe EventRegistration, type: :model do
       expect(registration.marked_attended_on).to be_nil
     end
 
+    it "keeps a day set alongside the status" do
+      registration.update!(status: "attended", marked_attended_on: Date.new(2024, 3, 14))
+
+      expect(registration.reload.marked_attended_on).to eq(Date.new(2024, 3, 14))
+    end
+
     it "starts an on-demand registration marked before the day was recorded on its sign-up day" do
       on_demand = create(:event, facilitator_training: true, on_demand: true,
                                  start_date: zone.local(2026, 1, 1, 9), end_date: zone.local(2026, 12, 31, 17))

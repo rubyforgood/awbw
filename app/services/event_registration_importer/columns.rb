@@ -13,6 +13,7 @@ class EventRegistrationImporter
       secondary_email: %w[secondaryemail email2 alternateemail],
       status: %w[status attendancestatus registrationstatus],
       registered_on: %w[registeredon registered registrationdate dateregistered registeredat dateentered],
+      completed_on: %w[completedon completed completiondate datecompleted dateattended attendedon],
       organization: %w[organization organisation org organizationname],
       position: %w[position title jobtitle positiontitle organizationposition],
       organization_website: %w[organizationwebsite orgwebsite website],
@@ -64,7 +65,7 @@ class EventRegistrationImporter
     # in HEADER_ALIASES, so a new column can't ship without a place in the template.
     TEMPLATE_HEADERS = %w[
       FileMakerCode FirstName LastName EMail Nickname Pronouns SecondaryEmail
-      Status Day1 Day2 Day3 Day4 Day5 RegisteredOn
+      Status Day1 Day2 Day3 Day4 Day5 RegisteredOn CompletedOn
       Organization Position OrganizationWebsite OrganizationType OrganizationPhone
       OrganizationStreet OrganizationCity OrganizationState OrganizationZip OrganizationCountry
       Street City State Zip Country AddressType Phone PhoneType
