@@ -4,33 +4,35 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
   describe "#ticket_merge_note" do
     let(:registration) { create(:event_registration) }
 
-    it "says no portal email carried the link when none did" do
-      expect(registration.decorate.ticket_merge_note([])).to include("No portal email included it")
+    it "gives the registrant's email total and says none carried the link" do
+      note = registration.decorate.ticket_merge_note(4, [])
+
+      expect(note).to include("was sent", "4 emails", "none carried their ticket link (#{registration.slug})")
     end
 
-    it "links to the emails that carried the link and lists each one" do
+    it "lists each email that carried the link" do
       emails = [ "Your ticket", "Reminder" ].map do |subject|
         create(:notification, email_subject: subject, delivered_at: Time.zone.local(2026, 11, 3))
       end
-      note = registration.decorate.ticket_merge_note(emails)
+      note = registration.decorate.ticket_merge_note(5, emails)
 
-      expect(note).to include("2 emails", "query=#{CGI.escape(registration.slug)}")
+      expect(note).to include("5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
       expect(note).to include("Your ticket", "Reminder", "Nov 3, 2026", "/notifications/#{emails.first.id}")
     end
 
     it "names the registrant with their person id" do
-      expect(registration.decorate.ticket_merge_note([])).to include("(##{registration.registrant.id})")
+      expect(registration.decorate.ticket_merge_note(0, [])).to include("(##{registration.registrant.id})")
     end
   end
 
   describe ".ticket_choice_note" do
-    it "lists each registration's emails under its link" do
+    it "gives each registrant's email total and itemizes the emails carrying their link" do
       keep, other = create_list(:event_registration, 2)
       email = create(:notification, email_subject: "Your ticket", delivered_at: Time.zone.local(2026, 11, 3))
-      note = described_class.ticket_choice_note(keep => [], other => [ email ])
+      note = described_class.ticket_choice_note(keep => [ 2, [] ], other => [ 3, [ email ] ])
 
-      expect(note).to include("(##{other.registrant.id})", "(#{other.slug})", "Your ticket", "Nov 3, 2026")
-      expect(note).not_to include("(##{keep.registrant.id})")
+      expect(note).to include("(##{keep.registrant.id})", "2 emails", "none carried their ticket link (#{keep.slug})")
+      expect(note).to include("(##{other.registrant.id})", "3 emails", "1 email", "(#{other.slug}):", "Your ticket", "Nov 3, 2026")
     end
   end
 
