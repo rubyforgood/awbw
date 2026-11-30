@@ -272,6 +272,6 @@ Kinds of change only; the exact records are in the Ahoy audit log.
 - **March 2026 attendance was recorded without D7.** Marking a registration Attended doesn't
   create or tie an FA yet, so March's attendees still need their FA tied to the March
   registration and dated to the training when the attendance import runs.
-- **The CSV importer's scholarships fall short of D9a.** It awards with no grant and leaves
-  tasks open, so a past training's certificates lock until staff tick each one. The shared step
-  takes a funder-to-grant map and marks a past training's tasks complete.
+- **The CSV importer's scholarships follow D9a (#3079).** Each scholarship's grant is picked on
+  its row of the preview, or named exactly in a ScholarshipGrant column. A grant without room
+  stops the import, and a past training's tasks are marked complete.
