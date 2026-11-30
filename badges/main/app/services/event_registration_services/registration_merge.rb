@@ -18,22 +18,17 @@ module EventRegistrationServices
     # ticket_pickable: the registrations deduper lets the admin keep either ticket link; a people merge keeps the keeper's.
     def notes(ticket_pickable: false)
       return [] if @delete.slug.blank?
-      return [ @delete.decorate.ticket_merge_note(*email_history(@delete)) ] unless ticket_pickable
+      return [ @delete.decorate.ticket_merge_note(ticket_emails(@delete).count) ] unless ticket_pickable
 
-      [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| email_history(registration) }) ]
+      [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| ticket_emails(registration).count }) ]
     end
 
-    # Emails sent to the registrant or about this registration: delivered and outgoing, portal or hand-logged.
-    def sent_emails(registration)
-      sent = Notification.delivered.where(channel: %w[autoemail email], direction: "outgoing")
-      sent.where(person_id: registration.registrant_id).or(sent.where(noticeable: registration))
-    end
-
-    # The sent emails that carried this registration's ticket link, newest first.
+    # Delivered emails to the registrant, or about this registration, that carried its ticket link.
     def ticket_emails(registration)
       return Notification.none if registration.slug.blank?
 
-      sent_emails(registration).matching(registration.slug).order(delivered_at: :desc)
+      sent = Notification.delivered
+      sent.where(person_id: registration.registrant_id).or(sent.where(noticeable: registration)).matching(registration.slug)
     end
 
     # Run before ModelDeduper, while the deleted registration still holds its own rows.
@@ -74,10 +69,6 @@ module EventRegistrationServices
     end
 
     private
-
-    def email_history(registration)
-      [ sent_emails(registration).count, ticket_emails(registration).to_a ]
-    end
 
     def fill_blanks(record, columns)
       columns.each { |column| record[column] = @delete[column] if record[column].blank? && @delete[column].present? }

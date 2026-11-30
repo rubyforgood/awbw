@@ -100,8 +100,7 @@
   <%= render "shared/audit_info", resource: @event_registration %>
   <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
     <div class="mt-4 flex justify-end">
-      <%= render "application/activity_log", record: @event_registration,
-                 events: Analytics::RegistrationActivityEvents.new(@event_registration).change_log %>
+      <%= render "application/activity_log", record: @event_registration %>
     </div>
   <% end %>
 </div>

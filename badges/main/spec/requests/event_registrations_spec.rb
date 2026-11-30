@@ -829,20 +829,6 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(response.body).to include("Left a voicemail")
       end
 
-      it "folds a deleted discount and its allocation into the change log" do
-        snapshot = { "allocatable_type" => "EventRegistration", "allocatable_id" => existing_registration.id,
-                     "source_type" => "Discount", "source_id" => 9_502, "amount" => 50_000 }
-        create(:ahoy_event, name: "destroy.allocation", resource_type: "Allocation", resource_id: 9_501,
-               properties: { resource_type: "Allocation", resource_id: 9_501, attributes: snapshot })
-        create(:ahoy_event, name: "destroy.discount", resource_type: "Discount", resource_id: 9_502,
-               properties: { resource_type: "Discount", resource_id: 9_502, attributes: { "id" => 9_502, "amount_cents" => 50_000 } })
-
-        get edit_event_registration_path(existing_registration)
-
-        labels = Nokogiri::HTML(response.body).css("##{ActionView::RecordIdentifier.dom_id(existing_registration, :activity)} span").map { |el| el.text.strip }
-        expect(labels).to include("Discount", "Allocation")
-      end
-
       it "says the log is empty rather than disappearing when the record has no tracked activity" do
         get edit_event_registration_path(existing_registration)
 

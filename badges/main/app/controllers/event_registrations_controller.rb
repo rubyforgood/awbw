@@ -586,7 +586,7 @@ class EventRegistrationsController < ApplicationController
       field_links: { "slug" => ->(registration) { registration_ticket_path(registration.slug) } },
       choice_options: ->(keep, delete) {
         links = [ keep, delete ].select { |registration| registration.slug.present? }
-        { "slug" => links.map { |registration| [ "#{registration.slug} · #{registration.decorate.registrant_label}", registration.slug ] } }
+        { "slug" => links.map { |registration| [ "#{registration.slug} (#{registration.registrant&.full_name})", registration.slug ] } }
       },
       merge_outcomes: ->(keep, delete) {
         fields = {}
@@ -608,7 +608,7 @@ class EventRegistrationsController < ApplicationController
       # them separate — say so, so the admin also merges the people if they match.
       merge_notes: ->(keep, delete) {
         registrant_note = if keep.registrant_id != delete.registrant_id
-          "These registrations have different registrants (#{keep.decorate.registrant_label} vs #{delete.decorate.registrant_label}). Merging combines the registrations only — the two people stay separate. Merge them in the people deduper too if they're the same person."
+          "These registrations have different registrants (#{keep.registrant&.full_name} vs #{delete.registrant&.full_name}). Merging combines the registrations only — the two people stay separate. Merge them in the people deduper too if they're the same person."
         end
         [ registrant_note, *EventRegistrationServices::RegistrationMerge.new(keep, delete).notes(ticket_pickable: true) ].compact
       },
