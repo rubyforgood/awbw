@@ -1,0 +1,77 @@
+<%# Event staff under the registrants table. Not narrowed by the registrant
+    filters. Staff don't need a registration, so an active one is flagged yellow
+    (it counts them as an attendee) and links to the registration to delete it. %>
+<% if @event_staffs.any? %>
+  <section id="event-staff" class="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
+      <h2 class="text-lg font-semibold text-gray-800">
+        Event staff <span class="text-gray-400">(<%= @event_staffs.size %>)</span>
+      </h2>
+      <%= link_to "Edit staff", edit_staff_event_path(@event), class: "text-sm #{eyebrow_link_class} underline" %>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Name</th>
+            <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Event role</th>
+            <th class="px-4 py-2 text-center text-sm font-semibold text-gray-700">Attending</th>
+            <th class="px-4 py-2 text-center text-sm font-semibold text-gray-700">Registered</th>
+            <th class="px-4 py-2"><span class="sr-only">Edit</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% @event_staffs.each do |staff| %>
+            <% person = staff.person %>
+            <%# Admins open the single staff record; event owners use the bulk editor. %>
+            <% edit_path = allowed_to?(:edit?, staff) ? edit_event_staff_path(staff) : edit_staff_event_path(@event) %>
+            <% snapshot_link = person_snapshot_link(person, compact: true, link_class: "absolute top-0.5 right-0.5 z-10") %>
+            <% display_email = person.preferred_email if person.profile_show_email? || allowed_to?(:manage?, Person) %>
+            <tr id="<%= dom_id(staff) %>" class="transition-colors duration-150 hover:bg-gray-50">
+              <td class="py-2 pr-1 pl-4">
+                <div class="relative w-60 min-w-0">
+                  <%= link_to edit_path,
+                        title: [ person_name(person), display_email ].compact_blank.join(" — "),
+                        class: "flex w-full items-center gap-2 overflow-hidden rounded-lg border border-gray-300 bg-gray-100 px-2 py-1 #{snapshot_link ? "pr-7" : ""} leading-tight text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-200",
+                        data: { turbo_prefetch: false } do %>
+                    <i class="fa-solid fa-id-badge flex-shrink-0 text-gray-500"></i>
+                    <div class="flex min-w-0 flex-col justify-center">
+                      <span class="truncate text-xs font-semibold"><%= truncate(person_name(person).to_s, length: 30) %></span>
+                      <% if display_email.present? %>
+                        <!--email_off--><span class="truncate text-xs font-normal text-gray-500"><%= display_email %></span><!--email_on-->
+                      <% end %>
+                    </div>
+                  <% end %>
+                  <%= snapshot_link %>
+                </div>
+              </td>
+              <td class="px-4 py-2 text-sm text-gray-800"><%= staff.title.presence || "—" %></td>
+              <td class="px-4 py-2 text-center text-sm text-gray-700"><%= staff.expected_to_attend? ? "Yes" : "No" %></td>
+              <td class="px-4 py-2 text-center text-sm">
+                <% if (registration = @staff_registrations[staff.person_id]) %>
+                  <%# Staff don't need a registration; an active one counts them as an attendee. %>
+                  <span class="group relative inline-block">
+                    <%= link_to edit_event_registration_path(registration, return_to: "registrants"),
+                          class: "inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-yellow-300 bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-yellow-800 transition-colors hover:bg-yellow-200" do %>
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Registered
+                    <% end %>
+                    <span role="tooltip" class="absolute top-full right-0 z-10 mt-1 hidden w-64 p-3 text-left font-normal group-hover:block <%= tooltip_class %>">
+                      Staff don't need a registration. Delete it, or it counts toward attendees.
+                    </span>
+                  </span>
+                <% else %>
+                  <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-green-300 bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">
+                    <i class="fa-solid fa-check" aria-hidden="true"></i> Not registered
+                  </span>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-right text-sm">
+                <%= link_to "Edit", edit_path, class: "#{eyebrow_link_class} underline" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+<% end %>

@@ -1839,6 +1839,32 @@ RSpec.describe "Events", type: :request do
       expect(response.body).not_to include("Linda")
     end
 
+    context "event staff section" do
+      it "lists staff under the registrants with a bulleted total" do
+        create(:event_staff, event: event, person: person, title: "Lead facilitator")
+        other = create(:event_staff, event: event, person: create(:person, first_name: "Stella", last_name: "Staffer"), title: "Host")
+
+        get registrants_event_path(event)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_link("2 event staff", href: "#event-staff")
+        section = page.find("#event-staff")
+        expect(section).to have_text("Event staff (2)")
+        expect(section).to have_text("Host")
+        expect(section).to have_link(href: edit_event_staff_path(other))
+        registered_row = section.find("##{ActionView::RecordIdentifier.dom_id(EventStaff.find_by(person: person))}")
+        expect(registered_row).to have_link("Registered", href: edit_event_registration_path(registration, return_to: "registrants"))
+        expect(registered_row.find("[role=tooltip]", visible: :all).text(:all)).to include("counts toward attendees")
+        expect(section.find("##{ActionView::RecordIdentifier.dom_id(other)}")).to have_text("Not registered")
+      end
+
+      it "omits the section and total when the event has no staff" do
+        get registrants_event_path(event)
+
+        expect(response.body).not_to include("event-staff")
+      end
+    end
+
     context "eyebrow back link" do
       it "returns to the dashboard by default" do
         get registrants_event_path(event)
@@ -3397,6 +3423,17 @@ RSpec.describe "Events", type: :request do
 
     context "as admin" do
       before { sign_in admin }
+
+      it "lists event staff under the registrants with a staff total" do
+        create(:event_staff, event: event, person: create(:person, first_name: "Stella", last_name: "Staffer"), title: "Host")
+
+        get dashboard_event_path(event)
+
+        page = Capybara.string(response.body)
+        staff_href = registrants_event_path(event, anchor: "event-staff")
+        expect(page).to have_link("1 event staff", href: staff_href)
+        expect(page).to have_link("Stella Staffer", href: staff_href, visible: :all)
+      end
 
       it "renders the dashboard with registrant count and organizations" do
         get dashboard_event_path(event)

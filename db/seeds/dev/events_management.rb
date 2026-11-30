@@ -801,6 +801,13 @@ if facilitator_training
     maria_staff = EventStaff.find_or_create_by!(event: facilitator_training, person: maria_j)
     maria_staff.update!(title: "Facilitator", expected_to_attend: false, bio: nil)
   end
+
+  # Amy and Maria are also registered (flagged yellow on the registrants page);
+  # Umberto is staff with no registration, the usual case (green).
+  if (umberto_person = admin_user&.person)
+    EventStaff.find_or_create_by!(event: facilitator_training, person: umberto_person)
+      .update!(title: "Event coordinator", expected_to_attend: true)
+  end
 end
 
 registrations_data = []
