@@ -372,8 +372,8 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
   - **A row marking attended reopened** stays open: it was conferred before this
     training, and not attending one doesn't end it (D6).
   - **A row they held before that the attendance import tied here** (ADR-0012 D7) is
-    kept and untied, for the same reason. The import marks it (topic "Held before
-    training", with its old start date), since tying it re-dated it to this training.
+    kept and untied, for the same reason. The import marks it (topic "Already a
+    facilitator", with its old start date), since tying it re-dated it to this training.
 - **Transferred out** — keeps the row; D6d moves it.
 - **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
   the facilitator affiliation is its own type, conferred by attendance.

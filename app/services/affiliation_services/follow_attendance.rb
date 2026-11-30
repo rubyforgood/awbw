@@ -15,7 +15,7 @@ module AffiliationServices
     COMMENT_TOPIC = "Attendance".freeze
     # Topic of the note the retired reconcile page left on a row it ended.
     RECONCILIATION_TOPIC = "Reconciliation".freeze
-    HELD_TOPIC = "Held before training".freeze
+    HELD_TOPIC = "Already a facilitator".freeze
 
     def self.call(registration:) = new(registration:).call
 
@@ -29,8 +29,9 @@ module AffiliationServices
     def self.note_held(affiliation, since:)
       affiliation.comments.create_as_system!(
         topic: HELD_TOPIC,
-        body: "Tied to #{affiliation.event_registration.event.title} by the attendance import" \
-              "#{"; held since #{format_date(since)}" if since}."
+        body: "Already a facilitator here#{" (since #{format_date(since)})" if since}. Importing attendance for " \
+              "#{affiliation.event_registration.event.title} linked this to that training and changed the start date " \
+              "to #{format_date(affiliation.start_date)}."
       )
     end
 
@@ -97,7 +98,9 @@ module AffiliationServices
 
       affiliation.update!(event_registration: nil)
       affiliation.comments.create_as_system!(
-        topic: COMMENT_TOPIC, body: "Kept and untied: held before #{@event.title}, no longer marked attended there."
+        topic: COMMENT_TOPIC,
+        body: "Kept: they were already a facilitator here before #{@event.title}, so taking back their attendance " \
+              "didn't remove this. It's no longer linked to that training. The start date may still show the training's date."
       )
     end
 

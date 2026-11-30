@@ -166,7 +166,7 @@ RSpec.describe AffiliationServices::FollowAttendance do
       registration.update!(status: "no_show")
 
       expect(held.reload).to have_attributes(active?: true, event_registration_id: nil)
-      expect(held.comments.map(&:body)).to include(a_string_including("held since Jan 1, 2024"))
+      expect(held.comments.map(&:body)).to include(a_string_including("(since Jan 1, 2024)"), a_string_starting_with("Kept:"))
     end
 
     it "hands the row to another attended training there when attendance is taken back" do
