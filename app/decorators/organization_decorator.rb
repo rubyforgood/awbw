@@ -122,14 +122,13 @@ class OrganizationDecorator < ApplicationDecorator
     affiliations.maximum(:end_date)
   end
 
-  # "Affiliated since", falling back to the org's start_date, then blank. Pass
-  # preloaded affiliations on list pages to avoid an N+1.
-  def affiliated_since_display(affiliations = object.affiliations)
-    AffiliationPeriods.label(affiliations) || object.start_date&.strftime("%b %Y") || ""
+  # Orgs without a recorded connected_on read their earliest affiliation start.
+  def connected_since_date
+    object.connected_on || affiliated_since_date || object.start_date
   end
 
   def connected_since_display
-    object.connected_on&.strftime("%b %Y")
+    connected_since_date&.strftime("%b %Y") || ""
   end
 
   # "Facilitators since" — facilitators only, at month precision, since the exact
@@ -246,7 +245,7 @@ class OrganizationDecorator < ApplicationDecorator
   end
 
   def badges
-    earliest = affiliations.minimum(:start_date) || start_date
+    earliest = connected_since_date
     years = earliest ? (Time.zone.now.year - earliest.year) : nil
     badges = []
     badges << badge("Legacy Organization (10+ years)", :legacy_facilitator) if years && years >= 10

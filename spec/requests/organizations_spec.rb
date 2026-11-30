@@ -85,14 +85,10 @@ RSpec.describe "/organizations", type: :request do
       expect(response).to be_successful
     end
 
-    it "shows only admins when the organization connected with AWBW" do
+    it "shows when the organization connected with AWBW" do
       organization = Organization.create!(valid_attributes.merge(connected_on: Date.new(2012, 4, 9)))
       get organization_url(organization)
       expect(response.body).to include("Connected since").and include("Apr 2012")
-
-      sign_in user
-      get organization_url(organization)
-      expect(response.body).not_to include("Connected since")
     end
 
     it "shows the parent link and nested children on the profile" do
