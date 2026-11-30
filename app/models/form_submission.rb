@@ -194,13 +194,13 @@ class FormSubmission < ApplicationRecord
   scope :account_status, ->(value) {
     with_user = User.where.not(person_id: nil).select(:person_id)
     has_access = User.has_access.where.not(person_id: nil).select(:person_id)
-    invited = User.invited.where.not(person_id: nil).select(:person_id)
+    portal_access = User.with_portal_access.where.not(person_id: nil).select(:person_id)
     case value
     when "none" then where.not(person_id: with_user)
     when "has_access" then where(person_id: has_access)
-    when "invited" then where(person_id: invited).where.not(person_id: has_access)
-    when "no_access" then where(person_id: with_user).where.not(person_id: has_access).where.not(person_id: invited)
-    when "not_invited" then where.not(person_id: invited).where.not(person_id: has_access)
+    when "invited" then where(person_id: portal_access).where.not(person_id: has_access)
+    when "no_access" then where(person_id: with_user).where.not(person_id: has_access).where.not(person_id: portal_access)
+    when "not_invited" then where.not(person_id: portal_access).where.not(person_id: has_access)
     else all
     end
   }

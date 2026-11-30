@@ -234,7 +234,8 @@ RSpec.describe FormSubmission do
       it "separates no-account, invited, and has-access people" do
         no_account = create(:form_submission, person: create(:person, user: nil))
         invited = create(:form_submission)
-        invited.person.user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: Time.current)
+        invited.person.user.update_columns(confirmed_at: nil)
+        AccountRoles.grant!(invited.person.user, :basic)
         confirmed = create(:form_submission)
         confirmed.person.user.update_columns(confirmed_at: Time.current, locked_at: nil, inactive: false)
 

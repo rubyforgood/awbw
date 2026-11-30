@@ -2,21 +2,18 @@ class User < ApplicationRecord
   include Communicable
   # Include default devise modules. Others available are:
   # :confirmable, :timeoutable and :omniauthable
-  devise :database_authenticatable, :recoverable, :confirmable,
+  devise :database_authenticatable, :confirmable,
     :rememberable, :trackable, :validatable, :lockable
 
   attr_accessor :locked_will_change
 
   before_save :sync_locked_at_from_locked
 
-  after_update :track_welcome_instructions
-  after_update :track_welcome_completion, if: :welcome_token_cleared?
   after_update :track_login_event
   after_update :track_email_change
   after_update :track_lock_change
   after_update :track_admin_change
   after_update :track_inactive_change
-  after_update :track_password_reset_sent
   after_update :track_password_changed
 
   after_commit :create_email_changed_notification, on: :update
@@ -35,6 +32,7 @@ class User < ApplicationRecord
   has_many :staff_aliases, dependent: :destroy
   has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
   has_many :roles, dependent: :destroy
+  has_many :passwordless_tokens, dependent: :delete_all
 
   # A user account's communications are addressed to its login email.
   def communications_email
@@ -91,17 +89,22 @@ class User < ApplicationRecord
     attributes user: "organizations.name"
   end
 
-  SORTS = %w[email person confirmed access admin].freeze
+  SORTS = %w[email person invite confirmed access admin].freeze
   CONFIRMATION_FILTER_OPTIONS = [
-    [ "Not invited", "not_invited" ],
-    [ "Invited", "invited" ],
     [ "Not confirmed", "false" ],
     [ "Confirmed", "true" ]
+  ].freeze
+  ACCESS_FILTER_OPTIONS = [
+    [ "Has access", "true" ],
+    [ "No access", "false" ]
   ].freeze
   HAS_ACCESS_SQL = "users.locked_at IS NULL AND COALESCE(users.inactive, FALSE) = FALSE AND users.confirmed_at IS NOT NULL".freeze
 
   scope :has_access, -> { where(locked_at: nil, inactive: [ false, nil ]).where.not(confirmed_at: nil) }
-  scope :invited, -> { where.not(welcome_instructions_sent_at: nil) }
+  scope :with_portal_access, -> {
+    where(super_user: true)
+      .or(where(id: Role.active.where(role: %w[basic member super_admin]).select(:user_id)))
+  }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
   def self.search_by_params(params)
@@ -109,16 +112,13 @@ class User < ApplicationRecord
     results = results.search(params[:search]) if params[:search].present?
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
     if params[:access] == "true"
-      results = results.has_access
+      results = results.with_portal_access
     elsif params[:access] == "false"
-      results = results.where("users.inactive = ? OR users.locked_at IS NOT NULL OR users.confirmed_at IS NULL", true)
+      results = results.where.not(id: User.with_portal_access.select(:id))
     end
-    results = results.invited if params[:invited] == "true"
     case params[:confirmed]
     when "true" then results = results.where.not(confirmed_at: nil)
     when "false" then results = results.unconfirmed
-    when "invited" then results = results.unconfirmed.invited
-    when "not_invited" then results = results.unconfirmed.where(welcome_instructions_sent_at: nil)
     end
     results = results.where("users.sign_in_count > 0") if params[:authenticated] == "true"
     results
@@ -131,7 +131,8 @@ class User < ApplicationRecord
     sorted = case sort
     when "email" then reorder(email: direction)
     when "person" then left_joins(:person).reorder("people.first_name" => direction, "people.last_name" => direction)
-    when "confirmed" then reorder(confirmed_at: direction, welcome_instructions_sent_at: direction)
+    when "invite" then reorder(Arel.sql("(SELECT MAX(roles.granted_at) FROM roles WHERE roles.user_id = users.id AND roles.role = 'basic' AND roles.ended_at IS NULL) #{direction}"))
+    when "confirmed" then reorder(confirmed_at: direction)
     when "access" then reorder(Arel.sql(HAS_ACCESS_SQL).public_send(direction))
     when "admin" then reorder(super_user: direction)
     else return reorder(:first_name, :last_name)
@@ -189,7 +190,7 @@ class User < ApplicationRecord
     return false if on && Role::GLOBAL_ROLES.include?(role)
     return false if on && !on.persisted?
 
-    scope = roles.where(role: role)
+    scope = roles.active.where(role: role)
     scope = on ? scope.where(roleable: on) : scope.global
     scope.exists?
   end
@@ -288,27 +289,13 @@ class User < ApplicationRecord
     send_devise_notification(:confirmation_instructions, @raw_confirmation_token, opts)
   end
 
-  def invited?
-    welcome_instructions_sent_at.present?
+  def portal_access?
+    super_user? || roles.any? { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }
   end
 
-  def set_welcome_instructions_token!
-    loop do
-      self.welcome_instructions_token = Devise.friendly_token
-      break unless self.class.exists?(welcome_instructions_token: welcome_instructions_token)
-    end
-
-    self.welcome_instructions_created_at = Time.current
-    save!
+  def can_receive_sign_in_link?
+    portal_access? && !inactive? && locked_at.nil?
   end
-
-  def clear_welcome_instructions_token!
-    update_columns(
-      welcome_instructions_token: nil,
-      welcome_instructions_created_at: nil
-    )
-  end
-
 
   def track_auth_event(name, properties = {})
     payload = { name: name, properties: properties.merge(
@@ -364,11 +351,6 @@ class User < ApplicationRecord
     track_auth_event("auth.account_unlocked", { unlocked_at: Time.current })
   end
 
-  def track_welcome_instructions
-    return unless saved_change_to_welcome_instructions_sent_at?
-    track_auth_event("auth.welcome_instructions_sent")
-  end
-
   def track_account_deleted
     track_auth_event("auth.account_deleted")
   end
@@ -411,15 +393,6 @@ class User < ApplicationRecord
     })
   end
 
-  def welcome_token_cleared?
-    saved_change_to_welcome_instructions_token? &&
-      welcome_instructions_token.nil?
-  end
-
-  def track_welcome_completion
-    track_auth_event("auth.account_setup_completed")
-  end
-
   def track_inactive_change
     return unless saved_change_to_inactive?
 
@@ -428,11 +401,6 @@ class User < ApplicationRecord
     else
       track_auth_event("auth.account_reactivated")
     end
-  end
-
-  def track_password_reset_sent
-    return unless saved_change_to_reset_password_sent_at? && reset_password_sent_at.present?
-    track_auth_event("auth.password_reset_sent", { sent_at: reset_password_sent_at })
   end
 
   def track_password_changed

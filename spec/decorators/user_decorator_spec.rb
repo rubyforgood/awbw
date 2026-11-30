@@ -25,39 +25,48 @@ RSpec.describe UserDecorator do
     end
   end
 
-  describe "#invited_label" do
-    it "dates the invite" do
-      user = build(:user, welcome_instructions_sent_at: Time.zone.local(2026, 9, 1, 12))
+  describe "#access_label" do
+    it "dates the access grant from the basic role" do
+      user = create(:user)
+      AccountRoles.grant!(user, :basic)
+      user.roles.find_by(role: "basic").update_columns(granted_at: Time.zone.local(2026, 9, 1, 12))
 
-      expect(user.decorate.invited_label).to eq("Invited Sep 1, 2026")
+      expect(user.reload.decorate.access_label).to eq("Access granted Sep 1, 2026")
     end
 
-    it "is nil when no invite was sent" do
-      expect(build(:user, welcome_instructions_sent_at: nil).decorate.invited_label).to be_nil
+    it "is nil without an access role" do
+      expect(build(:user).decorate.access_label).to be_nil
     end
   end
 
   describe "#account_milestones" do
-    let(:sent) { Time.zone.local(2026, 11, 10, 12) }
-
-    it "marks the steps an invited login hasn't reached as pending" do
-      user = build(:user, :unconfirmed, created_at: Time.zone.local(2026, 10, 3, 12), welcome_instructions_sent_at: sent)
+    it "marks the steps an account without access hasn't reached as pending" do
+      user = build(:user, :unconfirmed, created_at: Time.zone.local(2026, 10, 3, 12))
 
       milestones = user.decorate.account_milestones
 
-      expect(milestones.map(&:state)).to eq(%i[reached reached pending pending])
-      expect(milestones.map(&:label)).to eq([ "Created", "Invited", "Not confirmed yet", "No logins yet" ])
-      expect(milestones.map(&:date)).to eq([ "Oct 3, 2026", "Nov 10, 2026", nil, nil ])
+      expect(milestones.map(&:state)).to eq(%i[reached pending pending pending])
+      expect(milestones.map(&:label)).to eq([ "Created", "No access yet", "Not confirmed yet", "No logins yet" ])
+      expect(milestones.map(&:date)).to eq([ "Oct 3, 2026", nil, nil, nil ])
     end
 
     it "counts an undated step as reached when a later one is" do
-      user = build(:user, welcome_instructions_sent_at: nil, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
+      user = build(:user, created_at: nil, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
 
       milestones = user.decorate.account_milestones
 
       expect(milestones.map(&:state)).to all(eq(:reached))
       expect(milestones.last.label).to eq("Current login")
       expect(milestones.last.date).to eq("Nov 20, 2026")
+    end
+
+    it "keeps access pending when the account is confirmed without an access role" do
+      user = build(:user, confirmed_at: Time.zone.local(2026, 11, 12, 12))
+
+      milestone = user.decorate.account_milestones[1]
+
+      expect(milestone.state).to eq(:pending)
+      expect(milestone.label).to eq("No access yet")
     end
 
     it "dates the last login from the latest sign-in, not the one before it" do
@@ -102,37 +111,55 @@ RSpec.describe UserDecorator do
     end
   end
 
-  describe "#password_reset_pending?" do
-    it "is true while the reset link is still open" do
-      user = build(:user, reset_password_token: "token", reset_password_sent_at: 1.day.ago)
-
-      expect(user.decorate.password_reset_pending?).to be(true)
-    end
-
-    it "is false once the reset link has expired" do
-      user = build(:user, reset_password_token: "token", reset_password_sent_at: (Devise.reset_password_within + 1.day).ago)
-
-      expect(user.decorate.password_reset_pending?).to be(false)
-    end
-  end
-
   describe "#account_states and #account_state_detail" do
-    {
-      "inactive, ahead of a lock" => [ { inactive: true, locked_at: Time.current, current_sign_in_at: Time.zone.local(2025, 3, 3, 12) }, [ :inactive ], [ "Deactivated by staff" ] ],
-      "locked by failed logins" => [ { locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts, current_sign_in_at: Time.zone.local(2026, 11, 2, 12) }, [ :locked ], [ "#{Devise.maximum_attempts} failed logins · Nov 12, 2026" ] ],
-      "not invited" => [ { confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12) }, [ :not_invited ], [ "Created Oct 3, 2026" ] ],
-      "invited" => [ { confirmed_at: nil, welcome_instructions_sent_at: Time.zone.local(2026, 11, 10, 12) }, [ :invited ], [ "Invited Nov 10, 2026" ] ],
-      "never logged in" => [ { confirmed_at: Time.zone.local(2026, 11, 12, 12) }, [ :never_logged_in ], [ "Confirmed Nov 12, 2026" ] ],
-      "active" => [ { current_sign_in_at: Time.zone.local(2026, 11, 20, 12) }, [ :active ], [ "Last login Nov 20, 2026" ] ],
-      "locked and never invited" => [ { locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts, confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12) },
-                                      [ :not_invited, :locked ], [ "Created Oct 3, 2026", "#{Devise.maximum_attempts} failed logins · Nov 12, 2026" ] ]
-    }.each do |name, (attributes, states, details)|
-      it "reads #{name}" do
-        user = build(:user, **attributes).decorate
+    it "reads inactive ahead of a lock" do
+      user = build(:user, inactive: true, locked_at: Time.current, current_sign_in_at: Time.zone.local(2025, 3, 3, 12)).decorate
 
-        expect(user.account_states).to eq(states)
-        expect(states.map { |state| user.account_state_detail(state) }).to eq(details)
-      end
+      expect(user.account_states).to eq([ :no_access, :inactive ])
+      expect(user.account_state_detail(:inactive)).to eq("Deactivated by staff")
+    end
+
+    it "reads locked by failed logins" do
+      user = build(:user, locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts,
+                          current_sign_in_at: Time.zone.local(2026, 11, 2, 12)).decorate
+
+      expect(user.account_states).to eq([ :no_access, :locked ])
+      expect(user.account_state_detail(:locked)).to eq("#{Devise.maximum_attempts} failed logins · Nov 12, 2026")
+    end
+
+    it "reads no access" do
+      user = build(:user, confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12)).decorate
+
+      expect(user.account_states).to eq([ :no_access ])
+      expect(user.account_state_detail(:no_access)).to eq("Created Oct 3, 2026")
+    end
+
+    it "reads never logged in once access is granted" do
+      user = create(:user, confirmed_at: Time.zone.local(2026, 11, 12, 12))
+      AccountRoles.grant!(user, :basic)
+      user.roles.find_by(role: "basic").update_columns(granted_at: Time.zone.local(2026, 11, 12, 12))
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :never_logged_in ])
+      expect(decorated.account_state_detail(:never_logged_in)).to eq("Access granted Nov 12, 2026")
+    end
+
+    it "reads active" do
+      user = create(:user, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
+      AccountRoles.grant!(user, :basic)
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :active ])
+      expect(decorated.account_state_detail(:active)).to eq("Last login Nov 20, 2026")
+    end
+
+    it "reads locked and no access" do
+      user = build(:user, locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts,
+                          confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12)).decorate
+
+      expect(user.account_states).to eq([ :no_access, :locked ])
+      expect(user.account_states.map { |state| user.account_state_detail(state) })
+        .to eq([ "Created Oct 3, 2026", "#{Devise.maximum_attempts} failed logins · Nov 12, 2026" ])
     end
   end
 
@@ -153,17 +180,19 @@ RSpec.describe UserDecorator do
 
   describe "#account_timeline" do
     it "slots admin changes in by date, ahead of a lock" do
-      user = create(:user, created_at: Time.zone.local(2024, 1, 8, 12), welcome_instructions_sent_at: nil,
+      user = create(:user, created_at: Time.zone.local(2024, 1, 8, 12),
                     confirmed_at: Time.zone.local(2024, 1, 11, 12), current_sign_in_at: Time.zone.local(2026, 11, 2, 12),
                     locked_at: Time.zone.local(2026, 11, 12, 12))
+      AccountRoles.grant!(user, :basic)
+      user.roles.find_by(role: "basic").update_columns(granted_at: Time.zone.local(2024, 1, 9, 12))
       granter = create(:user, :with_person)
       [ [ "auth.admin_granted", Time.zone.local(2025, 3, 3, 12) ], [ "auth.admin_revoked", Time.zone.local(2026, 11, 5, 12) ] ].each do |name, time|
         create(:ahoy_event, name:, time:, user: granter, properties: { resource_type: "User", resource_id: user.id })
       end
 
-      timeline = user.decorate.account_timeline
+      timeline = user.reload.decorate.account_timeline
 
-      expect(timeline.map(&:label)).to eq([ "Created", "Invited", "Confirmed", "Made admin", "Current login", "Admin removed", "Locked" ])
+      expect(timeline.map(&:label)).to eq([ "Created", "Access granted", "Confirmed", "Made admin", "Current login", "Admin removed", "Locked" ])
       expect(timeline[3].detail).to eq("By #{granter.person.full_name}")
     end
 
@@ -172,7 +201,7 @@ RSpec.describe UserDecorator do
       create(:ahoy_event, name: "auth.admin_granted", time: Time.zone.local(2026, 10, 4, 12),
                           properties: { resource_type: "User", resource_id: user.id })
 
-      expect(user.decorate.account_timeline.map(&:label)).to eq([ "Created", "Made admin", "Not invited yet", "Not confirmed yet", "No logins yet" ])
+      expect(user.decorate.account_timeline.map(&:label)).to eq([ "Created", "Made admin", "No access yet", "Not confirmed yet", "No logins yet" ])
     end
   end
 

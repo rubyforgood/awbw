@@ -204,12 +204,13 @@ RSpec.describe ReminderRecipientFilter do
       let!(:has_access) { registration(first_name: "Open") }
       let!(:invited) do
         registration(first_name: "Invited").tap do |r|
-          r.registrant.user.update!(confirmed_at: nil, welcome_instructions_sent_at: Time.current)
+          r.registrant.user.update!(confirmed_at: nil)
+          AccountRoles.grant!(r.registrant.user, :basic)
         end
       end
       let!(:no_access) do
         registration(first_name: "Locked").tap do |r|
-          r.registrant.user.update!(confirmed_at: nil, welcome_instructions_sent_at: nil)
+          r.registrant.user.update!(confirmed_at: nil)
         end
       end
       let(:regs) { [ no_account, has_access, invited, no_access ] }

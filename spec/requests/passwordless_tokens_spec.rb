@@ -1,0 +1,99 @@
+require "rails_helper"
+
+RSpec.describe "Passwordless tokens", type: :request do
+  let(:user) { create(:user, :unconfirmed) }
+
+  before { AccountRoles.grant!(user, :basic) }
+
+  describe "POST /passwordless_tokens" do
+    it "issues a token and emails it to a user with access" do
+      expect {
+        post passwordless_tokens_path, params: { email: user.email }
+      }.to change {
+        user.passwordless_tokens.count
+      }.by(1).and have_enqueued_job(ActionMailer::MailDeliveryJob)
+
+      expect(response).to have_http_status(:redirect)
+      follow_redirect!
+      expect(response.body).to include("Check your email")
+    end
+
+    it "does not reveal whether an account exists" do
+      expect {
+        post passwordless_tokens_path, params: { email: "nobody@example.com" }
+      }.not_to have_enqueued_job(ActionMailer::MailDeliveryJob)
+
+      expect(response).to have_http_status(:redirect)
+      follow_redirect!
+      expect(response.body).to include("Check your email")
+    end
+
+    it "does not issue a token to a user without access" do
+      no_access = create(:user)
+
+      expect {
+        post passwordless_tokens_path, params: { email: no_access.email }
+      }.not_to change {
+        no_access.passwordless_tokens.count
+      }
+    end
+  end
+
+  describe "GET /passwordless_tokens/:identifier/:token" do
+    it "renders the confirmation page without signing in" do
+      token = PasswordlessToken.issue!(user: user)
+
+      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response).to be_successful
+      expect(response.body).to include("Sign in as")
+      expect(controller.current_user).to be_nil
+    end
+
+    it "rejects an invalid token without signing in" do
+      token = PasswordlessToken.issue!(user: user)
+
+      get confirm_passwordless_token_path(identifier: token.identifier, token: "AAAAAA")
+
+      expect(response).to be_successful
+      expect(response.body).to include("invalid or has expired")
+      expect(controller.current_user).to be_nil
+    end
+  end
+
+  describe "PATCH /passwordless_tokens/:identifier/:token" do
+    it "confirms and signs the user in, claiming the token" do
+      token = PasswordlessToken.issue!(user: user)
+
+      patch submit_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response).to redirect_to(root_path)
+      follow_redirect!
+      expect(controller.current_user).to eq(user)
+      expect(token.reload).to be_claimed
+      expect(user.reload.confirmed_at).to be_present
+    end
+
+    it "rejects a wrong token" do
+      token = PasswordlessToken.issue!(user: user)
+      wrong = token.token == "AAAAAA" ? "BBBBBB" : "AAAAAA"
+
+      patch submit_passwordless_token_path(identifier: token.identifier, token: wrong)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(controller.current_user).to be_nil
+      expect(token.reload).to be_available
+    end
+  end
+
+  describe "PATCH /passwordless_tokens/:identifier" do
+    it "signs in with the code form" do
+      token = PasswordlessToken.issue!(user: user)
+
+      patch verify_passwordless_token_path(identifier: token.identifier), params: { token: token.token }
+
+      expect(response).to redirect_to(root_path)
+      expect(token.reload).to be_claimed
+    end
+  end
+end

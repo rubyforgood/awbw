@@ -49,9 +49,8 @@ RSpec.describe "page_bg_class alignment with policies" do
     # ─── admin-or-auth (policy: authenticated?) ───
     "app/views/organizations/index.html.erb"           => "admin-or-auth",
     "app/views/devise/sessions/new.html.erb"            => "public",
-    "app/views/devise/passwords/new.html.erb"           => "public",
-    "app/views/devise/passwords/edit.html.erb"          => "public",
     "app/views/devise/confirmations/new.html.erb"       => "public",
+    "app/views/passwordless_tokens/show.html.erb"      => "public",
     "app/views/devise/unlocks/new.html.erb"             => "public",
     "app/views/people/index.html.erb"                  => "admin-or-auth",
     "app/views/workshop_logs/index.html.erb"           => "admin-or-auth",
@@ -115,7 +114,6 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/admin/ahoy_activities/index.html.erb"   => "admin-only bg-blue-100",
     "app/views/admin/analytics/index.html.erb"         => "admin-only bg-blue-100",
     "app/views/bookmarks/tally.html.erb"               => "admin-only bg-blue-100",
-    "app/views/users/flow_diagram.html.erb"            => "admin-only bg-blue-100",
     "app/views/dedupes/index.html.erb"                 => "admin-only bg-blue-100",
     "app/views/addresses/dedupe_index.html.erb"        => "admin-only bg-blue-100",
     "app/views/affiliations/dedupe_index.html.erb"     => "admin-only bg-blue-100",

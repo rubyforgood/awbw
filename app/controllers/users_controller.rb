@@ -19,7 +19,7 @@ class UsersController < ApplicationController
 
   before_action :set_user, only: [ :show, :edit, :update, :destroy,
                                    :toggle_lock_status, :confirm_email,
-                                   :send_welcome_instructions, :send_reset_password_instructions,
+                                   :send_invite, :revoke_access,
                                    :confirm_email_change, :process_email_change,
                                    :confirm_email_manual, :process_email_manual ]
 
@@ -28,7 +28,7 @@ class UsersController < ApplicationController
 
     if turbo_frame_request?
       per_page = params[:number_of_items_per_page].presence || 25
-      base_scope = authorized_scope(User.includes(:created_by, :updated_by, :welcome_instructions_sent_by,
+      base_scope = authorized_scope(User.includes(:created_by, :updated_by, :roles,
                                                   person: { avatar_attachment: :blob }))
       @sort = params[:sort].presence_in(User::SORTS)
       @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
@@ -92,7 +92,7 @@ class UsersController < ApplicationController
       end
     end
 
-    # do NOT have Devise send confirmation email - we'll handle that manually after creation via send_welcome_instructions
+    # do NOT have Devise send confirmation email - we'll handle that manually after creation via send_invite
     @user.skip_confirmation_notification!
 
     # Optional: assign random password if none provided
@@ -198,19 +198,6 @@ class UsersController < ApplicationController
   end
 
   # ---------------------------------------------------------
-  # RESET PASSWORD
-  # ---------------------------------------------------------
-
-  def send_reset_password_instructions
-    authorize! @user
-    # Set before the Devise call, which saves the reset token onto the record.
-    @user.updated_by = current_user
-    @user.send_reset_password_instructions
-    redirect_to params[:return_to] == "user" ? user_path(@user) : users_path,
-                notice: "Reset password instructions sent to #{@user.email}."
-  end
-
-  # ---------------------------------------------------------
   # LOCK / UNLOCK
   # ---------------------------------------------------------
 
@@ -298,16 +285,15 @@ class UsersController < ApplicationController
   # ---------------------------------------------------------
   # SEND INVITATION
   # ---------------------------------------------------------
-  def send_welcome_instructions
-    authorize! @user, to: :send_welcome_instructions?
+  def send_invite
+    authorize! @user, to: :send_invite?
 
-    # Sending the invite writes to the record (token + timestamps), so credit the
-    # sender on updated_by too — otherwise "Last updated" attributes it to whoever
-    # last edited the account, not who actually sent the invite.
-    @user.updated_by = current_user
-    @user.set_welcome_instructions_token!
-    @user.update(welcome_instructions_sent_at: Time.current, welcome_instructions_sent_by: current_user)
-    @user.send_confirmation_instructions(sender: current_user)
+    if @user.portal_access?
+      redirect_to user_path(@user), notice: "#{@user.email} already has access."
+      return
+    end
+
+    AccountInviter.call(@user, sender: current_user)
 
     # Back to the form submissions index with the row highlighted, when invited
     # from there; back to the submission itself when invited from its processing
@@ -338,9 +324,13 @@ class UsersController < ApplicationController
                 notice: "Invitation sent to #{@user.email}."
   end
 
-  # Visual reference for admins triaging user account challenges
-  def flow_diagram
-    authorize!
+  def revoke_access
+    authorize! @user, to: :revoke_access?
+
+    AccountRoles.end!(@user, :basic, reason: "revoked", by: current_user)
+    @user.passwordless_tokens.available.update_all(claimed_at: Time.current, updated_at: Time.current)
+
+    redirect_to user_path(@user), notice: "Access revoked for #{@user.email}."
   end
 
   # =========================================================

@@ -1440,8 +1440,12 @@ RSpec.describe EventRegistration, type: :model do
       # registrant's account state explicitly (user: nil for no account).
       let!(:none_reg) { create(:event_registration, event: event, registrant: create(:person, user: nil)) }
       let!(:access_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: Time.current))) }
-      let!(:invited_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: nil, welcome_instructions_sent_at: Time.current))) }
-      let!(:no_access_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: nil, welcome_instructions_sent_at: nil))) }
+      let!(:invited_reg) do
+        user = create(:user, confirmed_at: nil)
+        AccountRoles.grant!(user, :basic)
+        create(:event_registration, event: event, registrant: create(:person, user: user))
+      end
+      let!(:no_access_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: nil))) }
 
       it "maps 'none' to registrants without an account" do
         results = EventRegistration.account_status("none")
@@ -2207,9 +2211,10 @@ RSpec.describe EventRegistration, type: :model do
       expect(registration_for(create(:person)).account_status).to eq("has_access")
     end
 
-    it "is invited when the account is pending but was sent a welcome" do
+    it "is invited when the account is pending but has been granted access" do
       person = create(:person)
-      person.user.update!(confirmed_at: nil, welcome_instructions_sent_at: Time.current)
+      person.user.update!(confirmed_at: nil)
+      AccountRoles.grant!(person.user, :basic)
       expect(registration_for(person).account_status).to eq("invited")
     end
 

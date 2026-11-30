@@ -23,7 +23,7 @@ class PersonInviter
 
     user = @person.user || create_user(email)
     return Result.new(invited: false, reason: :no_user) unless user
-    return Result.new(invited: false, reason: :already_confirmed) if user.confirmed_at.present?
+    return Result.new(invited: false, reason: :already_invited) if user.portal_access?
 
     send_invite(user)
     if @comp_membership
@@ -53,9 +53,6 @@ class PersonInviter
   end
 
   def send_invite(user)
-    user.updated_by = @sender
-    user.set_welcome_instructions_token!
-    user.update!(welcome_instructions_sent_at: Time.current, welcome_instructions_sent_by: @sender)
-    user.send_confirmation_instructions(sender: @sender, bulk: @bulk)
+    AccountInviter.call(user, sender: @sender, bulk: @bulk)
   end
 end

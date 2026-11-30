@@ -44,7 +44,7 @@ RSpec.describe "Events::BulkInvites", type: :request do
     it "previews the fixed invite email and hides the editable subject/message" do
       get preview_reminder_event_path(event, mode: "invite")
 
-      expect(response.body).to include("Welcome to the AWBW Portal!")
+      expect(response.body).to include("You&#39;re invited to the AWBW Portal")
       expect(response.body).to include("can't be edited")
       # No editable draft fields in invite mode.
       expect(response.body).not_to include('name="custom_message"')
@@ -60,7 +60,7 @@ RSpec.describe "Events::BulkInvites", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Send Portal invite emails")
-      expect(response.body).to include("Welcome instructions for Newbie One")
+      expect(response.body).to include("You&#39;re invited to the AWBW Portal")
     end
   end
 
@@ -69,17 +69,17 @@ RSpec.describe "Events::BulkInvites", type: :request do
       expect {
         post send_reminder_event_path(event), params: { mode: "invite", registration_ids: [ no_account.id ] }
       }.to change { no_account.registrant.reload.user }.from(nil)
-        .and change { ActionMailer::Base.deliveries.count }.by(1)
+        .and have_enqueued_mail(PasswordlessMailer, :sign_in)
 
       expect(response).to redirect_to(registrants_event_path(event))
-      expect(flash[:notice]).to include("Portal invite (confirmation) emails")
+      expect(flash[:notice]).to include("Portal invite emails")
     end
 
     it "attributes the invite to the admin who sent it" do
       post send_reminder_event_path(event), params: { mode: "invite", registration_ids: [ no_account.id ] }
 
       user = no_account.registrant.reload.user
-      expect(user.welcome_instructions_sent_by).to eq(admin)
+      expect(user.roles.find_by(role: "basic").created_by).to eq(admin)
     end
 
     it "redirects back to the picker when nothing is selected" do

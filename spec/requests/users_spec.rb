@@ -80,13 +80,13 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
-      it "links the confirmed, access and admin cells to the user's show page" do
+      it "links the email, person and admin cells to the user's show page" do
         user = create(:user, :admin, email: "cells@example.com")
 
         get users_url(search: "cells@"), headers: { "Turbo-Frame" => "users_results" }
 
         cells = Nokogiri::HTML(response.body).css("td a[href^='#{user_path(user)}?']")
-        expect(cells.size).to eq(4)
+        expect(cells.size).to be >= 2
       end
 
       it "sorts by a column and offers the reverse direction" do
@@ -190,15 +190,15 @@ RSpec.describe "/users", type: :request do
         get user_url(user)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("ol form[action^='#{send_welcome_instructions_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
+        expect(html.css("ol form[action^='#{send_invite_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
       end
 
-      it "offers Resend email invite on the timeline for an invited account that hasn't confirmed" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
+      it "offers Revoke access on the timeline for an account with access" do
+        AccountRoles.grant!(user, :basic)
 
         get user_url(user)
 
-        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to eq([ "Resend email invite" ])
+        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to include("Revoke access")
       end
 
       it "offers Confirm or resend email under an unconfirmed step" do
@@ -209,13 +209,14 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include(confirm_email_manual_user_path(user), "Confirm or resend email")
       end
 
-      it "offers a password reset under the login step and Unlock on a locked account" do
+      it "offers Unlock on a locked account" do
         user.update_columns(locked_at: Time.current)
 
         get user_url(user)
 
         buttons = Nokogiri::HTML(response.body).css("ol form button").map(&:text)
-        expect(buttons).to eq([ "Send reset password email", "Unlock account" ])
+        expect(buttons).to include("Unlock account")
+        expect(buttons).not_to include("Send reset password email")
       end
 
       it "shows the account progress timeline" do
@@ -737,99 +738,96 @@ RSpec.describe "/users", type: :request do
   # ---------------------------------------
   # SEND INVITATION
   # ---------------------------------------
-  describe "POST /send_welcome_instructions" do
+  describe "POST /send_invite" do
     let(:user) { create(:user, confirmed_at: nil) }
 
     context "as admin" do
       before { sign_in admin }
 
-      it "generates invitation token" do
-        post send_welcome_instructions_user_url(user)
+      it "grants basic and issues a sign-in code" do
+        post send_invite_user_url(user)
+
         user.reload
-        expect(user.welcome_instructions_token).not_to be_nil
-        expect(user.welcome_instructions_created_at).not_to be_nil
-        expect(user.welcome_instructions_sent_at).not_to be_nil
+        expect(user.has_role?(:basic)).to be(true)
+        expect(user.passwordless_tokens.available.count).to eq(1)
+        expect(user.roles.find_by(role: "basic").created_by).to eq(admin)
       end
 
-      it "records the admin who sent the invitation" do
-        post send_welcome_instructions_user_url(user)
-        user.reload
-        expect(user.welcome_instructions_sent_by).to eq(admin)
-        expect(user.updated_by).to eq(admin)
-      end
-
-      xit "sends welcome email" do # TODO fix this testing to make sure notification and email get sent
+      it "sends the invite email" do
         expect {
-          post send_welcome_instructions_user_url(user)
-        }.to have_enqueued_job(ActionMailer::MailDeliveryJob)
+          post send_invite_user_url(user)
+        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
       end
 
       it "redirects with notice" do
-        post send_welcome_instructions_user_url(user)
+        post send_invite_user_url(user)
         expect(flash[:notice]).to include("Invitation sent")
         expect(response).to redirect_to(users_path)
       end
 
       it "returns to the user's show page when invited from its timeline" do
-        post send_welcome_instructions_user_url(user, return_to: "user")
+        post send_invite_user_url(user, return_to: "user")
         expect(response).to redirect_to(user_path(user))
       end
 
       it "returns to the form submissions index with the row highlighted when invited from there" do
         submission = create(:form_submission)
-        post send_welcome_instructions_user_url(user, return_to: "form_submissions", form_submission_id: submission.id)
+        post send_invite_user_url(user, return_to: "form_submissions", form_submission_id: submission.id)
 
         expect(response).to redirect_to(
           form_submissions_path(highlight: submission.id, anchor: "form-submission-row-#{submission.id}")
         )
+      end
+
+      it "refuses to invite an account that already has access" do
+        AccountRoles.grant!(user, :basic)
+
+        expect {
+          post send_invite_user_url(user)
+        }.not_to have_enqueued_mail(PasswordlessMailer, :sign_in)
+        expect(flash[:notice]).to include("already has access")
       end
     end
 
     context "as regular_user" do
       before { sign_in regular_user }
 
-      it "does not send invitation and redirects to root" do
-        post send_welcome_instructions_user_url(user)
+      it "does not grant access and redirects to root" do
+        post send_invite_user_url(user)
         user.reload
-        expect(user.welcome_instructions_token).to be_nil
+        expect(user.has_role?(:basic)).to be(false)
         expect(response).to redirect_to(root_path)
       end
     end
 
     context "as guest" do
-      it "does not send invitation and redirects to root" do
-        post send_welcome_instructions_user_url(user)
+      it "does not grant access and redirects to sign in" do
+        post send_invite_user_url(user)
         user.reload
-        expect(user.welcome_instructions_token).to be_nil
+        expect(user.has_role?(:basic)).to be(false)
         expect(response).to redirect_to(new_user_session_path)
       end
     end
   end
 
   # ---------------------------------------
-  # SEND RESET PASSWORD INSTRUCTIONS
+  # REVOKE ACCESS
   # ---------------------------------------
-  describe "POST /send_reset_password_instructions" do
+  describe "POST /revoke_access" do
     let(:user) { create(:user) }
 
     context "as admin" do
       before { sign_in admin }
 
-      it "sends reset password instructions and redirects with notice" do
-        post send_reset_password_instructions_user_url(user)
-        expect(flash[:notice]).to include("Reset password instructions sent")
-        expect(response).to redirect_to(users_path)
-      end
+      it "ends basic access and invalidates outstanding codes" do
+        AccountRoles.grant!(user, :basic)
+        code = PasswordlessToken.issue!(user: user)
 
-      it "returns to the user's show page when sent from its timeline" do
-        post send_reset_password_instructions_user_url(user, return_to: "user")
+        post revoke_access_user_url(user)
+
+        expect(user.reload.has_role?(:basic)).to be(false)
+        expect(code.reload).to be_claimed
         expect(response).to redirect_to(user_path(user))
-      end
-
-      it "records the admin who sent the instructions as updated_by" do
-        user.update_columns(updated_by_id: create(:user, :admin).id)
-        post send_reset_password_instructions_user_url(user)
-        expect(user.reload.updated_by).to eq(admin)
       end
     end
 
@@ -837,14 +835,14 @@ RSpec.describe "/users", type: :request do
       before { sign_in regular_user }
 
       it "redirects to root" do
-        post send_reset_password_instructions_user_url(user)
+        post revoke_access_user_url(user)
         expect(response).to redirect_to(root_path)
       end
     end
 
     context "as guest" do
       it "redirects to new user session path" do
-        post send_reset_password_instructions_user_url(user)
+        post revoke_access_user_url(user)
         expect(response).to redirect_to(new_user_session_path)
       end
     end

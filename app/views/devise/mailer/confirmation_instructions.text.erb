@@ -18,18 +18,17 @@ This link will expire in <%= distance_of_time_in_words(Devise.confirm_within) %>
 If you have any questions, please visit our Contact us page to connect with our staff:
 <%= contact_us_url %>
 <% else %>
-Welcome to the AWBW Portal!
+Confirm your email address
 ==========================
 
 Hello <%= @user.first_name_or_email %>,
 
-We invite you to join our Portal. Set your password below to log in and unlock our full library of curriculum and resources. Until you're logged in, only our public content will be visible.
+Please confirm your email address for the AWBW Portal:
 
-Set your password:
 <%= confirm_url(confirmation_token: @token) %>
 
-This invitation link can only be used once.
+This confirmation link can only be used once.
 
-If you have any questions regarding this invitation, please visit our Contact us page to connect with our staff:
+If you have any questions, please visit our Contact us page to connect with our staff:
 <%= contact_us_url %>
 <% end %>

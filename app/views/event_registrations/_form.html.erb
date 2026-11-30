@@ -93,10 +93,10 @@
                  [ "border-red-300", "fa-lock", "text-red-600", "Locked" ]
                elsif account.inactive?
                  [ "border-red-300", "fa-lock", "text-red-600", "Inactive" ]
-               elsif account.confirmed_at.blank?
-                 [ "border-yellow-400", "fa-clock", "text-yellow-600", (account.welcome_instructions_sent_at.present? ? "Invited — not confirmed" : "Unconfirmed") ]
-               else
+               elsif account.portal_access?
                  [ "border-green-300", "fa-user-shield", "text-green-600", "Active" ]
+               else
+                 [ "border-yellow-400", "fa-clock", "text-yellow-600", "No access" ]
                end %>
             <% account_box = capture do %>
               <i class="fa-solid <%= account_icon %> <%= account_icon_color %> text-base"></i>

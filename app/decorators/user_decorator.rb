@@ -53,8 +53,13 @@ class UserDecorator < ApplicationDecorator
     "Last logged in #{last_sign_in_at.strftime("%b %-d, %Y")}"
   end
 
-  def invited_label
-    "Invited #{welcome_instructions_sent_at.strftime("%b %-d, %Y")}" if welcome_instructions_sent_at
+  def access_granted_at
+    roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }
+         .map(&:granted_at).compact.min
+  end
+
+  def access_label
+    "Access granted #{access_granted_at.strftime("%b %-d, %Y")}" if access_granted_at
   end
 
   Milestone = Data.define(:label, :date, :detail, :state, :key) do
@@ -63,7 +68,7 @@ class UserDecorator < ApplicationDecorator
 
   ACCOUNT_MILESTONES = [
     [ "Created", "Created", :created_at ],
-    [ "Invited", "Not invited yet", :welcome_instructions_sent_at ],
+    [ "Access granted", "No access yet", :access_granted_at ],
     [ "Confirmed", "Not confirmed yet", :confirmed_at ],
     [ "Current login", "No logins yet", :latest_sign_in_at ]
   ].freeze
@@ -79,10 +84,17 @@ class UserDecorator < ApplicationDecorator
 
   ADMIN_CHANGE_LABELS = { "auth.admin_granted" => "Made admin", "auth.admin_revoked" => "Admin removed" }.freeze
 
-  # A later step implies the earlier ones, so legacy logins missing an invite date still read as complete.
+  # A later step implies the earlier ones, except access: a confirmed account can
+  # still be waiting for an admin to grant basic access.
   def account_milestones
     dates = ACCOUNT_MILESTONES.map { |_, _, attribute| public_send(attribute) }
-    reached = dates.each_index.map { |index| dates.drop(index).any?(&:present?) }
+    reached = ACCOUNT_MILESTONES.each_with_index.map do |(_, _, attribute), index|
+      if attribute == :access_granted_at
+        access_granted_at.present? || latest_sign_in_at.present?
+      else
+        dates.drop(index).any?(&:present?)
+      end
+    end
 
     ACCOUNT_MILESTONES.each_with_index.map do |(reached_label, pending_label, attribute), index|
       state = reached[index] ? :reached : :pending
@@ -108,9 +120,9 @@ class UserDecorator < ApplicationDecorator
   end
 
   def invite_action_label
-    return if confirmed_at
+    return if access_granted_at
 
-    invited? ? "Resend email invite" : "Send email invite"
+    "Send email invite"
   end
 
   def locked_by_failed_logins?
@@ -129,8 +141,7 @@ class UserDecorator < ApplicationDecorator
   ACCOUNT_STATES = {
     inactive: { label: "Inactive", icon: "fa-solid fa-ban", classes: "bg-gray-50 text-gray-600 border-gray-200" },
     locked: { label: "Locked", icon: "fa-solid fa-lock", classes: "bg-red-50 text-red-700 border-red-200" },
-    not_invited: { label: "Not invited", icon: "fa-solid fa-envelope", classes: AMBER_BADGE },
-    invited: { label: "Not confirmed", icon: "fa-solid fa-clock", classes: AMBER_BADGE },
+    no_access: { label: "No access", icon: "fa-solid fa-envelope", classes: AMBER_BADGE },
     never_logged_in: { label: "No logins yet", icon: "fa-solid fa-hourglass-half", classes: AMBER_BADGE },
     active: { label: "Active", icon: "fa-solid fa-circle-check", classes: "bg-green-50 text-green-700 border-green-200" }
   }.freeze
@@ -138,7 +149,7 @@ class UserDecorator < ApplicationDecorator
   # Unfinished setup, then whatever blocks the login (Inactive or Locked), each its own
   # row: unlocking a never-invited account still leaves it unable to log in.
   def account_states
-    setup = if confirmed_at.nil? then invited? ? :invited : :not_invited elsif latest_sign_in_at.nil? then :never_logged_in end
+    setup = if access_granted_at.nil? then :no_access elsif latest_sign_in_at.nil? then :never_logged_in end
     blocked = if inactive? then :inactive elsif locked_at then :locked end
     [ setup, blocked ].compact.presence || [ :active ]
   end
@@ -151,9 +162,8 @@ class UserDecorator < ApplicationDecorator
     case state
     when :inactive then "Deactivated by staff"
     when :locked then "#{lock_reason} · #{short_date(locked_at)}"
-    when :not_invited then created_at ? "Created #{short_date(created_at)}" : "No invite sent"
-    when :invited then "Invited #{short_date(welcome_instructions_sent_at)}"
-    when :never_logged_in then "Confirmed #{short_date(confirmed_at)}"
+    when :no_access then created_at ? "Created #{short_date(created_at)}" : "No access granted"
+    when :never_logged_in then "Access granted #{short_date(access_granted_at)}"
     else "Last login #{short_date(latest_sign_in_at)}"
     end
   end
@@ -200,14 +210,6 @@ class UserDecorator < ApplicationDecorator
 
   def latest_sign_in_at
     current_sign_in_at || last_sign_in_at
-  end
-
-  def password_reset_pending?
-    reset_password_token.present? && reset_password_sent_at&.after?(Devise.reset_password_within.ago)
-  end
-
-  def password_reset_label
-    "Password reset sent #{short_date(reset_password_sent_at)}"
   end
 
   def display_primary_address

@@ -25,8 +25,8 @@ RSpec.describe "users/index", type: :view do
   it "renders skeleton loader table with correct columns" do
     expect(rendered).to have_selector("table thead tr th", text: "Email")
     expect(rendered).to have_selector("table thead tr th", text: "Person")
-    expect(rendered).to have_selector("table thead tr th", text: "Confirmed")
     expect(rendered).to have_selector("table thead tr th", text: "Access")
+    expect(rendered).to have_selector("table thead tr th", text: "Status")
     expect(rendered).to have_selector("table thead tr th", text: "Admin")
   end
 

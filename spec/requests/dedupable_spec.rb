@@ -1472,11 +1472,13 @@ RSpec.describe "Dedupable concern", type: :request do
       end
 
       it "shows each moving login's email and status in the records list" do
-        delete_rec.user.update_columns(locked_at: Time.current, welcome_instructions_sent_at: Time.zone.local(2026, 9, 1, 12))
+        delete_rec.user.update_columns(locked_at: Time.current)
+        AccountRoles.grant!(delete_rec.user, :basic)
+        delete_rec.user.roles.find_by(role: "basic").update_columns(granted_at: Time.zone.local(2026, 9, 1, 12))
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
 
-        expect(response.body).to include(delete_rec.user.email, "Can't log in: Locked", "Invited Sep 1, 2026")
+        expect(response.body).to include(delete_rec.user.email, "Can't log in: Locked", "Access granted Sep 1, 2026")
       end
     end
 

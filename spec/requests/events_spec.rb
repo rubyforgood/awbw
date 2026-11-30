@@ -2628,7 +2628,7 @@ RSpec.describe "Events", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include('data-controller="column-toggle"')
-        expect(response.body).to include("Confirmed")
+        expect(response.body).to include("User account")
       end
 
       it "renders confirmed column header hidden by default" do
@@ -2637,31 +2637,33 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("data-column-toggle-col")
       end
 
-      context "when registrant has a confirmed user" do
-        it "shows confirmed check icon" do
+      context "when registrant has portal access" do
+        let(:person) { create(:person, user: create(:user).tap { |user| AccountRoles.grant!(user, :basic) }) }
+
+        it "shows the access check icon" do
           get registrants_event_path(event)
 
           expect(response.body).to include("fa-check-circle")
         end
       end
 
-      context "when registrant has an unconfirmed user with invite sent" do
-        let(:person) { create(:person, user: create(:user, :unconfirmed, welcome_instructions_sent_at: 1.day.ago)) }
+      context "when registrant has a confirmed user without access" do
+        let(:person) { create(:person, user: create(:user)) }
 
-        it "shows clock icon" do
+        it "shows invite button" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("fa-solid fa-clock")
+          expect(response.body).to include("Send invite")
         end
       end
 
-      context "when registrant has an unconfirmed user without invite" do
+      context "when registrant has an unconfirmed user without access" do
         let(:person) { create(:person, user: create(:user, :unconfirmed)) }
 
         it "shows invite button" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Send email invite")
+          expect(response.body).to include("Send invite")
         end
       end
 
