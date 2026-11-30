@@ -56,6 +56,16 @@ RSpec.describe OrganizationServices::FilemakerNames do
     end
   end
 
+  describe "#named_as?" do
+    it "asks for the code's own row's name, not a name another of its codes answers to" do
+      names = described_class.new
+
+      expect(names.named_as?(build(:organization, name: "Harbor House Women's", filemaker_code: "ORG00001"), "ORG00001")).to be(true)
+      expect(names.named_as?(build(:organization, name: "Harbor House", filemaker_code: "ORG00001, ORG00002"), "ORG00002")).to be(false)
+      expect(names.named_as?(build(:organization, name: "Harbor House", filemaker_code: "ORG00001, P0001"), "P0001")).to be(false)
+    end
+  end
+
   describe "#pick" do
     it "prefers the organization answering to its codes, else the first" do
       stray = create(:organization, name: "Sunrise Clinic", filemaker_code: "ORG00001")

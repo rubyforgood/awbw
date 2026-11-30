@@ -11,6 +11,9 @@
 #      fm:import_people: organizations, projects (as programs nested under them), their
 #      addresses, phones, emails, agencies' own Rolodex cards, and the organization a card
 #      names for someone staffing an unimported project. Creates only organizations.
+#   2. fm:import_fm_org_data — OrganizationServices::ImportFmOrgData: only fills the
+#      organizations already carrying codes (blanks, addresses, phones, email, project
+#      localities) — creates, nests and folds nothing, and reads no agency cards.
 # Each is idempotent: a row whose code a record already carries is left alone.
 #
 # Dry-run by default. Set DRY_RUN=false to write changes; VERBOSE=true lists every row.
@@ -84,6 +87,11 @@ namespace :fm do
           import.differences.each { |difference| say.("  #{difference}") }
         end
 
+        if import.try(:shared_codes).present?
+          say.("\nCodes on more than one organization — filled only the one FileMaker means, or none when unclear (#{import.shared_codes.size}):")
+          import.shared_codes.each { |line| say.("  #{line}") }
+        end
+
         if import.try(:code_mismatches).present?
           say.("\nCodes already on an organization FileMaker names differently — kept there, imported as their own (#{import.code_mismatches.size}, also a comment on it):")
           import.code_mismatches.each { |line| say.("  #{line}") }
@@ -152,6 +160,13 @@ namespace :fm do
   task import_organizations: :environment do
     import_from_archive.call("import_organizations", {
       "Organizations and projects" => ->(**options) { OrganizationServices::ImportFromFilemaker.new(**options) }
+    })
+  end
+
+  desc "Fill organizations already carrying FileMaker codes — blanks, addresses, phones, email, project localities — creating none. Idempotent. DRY_RUN=false to execute."
+  task import_fm_org_data: :environment do
+    import_from_archive.call("import_fm_org_data", {
+      "Organizations already coded" => ->(**options) { OrganizationServices::ImportFmOrgData.new(**options) }
     })
   end
 

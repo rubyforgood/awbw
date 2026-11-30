@@ -95,9 +95,7 @@ module OrganizationServices
       @projects = projects.index_by(&:fm_id)
       @names = FilemakerNames.new(projects:)
       @project_ids = @projects.keys.to_set
-      @addresses = FmAddress.all.group_by { |address| address.data["OrgID"].to_s }
-      @phones = FmPhoneNumber.all.group_by { |phone| phone.data["OrgID"].to_s }
-      @emails = FmEmailAddress.all.group_by { |email| email.data["OrgID"].to_s }
+      load_archive_contacts
 
       @wanted = wanted_codes(projects)
       projects = projects.select { |project| wanted?(project.fm_id) }
@@ -124,6 +122,13 @@ module OrganizationServices
     end
 
     private
+
+    # The archive's addresses, phones and emails, by the organization or project code they name.
+    def load_archive_contacts
+      @addresses = FmAddress.all.group_by { |address| address.data["OrgID"].to_s }
+      @phones = FmPhoneNumber.all.group_by { |phone| phone.data["OrgID"].to_s }
+      @emails = FmEmailAddress.all.group_by { |email| email.data["OrgID"].to_s }
+    end
 
     # Each batch commits on its own, so a run that stops partway keeps what it finished.
     # Its activity events, tagged with the run, commit with it — UndoRolodexImport reads them.
