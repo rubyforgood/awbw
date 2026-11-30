@@ -708,20 +708,20 @@ RSpec.describe "FormSubmissions", type: :request do
         let(:form) { create(:form, role: "registration", name: "Facilitator Training Registration") }
         let(:training) { create(:event, :published, facilitator_training: true, start_date: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 9, 12, 10)) }
         let(:submission) { create(:form_submission, form: form, person: person, role: "registration", event: training) }
-        let!(:registration) { create(:event_registration, event: training, registrant: person) }
+        let!(:registration) { create(:event_registration, event: training, registrant: person, created_at: Time.zone.local(2026, 8, 3, 18)) }
 
         before do
           add_answer("organization_name", "Acme Inc")
           add_answer("organization_position", "SELS")
         end
 
-        it "adds only the job affiliation while the registrant isn't marked attended" do
+        it "adds only the job affiliation, dated to registration, while the registrant isn't marked attended" do
           organization = create(:organization, name: "Acme Inc")
 
           post select_organization_form_submission_path(submission, organization_id: organization.id)
 
           expect(person.affiliations.where(organization: organization).pluck(:title, :start_date))
-            .to contain_exactly([ "SELS", nil ])
+            .to contain_exactly([ "SELS", Date.new(2026, 8, 3) ])
         end
 
         it "adds the Facilitator affiliation for an attended registrant, dated to the training" do
@@ -731,7 +731,7 @@ RSpec.describe "FormSubmissions", type: :request do
           post select_organization_form_submission_path(submission, organization_id: organization.id)
 
           expect(person.affiliations.where(organization: organization).map { |a| [ a.display_title, a.start_date ] })
-            .to contain_exactly([ "SELS", nil ], [ "Facilitator", Date.new(2026, 9, 12) ])
+            .to contain_exactly([ "SELS", Date.new(2026, 8, 3) ], [ "Facilitator", Date.new(2026, 9, 12) ])
         end
 
         it "links the org to the registration, pinned to the submission" do

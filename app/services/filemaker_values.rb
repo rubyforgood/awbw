@@ -112,6 +112,19 @@ module FilemakerValues
     nil
   end
 
+  # A date-and-time field ("11/28/2026 3:15:00 PM"), read in Pacific — the zone staff entered it in.
+  def parse_time(value)
+    date_part, time_part = value.to_s.strip.split(/\s+/, 2)
+    date = parse_date(date_part)
+    return if date.nil?
+
+    midnight = date.in_time_zone(Event::PROGRAM_ZONE)
+    clock = time_part.presence && Time.zone.parse(time_part)
+    clock ? midnight.change(hour: clock.hour, min: clock.min, sec: clock.sec) : midnight
+  rescue ArgumentError
+    midnight
+  end
+
   # Parsing stops where the format ends, so "10-5-1983" read as %Y-%m-%d takes 19
   # as the day and drops the 83 — digits left over mean the format split the value
   # in the wrong place, so the next one gets its turn.

@@ -27,7 +27,7 @@ namespace :fm do
     report = []
     say = ->(line = "") { puts line; report << line }
 
-    parse_time = ->(value) { Time.zone.parse(value.to_s) rescue nil }
+    parse_time = ->(value) { FilemakerValues.parse_time(value) }
     stamps = lambda do |data|
       {
         created_by_id: staff.user_id_for(data["EnteredBy"]) || import_user.id,
@@ -213,8 +213,8 @@ namespace :fm do
             differences << "status: archive #{status}#{" (#{notes_for.call(data)})" if notes_for.call(data).present?}, portal #{existing.status}"
           end
           registered_on = parse_time.call(data["DateEntered"])&.to_date
-          if registered_on && existing.created_at.to_date != registered_on
-            differences << "registered: archive #{registered_on}, portal #{existing.created_at.to_date}"
+          if registered_on && existing.registered_on != registered_on
+            differences << "registered: archive #{registered_on}, portal #{existing.registered_on}"
           end
           archive_money =
             if waived.call(data)

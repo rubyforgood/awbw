@@ -1,0 +1,9 @@
+name: "An approved new job request starts on the day it was asked for"
+area: people
+display_status: admin_facing
+released_on: 2026-11-30
+action_path: "/profile_change_requests"
+summary: >-
+  Approving an "Add a new affiliation" request with no start date now starts
+  the job on the day the person asked for it, so it no longer reads "Dates not
+  recorded".

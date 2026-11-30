@@ -503,7 +503,7 @@ class EventRegistrationImporter
       attributes[column] = at if at && registration[column].blank?
     end
     registered_on = Columns.date(values[:registered_on])
-    attributes[:created_at] = registered_on.in_time_zone if registered_on && registration.previously_new_record?
+    attributes[:created_at] = registered_on.in_time_zone(Event::PROGRAM_ZONE) if registered_on && registration.previously_new_record?
 
     registration.update!(attributes) if attributes.any?
   end
@@ -513,9 +513,9 @@ class EventRegistrationImporter
   def completion_time(raw)
     answer = Columns.yes_no(raw)
     return if answer == false
-    return (@event.ends_on || @event.starts_on)&.in_time_zone if answer
+    return (@event.ends_on || @event.starts_on)&.in_time_zone(Event::PROGRAM_ZONE) if answer
 
-    Columns.date(raw)&.in_time_zone
+    Columns.date(raw)&.in_time_zone(Event::PROGRAM_ZONE)
   end
 
   # ── Organizations ───────────────────────────────────────────────────────
