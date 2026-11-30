@@ -19,7 +19,10 @@
       <!-- Sent -->
       <td class="px-4 py-3 whitespace-nowrap text-gray-700">
         <% if notification.delivered_at.present? %>
-          <%= time_ago_in_words(notification.delivered_at) %> ago
+          <span class="group relative inline-block">
+            <span class="cursor-help"><%= time_ago_in_words(notification.delivered_at) %> ago</span>
+            <span role="tooltip" class="absolute bottom-full left-0 z-50 mb-1 hidden p-2 whitespace-nowrap group-hover:block <%= tooltip_class %>"><%= n.delivered_at_label %></span>
+          </span>
         <% elsif notification.failed? %>
           <span class="font-medium text-red-600" title="<%= notification.error_class %>: <%= notification.error_message %>"><%= n.failed_label %></span>
           <%= render "resend_button", notification: notification %>

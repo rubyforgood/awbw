@@ -59,6 +59,18 @@ RSpec.describe NotificationDecorator, type: :decorator do
     end
   end
 
+  describe "#delivered_at_label" do
+    it "shows the exact sent date and time in the current time zone" do
+      notification = build_stubbed(:notification, delivered_at: Time.utc(2026, 8, 12, 18, 5))
+
+      expect(Time.use_zone("Pacific Time (US & Canada)") { notification.decorate.delivered_at_label }).to eq("August 12, 2026 11:05 AM PDT")
+    end
+
+    it "is nil when the email hasn't been delivered" do
+      expect(build_stubbed(:notification, delivered_at: nil).decorate.delivered_at_label).to be_nil
+    end
+  end
+
   describe "#failed_label" do
     it "shows the created date, same as a pending send" do
       notification = build_stubbed(:notification, created_at: Time.utc(2026, 8, 12, 18), error_at: Time.utc(2026, 11, 13))
