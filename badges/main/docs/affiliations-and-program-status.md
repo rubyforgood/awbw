@@ -17,19 +17,18 @@ An **affiliation** is a link between one person and one organization. It has a
 
 There are two kinds, and they are not interchangeable:
 
-| Kind | Title | What it says | Dates |
+| Kind | How it's marked | What it says | Dates |
 |---|---|---|---|
-| **Job affiliation** | Anything else — "Counselor", "Program Director", even "Lead Facilitator" | Who this person *is* to the org | Starts the day we first heard of the job (sign-up, story, or request) — we rarely know when they took it |
-| **Facilitator affiliation** | Exactly **"Facilitator"** | This org was **running an art program**, staffed by this person, over this period | Dated to the training that conferred it |
+| **Job affiliation** | Kind *Job*, with a title — "Counselor", "Program Director", even "Lead Facilitator" | Who this person *is* to the org | Starts the day we first heard of the job (sign-up, story, or request) — we rarely know when they took it |
+| **Facilitator affiliation** | Kind *Facilitator*, no title | This org was **running an art program**, staffed by this person, over this period | Dated to the training that conferred it |
 
 **Only facilitator affiliations decide anything about the organization's program.** A
 job affiliation never makes an org active. One
 person usually has both at the same org — a "Lead Facilitator" job affiliation *and* a
-plain "Facilitator" one.
+facilitator one.
 
-> The title must be **exactly** "Facilitator". "Lead Facilitator" and "facilitator"
-> are job titles, not facilitator affiliations. If an org looks wrong, this is the
-> first thing to check.
+> The kind decides, not the title. A job titled "Lead Facilitator" (or even
+> "Facilitator") is still a job affiliation. If an org looks wrong, check the kind first.
 
 Everything else in this doc is the Portal answering **two separate questions** off
 those facilitator affiliations:
@@ -180,7 +179,7 @@ no-show or cancellation leaves nothing to clean up.
 | **End date** | History, the same way — and today's status once the date is past |
 | **The Inactive flag** | Today's status only. Past verdicts don't move |
 | **Deleting the row** | Both — the org reads as if that facilitation never happened |
-| **The title** | Everything, if you're moving a row into or out of exactly "Facilitator" |
+| **The kind** | Everything, if you're changing a row between Job and Facilitator |
 
 The **Inactive** flag exists so you can end someone effective *now* without inventing a
 false end date — for example a one-day training that starts and ends today, where the
@@ -214,7 +213,7 @@ dates alone would still read as active for the rest of the day.
 
 | "Why does this org…" | Because |
 |---|---|
-| …say **Never active** when someone's clearly linked? | Their title isn't exactly "Facilitator", or their only training was a no-show |
+| …say **Never active** when someone's clearly linked? | They hold only a job affiliation there, or their only training was a no-show |
 | …say **New** at a training it has attended before? | The earlier training didn't leave a facilitator affiliation — check for a red attendance chip on its edit page |
 | …say **Reinstated** rather than Ongoing at a training? | Every earlier facilitator affiliation had ended before that date. Before Nov 29, 2026, reconciliation ended rows the day before a training nobody completed, which produces exactly this |
 | …read **Ongoing** in 2022 but **Formerly active** today? | Those are the two different questions. Both are correct |
@@ -225,10 +224,11 @@ dates alone would still read as active for the rest of the day.
 
 ## Glossary
 
-- **Affiliation** — a person ↔ organization link with a title and dates.
-- **Facilitator affiliation** — an affiliation titled exactly "Facilitator"; the only
-  kind that affects the organization's program status.
-- **Job affiliation** — any other title; records the person's role, nothing more.
+- **Affiliation** — a person ↔ organization link with a kind (Job or Facilitator) and dates.
+- **Facilitator affiliation** — an affiliation of kind Facilitator; the only kind that
+  affects the organization's program status.
+- **Job affiliation** — an affiliation of kind Job, titled with the person's role; records
+  the role, nothing more.
 - **Anchor date** — the date a program status is judged on, normally a training's start
   date, otherwise January 1 of the current year.
 - **Inactive flag** — ends an affiliation as of now without changing its dates.
