@@ -704,7 +704,7 @@ RSpec.describe EventRegistrationImporter do
           registration_of(Person.find_by(email: email)).scholarships.sole
         end
 
-        it "pays the award from the grant picked for its funder and completes a past training's tasks" do
+        it "funds the award from the grant picked for its funder and completes a past training's tasks" do
           import_rows(header, pat, grants: { "funder a" => grant })
 
           expect(scholarship_of("pat@example.org")).to have_attributes(grant: grant, amount_cents: 500, tasks_completed: true)

@@ -37,7 +37,7 @@ require "bigdecimal"
 #     a CE the row asked for), then a Discount comping whatever a paying row still
 #     owes, so it reads Paid. A CE the row doesn't mention is left alone. The
 #     scholarship follows ADR-0012 D9a: its ScholarshipFunder is mapped to a portal
-#     grant by hand (`grants:`), a grant can't pay past its amount, and a training
+#     grant by hand (`grants:`), a grant can't fund past its amount, and a training
 #     that's over gets its tasks marked complete so the certificate isn't locked.
 #
 # No emails are sent and no mailing-list subscription is made. Runs in a
@@ -129,7 +129,7 @@ class EventRegistrationImporter
   # with no grant picked, or a grant drawn past its amount. Rolls the run back.
   class ScholarshipFundingError < StandardError; end
 
-  # One ScholarshipFunder named in the sheet and the grant it pays from. `mapped` is
+  # One ScholarshipFunder named in the sheet and the grant that funds it. `mapped` is
   # false until a grant (or Unfunded) is picked for it; rows/cents total its awards.
   Funder = Struct.new(:name, :grant, :mapped, :rows, :cents, keyword_init: true)
 
@@ -201,7 +201,7 @@ class EventRegistrationImporter
     new(...).call
   end
 
-  # grants: ScholarshipFunder name → the Grant it pays from, or nil for Unfunded.
+  # grants: ScholarshipFunder name → the Grant that funds it, or nil for Unfunded.
   # A funder left out falls back to the one grant carrying its exact name.
   def initialize(file_path:, event:, import_user: nil, source: nil, dry_run: false, grants: {})
     @file_path = file_path
@@ -640,7 +640,7 @@ class EventRegistrationImporter
   end
 
   # The award the row carries, capped at the registration's cost, and the grant its
-  # funder pays from. Tallied per grant so the run can stop before overdrawing one.
+  # funder maps to. Tallied per grant so the run can stop before overdrawing one.
   def set_scholarship_preview(values, registration, registration_cost, preview)
     scholarship = parse_cents(values[:scholarship_amount]).to_i
     return unless scholarship.positive? && registration_cost.positive?
