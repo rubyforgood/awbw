@@ -179,6 +179,42 @@ RSpec.describe "Event registration imports", type: :request do
       expect(flash[:notice]).to match(/2 payments/)
     end
 
+    describe "scholarship grants" do
+      let(:grant) { create(:grant, name: "Healing Fund") }
+
+      def scholarship_blob
+        csv = "FirstName,LastName,EMail,Scholarship\nPat,Example,pat@example.org,5.00\n"
+        ActiveStorage::Blob.create_and_upload!(io: StringIO.new(csv), filename: "grants.csv", content_type: "text/csv").signed_id
+      end
+
+      it "offers a grant picker on each scholarship row of the preview" do
+        grant
+        file = Tempfile.new([ "grants", ".csv" ])
+        file.write("FirstName,LastName,EMail,Scholarship\nPat,Example,pat@example.org,5.00\n")
+        file.close
+        post event_registration_import_path, params: { event_id: event.id, file: Rack::Test::UploadedFile.new(file.path, "text/csv") }
+
+        expect(response.body).to include('name="scholarship_grants[1]"', "Healing Fund", "1 scholarship still needs a grant")
+      end
+
+      it "records the scholarship from the grant picked for its row" do
+        post confirm_event_registration_import_path,
+             params: { signed_id: scholarship_blob, event_id: event.id, scholarship_grants: { "1" => grant.id } }
+
+        expect(Scholarship.sole.grant).to eq(grant)
+        expect(response).to redirect_to(registrants_event_path(event))
+      end
+
+      it "returns to the preview, importing nothing, while a scholarship has no grant" do
+        expect {
+          post confirm_event_registration_import_path, params: { signed_id: scholarship_blob, event_id: event.id }
+        }.not_to change(EventRegistration, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Nothing was imported yet", 'name="scholarship_grants[1]"')
+      end
+    end
+
     it "redirects with an alert when the upload is gone" do
       post confirm_event_registration_import_path,
            params: { signed_id: "bogus", event_id: event.id }
