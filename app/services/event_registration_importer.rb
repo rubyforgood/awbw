@@ -36,9 +36,9 @@ require "bigdecimal"
 #   * Money — a Scholarship first, then the AmountPaid payment (registration, then
 #     a CE the row asked for), then a Discount comping whatever a paying row still
 #     owes, so it reads Paid. A CE the row doesn't mention is left alone. The
-#     scholarship follows ADR-0012 D9a: its ScholarshipFunder is mapped to a portal
-#     grant by hand (`grants:`), a grant can't fund past its amount, and a training
-#     that's over gets its tasks marked complete so the certificate isn't locked.
+#     scholarship follows ADR-0012 D9a: each row's grant is picked by hand
+#     (`grants:`), a grant can't fund past its amount, and a training that's over
+#     gets its tasks marked complete so the certificate isn't locked.
 #
 # No emails are sent and no mailing-list subscription is made. Runs in a
 # transaction with a dry_run mode that rolls back for the preview.
@@ -122,16 +122,12 @@ class EventRegistrationImporter
 
   SUPPORTED_EXTENSIONS = %w[csv].freeze
 
-  # A ScholarshipFunder that names no grant on purpose (ADR-0012 D9a).
+  # A scholarship no grant funds, picked on purpose (ADR-0012 D9a).
   UNFUNDED = "unfunded".freeze
 
-  # A real run whose scholarships can't be funded as the preview showed: a funder
-  # with no grant picked, or a grant drawn past its amount. Rolls the run back.
+  # A real run whose scholarships can't be funded: a row with no grant picked, or a
+  # grant drawn past its amount. Rolls the run back.
   class ScholarshipFundingError < StandardError; end
-
-  # One ScholarshipFunder named in the sheet and the grant that funds it. `mapped` is
-  # false until a grant (or Unfunded) is picked for it; rows/cents total its awards.
-  Funder = Struct.new(:name, :grant, :mapped, :rows, :cents, keyword_init: true)
 
   # A grant the sheet's awards would draw past its amount.
   OverdrawnGrant = Struct.new(:grant, :room_cents, :needed_cents, keyword_init: true)
@@ -154,13 +150,13 @@ class EventRegistrationImporter
     :scholarships_recorded, :scholarships_amount_cents,
     :discounts_recorded, :discounts_amount_cents,
     :ce_enrollments, :unrecognized_headers, :untranslated_addresses,
-    :scholarship_funders, :overdrawn_grants,
+    :overdrawn_grants,
     :skipped, :rows,
     keyword_init: true
   ) do
     # Whether the scholarships can be recorded as previewed (ADR-0012 D9a).
     def scholarships_fundable?
-      scholarship_funders.all?(&:mapped) && overdrawn_grants.empty?
+      rows.none?(&:scholarship_grant_needed?) && overdrawn_grants.empty?
     end
 
     def registrations_total
@@ -192,21 +188,24 @@ class EventRegistrationImporter
     :organization_status, :organization_label,
     :payment_status, :payment_label, :payment_amount_cents, :payment_total_cents, :discount_cents,
     :owed_cents, :bulk_ref, :bulk_size,
-    :scholarship_cents, :scholarship_grant, :ce_status, :details, :warnings,
+    :scholarship_cents, :scholarship_grant, :scholarship_grant_picked, :ce_status, :details, :warnings,
     :skipped_reason,
     keyword_init: true
-  )
+  ) do
+    def scholarship_grant_needed?
+      scholarship_cents.present? && !scholarship_grant_picked
+    end
+  end
 
   def self.call(...)
     new(...).call
   end
 
-  # grants: ScholarshipFunder name → the Grant that funds it, or nil for Unfunded.
-  # A funder left out falls back to the one grant carrying its exact name.
+  # grants: row number → the Grant that funds its scholarship, or nil for Unfunded.
+  # A row left out takes the grant its ScholarshipGrant cell names exactly.
   def initialize(file_path:, event:, import_user: nil, source: nil, dry_run: false, grants: {})
     @file_path = file_path
-    @grant_map = grants.to_h.transform_keys { |name| funder_key(name) }
-    @funders = {}
+    @grant_picks = grants.to_h
     @grant_draws = Hash.new(0)
     @grant_rooms = {}
     @event = event
@@ -222,7 +221,7 @@ class EventRegistrationImporter
       scholarships_recorded: 0, scholarships_amount_cents: 0,
       discounts_recorded: 0, discounts_amount_cents: 0,
       ce_enrollments: 0, unrecognized_headers: [], untranslated_addresses: {},
-      scholarship_funders: [], overdrawn_grants: [],
+      overdrawn_grants: [],
       skipped: [], rows: []
     )
     @organization_matcher = OrganizationServices::NameMatcher.new
@@ -639,8 +638,8 @@ class EventRegistrationImporter
     preview.bulk_ref = bulk_ref(values, payment_class)
   end
 
-  # The award the row carries, capped at the registration's cost, and the grant its
-  # funder maps to. Tallied per grant so the run can stop before overdrawing one.
+  # The award the row carries, capped at the registration's cost, and the grant that
+  # funds it. Tallied per grant so the run can stop before overdrawing one.
   def set_scholarship_preview(values, registration, registration_cost, preview)
     scholarship = parse_cents(values[:scholarship_amount]).to_i
     return unless scholarship.positive? && registration_cost.positive?
@@ -653,38 +652,26 @@ class EventRegistrationImporter
     @result.scholarships_recorded += 1
     @result.scholarships_amount_cents += preview.scholarship_cents
 
-    funder = funder_for(values[:scholarship_funder])
-    return unless funder
+    preview.scholarship_grant, preview.scholarship_grant_picked = grant_for_row(preview.number, values[:scholarship_grant], preview)
+    return unless preview.scholarship_grant
 
-    funder.rows += 1
-    funder.cents += preview.scholarship_cents
-    preview.scholarship_grant = funder.grant
-    if funder.grant
-      grant_room(funder.grant) # before this run's own awards land on it
-      @grant_draws[funder.grant] += preview.scholarship_cents
-    end
-    preview.warnings << "No grant picked for funder “#{funder.name}”" unless funder.mapped
+    grant_room(preview.scholarship_grant) # before this run's own awards land on it
+    @grant_draws[preview.scholarship_grant] += preview.scholarship_cents
   end
 
-  # nil for a row naming no funder: the award is recorded with no grant.
-  def funder_for(name)
-    return if name.blank?
+  # [grant, picked]: the grant picked for the row, else the one its cell names exactly.
+  def grant_for_row(number, cell, preview)
+    return [ @grant_picks[number], true ] if @grant_picks.key?(number)
 
-    @funders[funder_key(name)] ||= begin
-      key = funder_key(name)
-      grant, mapped =
-        if @grant_map.key?(key) then [ @grant_map[key], true ]
-        elsif key == UNFUNDED then [ nil, true ]
-        else
-          named = Grant.where(name: name.squish).to_a
-          named.one? ? [ named.first, true ] : [ nil, false ]
-        end
-      Funder.new(name: name.squish, grant: grant, mapped: mapped, rows: 0, cents: 0)
-    end
-  end
+    name = cell.to_s.squish
+    return [ nil, false ] if name.blank?
+    return [ nil, true ] if name.casecmp?(UNFUNDED)
 
-  def funder_key(name)
-    name.to_s.squish.downcase
+    named = (@grants_by_name ||= {})[name.downcase] ||= Grant.where(name: name).to_a
+    return [ named.first, true ] if named.one?
+
+    preview.warnings << "No grant is named “#{name}” — pick one"
+    [ nil, false ]
   end
 
   # What's left on a grant before this run: its amount less every live award on it.
@@ -693,14 +680,13 @@ class EventRegistrationImporter
   end
 
   def record_scholarship_funding
-    @result.scholarship_funders = @funders.values
     @result.overdrawn_grants = @grant_draws.filter_map do |grant, cents|
       room = grant_room(grant)
       OverdrawnGrant.new(grant: grant, room_cents: [ room, 0 ].max, needed_cents: cents) if cents > room
     end
     return if @dry_run || @result.scholarships_fundable?
 
-    raise ScholarshipFundingError, "Scholarships can't be funded as previewed — check the funders and grants, then try again."
+    raise ScholarshipFundingError, "Pick a grant with room for every scholarship, then import again."
   end
 
   # Rows that name the same BulkPayment reference were paid together; so were check
@@ -901,7 +887,7 @@ class EventRegistrationImporter
     capture_organization(person, registration, submission, organization, answers, preview)
     capture_person(person, answers, preview)
     enroll_ce(registration, values) if preview.ce_status == :will_enroll
-    apply_scholarship(person, registration, values)
+    apply_scholarship(person, registration, values, preview)
   end
 
   def capture_person(person, answers, preview)
@@ -967,10 +953,10 @@ class EventRegistrationImporter
   end
 
   # An accepted award capped at what the registration still owes, from the grant its
-  # funder maps to. A training that's over has its tasks marked complete: open tasks
+  # row picked. A training that's over has its tasks marked complete: open tasks
   # would lock the attendee's certificate (ADR-0012 D9a). A registration that
   # already carries a scholarship keeps it.
-  def apply_scholarship(person, registration, values)
+  def apply_scholarship(person, registration, values, preview)
     cents = parse_cents(values[:scholarship_amount]).to_i
     return unless cents.positive?
     return if registration.scholarships.exists?
@@ -978,12 +964,11 @@ class EventRegistrationImporter
     amount = [ cents, registration.remaining_cost ].min
     return unless amount.positive?
 
-    funder = funder_for(values[:scholarship_funder])
-    raise ScholarshipFundingError, "No grant picked for funder “#{funder.name}”." if funder && !funder.mapped
+    raise ScholarshipFundingError, "Pick a grant for row #{preview.number}'s scholarship." if preview.scholarship_grant_needed?
 
     scholarship = Scholarship.new(
       recipient: person, amount_cents: amount, agreement_response_status: "accepted",
-      grant: funder&.grant, tasks_completed: @event.ended?,
+      grant: preview.scholarship_grant, tasks_completed: @event.ended?,
       created_by: @import_user, updated_by: @import_user
     )
     scholarship.build_allocation(allocatable: registration, amount: amount)
@@ -998,7 +983,7 @@ class EventRegistrationImporter
   rescue ActiveRecord::RecordInvalid
     raise unless scholarship.grant && scholarship.errors.include?(:amount_cents)
 
-    raise ScholarshipFundingError, "“#{scholarship.grant.name}” doesn't have room for every award in the sheet."
+    raise ScholarshipFundingError, "“#{scholarship.grant.name}” doesn't have room for every scholarship picked for it."
   end
 
   # What this row is about. A CE registration the sheet never mentions is a live

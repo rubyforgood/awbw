@@ -41,7 +41,7 @@ class EventRegistrationImporter
       license_issuing_state: %w[licensestate licenseissuingstate celicensestate],
       license_expires_on: %w[licenseexpires licenseexpiration licenseexpireson licenseexpirationdate],
       scholarship_amount: %w[scholarship scholarshipamount],
-      scholarship_funder: %w[scholarshipfunder funder scholarshipgrant grant],
+      scholarship_grant: %w[scholarshipgrant grant scholarshipfunder funder],
       someone_else_will_pay: %w[someoneelsewillpay someoneelsepaid someoneelsepaying],
       invoice_requested: %w[invoicerequested invoice],
       w9_requested: %w[w9requested w9],
@@ -70,7 +70,7 @@ class EventRegistrationImporter
       Street City State Zip Country AddressType Phone PhoneType
       PrimarySector AdditionalSectors PrimaryAgeGroup AdditionalAgeGroups
       CE LicenseType LicenseNumber LicenseState LicenseExpires
-      Scholarship ScholarshipFunder AmountPaid PaymentType CheckNumber BulkPayment
+      Scholarship ScholarshipGrant AmountPaid PaymentType CheckNumber BulkPayment
       SomeoneElseWillPay InvoiceRequested W9Requested PostSurveyCompleted CertificateSent
       NoOfPersons Notes Comments
     ].freeze

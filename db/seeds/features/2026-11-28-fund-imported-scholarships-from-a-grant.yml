@@ -5,9 +5,9 @@ released_on: 2026-11-28
 action_path: "/event_registrations/import"
 pr_number: 3079
 summary: >-
-  A ScholarshipFunder column on the registrant import lets you pick the grant
-  that funds each funder's awards. The preview holds the import until every
-  grant has room, and a past training's awards arrive with tasks complete.
+  The registrant import's preview lets you pick the grant that funds each
+  scholarship. Import waits until every scholarship has a grant with room, and a
+  past training's scholarships arrive with tasks complete.
 pro_tips:
   - "Pick Unfunded for awards no grant funded."
-  - "A grant short on room? Add an overflow grant and give some rows its funder."
+  - "Put a grant's exact name in the ScholarshipGrant column and it's picked for you."

@@ -672,7 +672,7 @@ RSpec.describe EventRegistrationImporter do
       end
 
       it "applies the scholarship, then the payment across registration and CE, then comps the rest" do
-        import_rows(%w[FirstName LastName EMail CE Scholarship AmountPaid], %w[Pat Example pat@example.org Yes 3.00 10])
+        import_rows(%w[FirstName LastName EMail CE Scholarship ScholarshipGrant AmountPaid], %w[Pat Example pat@example.org Yes 3.00 Unfunded 10])
         registration = registration_of(Person.find_by(email: "pat@example.org"))
         ce = registration.continuing_education_registrations.sole
 
@@ -695,64 +695,76 @@ RSpec.describe EventRegistrationImporter do
         expect(ce).not_to be_paid_in_full
       end
 
-      describe "scholarship funders (ADR-0012 D9a)" do
-        let(:header) { %w[FirstName LastName EMail Scholarship ScholarshipFunder] }
+      describe "scholarship grants (ADR-0012 D9a)" do
+        let(:header) { %w[FirstName LastName EMail Scholarship ScholarshipGrant] }
         let(:grant) { create(:grant, name: "Healing Fund", amount_cents: 1000) }
-        let(:pat) { [ "Pat", "Example", "pat@example.org", "5.00", "Funder A" ] }
+        let(:pat) { [ "Pat", "Example", "pat@example.org", "5.00", "" ] }
+        let(:sam) { [ "Sam", "Sample", "sam@example.org", "5.00", "" ] }
 
         def scholarship_of(email)
           registration_of(Person.find_by(email: email)).scholarships.sole
         end
 
-        it "funds the award from the grant picked for its funder and completes a past training's tasks" do
-          import_rows(header, pat, grants: { "funder a" => grant })
+        it "funds the scholarship from the grant picked for its row and completes a past training's tasks" do
+          import_rows(header, pat, grants: { 1 => grant })
 
           expect(scholarship_of("pat@example.org")).to have_attributes(grant: grant, amount_cents: 500, tasks_completed: true)
         end
 
+        it "lets rows from one sheet go to different grants" do
+          other = create(:grant, name: "Other Fund", amount_cents: 1000)
+          import_rows(header, pat, sam, grants: { 1 => grant, 2 => other })
+
+          expect([ scholarship_of("pat@example.org").grant, scholarship_of("sam@example.org").grant ]).to eq([ grant, other ])
+        end
+
         it "leaves the tasks open for a training that isn't over" do
           event.update!(start_date: 1.day.from_now, end_date: 2.days.from_now)
-          import_rows(header, pat, grants: { "Funder A" => grant })
+          import_rows(header, pat, grants: { 1 => grant })
 
           expect(scholarship_of("pat@example.org").tasks_completed).to be(false)
         end
 
-        it "falls back to the one grant named like the funder" do
-          create(:grant, name: "Funder A", amount_cents: 1000)
-          result = import_rows(header, pat, dry_run: true)
+        it "picks the grant a cell names exactly" do
+          grant
+          result = import_rows(header, [ *pat[0..3], "healing fund" ], dry_run: true)
 
-          expect(result.scholarship_funders.sole).to have_attributes(name: "Funder A", mapped: true, rows: 1, cents: 500)
-          expect(result.rows.first.scholarship_grant.name).to eq("Funder A")
+          expect(result.rows.first).to have_attributes(scholarship_grant: grant, scholarship_grant_picked: true)
         end
 
-        it "records an Unfunded award with no grant" do
-          import_rows(header, [ "Pat", "Example", "pat@example.org", "5.00", "Unfunded" ])
+        it "asks for a pick when a cell names no grant" do
+          result = import_rows(header, [ *pat[0..3], "Funder Z" ], dry_run: true)
+
+          expect(result.rows.first).to be_scholarship_grant_needed
+          expect(result.rows.first.warnings).to include("No grant is named “Funder Z” — pick one")
+        end
+
+        it "records an Unfunded scholarship with no grant" do
+          import_rows(header, [ *pat[0..3], "Unfunded" ])
 
           expect(scholarship_of("pat@example.org").grant).to be_nil
         end
 
-        it "stops on a funder with no grant picked, writing nothing" do
+        it "stops on a scholarship with no grant picked, writing nothing" do
           preview = import_rows(header, pat, dry_run: true)
 
           expect(preview).not_to be_scholarships_fundable
-          expect(preview.rows.first.warnings).to include("No grant picked for funder “Funder A”")
           expect { import_rows(header, pat) }.to raise_error(described_class::ScholarshipFundingError)
           expect(Scholarship.count).to eq(0)
           expect(event.event_registrations.count).to eq(0)
         end
 
-        it "stops on a grant the awards would draw past its room" do
+        it "stops on a grant the picks would draw past its room" do
           create(:scholarship, grant: grant, amount_cents: 600)
-          rows = [ pat, [ "Sam", "Sample", "sam@example.org", "5.00", "Funder A" ] ]
-          preview = import_rows(header, *rows, dry_run: true, grants: { "Funder A" => grant })
+          preview = import_rows(header, pat, sam, dry_run: true, grants: { 1 => grant, 2 => grant })
 
           expect(preview.overdrawn_grants.sole).to have_attributes(grant: grant, room_cents: 400, needed_cents: 1000)
-          expect { import_rows(header, *rows, grants: { "Funder A" => grant }) }.to raise_error(described_class::ScholarshipFundingError)
+          expect { import_rows(header, pat, sam, grants: { 1 => grant, 2 => grant }) }.to raise_error(described_class::ScholarshipFundingError)
           expect(grant.scholarships.count).to eq(1)
         end
 
-        it "fits a grant with just enough room, counting none of this run's awards against it" do
-          import_rows(header, pat, [ "Sam", "Sample", "sam@example.org", "5.00", "Funder A" ], grants: { "Funder A" => grant })
+        it "fits a grant with just enough room, counting none of this run's scholarships against it" do
+          import_rows(header, pat, sam, grants: { 1 => grant, 2 => grant })
 
           expect(grant.scholarships.sum(:amount_cents)).to eq(1000)
         end
@@ -761,7 +773,7 @@ RSpec.describe EventRegistrationImporter do
           person = create(:person, first_name: "Pat", last_name: "Example", email: "pat@example.org")
           registration = create(:event_registration, event: event, registrant: person)
           create(:scholarship, recipient: person).tap { |award| award.create_allocation!(allocatable: registration, amount: 100) }
-          result = import_rows(header, pat, dry_run: true, grants: { "Funder A" => grant })
+          result = import_rows(header, pat, dry_run: true, grants: { 1 => grant })
 
           expect(result.scholarships_recorded).to eq(0)
           expect(result.rows.first.warnings).to include("Scholarship not applied — this registration already has one")
