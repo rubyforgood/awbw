@@ -8,8 +8,6 @@
   (`ReconcileEvent`, `ReconcilePerson`) were removed. Admins now end or delete a
   no-show's facilitator affiliation by hand; the D6 rules still describe the right
   outcome. Transfers (D6d) and on-demand attendance (D6e) still run automatically.
-- **Revised:** 2026-11-30 — D1: a job affiliation starts the day we first learn of the job,
-  instead of carrying no start date (PR #3075).
 - **Extends:** [ADR-0001](0001-organization-affiliation-and-program-status.md) (supersedes its
   "Active affiliation" vocabulary entry — see D2 below)
 
@@ -41,17 +39,8 @@ relationships it records, and they are not interchangeable:
 
 - **Job affiliation** — the role the person holds at the org ("Counselor",
   "Program Director", "Lead Facilitator"). It answers *who this person is to this
-  organization*. Its start is the day we first learned of the job — we rarely know
-  when they took it, and the first word of it is the earliest date we can stand
-  behind (decided 2026-11-28):
-  - **Registration, admin org linking, attendance** (`CreateFromRegistration`) — the
-    sign-up day (`EventRegistration#registered_on`, ADR-0012 D6). A job the person
-    already holds with that title and no start gets the same day and stays untied.
-  - **Attendance import** (`HydrateAffiliations`) — the same, per ADR-0012 D6.
-  - **Story import** — the story's submission date, the sheet's publish date.
-  - **An approved "Add a new affiliation" request** — its proposed start, else the day
-    it was requested, unless it ended before then.
-  - **Hand entry** — the start field opens on today; staff change or clear it.
+  organization*. It carries **no** start date by default: we rarely know when they
+  took the job, and dating it to a registration would misrepresent that.
 - **Facilitator affiliation** — `title` exactly `"Facilitator"` (trimmed,
   case-sensitive; see `Affiliation#facilitator?` and the `.facilitators` scope). It
   answers *this organization was running an art program, staffed by this person,
@@ -464,12 +453,6 @@ than inferred from the single-affiliation cases
 Adding a rule here means adding a case there.
 
 ## Notes / open items
-
-- **Data repaired to the D1 start rule, 2026-11-29 to 2026-11-30.** Imported sign-up times
-  moved to midnight Pacific; job affiliations a registration made before it recorded the
-  link (Aug 14, 2026) linked to it; registration- and story-made job affiliations dated;
-  on-demand 2026 registrations staff re-entered in the portal re-dated to FileMaker's
-  entry date. Console scripts in `scripts/ja_start_dates/`.
 
 - **`inactive_reason` is not yet modelled.** Nothing records *why* an affiliation
   ended — an admin's manual end date, a reconciliation after a no-show, or a

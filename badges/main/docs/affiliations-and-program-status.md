@@ -19,7 +19,7 @@ There are two kinds, and they are not interchangeable:
 
 | Kind | Title | What it says | Dates |
 |---|---|---|---|
-| **Job affiliation** | Anything else — "Counselor", "Program Director", even "Lead Facilitator" | Who this person *is* to the org | Starts the day we first heard of the job (sign-up, story, or request) — we rarely know when they took it |
+| **Job affiliation** | Anything else — "Counselor", "Program Director", even "Lead Facilitator" | Who this person *is* to the org | Usually none — we rarely know when they took the job |
 | **Facilitator affiliation** | Exactly **"Facilitator"** | This org was **running an art program**, staffed by this person, over this period | Dated to the training that conferred it |
 
 **Only facilitator affiliations decide anything about the organization's program.** A
