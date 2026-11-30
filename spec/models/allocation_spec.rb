@@ -208,6 +208,21 @@ RSpec.describe Allocation, type: :model do
       expect(event.properties).to include("source" => Allocation::SYSTEM_SOURCE)
     end
 
+    it "logs once, by the regular tracker, when the signed-in context ends before the commit" do
+      card_payment.save!
+      allocation = nil
+      ActiveRecord::Base.transaction do
+        Current.set(user: create(:user)) do
+          allocation = create(:allocation, source: card_payment, allocatable: registration, amount: 15_000)
+        end
+      end
+
+      expect(logged(allocation)).to be_nil
+      expect(Analytics::LifecycleBuffer.store.count { |payload| payload[:name] == "create.allocation" }).to eq(1)
+    ensure
+      Analytics::LifecycleBuffer.store.clear
+    end
+
     it "leaves the log to the request when someone is signed in" do
       card_payment.save!
       Current.set(user: create(:user)) do

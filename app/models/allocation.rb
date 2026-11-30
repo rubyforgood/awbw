@@ -39,7 +39,8 @@ class Allocation < ApplicationRecord
 
   after_create :adjust_source_remaining
   after_create :clear_membership_payment_in_progress
-  after_create_commit :log_unattended_create, unless: -> { Current.user || Current.source }
+  after_create -> { @unattended = Current.user.nil? && Current.source.nil? }
+  after_create_commit :log_unattended_create, if: -> { @unattended }
 
   def clear_membership_payment_in_progress
     return unless allocatable.is_a?(MembershipInvoice)
