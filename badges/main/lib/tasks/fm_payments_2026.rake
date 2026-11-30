@@ -248,7 +248,6 @@ namespace :fm do
       end
     end
 
-    external_payer = Person.find_by("first_name = ? AND last_name = ?", "External", "Payer")
     existing_codes = FilemakerPayment.pluck(:filemaker_code)
       .flat_map { |value| FilemakerPayment.split_filemaker_codes(value) }.to_set
     existing_installments = FilemakerPayment.all.select do |payment|
@@ -275,12 +274,7 @@ namespace :fm do
           next
         end
 
-        person = plan[:rows].flat_map { |row| row[:people] }.first || external_payer
-
-        if person.nil?
-          failed << "#{plan[:codes].join(', ')}: no payer resolved"
-          next
-        end
+        person = plan[:rows].flat_map { |row| row[:people] }.first || Person.external_payer
 
         data = plan[:rows].first[:data]
         import_metadata = { "fm_ids" => plan[:codes], "imported_at" => Time.current.iso8601 }
