@@ -42,7 +42,6 @@ module AffiliationServices
 
     def start
       adopt_base_rows
-      start_waiting_rows
       @registration.organizations.each do |organization|
         next if reopen_ended_here(organization)
 
@@ -78,18 +77,6 @@ module AffiliationServices
     end
 
     def reopen_note = "Reopened: marked attended at #{@event.title}."
-
-    # A row created at registration, before attendance created them, waits on a later date.
-    def start_waiting_rows
-      starts_on = @registration.facilitator_start_on
-      return unless starts_on
-
-      open_rows.each do |affiliation|
-        next unless affiliation.start_date && affiliation.start_date > starts_on
-
-        self.class.note_start(affiliation) if affiliation.update(start_date: starts_on)
-      end
-    end
 
     def take_back
       (Affiliation.facilitators.where(event_registration_id: @registration.id).to_a + left_on_base.to_a)
@@ -148,10 +135,6 @@ module AffiliationServices
 
       addresses = organization.addresses.active
       addresses.first if addresses.count == 1
-    end
-
-    def open_rows
-      Affiliation.facilitators.where(event_registration_id: @registration.id, end_date: nil, inactive: false).to_a
     end
   end
 end

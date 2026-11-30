@@ -374,8 +374,7 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
 - **Transferred out** — keeps the row; D6d moves it.
 - **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
   the facilitator affiliation is its own type, conferred by attendance.
-- **Rows created at registration before this rule** stay (no backfill). An on-demand
-  one waiting on the event's end date moves to the attended day.
+- **Rows created at registration before this rule** stay as they are (no backfill).
 
 Creating or moving a row leaves a system comment (topic "Attendance"). Standalone agreement
 submissions with no registration (`reinstatement`) still confer it on linking.
@@ -393,7 +392,7 @@ the registration attended, and after taking that back. Locked by
 | C | A row that ended earlier (a real lapse) | A new, second row | New row deleted; the ended one kept |
 | D | A row reconciliation ended for **this** training (before 2026-11-29) | Reopened, no new row | Stays open |
 | E | A row reconciliation ended for an **earlier** training (before 2026-11-29) | A new row | New row deleted; the ended one kept |
-| F | A row created at registration before this rule | Kept (on-demand: moved to the attended day) | Deleted |
+| F | A row created at registration before this rule | Kept as is | Deleted |
 | G | A pre-rule row reconciliation ended for a partial attendance | Reopened | Deleted — part of a training confers nothing |
 | H | Two organizations linked | One row per organization | Each deleted |
 | I | A row at an organization this registration doesn't link | Untouched | Untouched |

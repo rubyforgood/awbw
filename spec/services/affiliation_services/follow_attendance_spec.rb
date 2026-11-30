@@ -11,7 +11,6 @@ RSpec.describe AffiliationServices::FollowAttendance do
   let(:person) { registration.registrant }
   let(:organization) { create(:organization) }
   let(:marked_on) { Date.new(2026, 3, 3) }
-  let(:year_end) { Date.new(2026, 12, 31) }
 
   before do
     travel_to(zone.local(2026, 3, 3, 12))
@@ -124,14 +123,6 @@ RSpec.describe AffiliationServices::FollowAttendance do
 
     registration.update!(status: "attended")
     expect(person.affiliations.map { |a| [ a.display_title, a.start_date ] }).to eq([ [ "Facilitator", marked_on ] ])
-  end
-
-  it "moves an older on-demand row created at registration to the attended day" do
-    waiting = create(:affiliation, person: person, organization: organization, type: "facilitator",
-                                   start_date: year_end, event_registration: registration)
-
-    expect { registration.update!(status: "attended") }.not_to change { facilitator_rows.count }
-    expect(waiting.reload.start_date).to eq(marked_on)
   end
 
   it "ignores a registration for an event that isn't a facilitator training" do
