@@ -26,7 +26,8 @@
     <div class="flex flex-col items-center gap-[0.6cqw]">
       <p class="text-[2.2cqw] text-gray-500">for successfully completing</p>
       <p class="text-[3cqw] leading-tight font-bold text-gray-900"><%= event.title %></p>
-      <p class="text-[2.4cqw] font-semibold text-gray-700"><%= event.short_date_range %></p>
+      <% completed_on = local_assigns[:completed_on] %>
+      <p class="text-[2.4cqw] font-semibold text-gray-700"><%= completed_on ? "Completed #{completed_on.strftime("%B %-d, %Y")}" : event.short_date_range %></p>
     </div>
   </div>
 </article>

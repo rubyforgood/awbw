@@ -264,9 +264,9 @@ RSpec.describe Event, type: :model do
     end
 
     it "is the attended day for on-demand, kept within the training" do
-      expect(event.facilitator_start_on(attended_on: Date.new(2026, 3, 3))).to eq(Date.new(2026, 3, 3))
-      expect(event.facilitator_start_on(attended_on: Date.new(2025, 12, 1))).to eq(Date.new(2026, 1, 1))
-      expect(event.facilitator_start_on(attended_on: Date.new(2027, 2, 1))).to eq(Date.new(2026, 12, 31))
+      expect(event.facilitator_start_on(marked_attended_on: Date.new(2026, 3, 3))).to eq(Date.new(2026, 3, 3))
+      expect(event.facilitator_start_on(marked_attended_on: Date.new(2025, 12, 1))).to eq(Date.new(2026, 1, 1))
+      expect(event.facilitator_start_on(marked_attended_on: Date.new(2027, 2, 1))).to eq(Date.new(2026, 12, 31))
     end
 
     it "is on-demand's end date until then, or its start when it has no end" do
@@ -277,7 +277,7 @@ RSpec.describe Event, type: :model do
 
     it "is a live training's start date whatever the attendance" do
       event.on_demand = false
-      expect(event.facilitator_start_on(attended_on: Date.new(2026, 3, 3))).to eq(Date.new(2026, 1, 1))
+      expect(event.facilitator_start_on(marked_attended_on: Date.new(2026, 3, 3))).to eq(Date.new(2026, 1, 1))
     end
   end
 

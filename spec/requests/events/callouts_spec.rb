@@ -1413,6 +1413,15 @@ RSpec.describe "Events::Callouts", type: :request do
         expect(response.body).not_to include("This certifies that")
       end
 
+      it "dates it to the day they were marked attended, not the event's dates" do
+        registration.update_columns(status: "attended", marked_attended_on: Date.new(2026, 3, 3))
+
+        get registration_certificate_path(registration.slug)
+
+        expect(response.body).to include("Completed March 3, 2026")
+        expect(response.body).not_to include(event.decorate.short_date_range)
+      end
+
       it "overrides the committed on-demand border with an uploaded frame" do
         frame = create(:resource, role: "on_demand_frame", hidden_from_search: true)
         create(:primary_asset, :with_file, owner: frame)

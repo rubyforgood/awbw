@@ -1665,4 +1665,40 @@ RSpec.describe EventDashboard do
       expect(old_dashboard.received_cents).to eq(6_000)
     end
   end
+
+  describe "month charts" do
+    let(:zone) { Time.find_zone(Event::PROGRAM_ZONE) }
+    let(:event) { create(:event, facilitator_training: true, on_demand: true) }
+
+    def register(status:, signed_up:, marked_on: nil)
+      registration = create(:event_registration, event: event, status: status)
+      registration.update_columns(created_at: signed_up, marked_attended_on: marked_on)
+    end
+
+    it "counts active sign-ups per program month, filling empty months" do
+      register(status: "registered", signed_up: zone.local(2026, 1, 31, 22))
+      register(status: "attended", signed_up: zone.local(2026, 3, 5, 10))
+      register(status: "cancelled", signed_up: zone.local(2026, 2, 5, 10))
+
+      expect(dashboard.registrations_by_month).to eq(
+        Date.new(2026, 1, 1) => 1, Date.new(2026, 2, 1) => 0, Date.new(2026, 3, 1) => 1
+      )
+    end
+
+    it "counts completions by the month marked attended, or the sign-up month before that was kept" do
+      register(status: "attended", signed_up: zone.local(2026, 1, 10, 10), marked_on: Date.new(2026, 4, 2))
+      register(status: "attended", signed_up: zone.local(2026, 2, 10, 10))
+      register(status: "registered", signed_up: zone.local(2026, 2, 11, 10))
+
+      expect(dashboard.completions_by_month).to eq(
+        Date.new(2026, 2, 1) => 1, Date.new(2026, 3, 1) => 0, Date.new(2026, 4, 1) => 1
+      )
+    end
+
+    it "keeps the latest 12 months" do
+      14.times { |i| register(status: "registered", signed_up: zone.local(2025, 1, 15, 10) + i.months) }
+
+      expect(dashboard.registrations_by_month.keys).to eq((2..13).map { |i| Date.new(2025, 1, 1) + i.months })
+    end
+  end
 end
