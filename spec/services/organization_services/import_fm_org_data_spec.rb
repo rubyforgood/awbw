@@ -104,6 +104,47 @@ RSpec.describe OrganizationServices::ImportFmOrgData do
     expect(organization.reload.website_url).to eq("harbor.example.org")
   end
 
+  it "fills the organization named as the shared code is, over one answering to another of its codes" do
+    other = create(:organization, name: "1736 Family Crisis Center", filemaker_code: "ORG00005, ORG04485")
+    meant = create(:organization, name: "Family Justice Center of Stanislaus", filemaker_code: "ORG04485")
+    fm_organization("ORG00005", OrgName: "1736 Family Crisis Center")
+    fm_organization("ORG04485", OrgName: "Family Justice Center of Stanislaus")
+    fm_address("101", "ORG04485")
+
+    import = described_class.new.call
+
+    expect(meant.addresses.count).to eq(1)
+    expect(other.addresses.count).to eq(0)
+    expect(import.shared_codes.sole).to include("ORG04485", "filled ##{meant.id}")
+  end
+
+  it "fills none of the organizations sharing a code when several answer to it" do
+    first = create(:organization, name: "Margaret Lesher Centers", filemaker_code: "ORG00820, P0233")
+    second = create(:organization, name: "Esperanza United", filemaker_code: "ORG00820, P0258")
+    fm_organization("ORG00820", OrgName: "Casa de Esperanza")
+    project("P0233", "ORG00820", ProjectName: "Margaret Lesher Centers")
+    project("P0258", "ORG00820", ProjectName: "Esperanza United")
+    fm_address("101", "ORG00820")
+
+    import = described_class.new.call
+
+    expect(first.addresses.count + second.addresses.count).to eq(0)
+    expect(import.shared_codes.sole).to include("ORG00820", "filled none")
+  end
+
+  it "fills the only organization answering to a shared code when none is named as it" do
+    meant = create(:organization, name: "YWCA Glendale and Pasadena", filemaker_code: "ORG05689, P0061")
+    other = create(:organization, name: "Leftover Org", filemaker_code: "P0061")
+    fm_organization("ORG05689", OrgName: "YWCA Glendale and Pasadena")
+    project("P0061", "ORG05689", ProjectName: "YWCA Glendale - Sunrise Village")
+    fm_address("101", "P0061")
+
+    described_class.new.call
+
+    expect(meant.addresses.count).to eq(1)
+    expect(other.addresses.count).to eq(0)
+  end
+
   it "reads only the organizations carrying a named code" do
     named = create(:organization, name: "Harbor House", filemaker_code: "ORG00001")
     unnamed = create(:organization, name: "Second Org", filemaker_code: "ORG00002")

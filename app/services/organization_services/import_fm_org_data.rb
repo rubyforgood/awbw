@@ -11,7 +11,8 @@ module OrganizationServices
   # import; a retired duplicate (RETIRED_DUPLICATE_OF) still fills the organization it duplicated.
   # No organization is created, none is nested under its FileMaker parent, nothing is folded,
   # and agency Rolodex cards aren't read. A code carried by several organizations fills only
-  # the one FileMaker means (FilemakerNames), each listed in #shared_codes. Where the portal
+  # the one FileMaker means (FilemakerNames) — the one named as the code's row is, else the only
+  # one answering to some code it carries — or none when that's unclear; each is in #shared_codes. Where the portal
   # already holds a different value it keeps its own, noted in #differences and as a comment on it.
   class ImportFmOrgData < ImportFromFilemaker
     OUTCOMES = %i[filled unchanged skipped failed].freeze
@@ -22,6 +23,7 @@ module OrganizationServices
       super
       @results = OUTCOMES.index_with { [] }
       @shared_codes = []
+      @meant = {}
     end
 
     def call
@@ -48,14 +50,11 @@ module OrganizationServices
     # The organization's FileMaker organization rows first, so their type and stamps lead.
     def fill_organization(organization)
       label = "##{organization.id} #{organization.name}".squish
-      ignored, rows = organization.filemaker_codes.filter_map { |code| @fm_organizations[code] || @projects[code] }
+      ignored, live = organization.filemaker_codes.filter_map { |code| @fm_organizations[code] || @projects[code] }
                                   .partition { |row| ignored?(row) }
-      rows = rows.select { |row| means?(organization, row.fm_id) }
+      rows = live.select { |row| means?(organization, row.fm_id) }
                  .sort_by { |row| [ row.is_a?(FmProject) ? 1 : 0, row.fm_id ] }
-      if rows.empty?
-        reason = ignored.any? ? "only retired or nameless FileMaker rows behind its codes (#{ignored.map(&:fm_id).join(", ")})" : "no FileMaker organization or project behind its codes"
-        return record(:skipped, "#{label}: #{reason}")
-      end
+      return record(:skipped, "#{label}: #{skip_reason(ignored, live)}") if rows.empty?
 
       kept = fill(organization, combined_attributes(rows))
       stamp(organization, rows.first.data)
@@ -70,6 +69,13 @@ module OrganizationServices
       record(changed ? :filled : :unchanged, "#{label} (#{rows.map(&:fm_id).join(", ")})")
     end
 
+    def skip_reason(ignored, live)
+      return "its codes (#{live.map(&:fm_id).join(", ")}) are shared, and fill another organization or none" if live.any?
+      return "only retired or nameless FileMaker rows behind its codes (#{ignored.map(&:fm_id).join(", ")})" if ignored.any?
+
+      "no FileMaker organization or project behind its codes"
+    end
+
     # Rows staff retired in FileMaker or left nameless, which the full import leaves out too. A
     # retired duplicate still fills, since it folds into the organization it duplicated.
     def ignored?(row)
@@ -78,16 +84,26 @@ module OrganizationServices
       retired_record?(row.fm_id) || (row.is_a?(FmProject) ? project_name(row) : organization_name(row)).blank?
     end
 
-    # A code on several organizations fills only the one FileMaker means.
     def means?(organization, code)
       ids = @codes.ids(code)
       return true if ids.size < 2
 
-      chosen = @names.pick(Organization.where(id: ids).order(:id).to_a)
-      if chosen.id == organization.id
-        @shared_codes << "#{code}: on #{ids.map { |id| "##{id}" }.join(", ")} — filled ##{chosen.id} #{chosen.name}"
+      @meant.fetch(code) { @meant[code] = meant(code, Organization.where(id: ids).order(:id).to_a) } == organization.id
+    end
+
+    # Of the organizations sharing a code, the one named as the code's row is, else the only one
+    # answering to some code it carries. None when several do, or none does.
+    def meant(code, carriers)
+      matches = carriers.select { |carrier| @names.named_as?(carrier, code) }
+      matches = carriers.select { |carrier| @names.answers?(carrier) } if matches.empty?
+      chosen = matches.sole if matches.one?
+      outcome = if chosen
+        "filled ##{chosen.id} #{chosen.name}"
+      else
+        "filled none, as #{matches.any? ? "several answer" : "none answers"} to it"
       end
-      chosen.id == organization.id
+      @shared_codes << "#{code} “#{@names.code_name(code)}”: on #{carriers.map { |carrier| "##{carrier.id}" }.join(", ")} — #{outcome}"
+      chosen&.id
     end
 
     # One set of fields across every row behind the organization: the first row holding a

@@ -57,6 +57,20 @@ module OrganizationServices
       codes.flat_map { |code| names_for(code) }.compact_blank.any? { |name| same_place?(portal, bare_name(name, codes)) }
     end
 
+    # Named as the code's own FileMaker row is, or carrying it as one of SAME_PLACE_CODES.
+    def named_as?(organization, code)
+      return true if same_place_code?(code)
+
+      name = code_name(code)
+      codes = organization.filemaker_codes
+      name.present? && same_place?(bare_name(organization.name, codes), bare_name(name, codes))
+    end
+
+    def code_name(code)
+      project = @projects[code]
+      project ? project_name(project) : @organization_names[code]
+    end
+
     def organization_name(fm_organization)
       name = clip(fm_organization.data["OrgName"].to_s.squish)
       return name unless RETIRED_RENAMED.include?(fm_organization.fm_id)

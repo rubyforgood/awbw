@@ -88,7 +88,7 @@ namespace :fm do
         end
 
         if import.try(:shared_codes).present?
-          say.("\nCodes on more than one organization — only the one FileMaker means was filled (#{import.shared_codes.size}):")
+          say.("\nCodes on more than one organization — filled only the one FileMaker means, or none when unclear (#{import.shared_codes.size}):")
           import.shared_codes.each { |line| say.("  #{line}") }
         end
 
