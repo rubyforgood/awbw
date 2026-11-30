@@ -469,7 +469,7 @@ Adding a rule here means adding a case there.
   moved to midnight Pacific; job affiliations a registration made before it recorded the
   link (Aug 14, 2026) linked to it; registration- and story-made job affiliations dated;
   on-demand 2026 registrations staff re-entered in the portal re-dated to FileMaker's
-  entry date. Console scripts in `scripts/ja_start_dates/`.
+  entry date. The one-off console scripts (#3075) were removed once they had run.
 
 - **`inactive_reason` is not yet modelled.** Nothing records *why* an affiliation
   ended — an admin's manual end date, a reconciliation after a no-show, or a
