@@ -4,13 +4,14 @@ class PasswordlessToken < ApplicationRecord
   TTL = 30.minutes
   MAX_ATTEMPTS = 5
   RESEND_THROTTLE = 60.seconds
+  RETENTION = 1.year
 
   belongs_to :user
 
   attr_reader :token
 
   scope :available, -> { where(claimed_at: nil).where("timeout_at > ?", Time.current) }
-  scope :purgeable, -> { where("timeout_at < ? OR claimed_at < ?", 30.days.ago, 30.days.ago) }
+  scope :purgeable, -> { where(created_at: ...RETENTION.ago) }
 
   def self.issue!(user:, ip: nil)
     transaction do
@@ -35,7 +36,7 @@ class PasswordlessToken < ApplicationRecord
   end
 
   def self.key
-    @key ||= ActiveSupport::KeyGenerator.new(Rails.application.secret_key_base).generate_key("passwordless_tokens")
+    @key ||= Rails.application.key_generator.generate_key("passwordless_tokens")
   end
 
   def token=(plaintext)
@@ -50,21 +51,16 @@ class PasswordlessToken < ApplicationRecord
   end
 
   def claim!(token)
-    with_lock do
-      next false unless available? && attempts < MAX_ATTEMPTS
+    return false unless available? && attempts < MAX_ATTEMPTS
 
-      if authenticate(token)
-        update!(claimed_at: Time.current)
-        true
-      else
-        increment!(:attempts)
-        false
-      end
+    if authenticate(token)
+      self.class.where(id: id, claimed_at: nil).update_all(claimed_at: Time.current) == 1
+    else
+      increment!(:attempts)
+      false
     end
   end
 
   def available? = claimed_at.nil? && !timed_out?
   def timed_out? = timeout_at <= Time.current
-  def claimed? = claimed_at.present?
-  def to_param = identifier
 end

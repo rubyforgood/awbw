@@ -826,7 +826,7 @@ RSpec.describe "/users", type: :request do
         post revoke_access_user_url(user)
 
         expect(user.reload.has_role?(:basic)).to be(false)
-        expect(code.reload).to be_claimed
+        expect(code.reload.claimed_at).to be_present
         expect(response).to redirect_to(user_path(user))
       end
     end

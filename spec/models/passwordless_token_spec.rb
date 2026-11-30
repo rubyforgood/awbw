@@ -18,7 +18,7 @@ RSpec.describe PasswordlessToken do
       first = described_class.issue!(user: user)
       second = described_class.issue!(user: user)
 
-      expect(first.reload).to be_claimed
+      expect(first.reload.claimed_at).to be_present
       expect(second).to be_available
     end
   end
@@ -37,7 +37,7 @@ RSpec.describe PasswordlessToken do
       token = described_class.issue!(user: user)
 
       expect(token.claim!(token.token)).to be(true)
-      expect(token.reload).to be_claimed
+      expect(token.reload.claimed_at).to be_present
       expect(token.claim!(token.token)).to be(false)
     end
 

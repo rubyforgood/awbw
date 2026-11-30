@@ -70,7 +70,7 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(response).to redirect_to(root_path)
       follow_redirect!
       expect(controller.current_user).to eq(user)
-      expect(token.reload).to be_claimed
+      expect(token.reload.claimed_at).to be_present
       expect(user.reload.confirmed_at).to be_present
     end
 
@@ -93,7 +93,7 @@ RSpec.describe "Passwordless tokens", type: :request do
       patch verify_passwordless_token_path(identifier: token.identifier), params: { token: token.token }
 
       expect(response).to redirect_to(root_path)
-      expect(token.reload).to be_claimed
+      expect(token.reload.claimed_at).to be_present
     end
   end
 end
