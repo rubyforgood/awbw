@@ -50,6 +50,16 @@
     </div>
   <% end %>
 
+  <% if @result.overdrawn_grants.any? %>
+    <div class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p class="font-medium">Not enough left on these grants</p>
+      <% @result.overdrawn_grants.each do |overdrawn| %>
+        <p><%= overdrawn.grant.name %>: <%= dollars_from_cents(overdrawn.needed_cents) %> picked, <%= dollars_from_cents(overdrawn.room_cents) %> left.</p>
+      <% end %>
+      <p>Pick another grant for some of those scholarships, or raise the grant's amount.</p>
+    </div>
+  <% end %>
+
   <ul class="mb-6 list-disc space-y-1 pl-5 text-sm text-gray-600">
     <li>
       Matched organizations are linked to each registration<%= " and add a facilitator affiliation for attended registrants" if @event.facilitator_training %>.
@@ -73,6 +83,13 @@
       <li>
         CE costs <%= dollars_from_cents(@event.ce_hours_cost_cents) %> here. A row that asks for CE without an AmountPaid leaves the
         CE unpaid, and that person can't get a CE certificate until it's paid.
+      </li>
+    <% end %>
+    <% if @result.scholarships_recorded.positive? %>
+      <li>
+        Each scholarship needs the grant that funds it, or Unfunded — pick it in the Money column.
+        A ScholarshipGrant cell with a grant's exact name picks it for you.
+        <%= "This training is over, so each scholarship's tasks are marked complete." if @event.ended? %>
       </li>
     <% end %>
     <li>No emails are sent.</li>
@@ -166,6 +183,12 @@
                     <span class="inline-flex items-center rounded-md bg-indigo-100 px-2 py-1 text-xs text-indigo-800" title="Recorded as an accepted scholarship">
                       <%= dollars_from_cents(row.scholarship_cents) %> scholarship
                     </span>
+                    <% picked = row.scholarship_grant&.id || (EventRegistrationImporter::UNFUNDED if row.scholarship_grant_picked) %>
+                    <%= select_tag "scholarship_grants[#{row.number}]",
+                          options_for_select([ [ "Unfunded (no grant)", EventRegistrationImporter::UNFUNDED ] ] + @grant_options, picked),
+                          prompt: "Pick a grant…", id: nil, form: "import-form",
+                          "aria-label": "Grant funding row #{row.number}'s scholarship",
+                          class: "mt-1 block w-48 rounded-lg border #{row.scholarship_grant_needed? ? "border-amber-400 bg-amber-50" : "border-gray-300"} p-1 text-xs text-gray-700" %>
                   <% end %>
                   <% case row.payment_status %>
                   <% when :will_record %>
@@ -232,9 +255,13 @@
   </div>
 
   <div class="border-primary/10 rounded-2xl border bg-white p-6">
-    <%= form_with url: confirm_event_registration_import_path, method: :post do |f| %>
+    <%= form_with url: confirm_event_registration_import_path, method: :post, id: "import-form" do |f| %>
       <%= f.hidden_field :signed_id, value: @blob.signed_id %>
       <%= f.hidden_field :event_id, value: @event.id %>
+      <% needing = @result.rows.count(&:scholarship_grant_needed?) %>
+      <% if needing.positive? %>
+        <p class="mb-3 text-sm text-amber-800"><%= pluralize(needing, "scholarship") %> still <%= needing == 1 ? "needs" : "need" %> a grant — pick one in the Money column.</p>
+      <% end %>
       <div class="flex items-center gap-2">
         <%= f.submit "Import #{@result.registrations_total} registrations", class: button_classes(:primary_outline, extra: "bg-blue-100") %>
         <%= link_to "Cancel", new_event_registration_import_path(event_id: @event.id, return_to: params[:return_to].presence), class: button_classes(:secondary_outline) %>

@@ -1,0 +1,13 @@
+name: "Link imported scholarships to the grant that funds them"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/event_registrations/import"
+pr_number: 3079
+summary: >-
+  The registrant import's preview lets you pick the grant that funds each
+  scholarship. Import waits until every scholarship has a grant with room, and a
+  past training's scholarships arrive with tasks complete.
+pro_tips:
+  - "Pick Unfunded for awards no grant funded."
+  - "Put a grant's exact name in the ScholarshipGrant column and it's picked for you."
