@@ -1,6 +1,30 @@
 require "rails_helper"
 
 RSpec.describe AffiliationDecorator do
+  describe ".titles_subtitle" do
+    it "lists the facilitator role first by type, then job titles alphabetically" do
+      affiliations = [
+        build_stubbed(:affiliation, title: "Lead Facilitator"),
+        build_stubbed(:affiliation, title: "Director"),
+        build_stubbed(:affiliation, type: "facilitator")
+      ]
+      expect(described_class.titles_subtitle(affiliations)).to eq("Facilitator, Director, Lead Facilitator")
+    end
+
+    it "drops blank and repeated titles" do
+      affiliations = [
+        build_stubbed(:affiliation, title: nil),
+        build_stubbed(:affiliation, title: "Director"),
+        build_stubbed(:affiliation, title: "Director")
+      ]
+      expect(described_class.titles_subtitle(affiliations)).to eq("Director")
+    end
+
+    it "is nil when no affiliation has a title" do
+      expect(described_class.titles_subtitle([ build_stubbed(:affiliation, title: nil) ])).to be_nil
+    end
+  end
+
   describe "#display_title" do
     it "names a facilitator affiliation as an AWBW facilitator" do
       expect(build_stubbed(:affiliation, type: "facilitator").decorate.display_title).to eq("AWBW Facilitator")
