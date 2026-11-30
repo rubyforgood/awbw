@@ -374,7 +374,10 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
 - **Transferred out** — keeps the row; D6d moves it.
 - **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
   the facilitator affiliation is its own type, conferred by attendance.
-- **Rows created at registration before this rule** stay as they are (no backfill).
+- **Rows created at registration before this rule** — none remain. Every FA tied to a
+  training registration not marked attended was checked on 2026-11-29 and, as this
+  shipped, deleted (test data, no-shows, unfinished on-demand) or its registration marked
+  attended (on-demand completers, from Talent LMS). Scenario F covers one turning up anyway.
 
 Creating or moving a row leaves a system comment (topic "Attendance"). Standalone agreement
 submissions with no registration (`reinstatement`) still confer it on linking.
