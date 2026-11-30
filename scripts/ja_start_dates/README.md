@@ -51,10 +51,9 @@ Aug 14, 2026 (PR #2194). JAs that registering or linking an org made before then
 2026 (PR #1809) — have no link, so step 3 can't find them. Every registration path has linked the JA
 it makes since Aug 14, imports included.
 
-Once linked, a JA counts as "Made by a training" on the affiliations index, and its "Trained at"
-filter matches its own registration's event — unlinked, it matches any training the person
-registered for. Reconciliation and transfers move facilitator affiliations only, so the link
-changes nothing else.
+Once linked, a JA counts as "Made by a training" on the affiliations index. The "Trained at"
+filter already finds it through the registration's linked organizations, and attendance and
+transfers act on facilitator affiliations only, so the link changes nothing else.
 
 The script links a JA when it was created within 10 minutes of the person registering or of an
 admin linking that org — both write the JA in the same request. It checks every unlinked JA;
