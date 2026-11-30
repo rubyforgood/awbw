@@ -85,6 +85,16 @@ RSpec.describe "/organizations", type: :request do
       expect(response).to be_successful
     end
 
+    it "shows only admins when the organization connected with AWBW" do
+      organization = Organization.create!(valid_attributes.merge(connected_on: Date.new(2012, 4, 9)))
+      get organization_url(organization)
+      expect(response.body).to include("Connected since").and include("Apr 2012")
+
+      sign_in user
+      get organization_url(organization)
+      expect(response.body).not_to include("Connected since")
+    end
+
     it "shows the parent link and nested children on the profile" do
       parent = Organization.create!(valid_attributes.merge(name: "Roof Org"))
       organization = Organization.create!(valid_attributes.merge(name: "Adult Windows"))
@@ -659,6 +669,15 @@ RSpec.describe "/organizations", type: :request do
         organization = Organization.create!(valid_attributes)
         patch organization_url(organization), params: { organization: { high_profile: "1" } }
         expect(organization.reload.high_profile).to be(true)
+      end
+
+      it "saves the connected-since date from the edit form" do
+        organization = Organization.create!(valid_attributes)
+        get edit_organization_url(organization)
+        expect(Capybara.string(response.body)).to have_field("Connected since", type: "date")
+
+        patch organization_url(organization), params: { organization: { connected_on: "2012-04-09" } }
+        expect(organization.reload.connected_on).to eq(Date.new(2012, 4, 9))
       end
 
       it "links the edit page's associated records to the organization's activity" do

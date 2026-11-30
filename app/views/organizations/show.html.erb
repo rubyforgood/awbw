@@ -74,6 +74,14 @@
             <% end %>
           </div>
         <% end %>
+        <% if admin_view && @organization.connected_on %>
+          <p class="mt-1 text-sm text-gray-600">
+            <span class="<%= admin_only_chip_class %>" title="Connected since (admin only)">
+              <i class="fa-solid fa-lock text-xs text-blue-700"></i>
+              Connected since <span class="font-semibold"><%= org_decorated.connected_since_display %></span>
+            </span>
+          </p>
+        <% end %>
         <% affiliated_since = org_decorated.affiliated_since_display %>
         <% if affiliated_since.present? %>
           <p class="mt-1 text-sm text-gray-600">

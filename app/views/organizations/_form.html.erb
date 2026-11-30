@@ -284,6 +284,25 @@
     </div>
     <% org_decorated = f.object.decorate %>
     <div class="mb-3 flex flex-col gap-6 md:flex-row">
+      <div class="shrink-0">
+        <div class="group/conn relative inline-block cursor-help">
+          <label for="organization_connected_on" class="mb-1 inline-flex items-center gap-1 text-md font-medium text-gray-700">
+            Connected since <i class="fa-solid fa-circle-info text-xs text-gray-400"></i>
+          </label>
+          <div class="absolute bottom-full left-0 z-50 mb-1 hidden w-64 p-3 whitespace-normal group-hover/conn:block <%= tooltip_class %>">
+            <p>When this organization first connected with AWBW — often before anyone was affiliated or the record was added to the portal.</p>
+          </div>
+        </div>
+        <%= f.input :connected_on,
+                    label: false,
+                    as: :string,
+                    wrapper_html: { class: "mb-0!" },
+                    input_html: {
+                      type: "date",
+                      value: f.object.connected_on&.strftime("%Y-%m-%d"),
+                      class: "block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                    } %>
+      </div>
       <% unless has_affiliations %>
         <div class="shrink-0">
           <label class="mb-1 inline-flex items-center gap-1 text-md font-medium text-gray-700">Affiliated since</label>

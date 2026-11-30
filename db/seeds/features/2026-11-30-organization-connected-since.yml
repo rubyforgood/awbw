@@ -1,0 +1,9 @@
+name: "Record when an organization first connected with AWBW"
+area: people
+display_status: admin_facing
+released_on: 2026-11-30
+action_path: "/organizations"
+summary: >-
+  An organization's edit page now has a "Connected since" date for when it
+  first connected with AWBW, which can be earlier than its affiliations or the
+  day it was added to the portal. Admins see it on the organization's profile.

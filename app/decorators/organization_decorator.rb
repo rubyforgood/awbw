@@ -128,6 +128,10 @@ class OrganizationDecorator < ApplicationDecorator
     AffiliationPeriods.label(affiliations) || object.start_date&.strftime("%b %Y") || ""
   end
 
+  def connected_since_display
+    object.connected_on&.strftime("%b %Y")
+  end
+
   # "Facilitators since" — facilitators only, at month precision, since the exact
   # start/lapse month is the point. Blank when the org has never facilitated.
   def program_since_display(affiliations = object.affiliations)
