@@ -53,7 +53,7 @@ normally does — a "Lead Facilitator" job affiliation plus a standing "Facilita
 one (`AffiliationServices::CreateFromRegistration`).
 
 **Being a facilitator is conferred by a training, not by attending an event.** Only
-a `facilitator_training` registration mints a facilitator affiliation; other
+an attended `facilitator_training` registration mints a facilitator affiliation; other
 org-linked registrations mint the job affiliation alone.
 
 ### D2 — `inactive` is an override, not a cache
@@ -171,7 +171,7 @@ consequences:
 - Any write that changes an affiliation's dates is a write to the historical
   record. It must be justified against D6.
 
-### D6 — Delete what the training assumed; only end what actually happened
+### D6 — Delete what the training assumed; leave what was conferred earlier
 
 When someone doesn't complete a training, what reconciliation does to their
 facilitator affiliation depends on what that row represents:
@@ -181,57 +181,29 @@ facilitator affiliation depends on what that row represents:
   facilitator on the training date. They didn't, so there is no period to preserve
   and nothing is lost by removing it. It never counted as prior history anyway
   (ADR-0001 D5/D8 use a strict `<`), so no anchored verdict moves.
-- **Any older row** — hand-entered, or minted by an earlier training — **ended**,
-  never deleted. It records facilitation that really happened. Deleting it, or
-  dating it back to its own start, would erase years of history and retroactively
-  change the org's status at every training in between.
+- **Any older row** — hand-entered, minted by an earlier training, or of unknown
+  origin — **left alone**. **Revised 2026-11-29:** this bullet used to end it the day
+  before the training. But the row was conferred before this training, and attending
+  again is something a facilitator chooses to do, not something they have to do to
+  stay one — so not attending says nothing about whether they still facilitate.
+  Ending a row is a staff decision, made on the person's edit page. A row minted by
+  another training is that training's to settle when it's reconciled.
 - **The row this training minted, when the person attended *part* of it**
-  (`incomplete_attendance`) — **ended**, not deleted. Provenance is not the whole
-  test: the question is whether anything happened. A no-show or a cancellation means
-  the assumption never came true and there is nothing to keep; a partial attendance
-  means they were here, so the row and its comments stay **on the record**. It
-  same-days (the end date can't precede its own start).
+  (`incomplete_attendance`) — **deleted**, like a no-show. **Revised 2026-11-29:** this
+  bullet used to end the row to keep it on the record. Only an attended training
+  confers facilitation (D6e), so a partial attendance never creates a row in the first
+  place; the partial attendance itself is recorded on the registration (its status and
+  day-by-day sign-ins), not on an affiliation. A minted row reaching this bullet was
+  created at registration before D6e, and deleting it leaves the same record a partial
+  attendance leaves today. The org still appears normally *at that training*, because
+  `incomplete_attendance` is an active registration status.
 
-  **Kept on the record is not the same as counted.** This bullet originally read that
-  same-day row as "a facilitator term that was brief"; it is not one.
-  [ADR-0001](0001-organization-affiliation-and-program-status.md) **D8a** drops every
-  zero-length row from every organization-level figure, and **only an attended training
-  confers facilitation** — so a partial attendance leaves an auditable row that counts
-  toward nothing. Two consequences to know: the bulk reconcile page **disables
-  Deactivate for a row this training minted** and preselects Delete, so in practice
-  these rows are usually deleted by an admin rather than same-dayed; and the org still
-  appears normally *at that training* either way, because `incomplete_attendance` is an
-  active registration status.
-
-**Everything ends the day BEFORE the training. One rule, no exceptions**, matching
-`AffiliationServices::EndOtherOrganizations`
-([ADR-0002](0002-org-linking-flows-and-agreement-scenarios.md) D4, which points back
-here — one convention, two callers).
-
-Two reasons, and the second is the one that matters:
-
-1. A row ending the same day another starts counts on both, doubling the person in
-   any report that totals a date.
-2. **The row is being ended precisely because we have no record the person ever
-   completed a training for this organization.** Ending it *on* the training date
-   would leave it counting as active on that date — so the organization's status at
-   that training would still rest on the affiliation we just decided wasn't valid.
-   Ending the day before is what the decision actually means.
-
-The consequence is that an organization whose only facilitator is ended this way
-reads **Reinstated** at that training rather than Ongoing. That is not a cost being
-paid for consistency: with the row gone there is no basis for Ongoing, and none of
-the three labels describes "we removed the basis for their status" perfectly.
-Reinstated is the honest one. Every earlier anchor is untouched, which is what D5's
-stability promise is about.
-
-An end date is never written before the row's own start date.
-
-**This is also what lets reconciliation stop relying on the `inactive` flag.** The
-minted row is deleted, so it can't linger; an older row ends the day before a
-training that has already happened, so the date is always in the past and
-`set_inactive_from_dates` derives the flag by itself. `deactivate` still sets it
-explicitly, which is now belt-and-braces rather than load-bearing.
+**Endings applied before 2026-11-29 stay** (no backfill). Reconciliation then ended
+an older row the day before the training (never before the row's own start), the
+convention `AffiliationServices::EndOtherOrganizations` still uses
+([ADR-0002](0002-org-linking-flows-and-agreement-scenarios.md) D4). D6a still
+recognises those endings, so correcting the person's attendance to attended reopens
+the row.
 
 **What a deletion costs:** the row's comments go with it, so the "why" D6b records
 survives only for ended rows. The deletion itself is still on the record as a
@@ -278,7 +250,7 @@ did finish at A and restart at B, so B adds a row. Reconciling B never reaches b
 into A's ending.
 
 **Telling them apart takes two signals, both required.** The row's `end_date` is
-exactly what reconciling this training would write (`deactivation_end_date`), **and**
+exactly what reconciling this training wrote before 2026-11-29 (`legacy_end_date`), **and**
 it carries a D6b reconciliation comment. The date alone is not enough — an admin who
 happens to end a row the day before a training must not have it silently reopened —
 and the comment alone is not enough, because an earlier training's reconciliation
@@ -299,7 +271,8 @@ ending that actually meant something.
 
 ### D6b — The reason a row changed lives in its comments
 
-Reconciliation writes a comment on the affiliation it ends or creates, topic
+Reconciliation writes a comment on the affiliation it reopens or creates (and, before
+2026-11-29, ended), topic
 `"Reconciliation"` (`ReconcilePerson::COMMENT_TOPIC`), naming the event and what it
 did. No dedicated `inactive_reason` column: the affiliation editor and its history
 already surface comments, and the topic is enough of a handle for the one place that
@@ -337,7 +310,7 @@ destination registration.
 Re-pointing the provenance is not cosmetic. The FK is the auto-vs-manual gate
 (D2a), so a row dated to the destination event but still pointing at the source
 registration would not be recognised as "the row this training minted" when the
-destination is reconciled — it would be treated as an older row and end-dated.
+destination is reconciled — it would be treated as an older row and left in place.
 
 It happens **when the transfer is recorded** (`AffiliationServices::FollowTransfer`,
 called from `EventRegistrationsController#process_transfer`), not at reconcile time —
@@ -371,22 +344,78 @@ This is deliberately *not* one of `LinkSubmittedOrganization::SCENARIOS`. Those
 describe what kind of linking is happening; a transfer moves an existing row, with
 nothing being linked.
 
-### D6e — An on-demand affiliation starts when the person is marked attended
+### D6e — A training's facilitator affiliation is created when the person is marked attended
 
-A live training has one date everyone trains on; an on-demand one runs all year, so
-its start date says nothing about when a person became a facilitator. The row is
-created at registration like any other, with a start date that waits on the event's
-**end date** (so it reads Upcoming), and moves when attendance does
-(`Event#facilitator_start_on`, `AffiliationServices::FollowAttendance`):
+Registering confers nothing: submission and org linking create only the job
+affiliation. The facilitator affiliation is created when the registration is marked
+**attended** (`AffiliationServices::FollowAttendance`, run by `EventRegistration`'s
+status change), once per organization linked to the registration. An organization
+linked after attendance gets its row from the linking (`CreateFromRegistration`).
 
-- **Marked attended** — the open row this registration created starts that day, kept
-  within the event's dates. A row that has already started isn't moved later.
-- **Attendance taken back** — it returns to the event's end date, only while it still
-  carries the date attendance gave it. A date staff entered since is kept.
-- **Transferred out** — keeps its date; D6d moves the row.
+- **Tied to the registration, dated to the training's first day** (`Event#facilitator_start_on`).
+  A live training has one date everyone trains on; an on-demand one runs all year, so
+  its row starts the day they're marked attended, kept within the event's dates.
+- **A row the retired reconcile page ended for this training** (before 2026-11-29) is
+  reopened instead (D6a) — no second row for one unbroken engagement.
+- **A transferred-in registration** takes over the open row left on the registration
+  it was transferred from (D6d's move, applied late).
+- **Taken out of attended** — every facilitator affiliation tied to this registration is
+  deleted, as is an open one left on the registration it was transferred from at an
+  organization this one links (the rows the move above takes over). Each existed only
+  because of the attendance. This covers `incomplete_attendance` too: part of a
+  training confers nothing.
+  - **Another attended training at that organization ran while the row was open** —
+    the row is handed to it instead: re-tied to that registration and re-dated to its
+    start, end date kept. That training created no row of its own only because this
+    one already existed. The earliest such training wins; one that ran before the row
+    started (a separate, earlier engagement) doesn't count.
+  - **A row marking attended reopened** stays open: it was conferred before this
+    training, and not attending one doesn't end it (D6).
+  - **A row they held before that the attendance import tied here** (ADR-0012 D7) is
+    kept and untied, for the same reason. The import marks it (topic "Already a
+    facilitator", with its old start date), since tying it re-dated it to this training.
+- **Transferred out** — keeps the row; D6d moves it.
+- **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
+  the facilitator affiliation is its own type, conferred by attendance.
+- **Rows created at registration before this rule** — none remain. Every FA tied to a
+  training registration not marked attended was checked on 2026-11-29 and, as this
+  shipped, deleted (test data, no-shows, unfinished on-demand) or its registration marked
+  attended (on-demand completers, from Talent LMS). Scenario F covers one turning up anyway.
 
-Each move leaves a system comment (topic "Attendance"), which is also how a date
-attendance set is told apart from one staff entered.
+Creating or moving a row leaves a system comment (topic "Attendance"). Standalone agreement
+submissions with no registration (`reinstatement`) still confer it on linking.
+
+#### Scenarios
+
+What a person's facilitator rows at one organization look like before, after marking
+the registration attended, and after taking that back. Locked by
+`spec/services/affiliation_services/follow_attendance_spec.rb`.
+
+| | Same org, before marking attended | Marked attended | Taken back |
+|---|---|---|---|
+| A | Nothing | New row, tied here, dated to the training | Deleted |
+| B | An active row (hand-entered or from an earlier training) | No new row | Untouched |
+| B2 | Same, then the attendance import ties it here (ADR-0012 D7) | Tied here, re-dated | Kept, untied |
+| C | A row that ended earlier (a real lapse) | A new, second row | New row deleted; the ended one kept |
+| D | A row reconciliation ended for **this** training (before 2026-11-29) | Reopened, no new row | Stays open |
+| E | A row reconciliation ended for an **earlier** training (before 2026-11-29) | A new row | New row deleted; the ended one kept |
+| F | A row created at registration before this rule | Kept as is | Deleted |
+| G | A pre-rule row reconciliation ended for a partial attendance | Reopened | Deleted — part of a training confers nothing |
+| H | Two organizations linked | One row per organization | Each deleted |
+| I | A row at an organization this registration doesn't link | Untouched | Untouched |
+| J | Attended → cancelled → attended | — | Deleted, then created again |
+| K | Another attended training there, run while this row was open | — | Handed to that training, re-dated to its start |
+| L | Another attended training there, run before this row started | — | Deleted; the older engagement isn't revived |
+
+**Known gaps, left as is.** Each needs a combination of staff edits and attendance
+changes rare enough that guarding it would cost more than fixing it by hand:
+
+- **A reopen beside a newer row** (D) — reopening doesn't check for an active row staff
+  added since, so the person can hold two.
+- **A hand-ended row overlapping the training** (C) — a row staff ended after the
+  training's start still gets a new row beside it, so the two overlap.
+- **A pre-rule row dated to a later training** (B) — it blocks a new row, so the
+  organization's "Facilitators since" reads from the later training.
 
 ### D7 — What has to be tested
 
@@ -405,8 +434,9 @@ than inferred from the single-affiliation cases
 4. **Both questions on the same org** — Ongoing at a past training while Formerly
    active today, and vice versa.
 5. **The bucket agrees with the SQL scope** the index filter uses.
-6. **Reconciliation doesn't move an anchored verdict** — D6, both branches: the
-   minted row is deleted, the older row ended at the training date.
+6. **Reconciliation doesn't move an anchored verdict** — D6: the minted row is
+   deleted; an older row ended the day before the training (before 2026-11-29) leaves
+   every earlier anchor intact.
 7. **`registered` after the event is reported, never acted on** — D6c, asserted on
    both the plan's reason and that the row survives.
 8. **A transfer moves the row rather than ending it** — D6d: recording the transfer

@@ -69,6 +69,31 @@ RSpec.describe Affiliation, type: :model do
       address.destroy
       expect(affiliation.reload.organization_address_id).to be_nil
     end
+
+    context "when created without one" do
+      it "defaults to the organization's only address" do
+        address
+        expect(create(:affiliation, organization: organization).organization_address).to eq(address)
+      end
+
+      it "ignores an inactive address when picking the only one" do
+        address
+        create(:address, addressable: organization, inactive: true)
+        expect(create(:affiliation, organization: organization).organization_address).to eq(address)
+      end
+
+      it "stays blank when the organization has several addresses" do
+        create_list(:address, 2, addressable: organization)
+        expect(create(:affiliation, organization: organization).organization_address).to be_nil
+      end
+
+      it "stays blank on a later save after the organization gains its only address" do
+        affiliation = create(:affiliation, organization: organization)
+        address
+        affiliation.update!(start_date: Date.current)
+        expect(affiliation.reload.organization_address).to be_nil
+      end
+    end
   end
 
   describe '#active?' do
@@ -279,6 +304,32 @@ RSpec.describe Affiliation, type: :model do
       create(:affiliation, :facilitator, organization: org, start_date: 1.month.from_now, end_date: nil)
 
       expect(org.reload.organization_status).to eq(inactive_status)
+    end
+
+    it "notes on the organization why it went Inactive when its last facilitator affiliation is removed" do
+      org = create(:organization, organization_status: active_status)
+      affiliation = create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      affiliation.destroy!
+
+      note = org.comments.sole
+      expect(note).to have_attributes(topic: "Status", created_by_id: nil)
+      expect(note.body).to eq("Set to Inactive: no active facilitator affiliations left after #{affiliation.person.full_name}'s was removed.")
+    end
+
+    it "notes on the organization why it went back to Active" do
+      org = create(:organization, organization_status: inactive_status)
+
+      affiliation = create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      expect(org.comments.sole.body).to eq("Set to Active: #{affiliation.person.full_name} has an active facilitator affiliation.")
+    end
+
+    it "leaves no note when the status doesn't change" do
+      org = create(:organization, organization_status: active_status)
+      create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      expect(org.comments).to be_empty
     end
 
     %w[Pending Reinstate Unknown].each do |status_name|

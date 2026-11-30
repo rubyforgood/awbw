@@ -135,11 +135,21 @@ RSpec.describe "Affiliations index", type: :request do
         expect(ids_in(results(trained_at: training.id))).to be_empty
       end
 
-      it "falls back to the person's active facilitator-training registrations when unlinked" do
-        create(:event_registration, registrant: ana, event: training)
-        create(:event_registration, registrant: zed, event: training, status: "cancelled")
+      it "matches a training whose registration links the row's organization, whichever registration it's tied to" do
+        earlier = create(:event_registration, registrant: ana, event: create(:event, facilitator_training: true))
+        facilitator_row.update_column(:event_registration_id, earlier.id)
+        attended = create(:event_registration, registrant: ana, event: training)
+        attended.event_registration_organizations.create!(organization: facilitator_row.organization)
+        cancelled = create(:event_registration, registrant: zed, event: training, status: "cancelled")
+        cancelled.event_registration_organizations.create!(organization: job_row.organization)
 
         expect(ids_in(results(trained_at: training.id))).to eq([ facilitator_row.id ])
+      end
+
+      it "skips a training whose registration doesn't link the row's organization" do
+        create(:event_registration, registrant: ana, event: training)
+
+        expect(ids_in(results(trained_at: training.id))).to be_empty
       end
 
       it "doesn't fall back to events that aren't facilitator trainings" do
