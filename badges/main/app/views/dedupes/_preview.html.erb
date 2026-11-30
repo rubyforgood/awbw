@@ -71,7 +71,8 @@
 %>
 
 <%# Read-only inventory of each record's belongs_to links not shown as a field, then its audit
-    stamps. The merge fills the keeper's empty links from the deleted record and drops the rest. %>
+    stamps. The merge fills the keeper's empty links from the deleted record and drops the rest;
+    the stamps go to the keeper's change log. %>
 <%
   linked_associations ||= []
   linked_display = ->(record) {
@@ -85,9 +86,11 @@
   end
   audit_rows = audit_columns.map do |col|
     delete_val = record_to_delete.public_send(col.name)
-    dropped = delete_val.to_s.strip.present? && delete_val != record_to_keep.public_send(col.name)
+    differs = delete_val.to_s.strip.present? && delete_val != record_to_keep.public_send(col.name)
+    # The standard stamps outlive the merge as backdated events (Dedupable.log_merged_stamps).
+    lost_kind = Dedupable::AUDIT_COLUMNS.include?(col.name) ? :logged : :dropped
     { label: col.name.humanize, delete: read_only_display.call(col, record_to_delete), keep: read_only_display.call(col, record_to_keep),
-      delete_kind: (:dropped if dropped), keep_kind: nil }
+      delete_kind: (lost_kind if differs), keep_kind: nil }
   end
   reference_rows = link_rows + audit_rows
 %>

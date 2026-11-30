@@ -1,6 +1,7 @@
-<%# What the merge does with a value. Locals: kind (:dropped, :fills, :moves, :stays, :matches). %>
+<%# What the merge does with a value. Locals: kind (:dropped, :logged, :fills, :moves, :stays, :matches). %>
 <% label, classes = {
      dropped: [ "Will be dropped", "bg-amber-100 text-amber-800" ],
+     logged: [ "Kept in change log", "bg-gray-100 text-gray-500" ],
      fills: [ "Fills the keeper", "bg-emerald-100 text-emerald-800" ],
      moves: [ "Moves to keeper", "bg-emerald-100 text-emerald-800" ],
      stays: [ "Stays linked", "bg-gray-100 text-gray-500" ],

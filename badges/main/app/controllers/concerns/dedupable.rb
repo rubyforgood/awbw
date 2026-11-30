@@ -45,6 +45,45 @@ module Dedupable
     end
   end
 
+  MERGED_STAMP_NOTE = "Saved during a merge"
+
+  # Who created and last edited the deleted record, and when, written onto the keeper's
+  # change log at their original times so they outlive the merge. Its own Ahoy events
+  # already move to the keeper (ModelDeduper), so a stamp one of those covers is skipped —
+  # what's left is history older than Ahoy. Named apart from create/update so creation
+  # counts and the created_by backfill never read them as the keeper's own. Ahoy's tracker
+  # clamps an event to its visit's start, so these are written directly — and without the
+  # visit-required validation, since a merge with no tracked visit still keeps them.
+  def self.log_merged_stamps(keep, delete, visit:, label:)
+    properties = { resource_type: keep.class.name, resource_id: keep.id,
+                   resource_title: Analytics::EventBuilder.safe_title(keep),
+                   note: MERGED_STAMP_NOTE, merged_from: "#{label} (##{delete.id})" }
+    merged_stamps(delete).each do |action, time, user_id|
+      Ahoy::Event.new(visit: visit, user_id: user_id, time: time, properties: properties,
+                      resource_type: keep.class.name, resource_id: keep.id,
+                      name: "#{action}.#{keep.class.table_name.singularize}").save!(validate: false)
+    end
+  end
+
+  # [ action, time, user_id ] for each stamp of the deleted record its own events don't cover.
+  def self.merged_stamps(delete)
+    events = Ahoy::Event.where(resource_type: delete.class.name, resource_id: delete.id)
+    singular = delete.class.table_name.singularize
+    created_at = delete.try(:created_at)
+    updated_at = delete.try(:updated_at)
+
+    stamps = []
+    if created_at && !events.exists?(name: "create.#{singular}")
+      stamps << [ "created_before_merge", created_at, delete.try(:created_by_id) ]
+    end
+    # Never edited after creation: the created stamp already says it.
+    edited = updated_at && !(created_at && updated_at - created_at < 1.minute)
+    if edited && !events.where(name: "update.#{singular}", time: (updated_at - 1.minute)..).exists?
+      stamps << [ "edited_before_merge", updated_at, delete.try(:updated_by_id) ]
+    end
+    stamps
+  end
+
   # Copies the deleted record's value into each listed column the keeper left blank.
   def self.fill_blank_columns(keep, delete, columns)
     columns.each do |name|
@@ -176,6 +215,8 @@ module Dedupable
     # uniqueness validation scoped to name+email (people) doesn't see the record
     # being deleted as a conflict. Atomic: a failed save rolls the merge back.
     ActiveRecord::Base.transaction do
+      Dedupable.log_merged_stamps(record_to_keep, record_to_delete, visit: try(:ahoy)&.visit,
+                                  label: dedupe_merged_label(config, record_to_delete))
       deduper.merge(record_to_keep, record_to_delete)
       # After the duplicate's records have moved onto the keeper, reconcile any that
       # need it (e.g. re-crediting a moved scholarship to the keeper's registrant).
