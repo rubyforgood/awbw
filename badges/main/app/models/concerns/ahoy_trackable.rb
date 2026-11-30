@@ -59,6 +59,10 @@ module AhoyTrackable
   end
 
   def track_create_event
+    track_lifecycle_event("create", create_event_snapshot)
+  end
+
+  def create_event_snapshot
     extra = {}
 
     attrs = attributes.except("updated_at", "created_at")
@@ -68,7 +72,7 @@ module AhoyTrackable
     assoc_records = snapshot_nested_associated_records
     extra[:associated_records] = assoc_records if assoc_records.present?
 
-    track_lifecycle_event("create", extra)
+    extra
   end
 
   def track_update_event
