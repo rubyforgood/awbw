@@ -420,7 +420,8 @@ RSpec.describe EventRegistrationImporter do
       it "sets the registration date from RegisteredOn" do
         import_rows(%w[FirstName LastName EMail RegisteredOn], %w[Pat Example pat@example.org 3/14/2024])
 
-        expect(registration_of(Person.find_by(email: "pat@example.org")).created_at.to_date).to eq(Date.new(2024, 3, 14))
+        expect(registration_of(Person.find_by(email: "pat@example.org")).created_at)
+          .to eq(Date.new(2024, 3, 14).in_time_zone(Event::PROGRAM_ZONE))
       end
     end
 
@@ -811,7 +812,14 @@ RSpec.describe EventRegistrationImporter do
         registration = registration_of(Person.find_by(email: "pat@example.org"))
 
         expect(registration.invoice_requested).to be(true)
-        expect(registration.post_survey_completed_at.to_date).to eq(event.ends_on)
+        expect(registration.post_survey_completed_at.in_time_zone(Event::PROGRAM_ZONE).to_date).to eq(event.ends_on)
+      end
+
+      it "stamps a dated completion at Pacific midnight" do
+        import_rows(%w[FirstName LastName EMail CertificateSent], %w[Pat Example pat@example.org 3/14/2024])
+        sent_at = registration_of(Person.find_by(email: "pat@example.org")).certificate_sent_at
+
+        expect(sent_at).to eq(Date.new(2024, 3, 14).in_time_zone(Event::PROGRAM_ZONE))
       end
     end
 
