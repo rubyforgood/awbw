@@ -4,10 +4,12 @@
 <%# Mirrors the person's associated records: administrative system records, then
     content linked to the org or credited to its people. Members see this card too,
     so each button shows only to viewers its index page lets in. %>
+<%# Each entry is [records, index params, label]; grants filter by funder, not org. %>
 <% administrative = [
-     organization.event_registrations,
-     organization.workshop_logs,
-     (monthly_reports if monthly_reports.exists?)
+     [organization.event_registrations, org_filter],
+     [organization.grants, { funder_id: organization.id, funder_type: "Organization" }, "Grants (as funder)"],
+     [organization.workshop_logs, org_filter],
+     ([monthly_reports, org_filter] if monthly_reports.exists?)
    ].compact %>
 <%# Column flow pairs each record type with its related idea: community news /
     resources · stories / story ideas · workshops / workshop ideas · workshop
@@ -26,13 +28,14 @@
 
 <div class="mb-5">
   <h3 class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase">Administrative</h3>
-  <ul class="columns-1 gap-x-6 sm:columns-2 md:columns-3">
-    <% administrative.each do |records| %>
+  <%# One row on md+, cards sized to their labels so none truncate. %>
+  <ul class="grid gap-y-2 md:flex md:gap-x-3">
+    <% administrative.each do |records, filter, label| %>
       <% next unless allowed_to?(:index?, records.klass) %>
-      <li class="mb-2 break-inside-avoid"><%= index_button records, params: org_filter %></li>
+      <li class="md:min-w-0 md:flex-auto"><%= index_button records, params: filter, label: label %></li>
     <% end %>
     <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
-      <li class="mb-2 break-inside-avoid">
+      <li class="md:min-w-0 md:flex-auto">
         <%= link_to organization_activity_path(organization),
                     data: { turbo_prefetch: false },
                     class: "group flex items-center gap-3 w-full px-3 py-2 rounded-lg admin-only bg-blue-50 hover:bg-blue-100 border border-gray-200 transition-colors duration-200 shadow-sm" do %>

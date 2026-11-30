@@ -1,0 +1,9 @@
+name: "Access the grants an organization funded from its edit page"
+area: people
+display_status: admin_facing
+released_on: 2026-11-30
+pr_number: 3105
+summary: >-
+  An organization's edit page now has a "Grants (as funder)" card under
+  Associated records, opening the grants it funded. The Administrative cards
+  there now fit on one row.
