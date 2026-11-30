@@ -258,6 +258,22 @@ RSpec.describe Analytics::PersonActivityEvents do
           .to include(event(resource_type: "MembershipInvoice", resource_id: invoice.id))
       end
 
+      it "includes discounts on their registrations, even once deleted with their allocation" do
+        live = Discount.create!(amount_cents: 5_000)
+        registration.event.update!(cost_cents: 10_000)
+        create(:allocation, source: live, allocatable: registration, amount: 5_000)
+        event(resource_type: "Allocation", resource_id: 9_301, name: "destroy.allocation",
+              properties: { "attributes" => { "allocatable_type" => "EventRegistration", "allocatable_id" => registration.id,
+                                              "source_type" => "Discount", "source_id" => 9_302 } })
+        added = event(resource_type: "Discount", resource_id: live.id, name: "create.discount")
+        removed = event(resource_type: "Discount", resource_id: 9_302, name: "destroy.discount")
+        elsewhere = event(resource_type: "Discount", resource_id: 9_303, name: "destroy.discount")
+
+        relation = described_class.new(person).relation
+        expect(relation).to include(added, removed)
+        expect(relation).not_to include(elsewhere)
+      end
+
       it "includes allocations against anything they owe" do
         payment = create(:payment, person: person)
         invoice = create(:membership_invoice, membership: create(:membership, person: person))

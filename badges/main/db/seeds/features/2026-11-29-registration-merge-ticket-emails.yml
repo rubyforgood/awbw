@@ -1,0 +1,11 @@
+name: "Registration merge shows who got which ticket link"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-29
+pr_number: 3100
+summary: >-
+  When merging two registrations, the preview shows each registrant's person ID,
+  how many emails they were sent, and which of those emails carried their ticket
+  link, so you can pick the link to keep.
+pro_tips:
+  - "Click an email's subject to open it; click the email total to see everything sent to that person."

@@ -3435,6 +3435,16 @@ RSpec.describe "Events", type: :request do
         expect(page).to have_link("Stella Staffer", href: staff_href, visible: :all)
       end
 
+      it "names the event in the header by its full title, with the abbreviation on its own row" do
+        event.update!(title: "Online Facilitator Training", abbreviation: "ODT2024")
+
+        get dashboard_event_path(event)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css("p", exact_text: "ODT2024")
+        expect(page).to have_link("Online Facilitator Training", href: edit_event_path(event))
+      end
+
       it "renders the dashboard with registrant count and organizations" do
         get dashboard_event_path(event)
 

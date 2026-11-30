@@ -1,0 +1,16 @@
+<%# The event a page is scoped to, above its centered title: the abbreviation on
+    its own row (when set), the full title linking to the event's edit page, and
+    the dates. Shared by the dashboard, the registrants page and the report
+    header so the page family names its event the same way.
+
+    Locals:
+      event: the Event %>
+<% event = event.decorate %>
+<% if event.abbreviation.present? %>
+  <p class="text-sm font-semibold tracking-wide text-gray-500 uppercase"><%= event.abbreviation %></p>
+<% end %>
+<%= link_to event.title, edit_event_path(event),
+      class: "block text-base font-semibold text-gray-700 hover:text-gray-900 hover:underline #{"mt-1" if event.abbreviation.present?}" %>
+<% if event.start_date.present? %>
+  <p class="mt-1 text-sm text-gray-500"><%= event.date_range %></p>
+<% end %>
