@@ -129,6 +129,11 @@ A blank start becomes the sign-up date; any other start, the 1st of a month incl
 alone. An import never sets or clears a JA's end date; only closing it from
 the profile ends it (decided 2026-11-28).
 
+The sign-up day is `EventRegistration#registered_on`: the registration's `created_at` read in
+Pacific, and for a transferred registration the first one's in its chain. An import stores a
+date-only sign-up, survey or certificate day at midnight Pacific, so it reads back as that day
+(decided 2026-11-28). Registration and org linking follow the same rule (ADR-0003 D1).
+
 ### D7 — The facilitator affiliation
 
 Only for someone who completed a training (ADR-0003 D1: only an attended training confers
