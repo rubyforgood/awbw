@@ -36,8 +36,9 @@ what has to be true for the annual grant figures to be trustworthy.
 
 ### D1 — One table, two relationships
 
-An `Affiliation` is a Person ↔ Organization link. Its `title` decides which of two
-relationships it records, and they are not interchangeable:
+An `Affiliation` is a Person ↔ Organization link. Its kind (the `type` column, `job` or
+`facilitator`, since #3076) decides which of two relationships it records, and they are not
+interchangeable. The title is only a label:
 
 - **Job affiliation** — the role the person holds at the org ("Counselor",
   "Program Director", "Lead Facilitator"). It answers *who this person is to this
@@ -52,16 +53,15 @@ relationships it records, and they are not interchangeable:
   - **An approved "Add a new affiliation" request** — its proposed start, else the day
     it was requested, unless it ended before then.
   - **Hand entry** — the start field opens on today; staff change or clear it.
-- **Facilitator affiliation** — `title` exactly `"Facilitator"` (trimmed,
-  case-sensitive; see `Affiliation#facilitator?` and the `.facilitators` scope). It
+- **Facilitator affiliation** — `type` `facilitator` (`Affiliation#facilitator?` and the
+  `.facilitators` scope). It carries no title; screens show it as "Facilitator". It
   answers *this organization was running an art program, staffed by this person,
   over this period.* It is dated to the training that conferred it (ADR-0001 D8).
 
 **Only the facilitator affiliation feeds program status.** A job affiliation never
 makes an org active, never makes it Ongoing, and is never touched by
 reconciliation. One person can hold both at the same org at the same time, and
-normally does — a "Lead Facilitator" job affiliation plus a standing "Facilitator"
-one (`AffiliationServices::CreateFromRegistration`).
+normally does — a "Lead Facilitator" job affiliation plus a facilitator one (`AffiliationServices::CreateFromRegistration`).
 
 **Being a facilitator is conferred by a training, not by attending an event.** Only
 an attended `facilitator_training` registration mints a facilitator affiliation; other
