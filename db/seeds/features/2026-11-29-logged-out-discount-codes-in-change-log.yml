@@ -1,0 +1,7 @@
+name: "Discount codes used while logged out show in a registration's change log"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  When a registrant applies a discount code without signing in, the registration's
+  change log now shows it, credited to the registrant, with the source "discount_code".

@@ -29,6 +29,16 @@ RSpec.describe Analytics::RegistrationActivityEvents do
       expect(described_class.new(registration).change_log).to include(created, destroyed, added, removed)
     end
 
+    it "includes its CE registrations' allocations, deleted ones too" do
+      ce = create(:continuing_education_registration, event_registration: registration)
+      allocation = create(:allocation, allocatable: ce)
+      paid = event(resource_type: "Allocation", resource_id: allocation.id, name: "create.allocation")
+      removed = event(resource_type: "Allocation", resource_id: 9_405, name: "destroy.allocation",
+                      attributes: { "allocatable_type" => "ContinuingEducationRegistration", "allocatable_id" => ce.id })
+
+      expect(described_class.new(registration).change_log).to include(paid, removed)
+    end
+
     it "leaves out other registrations' money" do
       other = create(:event_registration)
       allocation = create(:allocation, allocatable: other)
