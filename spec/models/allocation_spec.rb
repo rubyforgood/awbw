@@ -199,6 +199,13 @@ RSpec.describe Allocation, type: :model do
       expect(event.properties["attributes"]).to include("amount" => 15_000, "allocatable_id" => registration.id)
     end
 
+    it "shows on the registration's change log" do
+      card_payment.save!
+      allocation = create(:allocation, source: card_payment, allocatable: registration, amount: 15_000)
+
+      expect(Analytics::RegistrationActivityEvents.new(registration).change_log.mutations).to include(logged(allocation))
+    end
+
     it "logs other sources as made by the system, with no user when the payer has no account" do
       payment = create(:payment, amount_cents: 15_000, amount_cents_remaining: 15_000)
       allocation = create(:allocation, source: payment, allocatable: registration, amount: 15_000)
