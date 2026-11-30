@@ -10,6 +10,7 @@ class Affiliation < ApplicationRecord
   TYPES = [ TYPE_JOB, TYPE_FACILITATOR ].freeze
 
   FACILITATOR_LABEL = "Facilitator".freeze
+  ORGANIZATION_STATUS_COMMENT_TOPIC = "Status".freeze
 
   # Status taxonomy shown as a chip on each person's row, in display order.
   STATUSES = %w[ Active Upcoming Inactive ].freeze
@@ -148,11 +149,16 @@ class Affiliation < ApplicationRecord
     present ? where(person_id: ids) : where.not(person_id: ids)
   }
 
-  # Its own linked registration's event; with no link, any facilitator training the person registered for and didn't drop.
+  # Its own linked registration's event, or a facilitator training the person didn't drop
+  # whose registration links this organization — whichever registration the row is tied to.
   scope :trained_at_event, ->(event_id) {
-    trainings = EventRegistration.active.where(event_id: Event.facilitator_trainings.where(id: event_id).select(:id))
+    registered_here = EventRegistrationOrganization.joins(:event_registration)
+      .merge(EventRegistration.active)
+      .where(event_registrations: { event_id: Event.facilitator_trainings.where(id: event_id).select(:id) })
+      .where("event_registrations.registrant_id = affiliations.person_id")
+      .where("event_registration_organizations.organization_id = affiliations.organization_id")
     where(event_registration_id: EventRegistration.where(event_id:).select(:id))
-      .or(where(event_registration_id: nil, person_id: trainings.select(:registrant_id)))
+      .or(where(registered_here.arel.exists))
   }
 
   def self.training_event_choices
@@ -276,6 +282,7 @@ class Affiliation < ApplicationRecord
   # Runs before validation so a reassigned org drops its stale organization_address_id
   # before organization_address_belongs_to_organization would reject it.
   before_validation :reset_org_scoped_links_on_org_change, on: :update
+  before_validation :default_to_sole_address, on: :create
   before_save :set_inactive_from_dates
   after_save :sync_organization_status_with_affiliations
   after_save :sync_organization_affiliation_dates
@@ -383,18 +390,22 @@ class Affiliation < ApplicationRecord
   #    link is separate and is updated in its org-linking step.
   #  - organization_address_id is re-pointed at the new org: an old-org address
   #    would fail organization_address_belongs_to_organization. If the new org has
-  #    exactly one address we adopt it; otherwise it's left blank for an admin to
-  #    set after saving.
+  #    exactly one active address we adopt it; otherwise it's left blank for an
+  #    admin to set after saving.
   def reset_org_scoped_links_on_org_change
     return unless organization_id_changed?
 
     self.event_registration_id = nil
-    self.organization_address_id = sole_address_id_for_new_organization
+    self.organization_address_id = sole_address_id
   end
 
-  def sole_address_id_for_new_organization
-    addresses = Organization.find_by(id: organization_id)&.addresses
-    addresses.first.id if addresses&.one?
+  def default_to_sole_address
+    self.organization_address_id ||= sole_address_id
+  end
+
+  def sole_address_id
+    ids = Address.active.where(addressable_type: "Organization", addressable_id: organization_id).limit(2).pluck(:id)
+    ids.first if ids.one?
   end
 
   # An explicit assignment wins: the date rule alone still reads a row ending today
@@ -455,6 +466,7 @@ class Affiliation < ApplicationRecord
       change: "status_set_to_inactive",
       reason: "no_active_affiliations"
     )
+    note_organization_status("Set to Inactive: no active facilitator affiliations left#{inactive_trigger}.")
   end
 
   # Only flip back from "Inactive" — the status the deactivation callback sets.
@@ -475,5 +487,16 @@ class Affiliation < ApplicationRecord
       change: "status_set_to_active",
       reason: "regained_active_affiliation"
     )
+    note_organization_status("Set to Active: #{person.full_name} has an active facilitator affiliation.")
+  end
+
+  def inactive_trigger
+    return "" unless facilitator?
+
+    " after #{person.full_name}'s #{destroyed? ? "was removed" : "ended"}"
+  end
+
+  def note_organization_status(body)
+    organization.comments.create_as_system!(topic: ORGANIZATION_STATUS_COMMENT_TOPIC, body: body)
   end
 end

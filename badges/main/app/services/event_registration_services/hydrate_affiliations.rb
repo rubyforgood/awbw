@@ -104,8 +104,10 @@ module EventRegistrationServices
         return
       end
 
+      held_since = affiliation.start_date if affiliation.event_registration_id.nil?
       affiliation.start_date = training_date unless dated_by_attendance?(affiliation)
       tie(affiliation)
+      AffiliationServices::FollowAttendance.note_held(affiliation, since: held_since) if affiliation.saved_change_to_event_registration_id?
     end
 
     def tie(facilitator)

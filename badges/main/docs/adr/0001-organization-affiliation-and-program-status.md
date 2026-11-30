@@ -89,7 +89,7 @@ precedence order:
 - **No** facilitator affiliation → **Never active**
 
 "Facilitator affiliation" here means one that records real facilitation: a
-zero-length (`start == end`) row is a no-show's deactivated stub and counts for
+zero-length (`start == end`) row is a no-show's stub from an older reconciliation and counts for
 nothing, on this question as on the anchored one (D8a).
 
 Upcoming is distinct from Formerly active: an org whose only facilitator is
@@ -234,10 +234,9 @@ basis the numbers don't have.
 ### D8 — Registration mints the facilitator affiliation, dated to the training
 
 A facilitator-training registration creates the registrant's Facilitator
-affiliation at submission time (`AffiliationServices::CreateFromRegistration`,
-from both the public registration flow and admin org-linking), with
-`start_date = event.start_date` — except an on-demand training's, which starts when the
-person is marked attended (ADR-0003 D6e). Dating it to the training rather than to the
+affiliation when it's marked attended (ADR-0003 D6e — or at org linking, if already
+attended), with `start_date = event.start_date` — except an on-demand training's,
+which starts the day the person is marked attended. Dating it to the training rather than to the
 submission is what lets D5 drop self-exclusion: the minted row is never "prior
 history" for its own training. An event with no start date is the one gap — the
 affiliation then falls back to the creation date. That event has no anchor either,
@@ -248,9 +247,9 @@ than one of them silently using "today".
 
 A no-show / cancelled / transferred-out facilitator-training registration leaves a
 **zero-length** (`start_date == end_date`) Facilitator affiliation: D8 mints the row
-dated to the training, then reconciliation ends it — and it can't end before it
-starts, so `deactivation_end_date` clamps the end to the start date
-(`AffiliationServices::ReconcilePerson`). That row represents **no facilitation**, so
+dated to the training, then reconciliation ended it — and it couldn't end before it
+started, so the end was clamped to the start date. Reconciliation now deletes such
+a row instead (ADR-0003 D6), but the ones it ended before 2026-11-29 remain. That row represents **no facilitation**, so
 **no organization-level reading of the facilitator program counts it** — not the
 anchored verdict, and not the "now" question of D3:
 
@@ -263,11 +262,11 @@ anchored verdict, and not the "now" question of D3:
   and the chip it filters on still agree (D3).
 
 **Only an attended training confers facilitation.** A *partial* attendance
-(`incomplete_attendance`) leaves the same zero-length shape — ADR-0003 D6 ends that row
-rather than deleting it, and an end date can't precede its own start — and it counts for
-nothing here either. Being present for part of a training is kept **on the record**
-(the row and its comments survive); it is not a facilitation period. ADR-0003 D6 is
-amended to match.
+(`incomplete_attendance`) creates no facilitator affiliation (ADR-0003 D6e), and
+reconciliation deletes a pre-D6e row minted for one (ADR-0003 D6, revised 2026-11-29).
+Being present for part of a training is recorded on the registration, not as a
+facilitation period. A zero-length row left over from before that revision still counts
+for nothing here.
 
 The rule lives in one place at each end: `Affiliation#zero_length?` and its SQL twin
 `Affiliation.zero_length` / `.with_duration`, locked together by an agreement spec.
@@ -338,7 +337,7 @@ coincide when no organization attended twice.
   affiliations dated to the 1st that precede a training the same month before
   trusting a historical year's New figures.
 - **What creates a facilitator affiliation:** since #2194 only a facilitator
-  *training* registration mints one (non-training registrations get a job
+  *training* registration mints one — once it's marked attended, ADR-0003 D6e (non-training registrations get a job
   affiliation instead), and the row records its creating `event_registration_id`.
   That makes the D3 status buckets — which now key off facilitator affiliations
   alone — a read on training participation rather than on any registration.

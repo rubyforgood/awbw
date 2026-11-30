@@ -45,10 +45,19 @@ They can legitimately disagree. An org can read **Ongoing** at a training in 202
 ## Where facilitator affiliations come from
 
 - **Registering someone for a facilitator training** and linking them to an
-  organization creates their facilitator affiliation, **dated to the training's start
-  date** — not to the day they registered.
-  - **On-demand training:** it's **Upcoming**, dated to the training's end date, until
-    you mark them **Attended**; then it starts that day. Un-marking Attended puts it back.
+  organization creates only their job affiliation.
+- **Marking them Attended** creates their facilitator affiliation with each linked
+  organization, **dated to the training's start date** — not to the day you marked it.
+  - **On-demand training:** it starts the day you mark them **Attended**.
+  - **Un-marking Attended** removes it — including changing them to partial attendance.
+    - If they attended another training with that organization since, it moves to that
+      training instead.
+  - **Re-marking Attended** reopens one that reconciliation had ended; un-marking
+    leaves it open.
+- **Not attending never ends a facilitator affiliation they already had** — from an
+  earlier training or entered by hand. Attending again is optional, so skipping a
+  training doesn't mean they stopped facilitating. End it by hand if they did.
+  - **Linking an organization after they're marked Attended** creates it then.
 - **Registering for anything that isn't a facilitator training** creates the job
   affiliation only. Attending an event does not make anyone a facilitator.
 - **By hand** — you can add, edit, and end affiliations on the person's edit page, the
@@ -136,10 +145,10 @@ as two periods, not one unbroken range.
 - **A facilitator affiliation that starts and ends on the same day**, which is the
   trace a not-completed training leaves behind.
 
-A partial attendance is still **kept on the record** — the affiliation and its
-comments stay, and the organization still appears normally in that training's own
-dashboard and report figures, because it was an active registration. What it doesn't
-do is give the organization a facilitation period going forward.
+A partial attendance gives them **no facilitator affiliation** — the same as a
+no-show. It stays on their registration (status and day-by-day sign-ins), and the
+organization still appears normally in that training's own dashboard and report
+figures, because it was an active registration.
 
 On the org edit page, a training the org **only** registered for inactively gets a
 **red attendance chip** — "No show", "Cancelled", "Transferred out" — instead of a
@@ -150,20 +159,13 @@ training, it keeps its normal program status chip.
 
 ## After a training: no-shows and cancellations
 
-Nothing ends a no-show's facilitator affiliation automatically — do it by hand on the
-affiliation's edit page.
+A facilitator affiliation is only created once someone is marked **Attended**, so a
+no-show or cancellation leaves nothing to clean up.
 
-- **Delete** the row **this** training created when they never turned up — it recorded
-  an assumption that never came true.
-- **End** an **older** row (hand-entered, or from an earlier training) — never delete
-  it, because it records facilitation that really happened.
-
-Two rules worth knowing:
-
-- **End it the day *before* the training.** A row that ended the same day
-  another starts would count on both and double the person in any date total — and the
-  row is being ended precisely because we have no record they completed a training
-  there, so it must not still count as active on that date.
+- **Un-marking Attended** removes the row attendance created.
+- **An older affiliation stays.** One from an earlier training or entered by hand isn't
+  ended when they skip a later training — attending again is optional. End it by hand on
+  the affiliation's edit page only if they've truly stopped facilitating.
 - **A transfer is not a failure.** Recording the transfer moves the affiliation the
   registration created to the destination training (re-dated to it), and undoing the
   transfer moves it back. An older affiliation is left alone.
@@ -214,7 +216,7 @@ dates alone would still read as active for the rest of the day.
 |---|---|
 | …say **Never active** when someone's clearly linked? | Their title isn't exactly "Facilitator", or their only training was a no-show |
 | …say **New** at a training it has attended before? | The earlier training didn't leave a facilitator affiliation — check for a red attendance chip on its edit page |
-| …say **Reinstated** rather than Ongoing at a training? | Every earlier facilitator affiliation had ended before that date. Ending a no-show's row the day before the training produces exactly this |
+| …say **Reinstated** rather than Ongoing at a training? | Every earlier facilitator affiliation had ended before that date. Before Nov 29, 2026, reconciliation ended rows the day before a training nobody completed, which produces exactly this |
 | …read **Ongoing** in 2022 but **Formerly active** today? | Those are the two different questions. Both are correct |
 | …show a **status mismatch warning**? | The legacy stored status field disagrees with the affiliations. The affiliations win; the warning is there to surface the drift |
 | …have a **red chip** on a training? | Nobody from the org had an active registration there — no show, cancelled, or transferred out |

@@ -55,10 +55,10 @@ in both editors belongs in the core, not a wrapper.
 
 | Scenario | Confers Facilitator | End-dating |
 |---|---|---|
-| `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — dated to the event's end until marked attended, then that day (ADR-0003 D6e) | none |
+| `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — once marked attended, dated to that day (ADR-0003 D6e) | none |
 | `reinstatement` (form role) | yes — dated to submission, only when no active one exists | none |
 | `new_job` (form role) | yes — dated to submission; the job affiliation is start-dated too | other orgs' affiliations |
-| `facilitator_training` (scheduled facilitator-training event) | yes — dated to event start | none |
+| `facilitator_training` (scheduled facilitator-training event) | yes — once marked attended, dated to event start (ADR-0003 D6e) | none |
 | `non_facilitator_training` (any other event) | no — job affiliation only | none |
 
 The on-demand path is **one scenario** however it arrives — registering on
@@ -107,10 +107,10 @@ multi-org facilitator changing only one job) gets corrected.
 shared with new_job), dated the day before the new affiliation starts — but only at the organizations the
 requester ticked, so a multi-org facilitator changing one job keeps the others.
 
-**Reconciliation ends rows the same way**, for the first of those reasons —
-[ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6. Keep the two
-in step: they are one convention with two callers, and a reader who finds only one
-of them will assume it is local to that flow.
+**Reconciliation ended rows the same way** until 2026-11-29, when it stopped ending
+older rows ([ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6).
+The endings it applied then share this date, which is how ADR-0003 D6a still
+recognises them.
 
 ### D5 — "Linked" on the submission side is a direct link only; no join table
 

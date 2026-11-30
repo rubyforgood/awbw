@@ -1,0 +1,10 @@
+name: "New affiliations use the organization's only address"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+summary: >-
+  When an affiliation is created without a work address and its organization
+  has exactly one active address, the affiliation now uses that address.
+pro_tips:
+  - "Organizations with several addresses still leave it blank for you to choose."
+  - "Inactive addresses don't count, so an organization with one active address still gets it filled in."

@@ -55,6 +55,25 @@ RSpec.describe AttendeesBreakdowns do
     expect(breakdowns.school_district_registrant_ids_by_district["Austin ISD"]).to eq([ person.id ])
   end
 
+  it "reads the district from their affiliation there even when it's tied to another registration" do
+    organization = create(:organization)
+    registration.event_registration_organizations.create!(organization: organization)
+    create(:address, addressable: organization, district: "Austin ISD")
+    site = create(:address, addressable: organization, district: "Dallas ISD")
+    earlier = create(:event_registration, registrant: person, event: create(:event, facilitator_training: true))
+    create(:affiliation, person: person, organization: organization, organization_address: site, event_registration: earlier)
+
+    expect(breakdowns.school_district_counts).to eq("Dallas ISD" => 1)
+  end
+
+  it "falls back to the organization's only address when their affiliation has none" do
+    organization = create(:organization)
+    registration.event_registration_organizations.create!(organization: organization)
+    create(:address, addressable: organization, district: "Austin ISD")
+
+    expect(breakdowns.school_district_counts).to eq("Austin ISD" => 1)
+  end
+
   it "counts scholarship recipients and CE registrants across training registrations" do
     scholarship = create(:scholarship, recipient: person, amount_cents: 1_000)
     create(:allocation, source: scholarship, allocatable: registration, amount: 1_000)

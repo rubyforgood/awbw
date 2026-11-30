@@ -308,29 +308,54 @@ class AttendeesBreakdowns
       .pluck(:organization_id, Arel.sql("event_registrations.registrant_id"))
   end
 
-  # [ [ district, person_id ], ... ] from the affiliations linked to the attended-
-  # training registrations (the org each attendee registered under), via the
-  # affiliation's chosen organization address (Affiliation#organization_address →
-  # Address#district). Attendees whose affiliation has no organization address, or
-  # whose org address has a blank district, are absent. Someone who registered under
-  # more than one district appears once per district.
+  # [ [ district, person_id ], ... ] for each organization an attendee registered under
+  # (or holds an affiliation tied to their registration at):
+  # the address on their affiliation there, whichever registration it's tied to (a
+  # current one first), else the organization's only address. Attendees with neither, or
+  # whose address has a blank district, are absent. Someone who registered under more
+  # than one district appears once per district.
   def affiliation_district_pairs
     @affiliation_district_pairs ||= begin
-      pairs = Affiliation
-        .where(event_registration_id: registration_ids)
-        .where.not(organization_address_id: nil)
-        .pluck(:organization_address_id, :person_id)
+      pairs = (org_registrant_pairs + tied_affiliation_pairs).uniq
+      address_ids = affiliation_address_ids(pairs)
+      sole = sole_address_ids(pairs.map(&:first).uniq)
+      address_by_pair = pairs.to_h { |pair| [ pair, address_ids[pair] || sole[pair.first] ] }
       district_by_address_id = Address
         .active
-        .where(id: pairs.map(&:first).uniq)
+        .where(id: address_by_pair.values.compact.uniq)
         .where.not(district: [ nil, "" ])
         .pluck(:id, :district)
         .to_h
-      pairs.filter_map do |address_id, person_id|
+      address_by_pair.filter_map do |(_org_id, person_id), address_id|
         district = district_by_address_id[address_id]
         [ district, person_id ] if district
-      end
+      end.uniq
     end
+  end
+
+  def tied_affiliation_pairs
+    Affiliation.where(event_registration_id: registration_ids).pluck(:organization_id, :person_id)
+  end
+
+  def affiliation_address_ids(pairs)
+    return {} if pairs.empty?
+
+    Affiliation
+      .where(organization_id: pairs.map(&:first).uniq, person_id: pairs.map(&:last).uniq)
+      .where.not(organization_address_id: nil)
+      .order(Arel.sql("affiliations.end_date IS NULL DESC, affiliations.updated_at DESC"))
+      .pluck(:organization_id, :person_id, :organization_address_id)
+      .each_with_object({}) { |(org_id, person_id, address_id), ids| ids[[ org_id, person_id ]] ||= address_id }
+  end
+
+  def sole_address_ids(organization_ids)
+    return {} if organization_ids.empty?
+
+    Address.active
+      .where(addressable_type: "Organization", addressable_id: organization_ids)
+      .group(:addressable_id).having("COUNT(*) = 1")
+      .pluck(:addressable_id, Arel.sql("MIN(addresses.id)"))
+      .to_h
   end
 
   # Judged on #as_of — the event's start date when the caller is scoped to one,
