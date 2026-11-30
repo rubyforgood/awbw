@@ -306,6 +306,32 @@ RSpec.describe Affiliation, type: :model do
       expect(org.reload.organization_status).to eq(inactive_status)
     end
 
+    it "notes on the organization why it went Inactive when its last facilitator affiliation is removed" do
+      org = create(:organization, organization_status: active_status)
+      affiliation = create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      affiliation.destroy!
+
+      note = org.comments.sole
+      expect(note).to have_attributes(topic: "Status", created_by_id: nil)
+      expect(note.body).to eq("Set to Inactive: no active facilitator affiliations left after #{affiliation.person.full_name}'s was removed.")
+    end
+
+    it "notes on the organization why it went back to Active" do
+      org = create(:organization, organization_status: inactive_status)
+
+      affiliation = create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      expect(org.comments.sole.body).to eq("Set to Active: #{affiliation.person.full_name} has an active facilitator affiliation.")
+    end
+
+    it "leaves no note when the status doesn't change" do
+      org = create(:organization, organization_status: active_status)
+      create(:affiliation, :facilitator, organization: org, inactive: false, end_date: nil)
+
+      expect(org.comments).to be_empty
+    end
+
     %w[Pending Reinstate Unknown].each do |status_name|
       it "leaves a #{status_name} organization untouched when it regains an active affiliation" do
         status = OrganizationStatus.find_or_create_by!(name: status_name)

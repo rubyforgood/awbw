@@ -1,0 +1,11 @@
+name: "Automatic organization status changes leave a note"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+summary: >-
+  When an organization is set to Inactive because its last active facilitator
+  affiliation ended or was removed, or back to Active when one returns, a system
+  note on the organization says why.
+pro_tips:
+  - "The note names the person whose facilitator affiliation caused the change."
+  - "Look for the Status topic in the organization's comments."

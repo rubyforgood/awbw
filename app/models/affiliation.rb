@@ -10,6 +10,7 @@ class Affiliation < ApplicationRecord
   TYPES = [ TYPE_JOB, TYPE_FACILITATOR ].freeze
 
   FACILITATOR_LABEL = "Facilitator".freeze
+  ORGANIZATION_STATUS_COMMENT_TOPIC = "Status".freeze
 
   # Status taxonomy shown as a chip on each person's row, in display order.
   STATUSES = %w[ Active Upcoming Inactive ].freeze
@@ -465,6 +466,7 @@ class Affiliation < ApplicationRecord
       change: "status_set_to_inactive",
       reason: "no_active_affiliations"
     )
+    note_organization_status("Set to Inactive: no active facilitator affiliations left#{inactive_trigger}.")
   end
 
   # Only flip back from "Inactive" — the status the deactivation callback sets.
@@ -485,5 +487,16 @@ class Affiliation < ApplicationRecord
       change: "status_set_to_active",
       reason: "regained_active_affiliation"
     )
+    note_organization_status("Set to Active: #{person.full_name} has an active facilitator affiliation.")
+  end
+
+  def inactive_trigger
+    return "" unless facilitator?
+
+    " after #{person.full_name}'s #{destroyed? ? "was removed" : "ended"}"
+  end
+
+  def note_organization_status(body)
+    organization.comments.create_as_system!(topic: ORGANIZATION_STATUS_COMMENT_TOPIC, body: body)
   end
 end
