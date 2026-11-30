@@ -431,8 +431,9 @@ class StoryImporter
       grant = Grant.where("LOWER(name) = ?", name.downcase).first
       next comment(story, "Imported grant not in portal: #{name}") unless grant
 
-      if author&.persisted?
-        Scholarship.find_or_create_by!(recipient: author, grant: grant)
+      period = grant.current_period
+      if author&.persisted? && period
+        Scholarship.find_or_create_by!(recipient: author, grant_period: period)
       else
         comment(story, "Imported grant (no author to link a scholarship): #{grant.name}")
       end

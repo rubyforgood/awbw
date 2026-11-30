@@ -32,10 +32,10 @@
     <td style="padding: 4px 0; color:#6b7280;">Award amount</td>
     <td style="padding: 4px 0;"><strong><%= dollars_from_cents(@scholarship.amount_cents) %></strong></td>
   </tr>
-  <% if @scholarship.grant.present? %>
+  <% if @scholarship.grant_period.present? %>
     <tr>
       <td style="padding: 4px 0; color:#6b7280;">Grant</td>
-      <td style="padding: 4px 0;"><strong><%= @scholarship.grant.name_with_funder %></strong></td>
+      <td style="padding: 4px 0;"><strong><%= @scholarship.grant_period.name_with_funder %></strong></td>
     </tr>
   <% end %>
   <% if @response&.contribution_cents.present? %>

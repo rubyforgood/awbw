@@ -98,8 +98,8 @@ RSpec.describe EventScholarshipReport do
       expect(column.scholarship_count).to eq(1)
     end
 
-    it "scopes scholarship figures to a grant series" do
-      report = described_class.new([ event.decorate ], grant_series: Grant.find_by(funder: funder))
+    it "scopes scholarship figures to one grant" do
+      report = described_class.new([ event.decorate ], grant: Grant.find_by(funder: funder))
       expect(report.years.first.columns.first.scholarship_cents).to eq(4_000)
     end
 

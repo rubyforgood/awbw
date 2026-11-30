@@ -14,30 +14,6 @@ RSpec.describe GrantDecorator, type: :decorator do
     end
   end
 
-  describe "compact picker amounts" do
-    it "abbreviates thousands with one decimal, trimming trailing zeros" do
-      grant = create(:grant, amount_cents: 1_000_000)
-      create(:scholarship, grant:, amount_cents: 250_000)
-      expect(grant.decorate.remaining_compact).to eq("$7.5k")
-      expect(grant.decorate.amount_compact).to eq("$10k")
-    end
-
-    it "uses plain dollars under a thousand" do
-      grant = create(:grant, amount_cents: 90_000)
-      create(:scholarship, grant:, amount_cents: 15_000)
-      expect(grant.decorate.remaining_compact).to eq("$750")
-      expect(grant.decorate.amount_compact).to eq("$900")
-    end
-  end
-
-  describe "#funds_remaining_summary" do
-    it "reads as a compact remaining-of-total available summary" do
-      grant = create(:grant, amount_cents: 1_000_000)
-      create(:scholarship, grant:, amount_cents: 250_000)
-      expect(grant.decorate.funds_remaining_summary).to eq("$7.5k of $10k available")
-    end
-  end
-
   describe "#allocation_percentage" do
     it "returns the rounded percentage awarded in scholarships" do
       grant = create(:grant, amount_cents: 100_000)
@@ -152,6 +128,19 @@ RSpec.describe GrantDecorator, type: :decorator do
 
     it "renders nothing for grants not given in memoriam" do
       expect(create(:grant, :planned_giving).decorate.in_memoriam_badge).to be_nil
+    end
+  end
+
+  describe "#periods_summary" do
+    it "shows the single period's label" do
+      grant = create(:grant, funds_received_on: Date.new(2026, 1, 5))
+      expect(grant.decorate.periods_summary).to eq("2026")
+    end
+
+    it "counts periods once the grant has recurred" do
+      grant = create(:grant, funds_received_on: Date.new(2025, 1, 5))
+      create(:grant_period, grant:, funds_received_on: Date.new(2026, 1, 5))
+      expect(grant.reload.decorate.periods_summary).to eq("2 periods · latest 2026")
     end
   end
 

@@ -1,0 +1,41 @@
+<%# The grant's periods, newest first: each one's money, dates and scholarships.
+    Locals: grant. %>
+<div class="rounded-lg bg-white p-5 shadow">
+  <h2 class="mb-3 text-lg font-semibold text-gray-900">Grant periods</h2>
+  <% if grant.grant_periods.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-200 text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
+            <th class="py-2 pr-4">Period</th>
+            <th class="py-2 pr-4 text-right">Amount</th>
+            <th class="py-2 pr-4 text-right">Awarded</th>
+            <th class="py-2 pr-4 text-right">Remaining</th>
+            <th class="py-2 pr-4">Received</th>
+            <th class="py-2 pr-4">Deadline</th>
+            <th class="py-2"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% grant.grant_periods.each do |period| %>
+            <tr>
+              <td class="py-2 pr-4 font-medium text-gray-900"><%= period.label || "No dates" %></td>
+              <td class="py-2 pr-4 text-right tabular-nums"><%= dollars_from_cents(period.amount_cents, always_cents: true) %></td>
+              <td class="py-2 pr-4 text-right tabular-nums"><%= dollars_from_cents(period.scholarships_total_cents, always_cents: true) %></td>
+              <td class="py-2 pr-4 text-right tabular-nums <%= period.remaining_cents.positive? ? "text-green-700" : "text-red-600" %>"><%= dollars_from_cents(period.remaining_cents, always_cents: true) %></td>
+              <td class="py-2 pr-4 text-gray-700"><%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %></td>
+              <td class="py-2 pr-4 text-gray-700"><%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %></td>
+              <td class="py-2 text-right whitespace-nowrap">
+                <% if allowed_to?(:edit?, period) %>
+                  <%= link_to "Edit", edit_grant_period_path(period), class: "text-sm font-medium text-blue-700 hover:underline" %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="text-sm text-gray-500">No grant periods yet.</p>
+  <% end %>
+</div>

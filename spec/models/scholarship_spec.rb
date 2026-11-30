@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe Scholarship, type: :model do
   describe "associations" do
     it { is_expected.to belong_to(:recipient).class_name("Person") }
-    it { is_expected.to belong_to(:grant).optional }
+    it { is_expected.to belong_to(:grant_period).optional }
+    it { is_expected.to have_one(:grant).through(:grant_period) }
     it { is_expected.to have_one(:allocation).dependent(:destroy) }
   end
 

@@ -9,7 +9,9 @@ class Grant < ApplicationRecord
   has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
   accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
 
-  has_many :scholarships, dependent: :restrict_with_error
+  has_many :grant_periods, -> { latest_first }, dependent: :destroy, inverse_of: :grant
+  has_many :scholarships, through: :grant_periods
+  accepts_nested_attributes_for :grant_periods
 
   has_many :sectorable_items, dependent: :destroy, inverse_of: :sectorable, as: :sectorable
   has_many :sectors, through: :sectorable_items
@@ -40,63 +42,24 @@ class Grant < ApplicationRecord
 
   FUNDER_TYPES = %w[Organization Person].freeze
 
-  validates :name, presence: true
-  validates :amount_cents, numericality: { greater_than_or_equal_to: 0 }
+  validates :name, presence: true, uniqueness: { scope: [ :funder_type, :funder_id ], case_sensitive: false, message: "is already used for this funder" }
   validates :funder_type, inclusion: { in: FUNDER_TYPES }, allow_nil: true
   validate :funder_present
-  validate :amount_covers_scholarships_already_issued
-  validate :one_per_series_each_year
-
-  # A year, or a fiscal-year span like "2025/2026" or "2025-26".
-  YEAR_PATTERN = %r{\b(?<start>(?:19|20)\d{2})(?:(?<separator>\s*[/\-–]\s*)(?<end>(?:19|20)?\d{2}))?\b}
-
-  # Matches on the name minus any year, word by word, so "Annual Fund 2026"
-  # finds every year of that grant whether or not its name carries a year.
-  def self.named_like(query)
-    words = query.to_s.gsub(YEAR_PATTERN, " ").scan(/[[:alnum:]'&-]+/)
-    words = [ query.to_s.strip ] if words.empty?
-    words.reduce(all) { |scope, word| scope.where("grants.name LIKE ?", "%#{sanitize_sql_like(word)}%") }
-  end
+  before_destroy :keep_if_scholarships_awarded, prepend: true
 
   # The grants a scholarship report is narrowed to by its funder and grant
   # filters, or nil when neither is set (the report isn't narrowed by grant).
-  def self.for_report(funder: nil, series: nil)
-    return series.series_grants if series
+  def self.for_report(funder: nil, grant: nil)
+    return where(id: grant.id) if grant
     return if funder.blank?
 
     where(funder: funder)
   end
 
-  # One grant per recurring series (same funder, same name minus the year) —
-  # the options of the reports' Grant filter.
-  def self.series_representatives
-    includes(:funder)
-      .order(funds_received_on: :desc, funds_allocation_deadline: :desc)
-      .to_a
-      .uniq(&:series_key)
-      .sort_by { |grant| grant.series_label.downcase }
-  end
-
-  # The name with any year taken out, e.g. "Annual Fund (2025)" → "Annual Fund".
-  def base_name
-    name.to_s.gsub(/[(\[]?\s*#{YEAR_PATTERN.source}\s*[)\]]?/, " ").squish.sub(/\A[\s\-–—·:,]+|[\s\-–—·:,]+\z/, "")
-  end
-
-  # Grants in the same series are the yearly renewals of one funder's grant.
-  def series_key
-    [ funder_type, funder_id, base_name.downcase ]
-  end
-
-  def series_label
-    funder_name.present? ? "#{base_name} (#{funder_name})" : base_name
-  end
-
-  # Every year of this grant: the funder's grants sharing its name minus the year.
-  def series_grants
-    Grant.where(id: Grant.where(funder_type: funder_type, funder_id: funder_id).select { |grant| grant.series_key == series_key })
-  end
-
-  scope :by_deadline, -> { order(Arel.sql("funds_allocation_deadline IS NULL, funds_allocation_deadline ASC")) }
+  scope :by_name, -> { order(:name) }
+  scope :by_deadline, -> {
+    order(Arel.sql("(SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) IS NULL, (SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) ASC"))
+  }
 
   # Ids of grants the org (AWBW) funded itself — treated as org subsidy, not
   # external funding, by the scholarship funding split. Empty when the AWBW org
@@ -105,54 +68,21 @@ class Grant < ApplicationRecord
     where(funder: Setting.app_organization).ids
   end
 
-  # Total scholarship draws against a grant, as a correlated subquery. Used by the
-  # funds scopes so they stay flat WHERE clauses — no GROUP BY/HAVING, which would
-  # break will_paginate's total_entries count on the paginated index.
-  ALLOCATED_CENTS_SUBQUERY =
-    "COALESCE((SELECT SUM(scholarships.amount_cents) FROM scholarships WHERE scholarships.grant_id = grants.id AND scholarships.agreement_response_status <> 'declined'), 0)".freeze
+  # Grants with at least one period that still has unallocated funds.
+  scope :with_funds_remaining, -> { where(id: GrantPeriod.with_funds_remaining.select(:grant_id)) }
 
-  # Grants that still have unallocated funds (grant amount exceeds the sum of
-  # scholarships drawn against them).
-  scope :with_funds_remaining, -> { where("grants.amount_cents > #{ALLOCATED_CENTS_SUBQUERY}") }
+  # Grants whose every period is fully awarded — the complement of with_funds_remaining.
+  scope :fully_issued, -> { where.not(id: GrantPeriod.with_funds_remaining.select(:grant_id)) }
 
-  # Grants whose full amount has been issued as scholarships (nothing left to
-  # award) — the complement of with_funds_remaining.
-  scope :fully_issued, -> { where("grants.amount_cents <= #{ALLOCATED_CENTS_SUBQUERY}") }
-
-  # Task-completion filters keyed off the grant's scholarships. "Outstanding"
-  # means at least one scholarship still has incomplete tasks; "all completed"
-  # means the grant has scholarships and none are outstanding. The subqueries
-  # exclude grant-less scholarships (grant_id IS NULL) — a stray NULL in the
-  # NOT IN set below would otherwise make all_tasks_completed match nothing.
+  # "Outstanding" = at least one scholarship still has incomplete tasks; "all
+  # completed" = the grant has scholarships and none are outstanding.
   scope :tasks_outstanding, -> {
-    where(id: Scholarship.not_declined.where(tasks_completed: false).where.not(grant_id: nil).select(:grant_id))
+    where(id: GrantPeriod.where(id: Scholarship.not_declined.where(tasks_completed: false).select(:grant_period_id)).select(:grant_id))
   }
   scope :all_tasks_completed, -> {
-    where(id: Scholarship.not_declined.where.not(grant_id: nil).select(:grant_id))
-      .where.not(id: Scholarship.not_declined.where(tasks_completed: false).where.not(grant_id: nil).select(:grant_id))
+    where(id: GrantPeriod.where(id: Scholarship.not_declined.select(:grant_period_id)).select(:grant_id))
+      .where.not(id: GrantPeriod.where(id: Scholarship.not_declined.where(tasks_completed: false).select(:grant_period_id)).select(:grant_id))
   }
-
-  # Grants offered in a scholarship's "Funded by grant" picker: every grant with
-  # funds left, plus the one this scholarship is already drawn from — that grant
-  # stays selectable even when fully allocated, since this scholarship is what
-  # exhausted it and deselecting it should remain possible.
-  def self.selectable_for(scholarship)
-    # Eager-load the polymorphic funder: the picker renders name_with_funder (→
-    # funder_name → funder) for every grant, which is an N+1 without this.
-    grants = with_funds_remaining.includes(:funder).by_deadline.to_a
-    connected = scholarship&.grant
-    grants << connected if connected && grants.exclude?(connected)
-    grants
-  end
-
-  # Money is stored in cents; expose a dollar-based accessor for forms and display.
-  def amount_dollars
-    amount_cents.to_d / 100 if amount_cents
-  end
-
-  def amount_dollars=(value)
-    self.amount_cents = (value.to_d * 100).to_i if value.present?
-  end
 
   # Resolve the polymorphic funder from a signed global id, mirroring the
   # GlobalID pattern used for scholarship allocatables.
@@ -178,54 +108,19 @@ class Grant < ApplicationRecord
     funder&.try(:preferred_email) || funder&.try(:email)
   end
 
-  # The grant's cycle year, read from its dates: when the funds arrived, else the
-  # allocation deadline. Nil until either is set.
-  def year
-    (funds_received_on || funds_allocation_deadline)&.year
-  end
-
-  # The name with its cycle year (e.g. "Annual Fund · 2026"), so a grant that
-  # recurs each year needn't carry the year in its name. A name that already
-  # says the year is left alone.
-  def name_with_year
-    return name if year.nil? || name.to_s.include?(year.to_s)
-
-    "#{name} · #{year}"
-  end
-
-  # Display label for dropdowns: the grant name and year with its funder in
-  # parens (e.g. "Annual Fund · 2026 (Acme Foundation)") so awarders can tell
-  # apart grants that share a name.
   def name_with_funder
-    funder_name.present? ? "#{name_with_year} (#{funder_name})" : name_with_year
+    funder_name.present? ? "#{name} (#{funder_name})" : name
   end
 
-  # An unsaved copy for the grant's next cycle: same funder, terms and tags, the
-  # allocation deadline a year on, and no amount or received date yet (those are
-  # the new year's to fill in). A year in the name moves forward with it.
-  def renewal
-    Grant.new(
-      name: name_a_year_on,
-      funder: funder,
-      funder_display_name: funder_display_name,
-      description: description,
-      eligibility_criteria: eligibility_criteria,
-      tasks: tasks,
-      planned_giving: planned_giving,
-      in_memoriam: in_memoriam,
-      funds_allocation_deadline: funds_allocation_deadline&.next_year,
-      sector_ids: sector_ids,
-      category_ids: category_ids
-    )
+  def build_first_period
+    grant_periods.first || grant_periods.build
   end
 
-  # Every year in the name moved forward one: "2025/2026" → "2026/2027", "2025-26" → "2026-27".
-  def name_a_year_on
-    name.to_s.gsub(YEAR_PATTERN) do
-      match = Regexp.last_match
-      span_end = match[:end] && format("%0#{match[:end].length}d", (match[:end].to_i + 1) % (10**match[:end].length))
-      "#{match[:start].to_i + 1}#{match[:separator]}#{span_end}"
-    end
+  # The period the next scholarship most likely draws from: the latest one with
+  # funds left, else the latest.
+  def current_period
+    periods = grant_periods.to_a
+    periods.find { |period| period.remaining_cents.positive? } || periods.first
   end
 
   # Tag ids the form shows checked: the stashed ones on an unsaved grant (a
@@ -238,21 +133,16 @@ class Grant < ApplicationRecord
     new_record? ? Array(@pending_category_ids).compact_blank.map(&:to_i) : category_ids
   end
 
-  # Total scholarship draws against this grant. Sums the already-loaded
-  # association in memory when present (the index eager-loads :scholarships) to
-  # avoid a per-row SQL SUM; otherwise issues a single aggregate query.
-  def scholarships_total_cents
-    return scholarships.reject(&:agreement_declined?).sum { |s| s.amount_cents.to_i } if scholarships.loaded?
+  def amount_cents
+    grant_periods.sum { |period| period.amount_cents.to_i }
+  end
 
-    scholarships.not_declined.sum(:amount_cents)
+  def scholarships_total_cents
+    grant_periods.sum(&:scholarships_total_cents)
   end
 
   def remaining_cents
-    amount_cents.to_i - scholarships_total_cents
-  end
-
-  def remaining_dollars
-    remaining_cents.to_d / 100
+    amount_cents - scholarships_total_cents
   end
 
   # Criteria and tasks are stored as newline-separated text; expose them as
@@ -298,28 +188,11 @@ class Grant < ApplicationRecord
     end
   end
 
-  # A grant's amount can't be lowered below what has already been awarded against
-  # it — the scholarships are committed, so the grant must at least cover them.
-  # Mirrors Scholarship#within_grant_budget from the other side of the ledger.
-  def amount_covers_scholarships_already_issued
-    return unless amount_cents
+  def keep_if_scholarships_awarded
+    return unless scholarships.exists?
 
-    issued = scholarships_total_cents
-    if amount_cents < issued
-      errors.add(:amount_cents, "can't be less than the #{MoneyFormatter.dollars_from_cents(issued)} already awarded in scholarships")
-    end
-  end
-
-  # A funder's grant name (minus the year) is unique within a year: that's what
-  # tells the yearly rows of a recurring grant apart.
-  def one_per_series_each_year
-    return if funder.blank? || name.blank?
-
-    taken = Grant.where(funder_type: funder_type, funder_id: funder_id).where.not(id: id)
-                 .any? { |grant| grant.series_key == series_key && grant.year == year }
-    return unless taken
-
-    errors.add(:name, year ? "is already used for this funder's #{year} grant" : "is already used for this funder — add the grant's dates")
+    errors.add(:base, "Can't delete a grant that has scholarships awarded from it")
+    throw :abort
   end
 
   def text_to_list(text)
