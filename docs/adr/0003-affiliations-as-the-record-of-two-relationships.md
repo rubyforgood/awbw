@@ -355,8 +355,8 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
 - **Tied to the registration, dated to the training's first day** (`Event#facilitator_start_on`).
   A live training has one date everyone trains on; an on-demand one runs all year, so
   its row starts the day they're marked attended, kept within the event's dates.
-- **A row reconciliation ended for this training** is reopened instead (D6a) — no
-  second row for one unbroken engagement.
+- **A row the retired reconcile page ended for this training** (before 2026-11-29) is
+  reopened instead (D6a) — no second row for one unbroken engagement.
 - **A transferred-in registration** takes over the open row left on the registration
   it was transferred from (D6d's move, applied late).
 - **Taken out of attended** — every facilitator affiliation tied to this registration is

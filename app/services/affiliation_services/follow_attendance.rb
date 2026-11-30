@@ -13,6 +13,8 @@ module AffiliationServices
   #   stays open: it was conferred before this training.
   class FollowAttendance
     COMMENT_TOPIC = "Attendance".freeze
+    # Topic of the note the retired reconcile page left on a row it ended.
+    RECONCILIATION_TOPIC = "Reconciliation".freeze
 
     def self.call(registration:) = new(registration:).call
 
@@ -59,14 +61,20 @@ module AffiliationServices
     # Hand-entered rows count: reconciliation may have ended one of those for this
     # training too. Returns whether it reopened any.
     def reopen_ended_here(organization)
-      reconcile = ReconcilePerson.new(person: @registration.registrant, organization: organization, event: @event,
-                                      registration: @registration, include_unowned: true)
-      reopens = reconcile.plan.select { |decision| decision.action == :reactivate }
-      reopens.each do |decision|
-        reconcile.perform(:reactivate, affiliation: decision.affiliation)
-        decision.affiliation.comments.create_as_system!(topic: COMMENT_TOPIC, body: reopen_note)
+      rows = @registration.registrant.affiliations.facilitators.where(organization: organization)
+        .where.not(end_date: nil).includes(:comments).select { |affiliation| ended_by_reconciliation_here?(affiliation) }
+      rows.each do |affiliation|
+        affiliation.update!(end_date: nil, inactive: false)
+        affiliation.comments.create_as_system!(topic: COMMENT_TOPIC, body: reopen_note)
       end
-      reopens.any?
+      rows.any?
+    end
+
+    # Ended where the retired reconcile page ended rows for this training: the day before it, never before the row's start.
+    def ended_by_reconciliation_here?(affiliation)
+      return false unless affiliation.comments.any? { |comment| comment.topic == RECONCILIATION_TOPIC }
+
+      affiliation.end_date == [ (@event.starts_on || Date.current) - 1.day, affiliation.start_date ].compact.max
     end
 
     def reopen_note = "Reopened: marked attended at #{@event.title}."
