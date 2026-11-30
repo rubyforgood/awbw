@@ -199,6 +199,7 @@
                   class="<%= "hidden" unless upcoming %> mt-1 items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 [&:not(.hidden)]:inline-flex">
               <i class="fa-solid fa-clock"></i>Upcoming
             </span>
+            <%= render "affiliations/start_estimate", affiliation: @affiliation %>
           </div>
           <div class="w-36">
             <%= f.input :end_date,

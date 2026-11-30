@@ -93,6 +93,11 @@ class AffiliationDecorator < ApplicationDecorator
     "Dates not recorded"
   end
 
+  # Shown under a blank start: the day the row was added, or today for one not yet saved.
+  def start_estimate_label
+    "Est #{(created_at&.to_date || Date.current).strftime("%m/%d/%Y")}"
+  end
+
   # Where a back link should land on the person/organization editor. An inactive
   # row sits on the Inactive tab, so jumping to the row itself would scroll to
   # something the page isn't showing — land on the section instead.

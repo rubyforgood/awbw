@@ -139,14 +139,6 @@ module ProfileChangeRequests
       )
     end
 
-    # With no proposed start, the job starts the day the person asked for it, unless it ended before then.
-    def added_job_start
-      return @request.proposed_start_date if @request.proposed_start_date
-
-      requested_on = @request.created_at.in_time_zone(Event::PROGRAM_ZONE).to_date
-      requested_on unless @request.proposed_end_date&.before?(requested_on)
-    end
-
     def apply_affiliation_add
       return Result.new(applied: false, message: "This organization isn't in the portal yet.") if @request.new_organization?
 
@@ -157,7 +149,7 @@ module ProfileChangeRequests
           organization_id: @request.organization_id,
           type: Affiliation::TYPE_JOB,
           title: @request.proposed_title,
-          start_date: added_job_start,
+          start_date: @request.proposed_start_date,
           end_date: @request.proposed_end_date
         )
         unless affiliation.persisted?

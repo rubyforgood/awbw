@@ -2,7 +2,6 @@ require "rails_helper"
 
 RSpec.describe EventRegistrationServices::HydrateAffiliations do
   let(:training_date) { Date.new(2026, 3, 12) }
-  let(:signed_up_on) { Date.new(2026, 2, 3) }
   let(:event) do
     create(:event, facilitator_training: true,
                    start_date: Time.zone.local(2026, 3, 12, 9), end_date: Time.zone.local(2026, 3, 13, 16))
@@ -27,11 +26,11 @@ RSpec.describe EventRegistrationServices::HydrateAffiliations do
   end
 
   describe "job affiliation" do
-    it "adds one with the title, dated to the day they signed up and tied to the registration" do
+    it "adds one with the title, undated and tied to the registration" do
       hydrate(job_title: "Counselor")
 
       job = held("Counselor").sole
-      expect(job.start_date).to eq(signed_up_on)
+      expect(job.start_date).to be_nil
       expect(job.event_registration).to eq(registration)
     end
 
@@ -52,7 +51,7 @@ RSpec.describe EventRegistrationServices::HydrateAffiliations do
       expect(job.reload.event_registration).to be_nil
     end
 
-    it "fills a blank start with the day they signed up and keeps any other, the 1st of the month included" do
+    it "leaves a held job's start as it is, blank or set" do
       blank = create(:affiliation, person: person, organization: organization, title: "Counselor")
       first_of_month = create(:affiliation, person: person, organization: create(:organization), title: "Counselor",
                                             start_date: Date.new(2026, 3, 1))
@@ -60,7 +59,7 @@ RSpec.describe EventRegistrationServices::HydrateAffiliations do
       hydrate(job_title: "Counselor")
       described_class.call(registration: registration, organization: first_of_month.organization, job_title: "Counselor")
 
-      expect(blank.reload.start_date).to eq(signed_up_on)
+      expect(blank.reload.start_date).to be_nil
       expect(first_of_month.reload.start_date).to eq(Date.new(2026, 3, 1))
     end
 
@@ -153,12 +152,12 @@ RSpec.describe EventRegistrationServices::HydrateAffiliations do
       expect(facilitator.comments.map(&:topic)).to eq([ AffiliationServices::FollowAttendance::COMMENT_TOPIC ])
     end
 
-    it "starts the job affiliation the day they signed up, attended or not" do
+    it "leaves the job affiliation undated, attended or not" do
       registration.update!(status: "registered")
 
       hydrate(job_title: "Counselor")
 
-      expect(held("Counselor").sole.start_date).to eq(signed_up_on)
+      expect(held("Counselor").sole.start_date).to be_nil
     end
 
     it "keeps that start when run again on a later day" do

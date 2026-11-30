@@ -438,23 +438,11 @@ RSpec.describe "Profile change requests", type: :request do
       expect(person.affiliations.exists?(organization: org, type: "job", title: "Counselor")).to be(true)
     end
 
-    it "starts an added affiliation with no start date on the day it was requested" do
+    it "leaves an added affiliation with no proposed start undated" do
       org = create(:organization, name: "New Org")
       request = create(:profile_change_request, person: person, field: "affiliation",
                        requested_value: "Add a new affiliation", organization: org,
-                       proposed_title: "Counselor", details: nil,
-                       created_at: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 2, 3, 22))
-
-      post approve_profile_change_request_path(request)
-
-      expect(person.affiliations.find_by!(organization: org, title: "Counselor").start_date).to eq(Date.new(2026, 2, 3))
-    end
-
-    it "leaves an added affiliation that ended before the request undated" do
-      org = create(:organization, name: "New Org")
-      request = create(:profile_change_request, person: person, field: "affiliation",
-                       requested_value: "Add a new affiliation", organization: org,
-                       proposed_title: "Counselor", proposed_end_date: "2025-06-30", details: nil)
+                       proposed_title: "Counselor", details: nil)
 
       post approve_profile_change_request_path(request)
 

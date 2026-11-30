@@ -153,16 +153,15 @@ person-to-organization link):
 
 A JA the person already held stays untied: the training didn't create it (decided 2026-11-27).
 
-Its start is the day they signed up for the training (the registration's sign-up date), which
-is the first time we knew about the job, live or on-demand, attended or not (decided 2026-11-28).
-A blank start becomes the sign-up date; any other start, the 1st of a month included, is left
-alone. An import never sets or clears a JA's end date; only closing it from
-the profile ends it (decided 2026-11-28).
+An import never sets a JA's start: a new one is added blank, and a held one keeps whatever
+start it has, blank included. The editors show the row's added date as a grey estimate instead
+(ADR-0003 D1; decided 2026-11-30, replacing the 2026-11-28 rule that dated it to the sign-up
+day). An import never sets or clears a JA's end date either; only closing it from the profile
+ends it (decided 2026-11-28).
 
-The sign-up day is `EventRegistration#registered_on`: the registration's `created_at` read in
-Pacific, and for a transferred registration the first one's in its chain. An import stores a
-date-only sign-up, survey or certificate day at midnight Pacific, so it reads back as that day
-(decided 2026-11-28). Registration and org linking follow the same rule (ADR-0003 D1).
+An import stores a date-only sign-up, survey or certificate day at midnight Pacific, so it
+reads back as that day (decided 2026-11-28). `EventRegistration#registered_on` reads that
+sign-up day back in Pacific, following a transfer chain to the first registration.
 
 ### D7 — The facilitator affiliation
 

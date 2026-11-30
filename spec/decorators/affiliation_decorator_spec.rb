@@ -73,6 +73,20 @@ RSpec.describe AffiliationDecorator do
     end
   end
 
+  describe "#start_estimate_label" do
+    it "estimates the start from the day the affiliation was added" do
+      affiliation = build_stubbed(:affiliation, start_date: nil, created_at: Time.zone.local(2023, 12, 23, 10))
+
+      expect(affiliation.decorate.start_estimate_label).to eq("Est 12/23/2023")
+    end
+
+    it "uses today for an affiliation not yet saved" do
+      travel_to Time.zone.local(2026, 11, 30, 12) do
+        expect(build(:affiliation, start_date: nil).decorate.start_estimate_label).to eq("Est 11/30/2026")
+      end
+    end
+  end
+
   # An inactive row sits on the Inactive tab, so a back link must land on the
   # section rather than a row the page isn't showing.
   describe "#return_anchor" do
