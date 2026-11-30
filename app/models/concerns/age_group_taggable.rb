@@ -83,6 +83,9 @@ module AgeGroupTaggable
       item = categorizable_items.find_or_initialize_by(category: category)
       item.is_primary = is_primary
       item.save!
+    rescue ActiveRecord::RecordNotUnique
+      # A concurrent submission tagged it first; a locking read sees its committed row.
+      categorizable_items.lock.find_by!(category: category).update!(is_primary: is_primary)
     end
   end
 

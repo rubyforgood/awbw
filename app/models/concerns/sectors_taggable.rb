@@ -76,6 +76,9 @@ module SectorsTaggable
       item = sectorable_items.find_or_initialize_by(sector: sector)
       item.is_primary = is_primary
       item.save!
+    rescue ActiveRecord::RecordNotUnique
+      # A concurrent submission tagged it first; a locking read sees its committed row.
+      sectorable_items.lock.find_by!(sector: sector).update!(is_primary: is_primary)
     end
   end
 
