@@ -7,6 +7,8 @@ module OrganizationServices
   #   * the rows' addresses, phones and email, each carrying its archive row's ID as its code
   #   * each project's locality and districts, onto the program's address in its city
   #
+  # Rows retired in FileMaker (RETIRED_RECORDS) or left nameless fill nothing, as in the full
+  # import; a retired duplicate (RETIRED_DUPLICATE_OF) still fills the organization it duplicated.
   # No organization is created, none is nested under its FileMaker parent, nothing is folded,
   # and agency Rolodex cards aren't read. A code carried by several organizations fills only
   # the one FileMaker means (FilemakerNames), each listed in #shared_codes. Where the portal
@@ -46,10 +48,14 @@ module OrganizationServices
     # The organization's FileMaker organization rows first, so their type and stamps lead.
     def fill_organization(organization)
       label = "##{organization.id} #{organization.name}".squish
-      rows = organization.filemaker_codes.filter_map { |code| @fm_organizations[code] || @projects[code] }
-                         .select { |row| means?(organization, row.fm_id) }
-                         .sort_by { |row| [ row.is_a?(FmProject) ? 1 : 0, row.fm_id ] }
-      return record(:skipped, "#{label}: no FileMaker organization or project behind its codes") if rows.empty?
+      ignored, rows = organization.filemaker_codes.filter_map { |code| @fm_organizations[code] || @projects[code] }
+                                  .partition { |row| ignored?(row) }
+      rows = rows.select { |row| means?(organization, row.fm_id) }
+                 .sort_by { |row| [ row.is_a?(FmProject) ? 1 : 0, row.fm_id ] }
+      if rows.empty?
+        reason = ignored.any? ? "only retired or nameless FileMaker rows behind its codes (#{ignored.map(&:fm_id).join(", ")})" : "no FileMaker organization or project behind its codes"
+        return record(:skipped, "#{label}: #{reason}")
+      end
 
       kept = fill(organization, combined_attributes(rows))
       stamp(organization, rows.first.data)
@@ -62,6 +68,14 @@ module OrganizationServices
 
       note_differences(organization, rows.first, label, kept) if kept.any?
       record(changed ? :filled : :unchanged, "#{label} (#{rows.map(&:fm_id).join(", ")})")
+    end
+
+    # Rows staff retired in FileMaker or left nameless, which the full import leaves out too. A
+    # retired duplicate still fills, since it folds into the organization it duplicated.
+    def ignored?(row)
+      return false if duplicate_of(row.fm_id)
+
+      retired_record?(row.fm_id) || (row.is_a?(FmProject) ? project_name(row) : organization_name(row)).blank?
     end
 
     # A code on several organizations fills only the one FileMaker means.

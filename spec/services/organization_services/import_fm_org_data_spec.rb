@@ -82,6 +82,28 @@ RSpec.describe OrganizationServices::ImportFmOrgData do
     expect(import.shared_codes.sole).to start_with("ORG00001")
   end
 
+  it "fills nothing from rows retired or left nameless in FileMaker" do
+    organization = create(:organization, name: "Harbor House", filemaker_code: "ORG05758, P1630")
+    fm_organization("ORG05758", OrgName: "", Website: "nameless.example.org")
+    project("P1630", "ORG05758", ProjectName: "DELETE", Description: "Retired")
+    fm_address("101", "ORG05758")
+
+    import = described_class.new.call
+
+    expect(organization.reload).to have_attributes(website_url: nil, description: nil)
+    expect(organization.addresses).to be_empty
+    expect(import.results[:skipped].sole).to include("retired or nameless", "ORG05758", "P1630")
+  end
+
+  it "still fills from a retired duplicate, which stands for the organization it duplicated" do
+    organization = create(:organization, name: "Harbor House", filemaker_code: "ORG02183")
+    fm_organization("ORG02183", OrgName: "Harbor House DO NOT USE", Website: "harbor.example.org")
+
+    described_class.new.call
+
+    expect(organization.reload.website_url).to eq("harbor.example.org")
+  end
+
   it "reads only the organizations carrying a named code" do
     named = create(:organization, name: "Harbor House", filemaker_code: "ORG00001")
     unnamed = create(:organization, name: "Second Org", filemaker_code: "ORG00002")
