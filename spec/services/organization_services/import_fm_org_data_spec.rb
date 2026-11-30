@@ -2,7 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe OrganizationServices::ImportFilemakerData do
+RSpec.describe OrganizationServices::ImportFmOrgData do
   def fm_organization(fm_id, **data)
     FmOrganization.create!(fm_id:, data: { "OrgName" => "Harbor House" }.merge(data.stringify_keys))
   end

@@ -11,7 +11,7 @@ module OrganizationServices
   # and agency Rolodex cards aren't read. A code carried by several organizations fills only
   # the one FileMaker means (FilemakerNames), each listed in #shared_codes. Where the portal
   # already holds a different value it keeps its own, listed in #differences for the report.
-  class ImportFilemakerData < ImportFromFilemaker
+  class ImportFmOrgData < ImportFromFilemaker
     OUTCOMES = %i[filled unchanged skipped failed].freeze
     DIFFERENCES_COMMENTED = false
 
