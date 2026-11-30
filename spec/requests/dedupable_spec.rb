@@ -212,6 +212,52 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(CategorizableItem.where(category_id: delete_rec.id).count).to eq(0)
         end
 
+        context "with the duplicate's audit stamps" do
+          let(:creator) { create(:user) }
+          let(:editor) { create(:user) }
+          let(:created_at) { Time.zone.parse("2021-12-20 16:00") }
+          let(:updated_at) { Time.zone.parse("2023-05-16 17:00") }
+
+          before do
+            delete_rec.update_columns(created_at: created_at, created_by_id: creator.id,
+                                      updated_at: updated_at, updated_by_id: editor.id)
+          end
+
+          def merged_stamps
+            Ahoy::Event.where(resource_type: "Category", resource_id: keep.id)
+                       .where("name LIKE ?", "%_before_merge.category").order(:time)
+          end
+
+          it "keeps who created and last edited it, and when, in the keeper's change log" do
+            post dedupe_perform_categories_path, params: { category_to_delete_id: delete_rec.id, category_to_keep_id: keep.id }
+
+            expect(merged_stamps.map { |event| [ event.name, event.time, event.user_id ] }).to eq([
+              [ "created_before_merge.category", created_at, creator.id ],
+              [ "edited_before_merge.category", updated_at, editor.id ]
+            ])
+            expect(merged_stamps.first.properties).to include(
+              "note" => "Saved during a merge", "merged_from" => "Duplicate (##{delete_rec.id})"
+            )
+          end
+
+          it "skips the stamps the duplicate's own events already cover" do
+            create(:ahoy_event, name: "create.category", time: created_at,
+                   properties: { resource_type: "Category", resource_id: delete_rec.id })
+            create(:ahoy_event, name: "update.category", time: updated_at,
+                   properties: { resource_type: "Category", resource_id: delete_rec.id })
+
+            post dedupe_perform_categories_path, params: { category_to_delete_id: delete_rec.id, category_to_keep_id: keep.id }
+
+            expect(merged_stamps).to be_empty
+          end
+
+          it "flags the stamps as kept in the change log on the preview" do
+            get dedupe_preview_categories_path(category_to_keep_id: keep.id, category_to_delete_id: delete_rec.id)
+
+            expect(response.body).to include("Kept in change log")
+          end
+        end
+
         it "updates the keeper before merging when keep params provided" do
           post dedupe_perform_categories_path, params: {
             category_to_delete_id: delete_rec.id,
@@ -378,7 +424,7 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).not_to include("Profile show age ranges")
       end
 
-      it "shows each organization's audit stamps side by side and flags the deleted one's as dropped" do
+      it "shows each organization's audit stamps side by side and flags the deleted one's as kept in the change log" do
         creator = create(:user)
         keep.update_columns(created_at: Time.zone.local(2019, 3, 4, 12))
         delete_rec.update_columns(created_at: Time.zone.local(2024, 7, 8, 12), created_by_id: creator.id)
@@ -390,12 +436,12 @@ RSpec.describe "Dedupable concern", type: :request do
 
         page = Nokogiri::HTML(response.body)
         row_for = ->(label, index) { page.css("span").select { |span| span.text == label }[index].parent }
-        expect(row_for.call("Created at", 0).text).to include("2024-07-08", "Will be dropped")
+        expect(row_for.call("Created at", 0).text).to include("2024-07-08", "Kept in change log")
         expect(row_for.call("Created at", 1).text).to include("2019-03-04")
-        expect(row_for.call("Created at", 1).text).not_to include("Will be dropped")
-        expect(row_for.call("Created by", 0).text).to include(creator.name, "Will be dropped")
+        expect(row_for.call("Created at", 1).text).not_to include("Kept in change log")
+        expect(row_for.call("Created by", 0).text).to include(creator.name, "Kept in change log")
         expect(row_for.call("Created by", 1).text).to include("(none)")
-        expect(row_for.call("Created by", 1).text).not_to include("Will be dropped")
+        expect(row_for.call("Created by", 1).text).not_to include("Kept in change log")
         expect(page.text).to include("Updated at", "Updated by")
         expect(response.body.index("Created at")).to be > response.body.index("Links &amp; history")
       end
