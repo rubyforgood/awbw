@@ -107,6 +107,12 @@ affiliations) moves behind it rather than being duplicated in a FileMaker task.
 - **Recording it:** a registration still "registered" after the training becomes Attended when
   FileMaker's `Attended` field is 1, with every day box ticked, so a later day toggle on
   Onboarding can't walk the status back (2026-11-28).
+- **The day it happened, not the day it's recorded.** Marking a registration Attended stamps
+  `marked_attended_on` with today (#3096), which on-demand reads as the completion day: its
+  certificate date, the dashboard's completions by month, and the FA's start. An import sets it
+  to when they completed instead: an on-demand row's completion date, else their sign-up day; a
+  live training's last day. Set it after the status change, since the stamp overwrites it then
+  (2026-11-30).
 - **The portal's own outcome wins.** A registration already cancelled, transferred out, or
   marked no-show keeps that status even when FileMaker says attended; it's listed instead. A
   portal registration with no FileMaker row is left alone and listed (2026-11-28).
@@ -166,7 +172,7 @@ facilitation). It is created when the registration is marked Attended, not when 
 
 - Tied to the registration of the training they completed: the later one for a transfer.
 - Starts on that training's start date. An on-demand training has no fixed start, so it starts
-  on the day they completed it.
+  on the day they completed it: the registration's `marked_attended_on` (#3096; D4).
 - **One active one, not tied:** tie it and date it; don't add a second. Keep its FileMaker
   code.
 - **More than one active:** list it; staff choose which stays.
@@ -269,6 +275,10 @@ Kinds of change only; the exact records are in the Ahoy audit log.
   events and people, and taking stray FileMaker codes off organizations.
 - **Placeholder dates are fixed only for the trainings an import touches.** Older ones stay
   until their training is imported.
+- **The importers don't set `marked_attended_on` yet.** The CSV importer and `fm:on_demand_2026`
+  mark rows Attended, so #3096 stamps the import day. That's wrong for an on-demand row: its
+  certificate, completions by month, and FA start all read that day. The CSV importer needs a
+  completion-date column; the FileMaker task, FileMaker's completion date.
 - **March 2026 attendance was recorded before #3074.** Marking it Attended then made no FA, so
   March's attendees still need their FA tied to the March registration and dated to the
   training when the attendance import runs.

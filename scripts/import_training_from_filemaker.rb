@@ -1,7 +1,8 @@
 # Records a FileMaker training in the portal the way March 2026 (TAC261) was (ADR-0012):
 #
 #   1. attendance — a "registered" registration FileMaker marks Attended becomes Attended,
-#      every day box ticked (D4). The portal's own outcome is never overwritten.
+#      every day box ticked and marked_attended_on set to the day they completed (D4). The
+#      portal's own outcome is never overwritten.
 #   2. organizations — an unlinked registration is linked when one organization is clear (D5).
 #      Phase 3 adds the affiliations, so run them together.
 #   3. affiliations — every linked registration gets its job and facilitator affiliations
@@ -78,6 +79,8 @@ ActiveRecord::Base.transaction(requires_new: true) do
         look << "#{label.(registration)} — #{rows.size} FileMaker rows: #{rows.map(&:fm_id).join(', ')}"
       elsif registration.status == "registered" && attended
         registration.update!({ "status" => "attended" }.merge(day_fields.index_with(true)))
+        # Marking stamps today (#3096); record the day they completed instead (ADR-0012 D4).
+        registration.update!(marked_attended_on: event.on_demand? ? registration.registered_on : (event.ends_on || event.starts_on))
         marked << registration
       elsif registration.status == "registered"
         look << "#{label.(registration)} — still registered; FileMaker: #{rows.first.data['Status']} #{rows.first.data['Notes']}".squish
