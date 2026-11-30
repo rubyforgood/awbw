@@ -3,27 +3,57 @@ class EventRegistrationDecorator < ApplicationDecorator
     [ (h.person_name(registrant) if registrant), event&.decorate&.compact_label ].compact_blank.join(" · ")
   end
 
-  # The merge preview's warning that this registration's ticket link dies with it.
-  def ticket_merge_note(emails_sent)
-    lead = "#{object.registrant&.full_name}'s ticket link stops working after the merge."
-    return "#{lead} No portal email included it." if emails_sent.zero?
+  # The merge preview's warning that this registration's ticket link dies with it,
+  # with the registrant's email total and each email that carried the link.
+  def ticket_merge_note(sent_count, emails)
+    lead = "#{registrant_label}'s ticket link stops working after the merge."
+    tail = (" Check those emails, then send the kept registration's ticket." if emails.any?)
 
+    h.safe_join([ lead, tail, ticket_email_summary(sent_count, emails) ].compact)
+  end
+
+  # The merge preview's prompt to pick which of two ticket links survives, from
+  # { registration => [emails sent to the registrant, the delivered ones that carried its link] }.
+  def self.ticket_choice_note(emails_by_registration)
     h.safe_join([
-      "#{lead} It went out in ", ticket_emails_link(emails_sent),
-      " — check #{emails_sent == 1 ? "it" : "them"}, then send the kept registration's ticket."
+      "Only one ticket link survives the merge — pick it under Ticket link. The other stops working.",
+      *emails_by_registration.map { |registration, (sent_count, emails)| registration.decorate.ticket_email_summary(sent_count, emails) }
     ])
   end
 
-  # The merge preview's prompt to pick which of two ticket links survives, from { registration => emails sent }.
-  def self.ticket_choice_note(emails_sent)
-    sent = emails_sent.select { |_registration, count| count.positive? }
-    lead = "Only one ticket link survives the merge — pick it under Ticket link. The other stops working."
-    return "#{lead} Neither went out in a portal email." if sent.empty?
+  # "Name (#id) was sent N emails — M carried their ticket link (slug):" then one line per carrying email.
+  def ticket_email_summary(sent_count, emails)
+    total = h.link_to(h.pluralize(sent_count, "email"), h.comments_and_communications_path(person_id: registrant_id),
+      target: "_blank", rel: "noopener", class: "font-semibold underline")
+    carried = if emails.empty?
+      " — none carried their ticket link (#{slug})."
+    else
+      h.safe_join([ " — ", ticket_emails_link(emails.size), " carried their ticket link (#{slug}):", self.class.ticket_email_list(emails) ])
+    end
 
-    h.safe_join([
-      lead,
-      *sent.flat_map { |registration, count| [ " #{registration.registrant&.full_name}'s went out in ", registration.decorate.ticket_emails_link(count), "." ] }
-    ])
+    h.content_tag(:div, h.safe_join([ "#{registrant_label} was sent ", total, carried ]), class: "ml-4 mt-1")
+  end
+
+  # One line per email — linked subject and delivery date — so the admin can see which emails carried which link.
+  def self.ticket_email_list(emails)
+    h.content_tag(:ul, class: "ml-4 list-disc") do
+      h.safe_join(emails.map { |email|
+        subject = email.email_subject.presence || email.kind.to_s.humanize
+        h.content_tag(:li) do
+          h.safe_join([
+            h.link_to(subject, h.notification_path(email), target: "_blank", rel: "noopener", class: "underline"),
+            " · #{email.delivered_at.strftime("%b %-d, %Y")}"
+          ])
+        end
+      })
+    end
+  end
+
+  # The registrant's name with their person id, so two same-named people in a merge preview stay distinguishable.
+  def registrant_label
+    return unless registrant
+
+    "#{registrant.full_name} (##{registrant.id})"
   end
 
   def ticket_emails_link(count)
