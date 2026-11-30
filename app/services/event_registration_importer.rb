@@ -17,7 +17,8 @@ require "bigdecimal"
 #     deliberate outcome of its own: an attended, cancelled, no-show,
 #     transferred-out or incomplete registration keeps what it has, and the row's
 #     status is recorded as a comment on it instead. Attended marks every day
-#     complete unless Day N columns say otherwise.
+#     complete unless Day N columns say otherwise. CompletedOn is the day it was
+#     marked attended; an on-demand row without one reads its sign-up day.
 #   * FormSubmission (role "registration") — the import's OWN submission, marked
 #     `imported_from`, carrying the answers this event's form asks; created
 #     alongside (never in place of) a real registrant's submission.
@@ -296,7 +297,7 @@ class EventRegistrationImporter
     preview.status = preview.status_from_sheet = status
     organization = resolve_organization(values[:organization], preview)
     person = resolve_person(values, organization, preview, coded)
-    registration = resolve_registration(person, status, preview)
+    registration = resolve_registration(person, status, values, preview)
     answers = build_answers(values, preview)
     set_money_preview(values, registration, preview)
     set_detail_preview(values, answers, preview)
@@ -404,14 +405,14 @@ class EventRegistrationImporter
 
   # ── Registrations ───────────────────────────────────────────────────────
 
-  def resolve_registration(person, status, preview)
+  def resolve_registration(person, status, values, preview)
     existing = @event.event_registrations.find_by(registrant: person) unless person.new_record?
 
     if existing.nil?
       count_registration(preview, :created)
       return if @dry_run
 
-      build_registration(person, status)
+      build_registration(person, status, attended_day(values))
     elsif existing.status == status
       keep_registration(existing, preview, :unchanged)
     elsif existing.status.in?(PORTAL_WINS_STATUSES)
@@ -420,7 +421,7 @@ class EventRegistrationImporter
     else
       preview.previous_status = existing.status
       count_registration(preview, :updated)
-      existing.update!(status: status, skip_cancellation_emails: true) unless @dry_run
+      existing.update!(status: status, marked_attended_on: attended_day(values, existing), skip_cancellation_emails: true) unless @dry_run
       existing
     end
   end
@@ -437,11 +438,21 @@ class EventRegistrationImporter
     @result[counter] += 1
   end
 
-  def build_registration(person, status)
+  def build_registration(person, status, marked_attended_on)
     @event.event_registrations.create!(
-      registrant: person, status: status, skip_cancellation_emails: true,
+      registrant: person, status: status, marked_attended_on: marked_attended_on, skip_cancellation_emails: true,
       created_by: @import_user, updated_by: @import_user
     )
+  end
+
+  # The day the row says they finished. On-demand has no shared training day, so a
+  # row without one reads its sign-up day; a live row without one keeps the import day.
+  def attended_day(values, registration = nil)
+    Columns.date(values[:completed_on]) || (sign_up_day(values, registration) if @event.on_demand?)
+  end
+
+  def sign_up_day(values, registration)
+    Columns.date(values[:registered_on]) || registration&.created_at&.in_time_zone(Event::PROGRAM_ZONE)&.to_date
   end
 
   # Says on the registration itself what the sheet claimed and why it wasn't
@@ -840,6 +851,7 @@ class EventRegistrationImporter
     preview.details << "Sectors" if answers["primary_sector"] || answers["additional_sectors"]
     preview.details << "Age groups" if answers["primary_age_group"] || answers["additional_age_groups"]
     preview.details << "Registered #{Columns.date(values[:registered_on]).strftime("%-m/%-d/%Y")}" if Columns.date(values[:registered_on])
+    set_completed_on_preview(values, preview)
     preview.details << "Notes" if values[:notes] || values[:comments]
     if seats(values) > 1
       preview.warnings << "Covers #{seats(values)} people — only this one is named, " \
@@ -863,6 +875,23 @@ class EventRegistrationImporter
       preview.ce_status = :not_offered
       preview.warnings << "CE requested, but this event offers no CE hours"
     end
+  end
+
+  def set_completed_on_preview(values, preview)
+    return if values[:completed_on].blank?
+
+    completed_on = Columns.date(values[:completed_on])
+    reason = completed_on_skip_reason(completed_on, preview)
+    return preview.warnings << "Completed date “#{values[:completed_on]}” not applied — #{reason}" if reason
+
+    preview.details << "Completed #{completed_on.strftime("%-m/%-d/%Y")}"
+  end
+
+  def completed_on_skip_reason(completed_on, preview)
+    return "not a date we can read" unless completed_on
+    return "the row isn't attended" unless preview.status_from_sheet == "attended"
+
+    "the registration keeps its own status" if preview.registration_status.in?(%i[kept unchanged])
   end
 
   # How many people the row stands for. FileMaker kept one registration for a group

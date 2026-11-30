@@ -1,0 +1,12 @@
+name: "Import the day each registrant finished"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-30
+pr_number: 3108
+summary: >-
+  Attendance spreadsheets can carry a CompletedOn column for the day each
+  registrant finished. On-demand rows without one use their RegisteredOn day.
+pro_tips:
+  - "That day shows on on-demand certificates and in the dashboard's completions by month."
+  - "A registration already marked attended keeps its own day; the row says so."
+  - "A completion date on a row that isn't attended is listed as not applied."

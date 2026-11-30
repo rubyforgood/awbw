@@ -423,6 +423,57 @@ RSpec.describe EventRegistrationImporter do
         expect(registration_of(Person.find_by(email: "pat@example.org")).created_at)
           .to eq(Date.new(2024, 3, 14).in_time_zone(Event::PROGRAM_ZONE))
       end
+
+      it "records the day it was marked attended from CompletedOn" do
+        result = import_rows(%w[FirstName LastName EMail CompletedOn], %w[Pat Example pat@example.org 3/14/2024])
+
+        expect(registration_of(Person.find_by(email: "pat@example.org")).marked_attended_on).to eq(Date.new(2024, 3, 14))
+        expect(result.rows.first.details).to include("Completed 3/14/2024")
+      end
+
+      it "reads an on-demand row's sign-up day when it has no CompletedOn" do
+        event.update!(on_demand: true)
+
+        import_rows(%w[FirstName LastName EMail RegisteredOn], %w[Pat Example pat@example.org 3/14/2024])
+
+        expect(registration_of(Person.find_by(email: "pat@example.org")).marked_attended_on).to eq(Date.new(2024, 3, 14))
+      end
+
+      it "reads an existing on-demand registration's sign-up day when marking it attended" do
+        event.update!(on_demand: true)
+        person = create(:person, first_name: "Pat", last_name: "Example", email: "pat@example.org")
+        registration = create(:event_registration, event: event, registrant: person, status: "registered")
+        registration.update_columns(created_at: Time.find_zone(Event::PROGRAM_ZONE).local(2024, 5, 6, 10))
+
+        import_rows(%w[FirstName LastName EMail], %w[Pat Example pat@example.org])
+
+        expect(registration.reload).to have_attributes(status: "attended", marked_attended_on: Date.new(2024, 5, 6))
+      end
+
+      it "keeps the import day for a live row with no CompletedOn" do
+        import_rows(%w[FirstName LastName EMail RegisteredOn], %w[Pat Example pat@example.org 3/14/2024])
+
+        expect(registration_of(Person.find_by(email: "pat@example.org")).marked_attended_on).to eq(Event.program_today)
+      end
+
+      it "says when a CompletedOn isn't applied" do
+        person = create(:person, first_name: "Sam", last_name: "Sample", email: "sam@example.org")
+        create(:event_registration, event: event, registrant: person, status: "attended")
+
+        result = import_rows(
+          %w[FirstName LastName EMail Status CompletedOn],
+          %w[Pat Example pat@example.org Registered 3/14/2024],
+          %w[Sam Sample sam@example.org Attended 3/14/2024],
+          %w[Lee Sample lee@example.org Attended soon]
+        )
+
+        expect(result.rows.map(&:warnings)).to eq([
+          [ "Completed date “3/14/2024” not applied — the row isn't attended" ],
+          [ "Completed date “3/14/2024” not applied — the registration keeps its own status" ],
+          [ "Completed date “soon” not applied — not a date we can read" ]
+        ])
+        expect(registration_of(Person.find_by(email: "pat@example.org")).marked_attended_on).to be_nil
+      end
     end
 
     describe "rows carrying a FileMaker code" do

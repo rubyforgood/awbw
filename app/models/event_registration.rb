@@ -49,7 +49,7 @@ class EventRegistration < ApplicationRecord
 
   before_create :generate_slug
   before_save :capture_pre_transfer_status, if: :becoming_transferred_out?
-  before_save :stamp_marked_attended_on, if: :will_save_change_to_status?
+  before_save :stamp_marked_attended_on, if: -> { will_save_change_to_status? || will_save_change_to_marked_attended_on? }
   after_update :release_scholarships, if: :status_changed_to_cancelled?
   after_update :follow_attendance, if: :attendance_gained_or_lost?
   after_commit :send_cancellation_emails, if: :status_changed_to_cancelled?, unless: :skip_cancellation_emails
@@ -1421,7 +1421,9 @@ class EventRegistration < ApplicationRecord
   end
 
   def stamp_marked_attended_on
-    self.marked_attended_on = (Event.program_today if attended?)
+    return self.marked_attended_on = nil unless attended?
+
+    self.marked_attended_on = Event.program_today unless will_save_change_to_marked_attended_on?
   end
 
   # Remember the status held just before a reg is transferred out, so a later
