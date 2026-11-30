@@ -156,6 +156,19 @@ RSpec.describe AffiliationServices::FollowAttendance do
       expect(facilitator_rows).to be_empty
     end
 
+    it "keeps a row they held before the training that the attendance import tied to it" do
+      held = create(:affiliation, person: person, organization: organization, type: "facilitator",
+                                  start_date: Date.new(2024, 1, 1))
+      registration.update!(status: "attended")
+      EventRegistrationServices::HydrateAffiliations.call(registration: registration, organization: organization)
+      expect(held.reload.event_registration).to eq(registration)
+
+      registration.update!(status: "no_show")
+
+      expect(held.reload).to have_attributes(active?: true, event_registration_id: nil)
+      expect(held.comments.map(&:body)).to include(a_string_including("held since Jan 1, 2024"))
+    end
+
     it "hands the row to another attended training there when attendance is taken back" do
       registration.update!(status: "attended")
       later = create(:event, facilitator_training: true, start_date: zone.local(2026, 3, 5, 9), end_date: zone.local(2026, 3, 6, 17))
