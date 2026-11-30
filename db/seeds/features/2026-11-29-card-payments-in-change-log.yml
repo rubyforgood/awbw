@@ -3,6 +3,6 @@ area: registration
 display_status: admin_facing
 released_on: 2026-11-29
 summary: >-
-  When a card payment is applied to a registration, its change log now shows it,
-  credited to the person who paid, with the source "stripe". Card payments from
-  before this change still have no entry.
+  When a card payment is applied to a registration or its CE hours, the
+  registration's change log now shows it, credited to the person who paid, with
+  the source "stripe". Card payments from before this change still have no entry.
