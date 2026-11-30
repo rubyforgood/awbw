@@ -76,7 +76,9 @@ affiliations) moves behind it rather than being duplicated in a FileMaker task.
   they never pick up affiliations or count toward a real training (decided 2026-11-28):
   - Their form submissions, form completions, topic subscriptions, emails, the local copies of
     their Stripe charges, and the Ahoy history that names the training move with them. Changes
-    to the training's own record stay.
+    to the training's own record stay. This is a one-off fix for registrations that shouldn't
+    have been on the training; a real merge or transfer leaves forms on the event they were
+    submitted for.
   - Their FAs move too: dated to the Test event's start and tied to its registration.
   - Someone holding a payment on a real training stays put: the money belongs to that training.
   - Several registrations for one test person fold into one on the Test event (the registration
@@ -182,9 +184,8 @@ facilitation). It is created when the registration is marked Attended, not when 
     missing link doesn't mean hand-entered.
   - Keep FileMaker FAs, FAs whose person is still "registered" for a training (upcoming, or
     attendance not yet recorded), and FAs with no training registration at all.
-  - A partial attendance counts as not completed here, so its FA goes. The Reconcile
-    affiliations page still ends a partial attendee's FA rather than deleting it; the two
-    should agree.
+  - A partial attendance counts as not completed, so its FA goes, the same as attendance
+    handling does since #3074.
   - Deleting an organization's last active FA turns the organization Inactive (its own audit
     event), so the dry run lists the organizations that would change.
 
@@ -262,16 +263,15 @@ Kinds of change only; the exact records are in the Ahoy audit log.
 
 - **The CSV importer changes.** Its association code moves into the shared step, and gains D6's
   title-the-untitled rule, D7's tie-and-date rule, and D8's codes.
-- **Registering for a scheduled training stops creating an FA.** Today a live training's FA is
-  minted at registration, dated to the training. Under D7 it waits until the registration is
-  marked Attended, the way on-demand trainings already do.
+- **Registering for a scheduled training no longer creates an FA (#3074).** Marking the
+  registration Attended creates it, dated to the training, and taking that back removes it.
 - **A training's attendance import waits on cleanup it can't do itself:** merging duplicate
   events and people, and taking stray FileMaker codes off organizations.
 - **Placeholder dates are fixed only for the trainings an import touches.** Older ones stay
   until their training is imported.
-- **March 2026 attendance was recorded without D7.** Marking a registration Attended doesn't
-  create or tie an FA yet, so March's attendees still need their FA tied to the March
-  registration and dated to the training when the attendance import runs.
+- **March 2026 attendance was recorded before #3074.** Marking it Attended then made no FA, so
+  March's attendees still need their FA tied to the March registration and dated to the
+  training when the attendance import runs.
 - **The CSV importer's scholarships follow D9a (#3079).** Each scholarship's grant is picked on
   its row of the preview, or named exactly in a ScholarshipGrant column. A grant without room
   stops the import, and a past training's tasks are marked complete.
