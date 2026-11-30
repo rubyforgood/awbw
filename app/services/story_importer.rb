@@ -604,7 +604,7 @@ class StoryImporter
     Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_FACILITATOR)
   end
 
-  # The author's job at their organization, when the row names a job title.
+  # The author's job at their organization, when the row names a job title, starting the day the story came in.
   def create_job_affiliation(author, organization, row, cols)
     title = clean(row[cols[:job_title]]).squish.presence
     return unless title && from_non_awbw?(author) && author.persisted? && organization
@@ -612,7 +612,8 @@ class StoryImporter
     return if Affiliation.where(person: author, organization: organization, type: Affiliation::TYPE_JOB)
                        .where("LOWER(title) = ?", title.downcase).exists?
 
-    Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_JOB, title: title)
+    Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_JOB, title: title,
+                        start_date: original_created_at(row)&.to_date)
   end
 
   # Reflect the story's credit on the author's profile. An anonymous credit flags
