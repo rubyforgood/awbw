@@ -176,4 +176,47 @@ RSpec.describe Allocation, type: :model do
       end
     end
   end
+
+  describe "logging an allocation made with no one signed in" do
+    let(:payer) { create(:user, :with_person).person }
+    let(:registration) { create(:event_registration, event: create(:event, cost_cents: 15_000)) }
+    let(:card_payment) do
+      ExternalProcessorPayment.new(person: payer, amount_cents: 15_000, amount_cents_remaining: 15_000,
+        currency: "usd", stripe_charge_id: "ch_unattended").tap { |payment| payment.skip_pay_charge_validation = true }
+    end
+
+    def logged(allocation)
+      Ahoy::Event.find_by(name: "create.allocation", resource_type: "Allocation", resource_id: allocation.id)
+    end
+
+    it "credits a card payment's allocation to the payer, from Stripe" do
+      card_payment.save!
+      allocation = create(:allocation, source: card_payment, allocatable: registration, amount: 15_000)
+
+      event = logged(allocation)
+      expect(event.user).to eq(payer.user)
+      expect(event.properties).to include("source" => Allocation::STRIPE_SOURCE)
+      expect(event.properties["attributes"]).to include("amount" => 15_000, "allocatable_id" => registration.id)
+    end
+
+    it "logs other sources as made by the system, with no user when the payer has no account" do
+      payment = create(:payment, amount_cents: 15_000, amount_cents_remaining: 15_000)
+      allocation = create(:allocation, source: payment, allocatable: registration, amount: 15_000)
+
+      event = logged(allocation)
+      expect(event.user).to be_nil
+      expect(event.properties).to include("source" => Allocation::SYSTEM_SOURCE)
+    end
+
+    it "leaves the log to the request when someone is signed in" do
+      card_payment.save!
+      Current.set(user: create(:user)) do
+        allocation = create(:allocation, source: card_payment, allocatable: registration, amount: 15_000)
+
+        expect(logged(allocation)).to be_nil
+      end
+    ensure
+      Analytics::LifecycleBuffer.store.clear
+    end
+  end
 end

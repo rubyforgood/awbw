@@ -34,13 +34,27 @@ class Allocation < ApplicationRecord
   validate :within_allocatable_cost, if: -> { allocatable.is_a?(Registerable) }
   validate :no_manual_allocation_during_checkout, if: -> { allocatable.is_a?(MembershipInvoice) }
 
+  STRIPE_SOURCE = "stripe".freeze
+  SYSTEM_SOURCE = "system".freeze
+
   after_create :adjust_source_remaining
   after_create :clear_membership_payment_in_progress
+  after_create_commit :log_unattended_create, unless: -> { Current.user || Current.source }
 
   def clear_membership_payment_in_progress
     return unless allocatable.is_a?(MembershipInvoice)
 
     allocatable.clear_payment_in_progress!
+  end
+
+  # Allocations made outside a request (e.g. a Stripe charge processed in a background job)
+  # have no signed-in user, so they're logged here, credited to the payer's account.
+  def log_unattended_create
+    payload = Analytics::EventBuilder.lifecycle("create", self)[:properties]
+      .merge(create_event_snapshot, source: source.is_a?(ExternalProcessorPayment) ? STRIPE_SOURCE : SYSTEM_SOURCE)
+    Ahoy::Tracker.new(user: source.try(:person)&.user).track("create.allocation", payload)
+  rescue StandardError => e
+    Rails.error.report(e, handled: true, source: "allocation.unattended_log", context: { allocation_id: id })
   end
 
   def adjust_source_remaining
