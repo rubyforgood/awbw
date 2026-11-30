@@ -2,6 +2,13 @@ class AffiliationDecorator < ApplicationDecorator
   # Shared by the admin affiliations index header and rows so columns line up.
   INDEX_GRID = "grid grid-cols-[180px_180px_130px_132px_132px_110px_64px_190px_150px_110px_64px_40px_88px] gap-x-3".freeze
 
+  # One profile-card subtitle for a person's affiliations at an org: the facilitator role first, then job titles A–Z.
+  def self.titles_subtitle(affiliations)
+    affiliations.sort_by { |affiliation| [ affiliation.facilitator? ? 0 : 1, affiliation.display_title.to_s.downcase ] }
+                .filter_map { |affiliation| affiliation.display_title.presence }
+                .uniq.join(", ").presence
+  end
+
   # The person-form row palette: role is the hue (FA purple, JA blue), ended rows go light.
   def index_pill_tint
     if facilitator?
