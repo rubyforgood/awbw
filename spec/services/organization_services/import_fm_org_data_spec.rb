@@ -45,7 +45,7 @@ RSpec.describe OrganizationServices::ImportFmOrgData do
     expect(Organization.sole.parent_id).to be_nil
   end
 
-  it "keeps the portal's value where FileMaker differs, in the report without a comment" do
+  it "keeps the portal's value where FileMaker differs, noting it in the report and as a comment" do
     create(:organization, name: "Harbor House", filemaker_code: "ORG00001", website_url: "portal.example.org")
     fm_organization("ORG00001", Website: "harbor.example.org")
 
@@ -53,7 +53,8 @@ RSpec.describe OrganizationServices::ImportFmOrgData do
 
     expect(Organization.sole.website_url).to eq("portal.example.org")
     expect(import.differences.sole).to include("kept “portal.example.org”", "harbor.example.org")
-    expect(Comment.count).to eq(0)
+    expect(Comment.sole).to have_attributes(commentable: Organization.sole)
+    expect(Comment.sole.body).to include("FileMaker organization ORG00001", "harbor.example.org")
   end
 
   it "doesn't add an address the organization already holds, giving it the row's code" do

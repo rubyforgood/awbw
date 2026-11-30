@@ -10,10 +10,9 @@ module OrganizationServices
   # No organization is created, none is nested under its FileMaker parent, nothing is folded,
   # and agency Rolodex cards aren't read. A code carried by several organizations fills only
   # the one FileMaker means (FilemakerNames), each listed in #shared_codes. Where the portal
-  # already holds a different value it keeps its own, listed in #differences for the report.
+  # already holds a different value it keeps its own, noted in #differences and as a comment on it.
   class ImportFmOrgData < ImportFromFilemaker
     OUTCOMES = %i[filled unchanged skipped failed].freeze
-    DIFFERENCES_COMMENTED = false
 
     attr_reader :shared_codes
 
@@ -84,12 +83,6 @@ module OrganizationServices
       combined = sets.reduce { |mine, theirs| mine.merge(theirs) { |_key, held, value| held.presence || value } }
       typed = sets.find { |attributes| attributes[:organization_type] }
       typed ? combined.merge(organization_type_other: nil, **typed.slice(*TYPE_FIELDS)) : combined
-    end
-
-    # Listed in the report only; the fills themselves are in the run's activity.
-    def note_differences(organization, row, label, kept)
-      lines = kept.map { |field, portal, archive| "#{field}: kept “#{portal}”, FileMaker has “#{archive}”" }
-      @differences << "#{label} (#{row.fm_id}): #{lines.join('; ')}"
     end
   end
 end

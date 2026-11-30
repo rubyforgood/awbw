@@ -83,8 +83,7 @@ namespace :fm do
         end
 
         if import.try(:differences).present?
-          commented = !import.class.const_defined?(:DIFFERENCES_COMMENTED) || import.class::DIFFERENCES_COMMENTED
-          say.("\nKept the portal's value where FileMaker differs (#{import.differences.size}#{", also left as a comment" if commented}):")
+          say.("\nKept the portal's value where FileMaker differs (#{import.differences.size}, also left as a comment):")
           import.differences.each { |difference| say.("  #{difference}") }
         end
 
