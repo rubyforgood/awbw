@@ -4,6 +4,10 @@
 - **Date:** 2026-08-19
 - **Revised:** 2026-08-24 — D6a reversed in part (reconciliation reopens an ending it
   applied for the same training, instead of always adding a second row)
+- **Revised:** 2026-11-29 — the "Reconcile affiliations" bulk page and its services
+  (`ReconcileEvent`, `ReconcilePerson`) were removed. Admins now end or delete a
+  no-show's facilitator affiliation by hand; the D6 rules still describe the right
+  outcome. Transfers (D6d) and on-demand attendance (D6e) still run automatically.
 - **Extends:** [ADR-0001](0001-organization-affiliation-and-program-status.md) (supersedes its
   "Active affiliation" vocabulary entry — see D2 below)
 

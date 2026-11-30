@@ -1,0 +1,12 @@
+name: "Reconcile affiliations page removed"
+area: events
+display_status: admin_facing
+released_on: 2026-11-29
+action_path: "/events/1/registrants"
+pr_number: 3099
+summary: >-
+  The Reconcile affiliations bulk action is gone. End or delete a no-show's
+  facilitator affiliation by hand on the affiliation's edit page.
+pro_tips:
+  - "Delete the affiliation a training created when the person never turned up. End an older one the day before the training instead."
+  - "Transfers and on-demand attendance still move facilitator affiliations automatically."
