@@ -7,16 +7,15 @@ RSpec.describe "/grants", type: :request do
   let(:valid_attributes) do
     {
       name: "Healing Arts Grant",
-      amount_dollars: "5000",
       funder_sgid: organization.to_signed_global_id.to_s,
-      funds_allocation_deadline: "2026-12-31",
       eligibility_criteria: "Must be a facilitator",
-      tasks: "Submit application"
+      tasks: "Submit application",
+      grant_periods_attributes: { "0" => { amount_dollars: "5000", funds_allocation_deadline: "2026-12-31" } }
     }
   end
 
   let(:invalid_attributes) do
-    { name: "", amount_dollars: "1000", funder_sgid: "" }
+    { name: "", funder_sgid: "", grant_periods_attributes: { "0" => { amount_dollars: "1000" } } }
   end
 
   describe "authorization" do
@@ -211,31 +210,11 @@ RSpec.describe "/grants", type: :request do
       end
     end
 
-    describe "GET /renew" do
-      it "opens a new-grant form prefilled for the next year" do
-        grant = create(:grant, name: "Annual Fund 2026", funds_received_on: Date.new(2026, 1, 10),
-                               funds_allocation_deadline: Date.new(2026, 12, 31))
-
-        get renew_grant_url(grant)
-
-        expect(response).to be_successful
-        expect(response.body).to include("Renew grant", "Copied from", grant_path(grant))
-        expect(response.body).to include('value="Annual Fund 2027"', 'value="2027-12-31"')
-        expect(response.body).to include(%(action="#{grants_path}"))
-      end
-
-      it "is admin-only" do
-        sign_in create(:user)
-        get renew_grant_url(create(:grant))
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    describe "GET /show renew button" do
-      it "links to the renewal form" do
-        grant = create(:grant)
+    describe "GET /show grant periods" do
+      it "lists the grant's periods and links to add the next one" do
+        grant = create(:grant, funds_received_on: Date.new(2026, 1, 10))
         get grant_url(grant)
-        expect(response.body).to include(renew_grant_path(grant))
+        expect(response.body).to include("Grant periods", "2026", new_grant_grant_period_path(grant))
       end
     end
 
@@ -264,6 +243,9 @@ RSpec.describe "/grants", type: :request do
           expect(grant.funder).to eq(organization)
           expect(grant.amount_cents).to eq(500_000)
           expect(grant.created_by).to eq(admin)
+          period = grant.grant_periods.sole
+          expect(period.funds_allocation_deadline).to eq(Date.new(2026, 12, 31))
+          expect(period.eligibility_criteria).to eq("Must be a facilitator")
         end
 
         it "redirects to the created grant" do
@@ -406,7 +388,7 @@ RSpec.describe "/grants", type: :request do
           delete grant_url(grant)
         }.not_to change(Grant, :count)
         expect(response).to redirect_to(grant_url(grant))
-        expect(flash[:alert]).to include("associated scholarships")
+        expect(flash[:alert]).to include("scholarships")
       end
     end
   end

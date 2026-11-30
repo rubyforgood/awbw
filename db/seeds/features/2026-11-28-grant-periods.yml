@@ -1,0 +1,13 @@
+name: "Grant periods: one grant, a period of funding each year"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/grants"
+summary: >-
+  A grant is now the funder's ongoing grant, with a period for each round of
+  funding. Add next year's money from the grant page instead of re-entering the
+  grant; scholarships draw from a period.
+pro_tips:
+  - "Add grant period pre-fills the dates a year on and copies the grant's eligibility criteria and tasks."
+  - "Edit a period's criteria or tasks to change them for that period only."
+  - "Periods read as \"2026\", or \"2025–26\" when they run into a second year."

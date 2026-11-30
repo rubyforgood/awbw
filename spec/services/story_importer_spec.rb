@@ -717,7 +717,7 @@ RSpec.describe StoryImporter do
       import([ base_row("grants" => "Sample Legacy Scholarship") ])
 
       author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
-      expect(Scholarship.where(recipient: author, grant: grant)).to exist
+      expect(Scholarship.where(recipient: author, grant_period: grant.grant_periods.first)).to exist
     end
 
     it "keeps the grant as a comment when there is no author to link" do

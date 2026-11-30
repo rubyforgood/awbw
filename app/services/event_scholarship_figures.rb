@@ -8,7 +8,7 @@
 #
 # Pass funder: (a Person/Organization) to narrow to scholarships drawn from that
 # funder's grants, matching EventDashboard.new(event, scholarship_funder:), or
-# grant_series: (a Grant) to narrow to every year of that recurring grant.
+# grant: to narrow to one grant (every period of it).
 class EventScholarshipFigures
   Figures = Struct.new(
     :funded_cents,
@@ -46,9 +46,9 @@ class EventScholarshipFigures
     unfunded_recipients: [].freeze
   ).freeze
 
-  def initialize(events, funder: nil, grant_series: nil)
+  def initialize(events, funder: nil, grant: nil)
     @events = events.to_a
-    @report_grants = Grant.for_report(funder: funder, series: grant_series)
+    @report_grants = Grant.for_report(funder: funder, grant: grant)
   end
 
   def for(event)
@@ -164,17 +164,18 @@ class EventScholarshipFigures
 
   # { registration_id => [ [ grant_id, amount_cents, recipient_id ], ... ] }, keyed
   # by the registration each award's dollars count toward and optionally narrowed
-  # to the funder's grants or one grant series.
+  # to the funder's grants or one grant.
   def scholarship_rows_by_registration
     @scholarship_rows_by_registration ||= begin
       dollars = ScholarshipDollarRegistrations.new(registration_ids)
       scope = Scholarship
         .not_declined
         .joins(:allocation)
+        .left_joins(:grant_period)
         .where(allocations: { allocatable_type: "EventRegistration", allocatable_id: dollars.award_registration_ids })
-      scope = scope.where(grant_id: report_grant_ids) if @report_grants
+      scope = scope.where(grant_periods: { grant_id: report_grant_ids }) if @report_grants
       scope
-        .pluck(Arel.sql("allocations.allocatable_id"), :grant_id, :amount_cents, :recipient_id)
+        .pluck(Arel.sql("allocations.allocatable_id"), Arel.sql("grant_periods.grant_id"), :amount_cents, :recipient_id)
         .each_with_object({}) do |(award_registration_id, grant_id, amount, recipient_id), map|
           (map[dollars.counting_registration_id(award_registration_id)] ||= []) << [ grant_id, amount, recipient_id ]
         end

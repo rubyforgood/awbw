@@ -49,7 +49,7 @@ class ScholarshipsGrouping
     scholarships
       .group_by(&:grant)
       .map { |grant, schs| GrantGroup.new(grant: grant, scholarships: by_recipient_name(schs)) }
-      .sort_by { |group| [ group.grant&.name.to_s.downcase, group.grant&.year.to_i ] }
+      .sort_by { |group| group.grant&.name.to_s.downcase }
   end
 
   def by_recipient_name(scholarships)

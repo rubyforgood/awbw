@@ -3,9 +3,12 @@
     cells expose a numeric/ISO data-sort-value so table-sort orders them by value
     rather than their formatted text. %>
 <tr class="group hover:bg-green-50/60 transition-colors duration-150">
-  <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name_with_year.to_s.downcase %>">
+  <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name.to_s.downcase %>">
     <%= link_to grant_path(grant), class: "inline-flex flex-col items-start gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-gray-400 hover:bg-gray-50", data: { turbo_frame: "_top" } do %>
-      <span class="text-sm font-medium text-gray-900"><%= grant.name_with_year %></span>
+      <span class="text-sm font-medium text-gray-900"><%= grant.name %></span>
+      <% if (summary = grant.periods_summary).present? %>
+        <span class="text-xs text-gray-500"><%= summary %></span>
+      <% end %>
       <% if grant.object.planned_giving? %>
         <span class="flex flex-wrap items-center gap-1.5">
           <%= grant.legacy_scholarship_badge %>
@@ -38,6 +41,6 @@
       <span class="text-gray-400">0</span>
     <% end %>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm text-gray-700 whitespace-nowrap" data-sort-value="<%= grant.object.funds_allocation_deadline&.iso8601 %>"><%= grant.funds_allocation_deadline_compact %></td>
+  <td class="px-4 py-3.5 align-middle text-sm text-gray-700 whitespace-nowrap" data-sort-value="<%= grant.funds_allocation_deadline_date&.iso8601 %>"><%= grant.funds_allocation_deadline_compact %></td>
   <td class="px-4 py-3.5 align-middle text-right text-sm"><%= link_to "Edit", edit_grant_path(grant), class: "#{eyebrow_link_class} underline", data: { turbo_frame: "_top" } %></td>
 </tr>

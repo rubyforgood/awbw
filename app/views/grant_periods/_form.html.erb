@@ -1,0 +1,30 @@
+<% grant = @grant_period.grant %>
+<%= simple_form_for(@grant_period, url: @grant_period.new_record? ? grant_grant_periods_path(grant) : grant_period_path(@grant_period)) do |f| %>
+  <%= render "shared/errors", resource: @grant_period if @grant_period.errors.any? %>
+
+  <div class="space-y-6">
+    <%= render "grant_periods/fields", pf: f %>
+
+    <div class="space-y-4 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+      <p class="text-xs text-gray-500">Copied from the grant when this period was added. Changes here apply to this period only.</p>
+      <%= f.input :eligibility_criteria, label: "Eligibility criteria", hint: "One criterion per line.", as: :text,
+                  input_html: { rows: 4, class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
+      <%= f.input :tasks, label: "Tasks to complete", hint: "One task per line.", as: :text,
+                  input_html: { rows: 4, class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
+    </div>
+  </div>
+
+  <div class="action-buttons mt-8 flex justify-center gap-3">
+    <% if @grant_period.persisted? && allowed_to?(:destroy?, @grant_period) %>
+      <% if @grant_period.scholarships.exists? %>
+        <span class="<%= button_classes(:danger_outline, extra: "cursor-not-allowed opacity-50") %>"
+              title="Remove its scholarships before removing this period">Remove</span>
+      <% else %>
+        <%= link_to "Remove", grant_period_path(@grant_period), class: button_classes(:danger_outline),
+                    data: { turbo_method: :delete, turbo_confirm: "Remove this grant period?" } %>
+      <% end %>
+    <% end %>
+    <%= link_to "Cancel", grant_path(grant), class: button_classes(:secondary_outline) %>
+    <%= f.button :submit, @grant_period.new_record? ? "Add grant period" : "Save grant period", class: button_classes(:primary) %>
+  </div>
+<% end %>

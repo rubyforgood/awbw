@@ -1,4 +1,5 @@
-<% grant = @grant || f.object.grant %>
+<% grant_period = @grant_period || f.object.grant_period %>
+<% grant = grant_period&.grant %>
 <%# grant_funded drives the form's data shape (funder + recipient picker vs the
     optional grant dropdown); grant_nav drives where Cancel/back go, following the
     page the user came from via return_to. %>
@@ -151,38 +152,40 @@
           <%= link_to grant.funder_name, grant_path(grant), class: "text-blue-700 hover:underline" %>
         </dd>
       </div>
-      <%= f.hidden_field :grant_id, value: grant.id %>
+      <div>
+        <dt class="text-xs font-medium tracking-wide text-gray-400 uppercase">Grant period</dt>
+        <dd class="mt-1 text-sm text-gray-900"><%= grant_period.label || "No dates" %></dd>
+      </div>
+      <%= f.hidden_field :grant_period_id, value: grant_period.id %>
     <% else %>
       <%# Each option carries its grant's compact remaining/total funds; the
           grant_select_controller renders them as a styled badge (bold remaining,
           muted total), with the full summary as the pill's title. %>
-      <% selectable_grants = @grants || Grant.selectable_for(f.object) %>
-      <% grant_options = selectable_grants.map do |g|
-           gd = g.decorate
-           [ g.name_with_funder, g.id, { "data-remaining" => gd.remaining_compact, "data-total" => gd.amount_compact, "data-summary" => gd.funds_remaining_summary } ]
+      <% selectable_periods = @grant_periods || GrantPeriod.selectable_for(f.object) %>
+      <% grant_options = selectable_periods.map do |period|
+           pd = period.decorate
+           [ period.name_with_funder, period.id, { "data-remaining" => pd.remaining_compact, "data-total" => pd.amount_compact, "data-summary" => pd.funds_remaining_summary } ]
          end %>
       <div>
-        <%= f.label :grant_id, class: "block text-sm font-medium text-gray-700 mb-1" do %>
+        <%= f.label :grant_period_id, class: "block text-sm font-medium text-gray-700 mb-1" do %>
           Funded by grant
           <span class="font-normal text-gray-400">(select to see eligibility criteria and tasks)</span>
         <% end %>
         <div data-controller="grant-select">
-          <%= f.select :grant_id,
-                       options_for_select(grant_options, f.object.grant_id),
+          <%= f.select :grant_period_id,
+                       options_for_select(grant_options, f.object.grant_period_id),
                        { include_blank: "None" },
                        { class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm",
                          data: { grant_select_target: "select" } } %>
         </div>
-        <p class="mt-1 text-xs text-gray-500">Optional. Only grants with funds remaining are listed. Awards cannot exceed the grant's amount.</p>
+        <p class="mt-1 text-xs text-gray-500">Optional. Only grant periods with funds remaining are listed. Awards cannot exceed the period's amount.</p>
       </div>
     <% end %>
 
     <% if grant_funded %>
-      <% if grant.present? %>
-        <div class="border-t border-gray-100 pt-6">
-          <%= render "grant_criteria_tasks", grant: grant %>
-        </div>
-      <% end %>
+      <div class="border-t border-gray-100 pt-6">
+        <%= render "grant_criteria_tasks", grant_period: grant_period %>
+      </div>
     <% else %>
       <%# Criteria + tasks for the picked grant. Every selectable grant's block is
           rendered hidden; grant_details_controller reveals the one matching the
@@ -190,9 +193,9 @@
       <div class="border-t border-gray-100 pt-6"
            data-controller="grant-details"
            data-action="grant-select:change@window->grant-details#update">
-        <% selectable_grants.each do |g| %>
-          <div data-grant-details-target="detail" data-grant-id="<%= g.id %>" class="<%= "hidden" unless g.id == grant&.id %>">
-            <%= render "grant_criteria_tasks", grant: g %>
+        <% selectable_periods.each do |period| %>
+          <div data-grant-details-target="detail" data-grant-id="<%= period.id %>" class="<%= "hidden" unless period.id == grant_period&.id %>">
+            <%= render "grant_criteria_tasks", grant_period: period %>
           </div>
         <% end %>
       </div>
