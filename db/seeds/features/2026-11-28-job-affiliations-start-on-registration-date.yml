@@ -7,3 +7,5 @@ summary: >-
   When someone registers, or an admin links their organization, the job
   affiliation from their form now starts on the day they registered. A
   transferred registration keeps the original registration's date.
+pro_tips:
+  - "If they already hold that job with no start date, it gets the registration date too."

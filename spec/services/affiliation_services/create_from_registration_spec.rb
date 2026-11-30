@@ -250,6 +250,25 @@ RSpec.describe AffiliationServices::CreateFromRegistration do
 
       expect(job.start_date).to be_nil
     end
+
+    it "fills a blank start on the same job the person already holds, leaving it untied" do
+      held = create(:affiliation, person: person, organization: organization, title: "Counselor")
+      registration = create(:event_registration, created_at: Time.zone.local(2026, 3, 4, 15))
+
+      described_class.call(person: person, organization: organization, job_title: "Counselor", event_registration: registration)
+
+      expect(held.reload).to have_attributes(start_date: Date.new(2026, 3, 4), event_registration_id: nil)
+      expect(person.affiliations.jobs.where(organization: organization).count).to eq(1)
+    end
+
+    it "keeps the start already on a job the person holds" do
+      held = create(:affiliation, person: person, organization: organization, title: "Counselor", start_date: Date.new(2019, 5, 1))
+      registration = create(:event_registration, created_at: Time.zone.local(2026, 3, 4, 15))
+
+      described_class.call(person: person, organization: organization, job_title: "Counselor", event_registration: registration)
+
+      expect(held.reload.start_date).to eq(Date.new(2019, 5, 1))
+    end
   end
 
   it "starts the facilitator affiliation on the training date" do

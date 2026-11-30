@@ -26,7 +26,8 @@ module AffiliationServices
   # Start dates: the facilitator affiliation begins on the training date itself
   # (that's when they become a facilitator); an on-demand training's starts the day
   # they're marked attended (EventRegistration#facilitator_start_on). The job
-  # affiliation starts the day the person registered (blank without a registration).
+  # affiliation starts the day the person registered (blank without a registration), and
+  # one the person already holds with the same title gets that day when it has no start.
   #
   # It then points every current affiliation the person holds at the org at the
   # submitted organization address, returning an OrganizationServices::AutofillChange
@@ -67,9 +68,21 @@ module AffiliationServices
       return unless @job_title
       return if @job_title == Affiliation::FACILITATOR_LABEL
 
-      return if active_or_pending_affiliations_with_title(@job_title).exists?
+      held = active_or_pending_affiliations_with_title(@job_title).jobs.first
+      return date_held_job(held) if held
 
-      create_affiliation(Affiliation::TYPE_JOB, @job_title, start_date: @event_registration&.registered_on)
+      create_affiliation(Affiliation::TYPE_JOB, @job_title, start_date: registered_on)
+    end
+
+    # A job the person already held stays untied to this registration (ADR-0012 D6).
+    def date_held_job(job)
+      return if job.start_date || registered_on.nil?
+
+      job.update!(start_date: registered_on)
+    end
+
+    def registered_on
+      @event_registration&.registered_on
     end
 
     def create_facilitator_affiliation
