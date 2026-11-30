@@ -84,6 +84,8 @@ module Analytics
       end
       departed = departed_comment_ids
       scopes << Ahoy::Event.where(resource_type: "Comment", resource_id: departed) if departed.any?
+      discounts = RegistrationActivityEvents.discount_ids(allocation_ids.pluck(:id) | deleted_record_ids["Allocation"].to_a)
+      scopes << Ahoy::Event.where(resource_type: "Discount", resource_id: discounts) if discounts.any?
       scopes
     end
 
