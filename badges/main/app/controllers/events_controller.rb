@@ -189,6 +189,7 @@ class EventsController < ApplicationController
     authorize! @event
     @event = @event.decorate
     @dashboard = EventDashboard.new(@event)
+    @event_staffs = @event.event_staffs.ordered_by_name.includes(:person).to_a
   end
 
   # Admin preview of the registration ticket. Builds an in-memory sample
@@ -290,6 +291,13 @@ class EventsController < ApplicationController
 
     emails = @event_registrations.map { |r| r.registrant.preferred_email&.downcase }.compact
     @duplicate_emails = emails.tally.select { |_, count| count > 1 }.keys.to_set
+
+    # Event staff list under the registrants table. Not narrowed by the registrant
+    # filters; flags staff who also hold an active registration (it would count
+    # them as an attendee).
+    @event_staffs = @event.event_staffs.ordered_by_name.includes(person: [ :user, { avatar_attachment: :blob } ]).to_a
+    @staff_registrations = @event.event_registrations.active
+      .where(registrant_id: @event_staffs.map(&:person_id)).index_by(&:registrant_id)
 
     respond_to do |format|
       format.html

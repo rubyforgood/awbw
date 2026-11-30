@@ -39,7 +39,13 @@
         <i class="fa-solid fa-users <%= DomainTheme.text_class_for(:event_registrations, intensity: 800) %>"></i>
         Manage registrations
       </h1>
-      <p class="text-gray-500 mt-2"><%= pluralize(@active_count, "person") %></p>
+      <p class="text-gray-500 mt-2">
+        <%= pluralize(@active_count, "person") %>
+        <% if @event_staffs.any? %>
+          <span class="text-gray-300" aria-hidden="true">&bull;</span>
+          <%= link_to "#{@event_staffs.size} event staff", "#event-staff", class: "hover:text-gray-700 hover:underline" %>
+        <% end %>
+      </p>
     </div>
   </div>
 
@@ -53,5 +59,6 @@
         status_filter_hidden: true %>
 
   <%= render "registrants_results" %>
+  <%= render "registrants_staff" %>
 </div>
 </div>
