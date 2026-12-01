@@ -180,7 +180,7 @@ class UsersController < ApplicationController
     @user = current_user
     authorize! @user
 
-    if @user.update_with_password(password_params)
+    if @user.update(password_update_params)
       Analytics::AhoyTracker.track_auth_event(
         "auth.password_changed",
         user: @user
@@ -443,6 +443,10 @@ class UsersController < ApplicationController
 
   def password_params
     params.require(:user).permit(:current_password, :password, :password_confirmation)
+  end
+
+  def password_update_params
+    params.require(:user).permit(:password, :password_confirmation)
   end
 
   def find_duplicate_users(email, exclude_person_id: nil)

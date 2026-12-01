@@ -892,4 +892,32 @@ RSpec.describe "/users", type: :request do
       end
     end
   end
+
+  # ---------------------------------------
+  # CHANGE PASSWORD
+  # ---------------------------------------
+  describe "POST /update_password" do
+    let(:user) { create(:user) }
+
+    before do
+      AccountRoles.grant!(user, :basic)
+      sign_in user
+    end
+
+    it "changes the password without the current one" do
+      post update_password_path,
+           params: { user: { password: "newpassword", password_confirmation: "newpassword" } }
+
+      expect(response).to redirect_to(root_path)
+      expect(user.reload.valid_password?("newpassword")).to be(true)
+    end
+
+    it "keeps the old password when the confirmation does not match" do
+      post update_password_path,
+           params: { user: { password: "newpassword", password_confirmation: "different" } }
+
+      expect(response).to have_http_status(:ok)
+      expect(user.reload.valid_password?("MyString")).to be(true)
+    end
+  end
 end
