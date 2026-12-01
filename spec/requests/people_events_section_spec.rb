@@ -19,12 +19,12 @@ RSpec.describe "Person profile events section", type: :request do
   end
 
   it "shows an attended registration without a status badge or wash" do
-    registration_for("Attended Event", status: "attended")
+    registration = registration_for("Attended Event", status: "attended")
 
     get_events_section
 
     expect(response).to be_successful
-    expect(response.body).to include("Attended Event")
+    expect(response.body).to include("Attended Event", registration.event.decorate.date_range)
     expect(response.body).not_to include("bg-violet-100")
   end
 

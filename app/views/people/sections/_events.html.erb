@@ -7,9 +7,8 @@
             to admins and the owner, so they're washed and badged as hidden. %>
         <%= render "show_card",
                    bookmarkable: event_registration.event,
-                   record_title: "#{event_registration.event.title}<br>" +
-                     "<span class='text-xs text-gray-500'>TIME: " +
-                     "#{event_registration.event.decorate.times}<span>",
+                   record_title: event_registration.event.decorate.profile_card_title,
+                   show_created_date: false,
                    record: registration, title_font_size: "text-sm",
                    bg_color: (registration.attended? ? "bg-white" : profile_hidden_card_bg_class),
                    card_badge: (registration.attended? ? nil : registration.attendance_status_badge) %>

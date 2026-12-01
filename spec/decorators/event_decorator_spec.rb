@@ -177,6 +177,16 @@ RSpec.describe EventDecorator do
     end
   end
 
+  describe "#profile_card_title" do
+    it "puts the event dates above the time, escaping the title" do
+      event = build(:event, title: "Art <b>Day</b>", start_date: Time.zone.local(2026, 6, 11, 9), end_date: Time.zone.local(2026, 6, 12, 17)).decorate
+      html = event.profile_card_title
+
+      expect(html).to include("Art &lt;b&gt;Day&lt;/b&gt;")
+      expect(html.index("Thu-Fri, Jun 11-12, 2026")).to be < html.index("TIME:")
+    end
+  end
+
   describe "#date_range" do
     it "shows a single weekday-prefixed date when there is no end date" do
       event = build(:event, start_date: Time.zone.local(2026, 6, 11, 12), end_date: nil).decorate

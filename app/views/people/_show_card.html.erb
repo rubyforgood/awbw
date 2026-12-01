@@ -5,6 +5,7 @@
 <% anonymous ||= false %>
 <% card_badge ||= nil %>
 <% card_badges ||= [ card_badge ].compact %>
+<% show_created_date = true if local_assigns[:show_created_date].nil? %>
 
 <div class="relative h-full <%= "opacity-70" if anonymous %>">
   <!-- BOOKMARK ICON -->
@@ -64,9 +65,11 @@
                                 record_title: record_title).html_safe %>
         <% end %>
       </div>
-      <div class="mb-2 text-sm text-gray-400">
-        <%= record.created_at.strftime("%b %d, %Y") %>
-      </div>
+      <% if show_created_date %>
+        <div class="mb-2 text-sm text-gray-400">
+          <%= record.created_at.strftime("%b %d, %Y") %>
+        </div>
+      <% end %>
     </div>
   </div>
 </div>

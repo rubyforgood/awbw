@@ -99,6 +99,16 @@ class EventDecorator < ApplicationDecorator
     payment_due_deadline.in_time_zone(Time.zone).strftime("%-l:%M %p %Z on %B %-d, %Y")
   end
 
+  def profile_card_title
+    h.safe_join([
+      title,
+      h.tag.br,
+      h.tag.span(date_range, class: "text-xs text-gray-500"),
+      h.tag.br,
+      h.tag.span("TIME: #{times}", class: "text-xs text-gray-500")
+    ])
+  end
+
   # Weekday-prefixed date range (e.g. "Thu-Fri, Jan 1-2, 2026") that collapses the
   # year — and the month/weekday where possible — so nothing repeats unnecessarily.
   def date_range

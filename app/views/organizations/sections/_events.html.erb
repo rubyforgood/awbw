@@ -9,9 +9,8 @@
         <% attended = registrations.any?(&:attended?) %>
         <%= render "people/show_card",
                    bookmarkable: event,
-                   record_title: "#{decorated.title}<br>" +
-                     "<span class='text-xs text-gray-500'>TIME: " +
-                     "#{decorated.times}<span>",
+                   record_title: decorated.profile_card_title,
+                   show_created_date: false,
                    record: decorated, title_font_size: "text-sm",
                    bg_color: (attended ? "bg-white" : org_hidden_card_bg_class),
                    card_badges: (attended ? [] : registrations.uniq(&:status).map { |registration| registration.decorate.attendance_status_badge }) %>
