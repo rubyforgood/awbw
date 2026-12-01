@@ -69,12 +69,18 @@
     <% end %>
 
     <div class="<%= "mt-auto " if scholarships.empty? %>border-t border-gray-100 pt-3">
-      <%= link_to new_scholarship_path(allocatable_sgid: event_registration.to_sgid.to_s, return_to: "registration"),
-                  class: "inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700",
-                  target: "_blank", rel: "noopener" do %>
-        <i class="fa-solid fa-plus text-2xs"></i>
-        <%= scholarships.any? ? "Add another scholarship" : "Add scholarship" %>
-        <i class="fa-solid fa-arrow-up-right-from-square text-2xs"></i>
+      <%# Awards together can't exceed what's owed, so once it's covered there's
+          nothing left for another one. %>
+      <% if scholarships.any? && event_registration.remaining_cost.zero? %>
+        <p class="px-2 py-1 text-xs text-gray-400">Paid in full — no room for another scholarship</p>
+      <% else %>
+        <%= link_to new_scholarship_path(allocatable_sgid: event_registration.to_sgid.to_s, return_to: "registration"),
+                    class: "inline-flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700",
+                    target: "_blank", rel: "noopener" do %>
+          <i class="fa-solid fa-plus text-2xs"></i>
+          <%= scholarships.any? ? "Add another scholarship" : "Add scholarship" %>
+          <i class="fa-solid fa-arrow-up-right-from-square text-2xs"></i>
+        <% end %>
       <% end %>
     </div>
 
