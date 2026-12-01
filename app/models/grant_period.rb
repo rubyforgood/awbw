@@ -10,7 +10,6 @@ class GrantPeriod < ApplicationRecord
 
   validates :amount_cents, numericality: { greater_than_or_equal_to: 0 }
   validate :ends_after_start
-  validate :one_per_year
   validate :amount_covers_scholarships_already_issued
 
   # Correlated subquery so the funds scopes stay flat WHERE clauses — no GROUP BY,
@@ -110,13 +109,6 @@ class GrantPeriod < ApplicationRecord
     return unless starts_on && ends_on && ends_on < starts_on
 
     errors.add(:ends_on, "must be on or after the start date")
-  end
-
-  def one_per_year
-    return if grant.nil? || year.nil?
-    return unless grant.grant_periods.where.not(id: id).any? { |period| period.year == year }
-
-    errors.add(:base, "This grant already has a #{year} period")
   end
 
   # Scholarships already drawn from the period are committed, so its amount must
