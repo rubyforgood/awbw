@@ -457,12 +457,23 @@ RSpec.describe PublicFormSubmission do
         old_affiliation = create(:affiliation, person: person, organization: other_org, type: "facilitator")
 
         result = described_class.call(form: form, form_params: org_params)
-        submission_date = result.form_submission.created_at.to_date
+        submission_date = result.form_submission.submitted_on
 
         affiliations = person.reload.affiliations.where(organization: org)
         expect(affiliations.map { |a| [ a.display_title, a.start_date ] })
           .to contain_exactly([ "Counselor", nil ], [ "Facilitator", submission_date ])
         expect(old_affiliation.reload.end_date).to be_nil
+      end
+
+      it "dates a reinstatement submitted on a Pacific evening to that Pacific day" do
+        form.update!(role: "reinstatement")
+        person = create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
+
+        travel_to Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 30, 21) do
+          described_class.call(form: form, form_params: org_params)
+        end
+
+        expect(person.reload.affiliations.facilitators.find_by(organization: org).start_date).to eq(Date.new(2026, 11, 30))
       end
 
       it "confers the facilitator affiliation on an on-demand agreement" do
