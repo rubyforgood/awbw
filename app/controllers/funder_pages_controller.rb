@@ -11,19 +11,19 @@ class FunderPagesController < ApplicationController
   rate_limit to: 10, within: 1.minute, only: :unlock,
              with: -> { redirect_back_or_to funder_page_path(params[:slug]), alert: "Too many tries. Wait a minute and try again." }
 
+  # A funder with one grant lands straight on it; with several, on a list of them.
   def show
     authorize! @funder_link
-    @grants = @funder_link.grants.includes(:funder, grant_periods: { scholarships: :recipient }).by_name
+    @grants = @funder_link.grants.includes(:funder, grant_periods: { scholarships: :recipient }).by_name.to_a
+    return render_grant(@grants.first) if @grants.one?
+
     @scholarships = @grants.flat_map { |grant| grant.grant_periods.flat_map(&:scholarships) }.reject(&:agreement_declined?)
     render layout: "funders"
   end
 
   def grant
     authorize! @funder_link, to: :show?
-    @grant = @funder_link.grants.includes(:funder, :grant_periods).find(params[:grant_id])
-    @period = @grant.grant_periods.find { |period| period.id.to_s == params[:period_id] }
-    @showcase = GrantShowcase.new(@grant, period: @period)
-    render layout: "funders"
+    render_grant(@funder_link.grants.find(params[:grant_id]))
   end
 
   def person
@@ -54,6 +54,14 @@ class FunderPagesController < ApplicationController
   end
 
   private
+
+  def render_grant(grant)
+    @grant = Grant.includes(:funder, :grant_periods).find(grant.id)
+    @period = @grant.grant_periods.find { |period| period.id.to_s == params[:period_id] }
+    @showcase = GrantShowcase.new(@grant, period: @period)
+    @single_grant = @funder_link.grants.one?
+    render :grant, layout: "funders"
+  end
 
   def set_funder_link
     @funder_link = FunderLink.includes(:funder).find_by!(slug: params[:slug])

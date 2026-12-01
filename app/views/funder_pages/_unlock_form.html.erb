@@ -1,12 +1,14 @@
-<%# Asks for the funder's access code, then returns to this page. Locals: funder_link, heading, body. %>
-<div class="ring-brand-green-900/10 rounded-[2rem] bg-white p-8 text-center ring-1 sm:p-12">
-  <span class="bg-brand-yellow-100 text-brand-yellow-800 mx-auto flex size-14 items-center justify-center rounded-full">
+<%# Asks for the funder's access code, then returns to this page.
+    Locals: funder_link, heading, body; inline (true to left-align it inside a page column). %>
+<% inline = local_assigns[:inline] %>
+<div class="ring-brand-green-900/10 rounded-[2rem] bg-white ring-1 <%= inline ? "p-7 sm:p-8" : "p-8 text-center sm:p-12" %>">
+  <span class="bg-brand-yellow-100 text-brand-yellow-800 flex size-14 items-center justify-center rounded-full <%= "mx-auto" unless inline %>">
     <i class="fa-solid fa-lock text-xl" aria-hidden="true"></i>
   </span>
   <h2 class="text-brand-green-950 mt-5 font-display text-3xl tracking-tight"><%= heading %></h2>
-  <p class="text-brand-green-900/70 mx-auto mt-3 max-w-md"><%= body %></p>
+  <p class="text-brand-green-900/70 mt-3 max-w-md <%= "mx-auto" unless inline %>"><%= body %></p>
   <%= form_with url: funder_page_unlock_path(funder_link.slug), method: :post,
-                class: "mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:flex-row" do |form| %>
+                class: "mt-8 flex max-w-sm flex-col gap-3 sm:flex-row #{"mx-auto" unless inline}" do |form| %>
     <%= form.hidden_field :return_to, value: request.fullpath %>
     <%= form.label :access_code, "Access code", class: "sr-only" %>
     <%= form.text_field :access_code, autocomplete: "off", autocapitalize: "characters", spellcheck: false, required: true,

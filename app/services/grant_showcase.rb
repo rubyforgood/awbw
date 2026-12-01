@@ -1,6 +1,6 @@
 # What one grant (or one of its periods) made possible, for the funder impact pages:
 # the people it funded, the trainings they attended, and the stories they shared back.
-# A recipient's stories are the ones they authored or co-authored on or after their first award.
+# A recipient's stories are the published ones they authored or co-authored on or after their first award.
 class GrantShowcase
   def initialize(grant, period: nil)
     @grant = grant
@@ -79,7 +79,7 @@ class GrantShowcase
     @candidate_stories ||= begin
       recipient_ids = recipients.map(&:id)
       Story.where(author_id: recipient_ids).or(Story.where(co_author_id: recipient_ids))
-        .where("stories.published = ? OR stories.funder_only = ?", true, true)
+        .published
         .includes(:rich_text_rhino_body, :author, :co_author, primary_asset: { file_attachment: :blob })
         .order(created_at: :desc)
         .to_a

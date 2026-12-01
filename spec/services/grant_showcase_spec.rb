@@ -25,16 +25,17 @@ RSpec.describe GrantShowcase do
   describe "#stories_for" do
     let!(:scholarship) { create(:scholarship, grant: grant, recipient: person) }
 
-    it "includes published and funder-only stories written since the award" do
+    it "includes published stories written since the award, funder-only ones too" do
       published = create(:story, :published, author: person)
-      funder_only = create(:story, :unpublished, author: person, funder_only: true)
+      funder_only = create(:story, :published, author: person, funder_only: true)
       co_authored = create(:story, :published, author: create(:person), co_author: person)
 
       expect(showcase.stories_for(person)).to contain_exactly(published, funder_only, co_authored)
     end
 
-    it "leaves out drafts and stories from before the award" do
+    it "leaves out drafts, funder-only ones too, and stories from before the award" do
       create(:story, :unpublished, author: person)
+      create(:story, :unpublished, author: person, funder_only: true)
       create(:story, :published, author: person, created_at: scholarship.created_at - 2.days)
 
       expect(showcase.stories_for(person)).to be_empty
