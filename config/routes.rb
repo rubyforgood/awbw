@@ -220,6 +220,11 @@ Rails.application.routes.draw do
   resources :grants do
     resources :grant_periods, only: %i[new create edit update destroy], shallow: true
   end
+  resources :funders, only: [ :index ]
+  get "funder/:slug", to: "funder_pages#show", as: :funder_page
+  post "funder/:slug/unlock", to: "funder_pages#unlock", as: :funder_page_unlock
+  get "funder/:slug/grants/:grant_id", to: "funder_pages#grant", as: :funder_page_grant
+  get "funder/:slug/grants/:grant_id/people/:person_id", to: "funder_pages#person", as: :funder_page_person
   resources :scholarships, only: [ :index, :new, :create, :show, :edit, :update, :destroy ] do
     member do
       patch :toggle_tasks
