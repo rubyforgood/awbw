@@ -5,7 +5,8 @@
         <% registration = event_registration.decorate %>
         <% event = event_registration.event.decorate %>
         <%# The controller hands unpublished events only to admins and unattended
-            ones only to admins and the owner, so each gets that audience's wash. %>
+            ones only to admins and the owner, so each gets that audience's wash.
+            Only they get the ticket link; it's the registration's private URL. %>
         <% bg_color = if !event.published? then admin_only_card_bg_class
                       elsif !registration.attended? then profile_hidden_card_bg_class
                       else "bg-white"
@@ -17,6 +18,7 @@
                    record_title: event.profile_card_title,
                    show_created_date: false,
                    record: registration, title_font_size: "text-sm",
+                   link_target: (allowed_to?(:own_record?, person) ? registration.link_target : event_path(event)),
                    bg_color: bg_color, card_badges: badges %>
       <% end %>
     </div>

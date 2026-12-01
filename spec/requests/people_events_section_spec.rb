@@ -105,4 +105,25 @@ RSpec.describe "Person profile events section", type: :request do
     get_events_section
     expect(response.body).not_to include("Draft Event")
   end
+
+  it "links other viewers to the event page, never the registrant's ticket" do
+    create(:affiliation, :facilitator, person: person)
+    person.update!(profile_is_searchable: true, profile_show_events_registered: true)
+    registration = registration_for("Attended Event", status: "attended")
+    sign_in create(:user, :facilitator)
+
+    get_events_section
+
+    expect(response.body).to include(event_path(registration.event))
+    expect(response.body).not_to include(registration.slug)
+  end
+
+  it "links the person to their own ticket" do
+    registration = registration_for("Attended Event", status: "attended")
+    sign_in owner_user
+
+    get_events_section
+
+    expect(response.body).to include(registration_ticket_path(registration.slug))
+  end
 end

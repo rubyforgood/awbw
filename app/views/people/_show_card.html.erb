@@ -6,6 +6,7 @@
 <% card_badge ||= nil %>
 <% card_badges ||= [ card_badge ].compact %>
 <% show_created_date = true if local_assigns[:show_created_date].nil? %>
+<% link_target ||= record.link_target %>
 
 <div class="relative h-full <%= "opacity-70" if anonymous %>">
   <!-- BOOKMARK ICON -->
@@ -22,7 +23,7 @@
     <div class="flex w-18 flex-shrink-0 flex-col items-center justify-start border-b border-gray-200 px-3 py-4 pb-3 text-center md:w-24 md:border-r md:border-b-0">
       <!-- IMAGE -->
       <div class="relative h-12 w-12 md:h-16 md:w-16">
-        <%= link_to record.link_target, data: { turbo_frame: "_top"}, class: "block w-full h-full" do %>
+        <%= link_to link_target, data: { turbo_frame: "_top"}, class: "block w-full h-full" do %>
           <%= render "assets/display_image",
                      resource: record.object,
                      width: "full", height: "full",
@@ -57,7 +58,7 @@
         </div>
       <% end %>
       <div class="my-2">
-        <%= link_to record.link_target,
+        <%= link_to link_target,
                     data: { turbo_frame: "_top"},
                     class: "inline-flex min-w-0 max-w-full text-lg font-semibold
                             text-gray-900 leading-tight hover:underline" do %>
