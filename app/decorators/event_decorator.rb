@@ -105,7 +105,7 @@ class EventDecorator < ApplicationDecorator
       h.tag.br,
       h.tag.span(date_range, class: "text-xs text-gray-500"),
       h.tag.br,
-      h.tag.span("TIME: #{times}", class: "text-xs text-gray-500")
+      h.tag.span(times, class: "text-xs text-gray-500")
     ])
   end
 

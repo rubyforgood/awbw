@@ -183,7 +183,8 @@ RSpec.describe EventDecorator do
       html = event.profile_card_title
 
       expect(html).to include("Art &lt;b&gt;Day&lt;/b&gt;")
-      expect(html.index("Thu-Fri, Jun 11-12, 2026")).to be < html.index("TIME:")
+      expect(html.index("Thu-Fri, Jun 11-12, 2026")).to be < html.index(event.times)
+      expect(html).not_to include("TIME:")
     end
   end
 
