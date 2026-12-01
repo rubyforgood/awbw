@@ -66,6 +66,18 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(controller.current_user).to be_nil
     end
 
+    it "renders the expired page for an already-claimed token" do
+      token = PasswordlessToken.issue!(user: user)
+      token.claim!(token.token)
+
+      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response).to be_successful
+      expect(response.body).to include("invalid or has expired")
+      expect(response.body).not_to include("Sign in as")
+      expect(controller.current_user).to be_nil
+    end
+
     it "rejects an invalid token without signing in" do
       token = PasswordlessToken.issue!(user: user)
 

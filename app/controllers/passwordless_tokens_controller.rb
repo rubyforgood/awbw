@@ -29,7 +29,7 @@ class PasswordlessTokensController < ApplicationController
     @record = PasswordlessToken.find_by(identifier: @identifier)
     @email = params[:email].presence || @record&.user&.email
     @token_value = params[:token].presence
-    @valid = @record&.authenticate(@token_value) && @record.user.can_receive_sign_in_link? if @token_value
+    @valid = @record&.available? && @record.authenticate(@token_value) && @record.user.can_receive_sign_in_link? if @token_value
 
     render :show
   end
