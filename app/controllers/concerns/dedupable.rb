@@ -207,7 +207,8 @@ module Dedupable
         resource_id: record_to_keep.id,
         deleted_record: dedupe_parameter_filter.filter(record_to_delete.attributes),
         kept_record: { id: record_to_keep.id, name: dedupe_record_label(config, record_to_keep) },
-        associations_moved: deduper.reassignment_counts(record_to_delete).values.sum
+        associations_moved: deduper.reassignment_counts(record_to_delete).values.sum,
+        **config[:event_details]&.call(record_to_keep, record_to_delete).to_h
       })
     end
 
@@ -353,6 +354,8 @@ module Dedupable
   #                       opened from an event's registrants page, not the model index) (optional)
   #   back_label:         Label for that eyebrow link, without the "← " prefix (optional)
   #   subtitle:           Extra line under the index header, e.g. naming the scope being deduped (optional)
+  #   event_details:      Lambda(keep, delete) returning extra properties for the merge's Ahoy event, e.g.
+  #                       the logins a people merge folds away, so one event holds the undo data (optional)
   #   after_merge:        Lambda(keep) run inside the merge transaction AFTER the duplicate's records
   #                       have moved onto the keeper — to reconcile anything the move leaves inconsistent
   #                       (e.g. re-credit a moved scholarship to the keeper's registrant). Raise to roll back (optional)
