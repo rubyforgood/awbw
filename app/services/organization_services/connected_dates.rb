@@ -17,6 +17,8 @@ module OrganizationServices
     }.freeze
     BULK_LOAD_DATES = [ Date.new(2016, 1, 27), Date.new(2016, 1, 28) ].freeze
     EARLIEST_CREDIBLE = Date.new(1991, 1, 1)
+    JSON_FIELDS = %w[OrgID DateEntered CreationDate StartDate ProjectID Year Month]
+      .index_with { |field| Arel.sql("JSON_UNQUOTE(JSON_EXTRACT(data, '$.#{field}'))") }.freeze
 
     Result = Data.define(:date, :source)
 
@@ -79,7 +81,7 @@ module OrganizationServices
     end
 
     def json(field)
-      Arel.sql("JSON_UNQUOTE(JSON_EXTRACT(data, '$.#{field}'))")
+      JSON_FIELDS.fetch(field)
     end
   end
 end
