@@ -69,6 +69,17 @@ RSpec.describe SectorsTaggable do
       expect(person.sectors).to contain_exactly(health)
       expect(person.sectorable_items.find_by(sector: health).is_primary).to be true
     end
+
+    it "keeps one row when a concurrent submission tags the same sector first" do
+      person.sectorable_items.create!(sector: health, is_primary: false)
+      allow(person.sectorable_items).to receive(:find_or_initialize_by) { |attrs| person.sectorable_items.build(attrs) }
+      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+      allow_any_instance_of(SectorableItem).to receive(:skip_if_duplicate)
+
+      person.tag_sectors(primary_ids: [ health.id ], additional_ids: [])
+
+      expect(person.sectorable_items.where(sector: health).pluck(:is_primary)).to eq([ true ])
+    end
   end
 
   describe "ordering" do
