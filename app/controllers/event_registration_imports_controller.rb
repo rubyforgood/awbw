@@ -76,8 +76,8 @@ class EventRegistrationImportsController < ApplicationController
 
   def render_preview(alert: nil)
     flash.now[:alert] = alert if alert
-    @grant_options = Grant.select("grants.*, #{Grant::ALLOCATED_CENTS_SUBQUERY} AS allocated_cents").order(:name).map do |grant|
-      [ "#{grant.name} (#{helpers.dollars_from_cents(grant.amount_cents - grant.allocated_cents.to_i)} left)", grant.id ]
+    @grant_options = GrantPeriod.includes(grant: :funder).joins(:grant).order("grants.name").latest_first.map do |period|
+      [ "#{period.name_with_label} (#{helpers.dollars_from_cents(period.remaining_cents)} left)", period.id ]
     end
     # Rendering (not redirecting) on a POST: Turbo only displays non-redirect form
     # responses when the status is 4xx/5xx, so the preview needs 422.
@@ -100,11 +100,11 @@ class EventRegistrationImportsController < ApplicationController
     )
   end
 
-  # Row number → the Grant picked for its scholarship, or nil for Unfunded. A row
-  # left on "Pick a grant…" stays out, so the importer still asks for it.
+  # Row number → the GrantPeriod picked for its scholarship, or nil for Unfunded. A
+  # row left on "Pick a grant…" stays out, so the importer still asks for it.
   def picked_grants
     picks = params.permit(scholarship_grants: {})[:scholarship_grants].to_h.compact_blank
-    grants = Grant.where(id: picks.values).index_by { |grant| grant.id.to_s }
+    grants = GrantPeriod.where(id: picks.values).index_by { |period| period.id.to_s }
     picks.each_with_object({}) do |(number, choice), map|
       next map[number.to_i] = nil if choice == EventRegistrationImporter::UNFUNDED
 

@@ -199,7 +199,7 @@ RSpec.describe "Event registration imports", type: :request do
 
       it "records the scholarship from the grant picked for its row" do
         post confirm_event_registration_import_path,
-             params: { signed_id: scholarship_blob, event_id: event.id, scholarship_grants: { "1" => grant.id } }
+             params: { signed_id: scholarship_blob, event_id: event.id, scholarship_grants: { "1" => grant.grant_periods.first.id } }
 
         expect(Scholarship.sole.grant).to eq(grant)
         expect(response).to redirect_to(registrants_event_path(event))
