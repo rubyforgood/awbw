@@ -12,7 +12,7 @@ class AccountInviter
   def call
     AccountRoles.grant!(@user, :basic, by: @sender)
     token = PasswordlessToken.issue!(user: @user)
-    PasswordlessMailer.sign_in(token, invite: true, sender: @sender, bulk: @bulk).deliver_later
+    PasswordlessMailer.sign_in(token, token: token.token, invite: true, sender: @sender, bulk: @bulk).deliver_later
     token
   end
 end

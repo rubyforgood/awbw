@@ -15,6 +15,18 @@ RSpec.describe PasswordlessMailer do
     )
   end
 
+  it "renders the code when the record is reloaded and the token is passed in" do
+    raw = passwordless_token.token
+    reloaded = PasswordlessToken.find(passwordless_token.id)
+
+    mail = described_class.sign_in(reloaded, token: raw)
+
+    expect(mail.body.encoded).to include(raw)
+    expect(mail.body.encoded).to include(
+      confirm_passwordless_token_url(identifier: reloaded.identifier, token: raw)
+    )
+  end
+
   it "uses the invite copy for an invitation" do
     mail = described_class.sign_in(passwordless_token, invite: true)
 

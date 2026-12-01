@@ -16,7 +16,7 @@ class PasswordlessTokensController < ApplicationController
         existing
       else
         PasswordlessToken.issue!(user: user, ip: request.remote_ip).tap do |issued|
-          PasswordlessMailer.sign_in(issued).deliver_later
+          PasswordlessMailer.sign_in(issued, token: issued.token).deliver_later
         end
       end
     end

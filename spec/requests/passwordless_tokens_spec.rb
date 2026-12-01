@@ -18,6 +18,22 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(response.body).to include("Check your email")
     end
 
+    it "renders the code in the delivered email" do
+      issued = PasswordlessToken.issue!(user: user)
+      issued.update_columns(created_at: (PasswordlessToken::RESEND_THROTTLE + 1.minute).ago)
+      allow(PasswordlessToken).to receive(:issue!).and_return(issued)
+
+      perform_enqueued_jobs do
+        post passwordless_tokens_path, params: { email: user.email }
+      end
+
+      mail = ActionMailer::Base.deliveries.last
+      expect(mail.body.encoded).to include(issued.token)
+      expect(mail.body.encoded).to include(
+        confirm_passwordless_token_path(identifier: issued.identifier, token: issued.token)
+      )
+    end
+
     it "does not reveal whether an account exists" do
       expect {
         post passwordless_tokens_path, params: { email: "nobody@example.com" }

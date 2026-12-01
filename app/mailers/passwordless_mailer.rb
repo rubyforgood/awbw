@@ -1,10 +1,10 @@
 class PasswordlessMailer < ApplicationMailer
   after_action :record_invite_notification, if: -> { @invite && !@preview && !Rails.env.test? }
 
-  def sign_in(passwordless_token, invite: false, sender: nil, bulk: false, preview: false)
+  def sign_in(passwordless_token, token: passwordless_token.token, invite: false, sender: nil, bulk: false, preview: false)
     @passwordless_token = passwordless_token
     @user = passwordless_token.user
-    @token = passwordless_token.token
+    @token = token
     @invite = invite
     @sender = sender
     @bulk = bulk
