@@ -55,8 +55,9 @@ RSpec.describe OrganizationDecorator do
   describe "#connected_since_display" do
     let(:organization) { create(:organization) }
 
-    it "is blank when there is no connected date, affiliation, or start date" do
+    it "is blank when no connected date is recorded" do
       organization.update_column(:start_date, nil)
+      organization.update_column(:connected_on, nil)
       expect(organization.decorate.connected_since_display).to eq("")
     end
 
@@ -66,15 +67,17 @@ RSpec.describe OrganizationDecorator do
       expect(organization.reload.decorate.connected_since_display).to eq("Mar 2015")
     end
 
-    it "falls back to the earliest affiliation start" do
+    it "does not derive the connected date from an affiliation" do
+      organization.update_column(:connected_on, nil)
       create(:affiliation, organization: organization, start_date: Date.new(2013, 1, 1))
       create(:affiliation, organization: organization, start_date: Date.new(2010, 6, 1))
-      expect(organization.reload.decorate.connected_since_display).to eq("Jun 2010")
+      expect(organization.reload.decorate.connected_since_display).to eq("")
     end
 
-    it "falls back to the org start_date when there are no affiliations" do
+    it "does not derive the connected date from the org start_date" do
       organization.update_column(:start_date, Date.new(2015, 3, 1))
-      expect(organization.decorate.connected_since_display).to eq("Mar 2015")
+      organization.update_column(:connected_on, nil)
+      expect(organization.decorate.connected_since_display).to eq("")
     end
   end
 

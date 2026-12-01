@@ -122,7 +122,10 @@ class OrganizationDecorator < ApplicationDecorator
     affiliations.maximum(:end_date)
   end
 
-  # Orgs without a recorded connected_on read their earliest affiliation start.
+  # Connected dates are populated on create and backfilled for existing organizations.
+  def connected_since_date
+    object.connected_on
+  end
 
   def connected_since_display
     connected_since_date&.strftime("%b %Y") || ""
