@@ -135,8 +135,8 @@ class EventRegistrationImporter
   # grant drawn past its amount. Rolls the run back.
   class ScholarshipFundingError < StandardError; end
 
-  # A grant the sheet's awards would draw past its amount.
-  OverdrawnGrant = Struct.new(:grant, :room_cents, :needed_cents, keyword_init: true)
+  # A grant period the sheet's awards would draw past its amount.
+  OverdrawnGrant = Struct.new(:grant_period, :room_cents, :needed_cents, keyword_init: true)
 
   # An event can be imported into only when it has a registration form carrying an
   # organization-name field — without it the typed org has nowhere to live and the
@@ -207,8 +207,9 @@ class EventRegistrationImporter
     new(...).call
   end
 
-  # grants: row number → the Grant that funds its scholarship, or nil for Unfunded.
-  # A row left out takes the grant its ScholarshipGrant cell names exactly.
+  # grants: row number → the GrantPeriod that funds its scholarship, or nil for
+  # Unfunded. A row left out takes the period, for this event's year, of the grant
+  # its ScholarshipGrant cell names exactly.
   def initialize(file_path:, event:, import_user: nil, source: nil, dry_run: false, grants: {})
     @file_path = file_path
     @grant_picks = grants.to_h
@@ -719,7 +720,8 @@ class EventRegistrationImporter
     capped
   end
 
-  # [grant, picked]: the grant picked for the row, else the one its cell names exactly.
+  # [grant period, picked]: the period picked for the row, else the event year's
+  # period of the grant its cell names exactly.
   def grant_for_row(number, cell, preview)
     return [ @grant_picks[number], true ] if @grant_picks.key?(number)
 
@@ -727,22 +729,33 @@ class EventRegistrationImporter
     return [ nil, false ] if name.blank?
     return [ nil, true ] if name.casecmp?(UNFUNDED)
 
-    named = (@grants_by_name ||= {})[name.downcase] ||= Grant.where(name: name).to_a
-    return [ named.first, true ] if named.one?
+    named = (@grants_by_name ||= {})[name.downcase] ||= Grant.where(name: name).includes(:grant_periods).to_a
+    unless named.one?
+      preview.warnings << "No grant is named “#{name}” — pick one"
+      return [ nil, false ]
+    end
 
-    preview.warnings << "No grant is named “#{name}” — pick one"
+    period = period_for_event(named.first)
+    return [ period, true ] if period
+
+    preview.warnings << "“#{name}” has no #{@event.start_date&.year} period — pick one"
     [ nil, false ]
   end
 
-  # What's left on a grant before this run: its amount less every live award on it.
-  def grant_room(grant)
-    @grant_rooms[grant.id] ||= grant.amount_cents - grant.scholarships.not_declined.sum(:amount_cents)
+  def period_for_event(grant)
+    periods = grant.grant_periods.to_a
+    periods.find { |period| period.year == @event.start_date&.year } || (periods.first if periods.one?)
+  end
+
+  # What's left on a grant period before this run: its amount less every live award on it.
+  def grant_room(period)
+    @grant_rooms[period.id] ||= period.amount_cents - period.scholarships.not_declined.sum(:amount_cents)
   end
 
   def record_scholarship_funding
     @result.overdrawn_grants = @grant_draws.filter_map do |grant, cents|
       room = grant_room(grant)
-      OverdrawnGrant.new(grant: grant, room_cents: [ room, 0 ].max, needed_cents: cents) if cents > room
+      OverdrawnGrant.new(grant_period: grant, room_cents: [ room, 0 ].max, needed_cents: cents) if cents > room
     end
     return if @dry_run || @result.scholarships_fundable?
 
@@ -1045,7 +1058,7 @@ class EventRegistrationImporter
 
     scholarship = Scholarship.new(
       recipient: person, amount_cents: amount, agreement_response_status: "accepted",
-      grant: preview.scholarship_grant, created_by: @import_user, updated_by: @import_user
+      grant_period: preview.scholarship_grant, created_by: @import_user, updated_by: @import_user
     )
     scholarship.build_allocation(allocatable: registration, amount: amount)
     save_scholarship!(scholarship)
@@ -1057,9 +1070,9 @@ class EventRegistrationImporter
   def save_scholarship!(scholarship)
     scholarship.save!
   rescue ActiveRecord::RecordInvalid
-    raise unless scholarship.grant && scholarship.errors.include?(:amount_cents)
+    raise unless scholarship.grant_period && scholarship.errors.include?(:amount_cents)
 
-    raise ScholarshipFundingError, "“#{scholarship.grant.name}” doesn't have room for every scholarship picked for it."
+    raise ScholarshipFundingError, "“#{scholarship.grant_period.name_with_label}” doesn't have room for every scholarship picked for it."
   end
 
   # What this row is about. A CE registration the sheet never mentions is a live
