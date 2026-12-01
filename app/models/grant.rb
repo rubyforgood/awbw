@@ -1,4 +1,7 @@
 class Grant < ApplicationRecord
+  # Money now lives on grant periods; these stay until scripts/grant_periods has run in production.
+  self.ignored_columns += %w[amount_cents funds_received_on funds_allocation_deadline]
+
   include TagFilterable
   include Communicable
 

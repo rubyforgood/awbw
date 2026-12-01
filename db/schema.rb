@@ -1277,12 +1277,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
   end
 
   create_table "grants", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.bigint "created_by_id"
     t.text "description"
     t.text "eligibility_criteria"
     t.bigint "funder_id", null: false
     t.string "funder_type", null: false
+    t.date "funds_allocation_deadline"
+    t.date "funds_received_on"
     t.boolean "in_memoriam", default: false, null: false
     t.string "name", null: false
     t.boolean "planned_giving", default: false, null: false
@@ -2086,12 +2089,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.integer "created_by_id"
+    t.bigint "grant_id"
     t.bigint "recipient_id", null: false
     t.boolean "tasks_completed", default: false, null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.bigint "grant_period_id"
     t.index ["created_by_id"], name: "index_scholarships_on_created_by_id"
+    t.index ["grant_id"], name: "index_scholarships_on_grant_id"
     t.index ["grant_period_id"], name: "index_scholarships_on_grant_period_id"
     t.index ["recipient_id"], name: "index_scholarships_on_recipient_id"
     t.index ["updated_by_id"], name: "index_scholarships_on_updated_by_id"
@@ -3013,6 +3018,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
   add_foreign_key "scholarship_agreement_responses", "users", column: "responded_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "updated_by_id"
   add_foreign_key "scholarships", "grant_periods"
+  add_foreign_key "scholarships", "grants"
   add_foreign_key "scholarships", "people", column: "recipient_id"
   add_foreign_key "scholarships", "users", column: "created_by_id"
   add_foreign_key "scholarships", "users", column: "updated_by_id"
