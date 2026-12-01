@@ -14,7 +14,7 @@ class GrantShowcase
   def scholarships
     @scholarships ||= Scholarship.not_declined
       .where(grant_period: @period || periods)
-      .includes(:grant_period, :allocation, recipient: [ { avatar_attachment: :blob }, { event_registrations: :event }, { affiliations: :organization } ])
+      .includes(:grant_period, :allocation, recipient: [ { avatar_attachment: :blob }, { event_registrations: :event }, { affiliations: { organization: { logo_attachment: :blob } } } ])
       .order(:created_at, :id)
       .to_a
   end
