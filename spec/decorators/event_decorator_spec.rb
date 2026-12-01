@@ -183,8 +183,26 @@ RSpec.describe EventDecorator do
       html = event.profile_card_title
 
       expect(html).to include("Art &lt;b&gt;Day&lt;/b&gt;")
-      expect(html).to include("Jun 11-12, 2026 · #{event.times}")
+      expect(html).to include("Jun 11-12, 2026 · #{event.compact_times}")
       expect(html).not_to include("TIME:", "Thu")
+    end
+  end
+
+  describe "#compact_times" do
+    def hours(from, to)
+      build(:event, start_date: Time.zone.local(2026, 6, 11, *from), end_date: Time.zone.local(2026, 6, 12, *to)).decorate.compact_times
+    end
+
+    it "drops the start's am/pm when the end carries it" do
+      expect(hours([ 9 ], [ 16, 30 ])).to eq("9–4:30 pm #{Time.zone.local(2026, 6, 11).strftime('%Z')}")
+    end
+
+    it "keeps the start's am/pm when the hours run past midnight" do
+      expect(hours([ 22 ], [ 1 ])).to start_with("10 pm–1 am")
+    end
+
+    it "shows one time when start and end match" do
+      expect(hours([ 9 ], [ 9 ])).to start_with("9 am ")
     end
   end
 
