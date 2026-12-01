@@ -129,13 +129,7 @@ class UsersController < ApplicationController
   def update
     authorize! @user
 
-    # Only update password if entered
-    if password_param.present?
-      @user.update_with_password(password_params)
-      bypass_sign_in(@user)
-    end
-
-    @user.assign_attributes(user_params.except(:password, :password_confirmation))
+    @user.assign_attributes(user_params)
 
     # Suppress Devise's automatic reconfirmation email so the interstitial can control it
     @user.skip_confirmation_notification!
@@ -435,14 +429,6 @@ class UsersController < ApplicationController
     User.where(super_user: true).or(User.where(id: user.id))
         .order(:first_name, :last_name)
         .map { |u| [ u.name, u.id ] }
-  end
-
-  def password_param
-    params.dig(:user, :password)
-  end
-
-  def password_params
-    params.require(:user).permit(:current_password, :password, :password_confirmation)
   end
 
   def password_update_params
