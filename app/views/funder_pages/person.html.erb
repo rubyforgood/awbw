@@ -4,7 +4,7 @@
 <% headline = headline_pair&.last&.submitted_answer %>
 <% reasons = @application&.reason_pairs.to_a - [ headline_pair ] %>
 <% period = @scholarships.first.grant_period %>
-<% organization_name = recipient_organization_name(@recipient) %>
+<% affiliation = recipient_affiliation(@recipient) %>
 <% others = @showcase.recipients - [ @recipient ] %>
 <% unlocked = allowed_to?(:read_people?, @funder_link) %>
 
@@ -41,8 +41,13 @@
       <div class="min-w-0 flex-1 sm:pt-4">
         <p class="<%= FundersHelper::EYEBROW %>">Scholarship recipient<%= " · #{period.label}" if period&.label %></p>
         <h1 class="text-brand-green-950 mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl"><%= @recipient.name %></h1>
-        <% if organization_name %>
-          <p class="text-brand-green-900/70 mt-3 text-xl"><%= organization_name %></p>
+        <% if affiliation %>
+          <p class="text-brand-green-900/80 mt-3 text-xl">
+            <% if affiliation.job? && affiliation.title.present? %>
+              <span class="text-brand-green-950 block font-semibold"><%= affiliation.title %></span>
+            <% end %>
+            <%= affiliation.organization.name %>
+          </p>
         <% end %>
         <% unless unlocked %>
           <div class="mt-8 max-w-xl">

@@ -96,7 +96,7 @@
               <h3 class="text-brand-green-950 truncate text-lg font-bold">
                 <%= link_to person.name, funder_page_person_path(@funder_link.slug, @grant, person), class: "after:absolute after:inset-0" %>
               </h3>
-              <p class="text-brand-green-800/70 truncate text-sm"><%= recipient_organization_name(person) || "Independent facilitator" %></p>
+              <p class="text-brand-green-800/70 truncate text-sm"><%= recipient_affiliation(person)&.organization&.name || "Independent facilitator" %></p>
             </div>
           </header>
 
