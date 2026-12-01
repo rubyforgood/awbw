@@ -39,9 +39,8 @@ class PublicFormSubmission
   end
 
   def submit
-    on_file = person_on_file
     ActiveRecord::Base.transaction do
-      person = on_file&.lock! || create_person
+      person = find_or_create_person
       return Result.new(success?: false, errors: [ IDENTITY_REQUIRED_MESSAGE ]) if @form.requires_identity? && person.nil?
 
       submission = FormSubmission.create!(person: person, form: @form, role: ROLE, event: @event)
@@ -162,41 +161,24 @@ class PublicFormSubmission
   # A logged-in respondent is their own Person unless they left their identity
   # incomplete on an anonymous form. Otherwise reuses an existing Person on a
   # first name + last name + email match (the event registration's rule) so a
-  # returning respondent isn't duplicated.
-  #
-  # Matched before the transaction opens, then row-locked as its first statement
-  # (see #submit). The rows the submission inserts take a shared lock on the
-  # person and CaptureFromSubmission then updates them, so two submissions for one
-  # person at once each held the shared lock and waited on the other's — a MySQL
-  # deadlock. Locking first queues the second behind the first instead.
-  def person_on_file
+  # returning respondent isn't duplicated; nil when the form didn't collect name + email.
+  def find_or_create_person
     return nil unless identified?
     return @person if @person
-    return nil unless identity_answered?
 
-    find_matching_person(last_name: field_value("last_name").strip, email: field_value("primary_email").strip.downcase)
-  end
+    first_name = field_value("first_name")&.strip.presence || field_value("legal_first_name")&.strip
+    last_name = field_value("last_name")&.strip
+    email = field_value("primary_email")&.strip&.downcase
+    return nil if email.blank? || first_name.blank? || last_name.blank?
 
-  # Nil when the form didn't collect name + email. The rest of the profile
-  # (pronouns, secondary email, and so on) is filled by CaptureFromSubmission,
-  # which runs for both new and existing people.
-  def create_person
-    return nil unless identified? && @person.nil? && identity_answered?
-
-    Person.create!(
-      first_name: submitted_first_name,
-      last_name: field_value("last_name").strip,
-      email: field_value("primary_email").strip.downcase,
+    # The rest of the profile (pronouns, secondary email, and so on) is filled by
+    # CaptureFromSubmission, which runs for both new and existing people.
+    find_matching_person(last_name: last_name, email: email) || Person.create!(
+      first_name: first_name,
+      last_name: last_name,
+      email: email,
       email_type: field_value("primary_email_type")&.downcase
     )
-  end
-
-  def identity_answered?
-    [ submitted_first_name, field_value("last_name"), field_value("primary_email") ].all? { |value| value.to_s.strip.present? }
-  end
-
-  def submitted_first_name
-    field_value("first_name")&.strip.presence || field_value("legal_first_name")&.strip
   end
 
   # Accepts the first_name or legal_first_name answer so a respondent who swaps

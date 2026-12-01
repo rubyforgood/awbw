@@ -189,22 +189,6 @@ RSpec.describe PublicFormSubmission do
     expect(FormSubmission.last.person).to eq(existing)
   end
 
-  # Two submissions at once each took a shared lock on the person (inserting rows
-  # that reference them) and then waited on the other's to update them: a deadlock.
-  it "row-locks a matched person before inserting anything that references them" do
-    existing = create(:person, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
-    statements = []
-    callback = ->(*, payload) { statements << payload[:sql] }
-
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      described_class.call(form: form, form_params: params_for)
-    end
-
-    lock = statements.index { |sql| sql.match?(/FROM `people`.*`people`.`id` = #{existing.id}.*FOR UPDATE/m) }
-    first_insert = statements.index { |sql| sql.start_with?("INSERT") }
-    expect(lock).to be < first_insert
-  end
-
   it "creates a new person when the email and last name match but the first name doesn't" do
     existing = create(:person, first_name: "Alex", last_name: "Rivera", email: "sam@example.com")
 

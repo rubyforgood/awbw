@@ -19,7 +19,6 @@ class Scholarship < ApplicationRecord
   validates :agreement_response_status, inclusion: { in: AGREEMENT_RESPONSE_STATUSES }
   validate :recipient_must_match_allocation_registrant
   validate :allocation_must_be_valid
-  validate :allocation_amount_change_must_fit
   validate :within_grant_budget, if: -> { grant && !agreement_declined? }
 
   # A support request is really "please revisit my amount," so an admin changing
@@ -180,24 +179,6 @@ class Scholarship < ApplicationRecord
     allocation.errors.full_messages.each { |message| errors.add(:base, message) }
   end
 
-  # A growing allocation must fit what the registration owes; shrinking always passes so legacy overages stay editable.
-  def allocation_amount_change_must_fit
-    return unless allocation&.persisted? && amount_cents
-    return unless desired_allocation_amount > allocation.amount.to_i
-
-    original = allocation.amount
-    allocation.amount = desired_allocation_amount
-    unless allocation.valid?
-      allocation.errors.full_messages.each { |message| errors.add(:base, message) }
-    end
-  ensure
-    # Leave the allocation untouched; sync_allocation_amount persists it after save.
-    if original
-      allocation.amount = original
-      allocation.errors.clear
-    end
-  end
-
   def recipient_must_match_allocation_registrant
     return unless allocation&.allocatable.respond_to?(:registrant)
 
@@ -228,13 +209,8 @@ class Scholarship < ApplicationRecord
   def sync_allocation_amount
     return unless allocation
 
-    desired = desired_allocation_amount
+    desired = agreement_declined? ? 0 : amount_cents.to_i
     allocation.update!(amount: desired) unless allocation.amount == desired
-  end
-
-  # Allocation is zero while declined, else the amount.
-  def desired_allocation_amount
-    agreement_declined? ? 0 : amount_cents.to_i
   end
 
   def log_agreement_response

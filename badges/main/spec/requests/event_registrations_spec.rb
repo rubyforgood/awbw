@@ -650,28 +650,6 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(link["data-turbo-stream"]).to eq("true")
       end
 
-      it "stops offering another scholarship once the awards cover the cost" do
-        existing_registration.event.update!(cost_cents: 10_000)
-        scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 10_000)
-        create(:allocation, source: scholarship, allocatable: existing_registration, amount: 10_000)
-
-        get edit_event_registration_path(existing_registration)
-
-        card = Nokogiri::HTML5(response.body).at_css("#scholarship-card")
-        expect(card.text).to include("Paid in full — no room for another scholarship")
-        expect(card.text).not_to include("Add another scholarship")
-      end
-
-      it "offers another scholarship while some of the cost is still owed" do
-        existing_registration.event.update!(cost_cents: 10_000)
-        scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 4_000)
-        create(:allocation, source: scholarship, allocatable: existing_registration, amount: 4_000)
-
-        get edit_event_registration_path(existing_registration)
-
-        expect(Nokogiri::HTML5(response.body).at_css("#scholarship-card").text).to include("Add another scholarship")
-      end
-
       it "explains the amount allocated total in a tooltip" do
         existing_registration.event.update!(cost_cents: 10_000)
 

@@ -158,8 +158,6 @@ class Allocation < ApplicationRecord
     end
 
     return unless amount.to_i > 0
-    # Lowering an allocation can't overshoot further — and is how an overage gets fixed.
-    return if persisted? && amount.to_i <= amount_was.to_i
 
     other_total = allocatable.allocations_sum
     other_total -= amount_was if persisted?

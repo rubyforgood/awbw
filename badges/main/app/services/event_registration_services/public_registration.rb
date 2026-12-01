@@ -62,9 +62,8 @@ module EventRegistrationServices
     end
 
     def call
-      on_file = person_on_file
       ActiveRecord::Base.transaction do
-        person = on_file&.lock! || create_person
+        person = find_or_create_person
         record_news_subscription(person)
 
         # Resolve the registration before creating affiliations so each one can record
@@ -168,28 +167,24 @@ module EventRegistrationServices
       @form_params[field.id.to_s]
     end
 
-    # Matched before the transaction opens, then row-locked as its first statement
-    # (see #call). Every child row the registration inserts (registration,
-    # affiliations, subscription, submission) takes a shared lock on the person,
-    # and CaptureFromSubmission then updates them; two submissions for one person
-    # at once (a double click, two tabs) each held the shared lock and waited on
-    # the other's, which MySQL ends as a deadlock. Locking first queues the second
-    # behind the first, and because a locking read sets no snapshot, the second
-    # then sees the registration the first saved and takes the resubmission path.
-    def person_on_file
+    def find_or_create_person
       return @person if @person
 
-      find_matching_person(last_name: field_value("last_name")&.strip, email: field_value("primary_email")&.strip&.downcase)
-    end
+      first_name = field_value("first_name")&.strip.presence || field_value("legal_first_name")&.strip
+      last_name = field_value("last_name")&.strip
+      email = field_value("primary_email")&.strip&.downcase
+      email_type = field_value("primary_email_type")&.downcase
 
-    # The rest of the profile (pronouns, secondary email, and so on) is filled by
-    # CaptureFromSubmission, which runs for both new and existing people.
-    def create_person
+      person = find_matching_person(last_name: last_name, email: email)
+      return person if person
+
+      # The rest of the profile (pronouns, secondary email, and so on) is filled by
+      # CaptureFromSubmission, which runs for both new and existing people.
       Person.create!(
-        first_name: field_value("first_name")&.strip.presence || field_value("legal_first_name")&.strip,
-        last_name: field_value("last_name")&.strip,
-        email: field_value("primary_email")&.strip&.downcase,
-        email_type: field_value("primary_email_type")&.downcase
+        first_name: first_name,
+        last_name: last_name,
+        email: email,
+        email_type: email_type
       )
     end
 

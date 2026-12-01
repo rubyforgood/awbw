@@ -95,52 +95,6 @@ RSpec.describe Scholarship, type: :model do
       end
     end
 
-    describe "allocation_amount_change_must_fit" do
-      let(:event) { create(:event, cost_cents: 10_000) }
-      let(:person) { create(:person) }
-      let(:registration) { create(:event_registration, event:, registrant: person) }
-
-      def award(amount_cents)
-        create(:scholarship, recipient: person, amount_cents:).tap do |scholarship|
-          create(:allocation, source: scholarship, allocatable: registration, amount: amount_cents)
-        end.reload
-      end
-
-      it "rejects raising an award past what the registration still owes across all its awards" do
-        award(6_000)
-        second = award(3_000)
-
-        expect(second.update(amount_cents: 6_000)).to be(false)
-        expect(second.errors[:base]).to include(a_string_matching(/Cannot allocate more than remaining event cost. Remaining: \$40/))
-        expect(second.reload.allocation.amount).to eq(3_000)
-      end
-
-      it "allows raising an award up to what's owed" do
-        award(6_000)
-        second = award(3_000)
-
-        expect(second.update(amount_cents: 4_000)).to be(true)
-        expect(second.reload.allocation.amount).to eq(4_000)
-      end
-
-      it "blocks re-offering a declined award once other awards cover the cost" do
-        first = award(6_000)
-        first.decline_agreement!("Can't attend")
-        award(6_000)
-
-        expect { first.reoffer_agreement! }.to raise_error(ActiveRecord::RecordInvalid, /Cannot allocate more than remaining event cost/)
-        expect(first.reload.allocation.amount).to eq(0)
-      end
-
-      it "still lets an over-allocated award shrink" do
-        over = award(10_000)
-        event.update!(cost_cents: 5_000)
-
-        expect(over.update(amount_cents: 8_000)).to be(true)
-        expect(over.reload.allocation.amount).to eq(8_000)
-      end
-    end
-
     describe "within_grant_budget" do
       let(:grant) { create(:grant, amount_cents: 100_000) }
 

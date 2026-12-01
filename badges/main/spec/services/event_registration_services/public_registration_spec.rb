@@ -42,25 +42,6 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
     end
   end
 
-  describe "concurrent submissions for one person" do
-    # Two submissions at once each took a shared lock on the person (inserting rows
-    # that reference them) and then waited on the other's to update them: a deadlock.
-    it "row-locks a matched person before inserting anything that references them" do
-      person = create(:person, first_name: "Sam", last_name: "Rowe", email: "sam@example.com")
-      params = base_form_params(first_name: "Sam", last_name: "Rowe", email: "sam@example.com")
-      statements = []
-      callback = ->(*, payload) { statements << payload[:sql] }
-
-      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-        described_class.call(event: event, registration_form: form, form_params: params)
-      end
-
-      lock = statements.index { |sql| sql.match?(/FROM `people`.*`people`.`id` = #{person.id}.*FOR UPDATE/m) }
-      first_insert = statements.index { |sql| sql.start_with?("INSERT") }
-      expect(lock).to be < first_insert
-    end
-  end
-
   describe "registration status" do
     it "leaves an on-demand facilitator-training registration as registered" do
       on_demand = create(:event, :published, :publicly_visible, facilitator_training: true, on_demand: true)
