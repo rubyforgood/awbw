@@ -48,16 +48,20 @@
           <span class="ml-1">Anonymous</span>
         </span>
       <% end %>
-      <% if card_badges.any? || card_members_badges.any? %>
+      <% if card_badges.any? %>
         <div class="mt-2 flex flex-wrap items-center gap-1">
           <%= render "people/card_badges", badges: card_badges %>
-          <% if card_members_badges.any? %>
-            <span class="organization-only inline-flex flex-wrap items-center gap-1 rounded-lg border border-dashed px-1.5 py-0.5 <%= DomainTheme.bg_class_for(:user_only) %> <%= DomainTheme.border_class_for(:user_only) %>"
-                  title="Only visible to members and admins">
-              <i class="fa-solid fa-lock text-2xs <%= DomainTheme.text_class_for(:user_only, intensity: 700) %>" aria-hidden="true"></i>
-              <%= render "people/card_badges", badges: card_members_badges %>
-            </span>
-          <% end %>
+        </div>
+      <% end %>
+      <% if card_members_badges.any? %>
+        <div class="organization-only mt-2 rounded-lg border p-2 <%= DomainTheme.bg_class_for(:user_only) %> <%= DomainTheme.border_class_for(:user_only, intensity: 200) %>">
+          <p class="mb-1.5 flex items-center gap-1 text-2xs font-medium italic <%= DomainTheme.text_class_for(:user_only, intensity: 700) %>">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+            Members and admins only
+          </p>
+          <div class="flex flex-wrap items-center gap-1">
+            <%= render "people/card_badges", badges: card_members_badges %>
+          </div>
         </div>
       <% end %>
       <div class="my-2">
