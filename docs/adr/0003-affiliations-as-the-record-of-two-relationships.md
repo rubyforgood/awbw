@@ -54,8 +54,6 @@ interchangeable. The title is only a label:
     "Added 12/23/23" (`AffiliationDecorator#start_placeholder_label`). It's the day
     the row reached the portal, not a guess at the start, so it isn't labelled an
     estimate. Display only — never saved, and nothing that reads `start_date` sees it.
-  - The one stamped exception is ADR-0002's new-job agreement, where the job
-    demonstrably starts on the submission date.
 - **Facilitator affiliation** — `type` `facilitator` (`Affiliation#facilitator?` and the
   `.facilitators` scope). It carries no title; screens show it as "Facilitator". It
   answers *this organization was running an art program, staffed by this person,
