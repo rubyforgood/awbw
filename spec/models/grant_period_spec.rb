@@ -11,11 +11,9 @@ RSpec.describe GrantPeriod, type: :model do
   describe "validations" do
     it { is_expected.to validate_numericality_of(:amount_cents).is_greater_than_or_equal_to(0) }
 
-    it "rejects a second period in the same year" do
+    it "allows a second period in the same year, e.g. a mid-year top-up" do
       create(:grant_period, grant:, funds_received_on: Date.new(2026, 1, 5))
-      duplicate = build(:grant_period, grant:, funds_received_on: Date.new(2026, 9, 1))
-      expect(duplicate).not_to be_valid
-      expect(duplicate.errors[:base]).to include("This grant already has a 2026 period")
+      expect(build(:grant_period, grant:, funds_received_on: Date.new(2026, 9, 1))).to be_valid
     end
 
     it "rejects an end before the start" do

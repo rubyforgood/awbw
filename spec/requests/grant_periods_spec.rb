@@ -36,11 +36,11 @@ RSpec.describe "/grant_periods", type: :request do
       expect(response).to redirect_to(grant_url(grant))
     end
 
-    it "re-renders when the year is already taken" do
-      post grant_grant_periods_url(grant), params: { grant_period: { amount_dollars: "100", funds_received_on: "2026-06-01" } }
+    it "re-renders when the period ends before it starts" do
+      post grant_grant_periods_url(grant), params: { grant_period: { amount_dollars: "100", starts_on: "2027-07-01", ends_on: "2027-06-01" } }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("This grant already has a 2026 period")
+      expect(response.body).to include("must be on or after the start date")
     end
   end
 
