@@ -3,12 +3,18 @@
     <div class="grid grid-cols-1 gap-6 blur-on-submit sm:grid-cols-2 lg:grid-cols-3">
       <% events.each do |event| %>
         <% decorated = event.decorate %>
+        <%# An event no member attended reaches only admins (the controller hides
+            it from everyone else), so it's washed and badged with each status. %>
+        <% registrations = registrations_by_event.fetch(event.id, []) %>
+        <% attended = registrations.any?(&:attended?) %>
         <%= render "people/show_card",
                    bookmarkable: event,
                    record_title: "#{decorated.title}<br>" +
                      "<span class='text-xs text-gray-500'>TIME: " +
                      "#{decorated.times}<span>",
-                   record: decorated, title_font_size: "text-sm" %>
+                   record: decorated, title_font_size: "text-sm",
+                   bg_color: (attended ? "bg-white" : org_hidden_card_bg_class),
+                   card_badges: (attended ? [] : registrations.uniq(&:status).map { |registration| registration.decorate.attendance_status_badge }) %>
       <% end %>
     </div>
     <div class="mt-6 flex justify-center">

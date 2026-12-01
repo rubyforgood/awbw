@@ -217,6 +217,11 @@ module PersonHelper
     "admin-or-owner #{DomainTheme.bg_class_for(:admin_or_owner, intensity: 100)} #{profile_hidden_border_class}"
   end
 
+  # The wash alone, for a card that keeps its own border.
+  def profile_hidden_card_bg_class
+    "admin-or-owner #{DomainTheme.bg_class_for(:admin_or_owner, intensity: 100)}"
+  end
+
   def profile_hidden_border_class
     DomainTheme.border_class_for(:admin_or_owner, intensity: 200)
   end

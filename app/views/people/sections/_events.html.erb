@@ -3,14 +3,16 @@
     <div class="grid grid-cols-1 gap-6 blur-on-submit sm:grid-cols-2 lg:grid-cols-3">
       <% event_registrations.each do |event_registration| %>
         <% registration = event_registration.decorate %>
+        <%# Only attended events show publicly; the controller hands the rest only
+            to admins and the owner, so they're washed and badged as hidden. %>
         <%= render "show_card",
                    bookmarkable: event_registration.event,
                    record_title: "#{event_registration.event.title}<br>" +
                      "<span class='text-xs text-gray-500'>TIME: " +
                      "#{event_registration.event.decorate.times}<span>",
                    record: registration, title_font_size: "text-sm",
-                   bg_color: (registration.active? ? "bg-white" : "bg-blue-50"),
-                   card_badge: (registration.active? ? nil : registration.attendance_status_badge) %>
+                   bg_color: (registration.attended? ? "bg-white" : profile_hidden_card_bg_class),
+                   card_badge: (registration.attended? ? nil : registration.attendance_status_badge) %>
       <% end %>
     </div>
     <div class="mt-6 flex justify-center">

@@ -23,33 +23,44 @@ RSpec.describe "Organization profile events-attended section", type: :request do
     registration
   end
 
-  it "shows events members are actively registered for" do
+  it "shows an event a member attended without a status badge or wash" do
     event = create(:event, title: "Trauma-Informed Art Day")
-    register(event: event)
+    register(event: event, status: "attended")
 
     get_events_section
 
     expect(response).to be_successful
     expect(response.body).to include("Trauma-Informed Art Day")
+    expect(response.body).not_to include("admin-only")
   end
 
-  it "excludes cancelled and no-show registrations" do
-    cancelled = create(:event, title: "Cancelled Workshop")
-    no_show = create(:event, title: "Missed Workshop")
-    register(event: cancelled, status: "cancelled")
-    register(event: no_show, status: "no_show")
+  it "flags an event no member attended for an admin, with each status" do
+    event = create(:event, title: "Upcoming Workshop")
+    register(event: event, status: "registered")
+    register(event: event, status: "no_show")
 
     get_events_section
 
-    expect(response.body).not_to include("Cancelled Workshop")
-    expect(response.body).not_to include("Missed Workshop")
-    expect(response.body).to include("No events recorded.")
+    expect(response.body).to include("Upcoming Workshop", "Registered", "No show", "admin-only")
+  end
+
+  it "shows everyone else only events a member attended" do
+    sign_in create(:user, :with_person)
+    register(event: create(:event, :published, title: "Attended Workshop"), status: "attended")
+    register(event: create(:event, :published, title: "Upcoming Workshop"), status: "registered")
+    register(event: create(:event, :published, title: "Partial Workshop"), status: "incomplete_attendance")
+    register(event: create(:event, :published, title: "Missed Workshop"), status: "no_show")
+
+    get_events_section
+
+    expect(response.body).to include("Attended Workshop")
+    expect(response.body).not_to include("Upcoming Workshop", "Partial Workshop", "Missed Workshop")
   end
 
   it "lists each event once even when several members attended it" do
     event = create(:event, title: "Shared Event")
-    register(event: event)
-    register(event: event)
+    register(event: event, status: "attended")
+    register(event: event, status: "attended")
 
     get_events_section
 

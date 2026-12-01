@@ -1,0 +1,11 @@
+name: "Profiles list only events someone actually attended"
+area: people
+display_status: admin_facing
+released_on: 2026-12-01
+summary: >-
+  The "Events attended" section on person and organization profiles shows the
+  public only events that were attended. Admins (and the person, on their own
+  profile) also see the rest, tinted and badged with each status.
+pro_tips:
+  - "A badge reads Registered, Incomplete attendance, No show, Cancelled or Transferred out."
+  - "On an organization, an event shows as attended when any member attended it."

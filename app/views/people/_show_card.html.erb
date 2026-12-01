@@ -4,6 +4,7 @@
 <% bookmarkable ||= record.object %>
 <% anonymous ||= false %>
 <% card_badge ||= nil %>
+<% card_badges ||= [ card_badge ].compact %>
 
 <div class="relative h-full <%= "opacity-70" if anonymous %>">
   <!-- BOOKMARK ICON -->
@@ -44,11 +45,15 @@
           <span class="ml-1">Anonymous</span>
         </span>
       <% end %>
-      <% if card_badge %>
-        <span class="mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= card_badge[:classes] %>">
-          <%= render "event_registrations/attendance_status_label",
-                icon: card_badge[:icon], label: card_badge[:label], outcome: card_badge[:outcome] %>
-        </span>
+      <% if card_badges.any? %>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <% card_badges.each do |badge| %>
+            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= badge[:classes] %>">
+              <%= render "event_registrations/attendance_status_label",
+                    icon: badge[:icon], label: badge[:label], outcome: badge[:outcome] %>
+            </span>
+          <% end %>
+        </div>
       <% end %>
       <div class="my-2">
         <%= link_to record.link_target,

@@ -18,14 +18,25 @@ RSpec.describe "Person profile events section", type: :request do
     create(:event_registration, registrant: person, event: event, status: status)
   end
 
-  it "shows an active registration without a status badge" do
-    registration_for("Active Event", status: "registered")
+  it "shows an attended registration without a status badge or wash" do
+    registration_for("Attended Event", status: "attended")
 
     get_events_section
 
     expect(response).to be_successful
-    expect(response.body).to include("Active Event")
-    expect(response.body).not_to include("No show")
+    expect(response.body).to include("Attended Event")
+    expect(response.body).not_to include("bg-violet-100")
+  end
+
+  it "flags a registration whose attendance isn't complete for an admin" do
+    registration_for("Upcoming Event", status: "registered")
+    registration_for("Partial Event", status: "incomplete_attendance")
+
+    get_events_section
+
+    expect(response.body).to include("Upcoming Event", "Registered")
+    expect(response.body).to include("Partial Event", "Incomplete attendance")
+    expect(response.body).to include("bg-violet-100")
   end
 
   it "shows a reconciled-away registration to an admin, flagged with its status" do
@@ -35,7 +46,7 @@ RSpec.describe "Person profile events section", type: :request do
 
     expect(response.body).to include("Missed Event")
     expect(response.body).to include("No show")
-    expect(response.body).to include("bg-blue-50")
+    expect(response.body).to include("bg-violet-100")
   end
 
   it "flags a cancelled registration with its status for an admin" do
@@ -55,5 +66,20 @@ RSpec.describe "Person profile events section", type: :request do
 
     expect(response.body).to include("Missed Event")
     expect(response.body).to include("No show")
+  end
+
+  it "shows everyone else only the events the person attended" do
+    create(:affiliation, :facilitator, person: person)
+    person.update!(profile_is_searchable: true, profile_show_events_registered: true)
+    sign_in create(:user, :with_person)
+    registration_for("Attended Event", status: "attended")
+    registration_for("Upcoming Event", status: "registered")
+    registration_for("Partial Event", status: "incomplete_attendance")
+    registration_for("Missed Event", status: "no_show")
+
+    get_events_section
+
+    expect(response.body).to include("Attended Event")
+    expect(response.body).not_to include("Upcoming Event", "Partial Event", "Missed Event")
   end
 end

@@ -114,6 +114,11 @@ module OrganizationHelper
     "admin-only #{DomainTheme.bg_class_for(:admin_only, intensity: 100)} #{org_hidden_border_class}"
   end
 
+  # The wash alone, for a card that keeps its own border.
+  def org_hidden_card_bg_class
+    "admin-only #{DomainTheme.bg_class_for(:admin_only, intensity: 100)}"
+  end
+
   def org_hidden_border_class
     DomainTheme.border_class_for(:admin_only, intensity: 200)
   end
