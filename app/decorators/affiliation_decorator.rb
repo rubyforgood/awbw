@@ -93,9 +93,9 @@ class AffiliationDecorator < ApplicationDecorator
     "Dates not recorded"
   end
 
-  # Shown in a blank start field: the day this row was added to the portal, or today for one not yet saved.
+  # Shown in a blank start field: the Pacific day this row was added to the portal, or today for one not yet saved.
   def start_placeholder_label
-    "Added #{(created_at&.to_date || Date.current).strftime("%-m/%-d/%y")}"
+    "Added #{(created_at&.in_time_zone(Event::PROGRAM_ZONE)&.to_date || Event.program_today).strftime("%-m/%-d/%y")}"
   end
 
   # Where a back link should land on the person/organization editor. An inactive

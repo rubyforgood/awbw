@@ -80,6 +80,19 @@ RSpec.describe AffiliationDecorator do
       expect(affiliation.decorate.start_placeholder_label).to eq("Added 12/23/23")
     end
 
+    it "is the Pacific day for a row added on a Pacific evening, not the UTC date" do
+      evening = Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 30, 21)
+      affiliation = build_stubbed(:affiliation, start_date: nil, created_at: evening)
+
+      expect(affiliation.decorate.start_placeholder_label).to eq("Added 11/30/26")
+    end
+
+    it "uses the Pacific today for an affiliation not yet saved" do
+      travel_to Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 30, 21) do
+        expect(build(:affiliation, start_date: nil).decorate.start_placeholder_label).to eq("Added 11/30/26")
+      end
+    end
+
     it "uses today for an affiliation not yet saved" do
       travel_to Time.zone.local(2026, 11, 30, 12) do
         expect(build(:affiliation, start_date: nil).decorate.start_placeholder_label).to eq("Added 11/30/26")
