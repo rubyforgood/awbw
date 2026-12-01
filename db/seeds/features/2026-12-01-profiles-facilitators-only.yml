@@ -1,9 +1,0 @@
-name: "Profile previews open to facilitators only"
-area: people
-display_status: admin_facing
-released_on: 2026-12-01
-pr_number: 3116
-summary: >-
-  Outside production, other people's and organizations' profiles (and the
-  people and organizations lists) open only to admins and active facilitators.
-  Everyone can still see and edit their own profile.
