@@ -74,15 +74,15 @@ class PersonPolicy < ApplicationPolicy
   def manage_payment_methods? = owner?
 
   def edit?
-    admin? || (profiles_visible_to_users? && owner?)
+    admin? || (profiles_open? && owner?)
   end
 
   def update?
-    admin? || (profiles_visible_to_users? && owner?)
+    admin? || (profiles_open? && owner?)
   end
 
   def edit_own_profile?
-    profiles_visible_to_users? && owner?
+    profiles_open? && owner?
   end
 
   def destroy?
@@ -241,8 +241,12 @@ class PersonPolicy < ApplicationPolicy
     items.transform_values { |item| item.except(*ADMIN_ONLY_SECTOR_FIELDS) }
   end
 
-  def profiles_visible_to_users?
+  def profiles_open?
     authenticated? && !Rails.env.production?
+  end
+
+  def profiles_visible_to_users?
+    profiles_open? && facilitator?
   end
 
   def owner?

@@ -103,10 +103,10 @@ class PeopleController < ApplicationController
         render partial: "people/sections/resources", locals: { person: @person, resources: @resources }
       when "events"
         # Everyone else sees only events the person attended; admins and the
-        # person themselves also see the rest (registered, incomplete, cancelled,
-        # no-show, transferred-out), each flagged with its status.
+        # person themselves also see the rest, each flagged with its status.
         registrations = @person.event_registrations.includes(:event).order("events.start_date DESC").references(:events)
         registrations = registrations.attended unless allowed_to?(:own_record?, @person)
+        registrations = registrations.merge(Event.published) unless allowed_to?(:manage?, Event)
         @event_registrations = registrations.paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/events", locals: { person: @person, event_registrations: @event_registrations }
       when "workshop_ideas"

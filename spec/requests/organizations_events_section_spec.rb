@@ -45,7 +45,7 @@ RSpec.describe "Organization profile events-attended section", type: :request do
   end
 
   it "shows everyone else only events a member attended" do
-    sign_in create(:user, :with_person)
+    sign_in create(:user, :facilitator)
     register(event: create(:event, :published, title: "Attended Workshop"), status: "attended")
     register(event: create(:event, :published, title: "Upcoming Workshop"), status: "registered")
     register(event: create(:event, :published, title: "Partial Workshop"), status: "incomplete_attendance")
@@ -66,6 +66,26 @@ RSpec.describe "Organization profile events-attended section", type: :request do
 
     # One card, not one per registration (the title renders as a ">Shared Event" node).
     expect(response.body.scan(/>\s*Shared Event/).size).to eq(1)
+  end
+
+  it "shows a past event a member attended to a facilitator" do
+    sign_in create(:user, :facilitator)
+    register(event: create(:event, :ended, :published, title: "Past Workshop"), status: "attended")
+
+    get_events_section
+
+    expect(response.body).to include("Past Workshop")
+  end
+
+  it "hides an unpublished event from everyone but admins" do
+    register(event: create(:event, published: false, title: "Draft Workshop"), status: "attended")
+
+    get_events_section
+    expect(response.body).to include("Draft Workshop")
+
+    sign_in create(:user, :facilitator)
+    get_events_section
+    expect(response.body).not_to include("Draft Workshop")
   end
 
   it "shows the org program-status chip beside the name in an admin-only wrapper" do

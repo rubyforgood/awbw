@@ -13,8 +13,8 @@ RSpec.describe "Person profile events section", type: :request do
         headers: { "Turbo-Frame" => "person_events_section" }
   end
 
-  def registration_for(event_title, status:)
-    event = create(:event, title: event_title)
+  def registration_for(event_title, status:, published: true)
+    event = create(:event, title: event_title, published: published)
     create(:event_registration, registrant: person, event: event, status: status)
   end
 
@@ -71,7 +71,7 @@ RSpec.describe "Person profile events section", type: :request do
   it "shows everyone else only the events the person attended" do
     create(:affiliation, :facilitator, person: person)
     person.update!(profile_is_searchable: true, profile_show_events_registered: true)
-    sign_in create(:user, :with_person)
+    sign_in create(:user, :facilitator)
     registration_for("Attended Event", status: "attended")
     registration_for("Upcoming Event", status: "registered")
     registration_for("Partial Event", status: "incomplete_attendance")
@@ -81,5 +81,28 @@ RSpec.describe "Person profile events section", type: :request do
 
     expect(response.body).to include("Attended Event")
     expect(response.body).not_to include("Upcoming Event", "Partial Event", "Missed Event")
+  end
+
+  it "shows a past attended event to everyone else" do
+    create(:affiliation, :facilitator, person: person)
+    person.update!(profile_is_searchable: true, profile_show_events_registered: true)
+    sign_in create(:user, :facilitator)
+    event = create(:event, :ended, :published, title: "Past Event")
+    create(:event_registration, registrant: person, event: event, status: "attended")
+
+    get_events_section
+
+    expect(response.body).to include("Past Event")
+  end
+
+  it "hides an unpublished event from everyone but admins" do
+    registration_for("Draft Event", status: "attended", published: false)
+
+    get_events_section
+    expect(response.body).to include("Draft Event")
+
+    sign_in owner_user
+    get_events_section
+    expect(response.body).not_to include("Draft Event")
   end
 end

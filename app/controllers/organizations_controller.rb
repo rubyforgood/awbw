@@ -54,11 +54,9 @@ class OrganizationsController < ApplicationController
       # rest, each flagged with its members' statuses.
       registrations = @organization.event_registrations
       registrations = registrations.attended unless allowed_to?(:manage?, @organization)
-      events = authorized_scope(
-        Event.where(id: registrations.select(:event_id))
-             .includes(:primary_asset)
-             .order(start_date: :desc)
-      ).paginate(page: params[:page], per_page: 9)
+      events = Event.where(id: registrations.select(:event_id)).includes(:primary_asset).order(start_date: :desc)
+      events = events.published unless allowed_to?(:manage?, Event)
+      events = events.paginate(page: params[:page], per_page: 9)
       registrations_by_event = registrations.where(event_id: events.map(&:id)).group_by(&:event_id)
       return render partial: "organizations/sections/events",
                     locals: { organization: @organization, events: events, registrations_by_event: registrations_by_event }
