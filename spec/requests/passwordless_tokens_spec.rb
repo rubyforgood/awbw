@@ -55,6 +55,41 @@ RSpec.describe "Passwordless tokens", type: :request do
     end
   end
 
+  describe "GET /passwordless_tokens/:identifier" do
+    it "renders the waiting page for a guest" do
+      token = PasswordlessToken.issue!(user: user)
+
+      get passwordless_token_path(identifier: token.identifier, email: user.email)
+
+      expect(response).to be_successful
+      expect(response.body).to include("Check your email")
+    end
+
+    it "redirects the waiting page once the session is signed in" do
+      token = PasswordlessToken.issue!(user: user)
+      user.update!(confirmed_at: Time.current)
+      sign_in user
+
+      get passwordless_token_path(identifier: token.identifier, email: user.email)
+
+      expect(response).to redirect_to(root_path)
+    end
+
+    it "sends the waiting page to the originally requested page" do
+      token = PasswordlessToken.issue!(user: user)
+
+      get change_password_path
+      expect(response).to redirect_to(new_user_session_path)
+
+      user.update!(confirmed_at: Time.current)
+      patch submit_passwordless_token_path(identifier: token.identifier, token: token.token)
+      expect(response).to redirect_to(change_password_path)
+
+      get passwordless_token_path(identifier: token.identifier, email: user.email)
+      expect(response).to redirect_to(change_password_path)
+    end
+  end
+
   describe "GET /passwordless_tokens/:identifier/:token" do
     it "renders the confirmation page without signing in" do
       token = PasswordlessToken.issue!(user: user)
@@ -64,6 +99,17 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(response).to be_successful
       expect(response.body).to include("Sign in as")
       expect(controller.current_user).to be_nil
+    end
+
+    it "still renders the confirmation page for a signed-in user" do
+      token = PasswordlessToken.issue!(user: user)
+      user.update!(confirmed_at: Time.current)
+      sign_in user
+
+      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response).to be_successful
+      expect(response.body).to include("Sign in as")
     end
 
     it "renders the expired page for an already-claimed token" do

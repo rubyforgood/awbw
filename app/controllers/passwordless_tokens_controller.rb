@@ -25,6 +25,10 @@ class PasswordlessTokensController < ApplicationController
   end
 
   def show
+    if current_user && params[:token].blank?
+      return redirect_to(session.delete(:passwordless_return_to) || stored_location_for(:user) || root_path)
+    end
+
     @identifier = params[:identifier]
     @record = PasswordlessToken.find_by(identifier: @identifier)
     @email = params[:email].presence || @record&.user&.email
@@ -55,7 +59,9 @@ class PasswordlessTokensController < ApplicationController
     user = record.user
     user.confirm if user.confirmed_at.nil? && user.unconfirmed_email.blank?
     sign_in(user)
+    destination = stored_location_for(:user) || root_path
+    session[:passwordless_return_to] = destination
     Turbo::StreamsChannel.broadcast_refresh_to("passwordless_token_#{record.identifier}")
-    redirect_to stored_location_for(:user) || root_path
+    redirect_to destination
   end
 end
