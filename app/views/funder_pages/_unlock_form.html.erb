@@ -1,0 +1,17 @@
+<%# Asks for the funder's access code, then returns to this page. Locals: funder_link, heading, body. %>
+<div class="ring-brand-green-900/10 rounded-[2rem] bg-white p-8 text-center ring-1 sm:p-12">
+  <span class="bg-brand-yellow-100 text-brand-yellow-800 mx-auto flex size-14 items-center justify-center rounded-full">
+    <i class="fa-solid fa-lock text-xl" aria-hidden="true"></i>
+  </span>
+  <h2 class="text-brand-green-950 mt-5 font-display text-3xl tracking-tight"><%= heading %></h2>
+  <p class="text-brand-green-900/70 mx-auto mt-3 max-w-md"><%= body %></p>
+  <%= form_with url: funder_page_unlock_path(funder_link.slug), method: :post,
+                class: "mx-auto mt-8 flex max-w-sm flex-col gap-3 sm:flex-row" do |form| %>
+    <%= form.hidden_field :return_to, value: request.fullpath %>
+    <%= form.label :access_code, "Access code", class: "sr-only" %>
+    <%= form.text_field :access_code, autocomplete: "off", autocapitalize: "characters", spellcheck: false, required: true,
+                        placeholder: "Access code",
+                        class: "text-brand-green-950 ring-brand-green-900/20 focus:ring-brand-green-700 w-full flex-1 rounded-full border-0 bg-brand-cream px-5 py-3 text-center font-mono text-lg tracking-[0.3em] uppercase ring-1 focus:ring-2" %>
+    <%= form.submit "Unlock", class: "bg-brand-green-900 hover:bg-brand-green-800 cursor-pointer rounded-full px-7 py-3 font-semibold text-white transition-colors" %>
+  <% end %>
+</div>

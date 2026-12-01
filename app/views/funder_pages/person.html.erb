@@ -1,0 +1,145 @@
+<% content_for(:page_bg_class, "public") %>
+<% content_for(:title, "#{@recipient.name} - AWBW") %>
+<% headline_pair = @application&.headline_pair %>
+<% headline = headline_pair&.last&.submitted_answer %>
+<% reasons = @application&.reason_pairs.to_a - [ headline_pair ] %>
+<% period = @scholarships.first.grant_period %>
+<% organization_name = recipient_organization_name(@recipient) %>
+<% others = @showcase.recipients - [ @recipient ] %>
+<% unlocked = allowed_to?(:read_people?, @funder_link) %>
+
+<section class="relative isolate overflow-hidden">
+  <div class="bg-brand-green-200/40 absolute -top-40 -left-40 -z-10 size-[34rem] rounded-full blur-3xl"></div>
+  <div class="bg-brand-yellow-200/50 absolute top-20 -right-32 -z-10 size-[26rem] rounded-full blur-3xl"></div>
+
+  <div class="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6 lg:px-8">
+    <nav class="text-brand-green-800 flex flex-wrap items-center gap-2 text-sm font-semibold" aria-label="Breadcrumb">
+      <%= link_to funder_display_name(@funder_link.funder), funder_page_path(@funder_link.slug), class: "hover:text-brand-green-950" %>
+      <i class="fa-solid fa-chevron-right text-brand-green-400 text-[10px]" aria-hidden="true"></i>
+      <%= link_to @grant.name, funder_page_grant_path(@funder_link.slug, @grant), class: "hover:text-brand-green-950" %>
+    </nav>
+
+    <div class="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-[22rem_1fr] lg:gap-16">
+      <aside>
+        <%= render "funders/portrait", record: @recipient, name: @recipient.name, image: recipient_portrait_image(@recipient, @stories.to_a),
+                   box_class: "aspect-[4/5] w-full max-w-72 rounded-[2rem] lg:max-w-none shadow-2xl shadow-brand-green-900/15", text_class: "text-8xl" %>
+
+        <dl class="ring-brand-green-900/10 divide-brand-green-900/10 mt-6 divide-y rounded-[1.5rem] bg-white/80 px-6 ring-1 backdrop-blur">
+          <% [ [ "Award", dollars_from_cents(@scholarships.sum { |scholarship| scholarship.amount_cents.to_i }) ],
+               [ "Grant", [ @grant.name, period&.label ].compact_blank.join(" · ") ],
+               [ "Training", @event&.title ],
+               [ "Trained", @event&.start_date&.strftime("%B %Y") ] ].each do |label, value| %>
+            <% next if value.blank? %>
+            <div class="flex items-baseline justify-between gap-4 py-4">
+              <dt class="text-brand-green-800/60 text-xs font-bold tracking-[0.15em] uppercase"><%= label %></dt>
+              <dd class="text-brand-green-950 text-right font-semibold"><%= value %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </aside>
+
+      <div>
+        <p class="<%= FundersHelper::EYEBROW %>">Scholarship recipient<%= " · #{period.label}" if period&.label %></p>
+        <h1 class="text-brand-green-950 mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl"><%= @recipient.name %></h1>
+        <% if organization_name %>
+          <p class="text-brand-green-900/70 mt-4 text-xl"><%= organization_name %></p>
+        <% end %>
+
+        <% if headline %>
+          <figure class="relative mt-14">
+            <span class="text-brand-green-300 absolute -top-14 -left-2 font-display text-[9rem] leading-none select-none" aria-hidden="true">“</span>
+            <blockquote class="text-brand-green-950 relative font-display text-3xl leading-snug font-light italic sm:text-4xl">
+              <%= headline %>
+            </blockquote>
+            <figcaption class="text-brand-green-800/70 mt-6 text-sm font-semibold">— from their scholarship application, answering “<%= headline_pair.first.name %>”</figcaption>
+          </figure>
+        <% end %>
+      </div>
+    </div>
+
+    <% unless unlocked %>
+      <div class="mx-auto mt-20 max-w-3xl">
+        <%= render "funder_pages/unlock_form", funder_link: @funder_link,
+                   heading: "Read #{@recipient.name}'s words and stories",
+                   body: "Enter the access code from your AWBW note to see why they applied and what they've shared since." %>
+      </div>
+    <% end %>
+
+    <% if reasons.any? %>
+      <section class="mt-24">
+        <p class="<%= FundersHelper::EYEBROW %>">Why they applied</p>
+        <h2 class="text-brand-green-950 mt-3 font-display text-3xl tracking-tight sm:text-4xl">More in their own words</h2>
+        <div class="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <% reasons.each do |field, answer| %>
+            <article class="ring-brand-green-900/10 rounded-[1.75rem] bg-white p-7 ring-1 sm:p-9">
+              <h3 class="text-brand-green-700 text-sm font-bold"><%= field.name %></h3>
+              <p class="text-brand-green-950 mt-4 text-lg leading-relaxed whitespace-pre-line"><%= answer.submitted_answer %></p>
+            </article>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+
+    <% if unlocked %>
+      <section class="mt-24">
+        <p class="<%= FundersHelper::EYEBROW %>">What they brought back</p>
+        <h2 class="text-brand-green-950 mt-3 font-display text-3xl tracking-tight sm:text-4xl">Their stories</h2>
+        <% if @stories.empty? %>
+          <div class="border-brand-green-900/20 text-brand-green-900/70 mt-10 rounded-[1.75rem] border-2 border-dashed p-10 text-center">
+            <i class="fa-solid fa-feather text-brand-green-400 text-2xl" aria-hidden="true"></i>
+            <p class="mt-3">No stories shared yet. They'll appear here as they're shared.</p>
+          </div>
+        <% else %>
+          <div class="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
+            <% @stories.map(&:decorate).each do |story| %>
+              <article id="story-<%= story.id %>" class="ring-brand-green-900/10 scroll-mt-28 overflow-hidden rounded-[2rem] bg-white ring-1">
+                <div class="bg-brand-green-100 relative aspect-[3/2] overflow-hidden">
+                  <%= render "assets/fitted_image", file: story.display_image, alt: story.title, loading: "lazy" %>
+                  <div class="absolute top-5 left-5"><%= render "funders/visibility_chip", story: story %></div>
+                </div>
+                <div class="p-7 sm:p-10">
+                  <p class="text-brand-green-700 text-xs font-bold tracking-wide uppercase"><%= story.author_credit %> · <%= story.created_at.strftime("%B %Y") %></p>
+                  <h3 class="text-brand-green-950 mt-3 font-display text-3xl leading-tight tracking-tight sm:text-4xl"><%= story.title %></h3>
+                  <details class="group mt-5">
+                    <summary class="text-brand-green-900/80 cursor-pointer list-none text-lg leading-relaxed [&::-webkit-details-marker]:hidden">
+                      <span class="group-open:hidden"><%= story.detail(length: 320) %></span>
+                      <span class="text-brand-green-700 mt-4 flex items-center gap-1.5 text-sm font-bold">
+                        <span class="group-open:hidden">Read the full story</span><span class="hidden group-open:inline">Show less</span>
+                        <i class="fa-solid fa-chevron-down text-xs transition-transform group-open:rotate-180" aria-hidden="true"></i>
+                      </span>
+                    </summary>
+                    <div class="text-brand-green-950 mt-6 max-w-none prose prose-lg prose-headings:font-display"><%= story.rhino_body %></div>
+                  </details>
+                  <% unless story.funder_only? %>
+                    <%= link_to story_share_path(story), target: "_blank", rel: "noopener",
+                                class: "border-brand-green-900/10 text-brand-green-800 hover:text-brand-green-950 mt-6 inline-flex items-center gap-2 border-t pt-5 text-sm font-semibold" do %>
+                      See it on Story Share <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i>
+                    <% end %>
+                  <% end %>
+                </div>
+              </article>
+            <% end %>
+          </div>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+</section>
+
+<% if others.any? %>
+  <section class="bg-brand-green-100/50 py-16">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <p class="<%= FundersHelper::EYEBROW %>">Also funded by <%= @grant.name %></p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <% others.each do |person| %>
+          <%= link_to funder_page_person_path(@funder_link.slug, @grant, person),
+                      class: "ring-brand-green-900/10 hover:ring-brand-green-700 flex items-center gap-3 rounded-full bg-white py-1.5 pr-5 pl-1.5 ring-1 transition-all hover:shadow-lg" do %>
+            <%= render "funders/portrait", record: person, name: person.name, image: (person.avatar if person.avatar.attached?),
+                       box_class: "size-10 rounded-full", text_class: "text-sm" %>
+            <span class="text-brand-green-950 font-semibold"><%= person.name %></span>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
+<% end %>
