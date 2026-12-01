@@ -1,0 +1,48 @@
+<% content_for(:page_bg_class, "public") %>
+<% funder = @funder_link.funder %>
+<% name = funder_display_name(funder) %>
+<% content_for(:title, "#{name} - AWBW") %>
+<% funded = @grants.sum { |grant| grant.grant_periods.sum { |period| period.amount_cents.to_i } } %>
+<% people_count = @scholarships.map(&:recipient_id).uniq.size %>
+
+<section class="bg-brand-green-950 relative isolate overflow-hidden text-white">
+  <div class="bg-brand-green-500/25 absolute -top-40 -left-32 -z-10 size-[36rem] rounded-full blur-3xl"></div>
+  <div class="bg-brand-yellow-400/15 absolute -right-24 -bottom-48 -z-10 size-[32rem] rounded-full blur-3xl"></div>
+  <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.07)_1px,transparent_0)] bg-[size:28px_28px]"></div>
+
+  <div class="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-28 lg:px-8">
+    <p class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-1.5 text-xs font-bold tracking-[0.2em] text-white/80 uppercase backdrop-blur">
+      <i class="fa-solid fa-seedling text-brand-green-400" aria-hidden="true"></i> Your impact
+    </p>
+    <h1 class="mt-8 font-display text-5xl leading-[1.02] font-light tracking-tight sm:text-6xl xl:text-7xl">
+      Thank you, <span class="text-brand-yellow-400 font-normal italic"><%= name %>.</span>
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">
+      Your gifts sent facilitators to training. They carry art and healing back to shelters,
+      schools, clinics and community rooms. Here is who you reached, in their own words.
+    </p>
+
+    <dl class="mt-16 grid grid-cols-2 gap-y-10 border-t border-white/10 pt-10 lg:grid-cols-3">
+      <% [ [ MoneyFormatter.compact_from_cents(funded), "invested in training" ],
+           [ people_count, people_count == 1 ? "person trained" : "people trained" ],
+           [ @grants.size, @grants.size == 1 ? "grant" : "grants" ] ].each_with_index do |(value, label), index| %>
+        <div class="flex flex-col-reverse <%= "lg:border-l lg:border-white/10 lg:pl-8" unless index.zero? %>">
+          <dt class="text-brand-green-300 mt-2 text-sm font-semibold tracking-wide"><%= label %></dt>
+          <dd class="font-display text-5xl font-light tracking-tight sm:text-6xl"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+</section>
+
+<section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+  <% if allowed_to?(:share?, @funder_link) %>
+    <%= render "funder_pages/share_panel", funder_link: @funder_link %>
+  <% end %>
+
+  <p class="<%= FundersHelper::EYEBROW %>">What you made possible</p>
+  <h2 class="text-brand-green-950 mt-3 mb-12 font-display text-4xl tracking-tight sm:text-5xl">Your grants</h2>
+  <div class="max-w-4xl">
+    <%= render "funders/funder_card", funder: funder, grants: @grants, link: @funder_link %>
+  </div>
+</section>
