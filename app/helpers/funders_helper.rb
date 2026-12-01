@@ -26,6 +26,10 @@ module FundersHelper
     funder.is_a?(Person) ? funder.full_name : funder.try(:name)
   end
 
+  def organization_logo(organization)
+    organization.logo if organization&.logo&.attached?
+  end
+
   def funder_image(funder)
     image = funder.is_a?(Organization) ? funder.logo : funder.try(:avatar)
     image if image&.attached?
