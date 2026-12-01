@@ -24,7 +24,7 @@ RSpec.describe "Person profile events section", type: :request do
     get_events_section
 
     expect(response).to be_successful
-    expect(response.body).to include("Attended Event", registration.event.decorate.date_range)
+    expect(response.body).to include("Attended Event", registration.event.decorate.short_date_range)
     expect(response.body).not_to include("bg-violet-100")
   end
 
