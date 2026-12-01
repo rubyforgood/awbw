@@ -7,7 +7,7 @@ import { isFacilitatorType } from "../lib/affiliation";
 // strike their fields (.aff-ended). A row shows at most one status badge:
 // "Inactive" when ended/flagged, "Upcoming" when its start date is still future.
 export default class extends Controller {
-  static targets = ["endDate", "title", "titleField", "facilitatorLabel", "row", "accentBar", "valueField", "startDate", "upcomingBadge", "startEstimate", "inactiveBadge", "inactiveField", "suppliedField", "inactiveCheckbox", "type"]
+  static targets = ["endDate", "title", "titleField", "facilitatorLabel", "row", "accentBar", "valueField", "startDate", "upcomingBadge", "startPlaceholder", "inactiveBadge", "inactiveField", "suppliedField", "inactiveCheckbox", "type"]
   static values = { expired: Boolean, today: String }
 
   connect() {
@@ -78,7 +78,11 @@ export default class extends Controller {
   updateBadges() {
     if (this.hasInactiveBadgeTarget) this.inactiveBadgeTarget.classList.toggle("hidden", !this.isPast());
     if (this.hasUpcomingBadgeTarget) this.upcomingBadgeTarget.classList.toggle("hidden", !this.isUpcoming());
-    if (this.hasStartEstimateTarget) this.startEstimateTarget.classList.toggle("hidden", !!this.startDateTarget.value || this.isFacilitator());
+    if (this.hasStartPlaceholderTarget) {
+      const blank = !this.startDateTarget.value && !this.isFacilitator();
+      this.startPlaceholderTarget.classList.toggle("hidden", !blank);
+      this.startDateTarget.classList.toggle("text-transparent!", blank);
+    }
   }
 
   isUpcoming() {

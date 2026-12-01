@@ -93,9 +93,9 @@ class AffiliationDecorator < ApplicationDecorator
     "Dates not recorded"
   end
 
-  # Shown under a blank start: the day the row was added, or today for one not yet saved.
-  def start_estimate_label
-    "Est #{(created_at&.to_date || Date.current).strftime("%m/%d/%Y")}"
+  # Shown in a blank start field: the day this row was added to the portal, or today for one not yet saved.
+  def start_placeholder_label
+    "Added #{(created_at&.to_date || Date.current).strftime("%-m/%-d/%y")}"
   end
 
   # Where a back link should land on the person/organization editor. An inactive

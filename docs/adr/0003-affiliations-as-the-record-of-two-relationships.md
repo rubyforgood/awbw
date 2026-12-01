@@ -49,10 +49,11 @@ interchangeable. The title is only a label:
     — the job is added with a blank start, and a blank start on a held job stays blank.
   - **An approved "Add a new affiliation" request** — its proposed start, else blank.
   - **Hand entry** — the start field opens blank.
-  - **A blank start shows an estimate.** The editors show the day the row was added
-    (`created_at`, or today for an unsaved row) in grey under the empty field, as
-    "Est 12/23/2023" (`AffiliationDecorator#start_estimate_label`). It's display only
-    — never saved, and nothing that reads `start_date` sees it.
+  - **A blank start shows when the row was added.** The editors show the affiliation's
+    own `created_at` (today for an unsaved row) in grey inside the empty field, as
+    "Added 12/23/23" (`AffiliationDecorator#start_placeholder_label`). It's the day
+    the row reached the portal, not a guess at the start, so it isn't labelled an
+    estimate. Display only — never saved, and nothing that reads `start_date` sees it.
   - The one stamped exception is ADR-0002's new-job agreement, where the job
     demonstrably starts on the submission date.
 - **Facilitator affiliation** — `type` `facilitator` (`Affiliation#facilitator?` and the

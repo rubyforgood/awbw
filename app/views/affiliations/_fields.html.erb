@@ -115,6 +115,8 @@
       </div>
 
       <div class="w-full sm:w-[150px] xl:w-auto min-w-0">
+        <% start_placeholder = f.object.start_date.nil? && !facilitator %>
+        <div class="group/start relative">
         <%= f.input :start_date,
                     as: :string,
                     label: "Start",
@@ -123,10 +125,12 @@
                     input_html: {
                       type: "date",
                       value: f.object.start_date&.strftime("%Y-%m-%d"),
-                      class: "w-full rounded-md border-gray-300! focus:ring-blue-500 focus:border-blue-500 text-sm #{field_bg.call(f.object.start_date.present?)}",
+                      class: "w-full rounded-md border-gray-300! focus:ring-blue-500 focus:border-blue-500 text-sm focus:text-gray-800! #{field_bg.call(f.object.start_date.present?)} #{"text-transparent!" if start_placeholder}",
                       style: "height: 42px;",
                       data: { inactive_toggle_target: "valueField startDate", action: "change->affiliation-dates#recalculate change->inactive-toggle#paintFields change->inactive-toggle#updateBadges" }
                     } %>
+          <%= render "affiliations/start_placeholder", affiliation: f.object, show: start_placeholder %>
+        </div>
         <%# `[&:not(.hidden)]:inline-flex` so the chip lays out only when shown — a
             plain `inline-flex` is emitted after `.hidden` in the compiled CSS and
             would override it, keeping the chip permanently visible. %>
@@ -134,7 +138,6 @@
               class="<%= "hidden" unless upcoming %> [&:not(.hidden)]:inline-flex mt-1 items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
           <i class="fa-solid fa-clock"></i>Upcoming
         </span>
-        <%= render "affiliations/start_estimate", affiliation: f.object %>
       </div>
 
       <div class="w-full sm:w-[150px] xl:w-auto min-w-0">
