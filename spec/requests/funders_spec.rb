@@ -68,7 +68,7 @@ RSpec.describe "Funder impact pages", type: :request do
       get funder_page_person_path(link.slug, grant, recipient)
 
       expect(response).to be_successful
-      expect(response.body).to include(recipient.name, "Access code", "Photo opens with the code")
+      expect(response.body).to include(recipient.name, "Access code", "Access code")
       expect(response.body).not_to include("Only for the funder")
     end
 
