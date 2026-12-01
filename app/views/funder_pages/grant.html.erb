@@ -22,7 +22,14 @@
 
     <div class="mt-10 grid grid-cols-1 items-end gap-12 lg:grid-cols-[1fr_22rem]">
       <div>
-        <p class="<%= FundersHelper::EYEBROW %>">Funded by <%= funder_name %></p>
+        <div class="flex items-center gap-4">
+          <% if (funder_logo = funder_image(@grant.funder)) %>
+            <span class="ring-brand-green-900/10 flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1">
+              <%= image_tag funder_logo, alt: "#{funder_name} logo", class: "h-full w-full object-contain p-1" %>
+            </span>
+          <% end %>
+          <p class="<%= FundersHelper::EYEBROW %>">Funded by <%= funder_name %></p>
+        </div>
         <h1 class="text-brand-green-950 mt-4 font-display text-5xl leading-[1.03] tracking-tight sm:text-7xl">
           <%= @grant.name %>
         </h1>
@@ -96,7 +103,11 @@
               <h3 class="text-brand-green-950 truncate text-lg font-bold">
                 <%= link_to person.name, funder_page_person_path(@funder_link.slug, @grant, person), class: "after:absolute after:inset-0" %>
               </h3>
-              <p class="text-brand-green-800/70 truncate text-sm"><%= recipient_affiliation(person)&.organization&.name || "Independent facilitator" %></p>
+              <% organization = recipient_affiliation(person)&.organization %>
+              <p class="text-brand-green-800/70 flex items-center gap-1.5 truncate text-sm">
+                <%= render "funders/organization_logo", organization: organization, box_class: "size-5 rounded" if organization %>
+                <span class="truncate"><%= organization&.name || "Independent facilitator" %></span>
+              </p>
             </div>
           </header>
 

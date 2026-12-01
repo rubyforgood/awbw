@@ -42,12 +42,15 @@
         <p class="<%= FundersHelper::EYEBROW %>">Scholarship recipient<%= " · #{period.label}" if period&.label %></p>
         <h1 class="text-brand-green-950 mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-7xl"><%= @recipient.name %></h1>
         <% if affiliation %>
-          <p class="text-brand-green-900/80 mt-3 text-xl">
-            <% if affiliation.job? && affiliation.title.present? %>
-              <span class="text-brand-green-950 block font-semibold"><%= affiliation.title %></span>
-            <% end %>
-            <%= affiliation.organization.name %>
-          </p>
+          <div class="mt-4 flex items-center gap-4">
+            <%= render "funders/organization_logo", organization: affiliation.organization, box_class: "size-14 rounded-2xl" %>
+            <p class="text-brand-green-900/80 text-xl">
+              <% if affiliation.job? && affiliation.title.present? %>
+                <span class="text-brand-green-950 block font-semibold"><%= affiliation.title %></span>
+              <% end %>
+              <%= affiliation.organization.name %>
+            </p>
+          </div>
         <% end %>
         <% unless unlocked %>
           <div class="mt-8 max-w-xl">
