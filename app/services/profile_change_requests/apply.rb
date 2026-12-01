@@ -149,7 +149,7 @@ module ProfileChangeRequests
           organization_id: @request.organization_id,
           type: Affiliation::TYPE_JOB,
           title: @request.proposed_title,
-          start_date: @request.proposed_start_date,
+          start_date: added_job_start,
           end_date: @request.proposed_end_date
         )
         unless affiliation.persisted?
@@ -185,6 +185,11 @@ module ProfileChangeRequests
 
     def new_affiliation_start
       @request.proposed_start_date || Date.current
+    end
+
+    # A job that replaces ones they left starts the day after those end; otherwise only a proposed start counts.
+    def added_job_start
+      @request.ends_other_organizations? ? new_affiliation_start : @request.proposed_start_date
     end
 
     def ended_message(affiliations)

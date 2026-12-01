@@ -48,6 +48,8 @@ interchangeable. The title is only a label:
   - **Registration, admin org linking, attendance, attendance import, story import**
     — the job is added with a blank start, and a blank start on a held job stays blank.
   - **An approved "Add a new affiliation" request** — its proposed start, else blank.
+    When the request also ends jobs they left, the new job starts the day after those
+    end (the proposed start, else the approval day), so old and new never overlap.
   - **Hand entry** — the start field opens blank.
   - **A blank start shows when the row was added.** The editors show the affiliation's
     own `created_at` (today for an unsaved row) in grey inside the empty field, as

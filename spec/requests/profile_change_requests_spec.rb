@@ -577,6 +577,17 @@ RSpec.describe "Profile change requests", type: :request do
         expect(request.reload).to be_resolved
       end
 
+      it "starts the new job the day after the old one ends when no start is proposed" do
+        request.update!(proposed_start_date: nil)
+
+        travel_to Time.zone.local(2026, 10, 5, 12) do
+          post approve_profile_change_request_path(request), params: { confer_facilitator: "0" }
+        end
+
+        expect(old_job.reload.end_date).to eq(Date.new(2026, 10, 4))
+        expect(person.affiliations.find_by!(organization: new_org, title: "Therapist").start_date).to eq(Date.new(2026, 10, 5))
+      end
+
       it "adds only the job when the admin unchecks the facilitator box" do
         post approve_profile_change_request_path(request), params: { confer_facilitator: "0" }
 
