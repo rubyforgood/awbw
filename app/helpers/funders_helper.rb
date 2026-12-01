@@ -42,8 +42,9 @@ module FundersHelper
     stories.map(&:decorate).find { |story| story.display_image != story.default_display_image }&.display_image
   end
 
-  def recipient_organization_name(person)
-    person.decorate.active_facilitator_organization_names.first ||
-      person.affiliations.find(&:active?)&.organization&.name
+  # Where they work: their active job, else the org they facilitate for.
+  def recipient_affiliation(person)
+    active = person.affiliations.select { |affiliation| affiliation.active? && affiliation.organization }
+    active.find(&:job?) || active.find(&:facilitator?)
   end
 end
