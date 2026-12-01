@@ -26,13 +26,20 @@ RSpec.describe "Funder impact pages", type: :request do
   end
 
   describe "GET /funder/:slug" do
-    it "opens for anyone with the link, without the admin share box" do
+    it "opens a one-grant funder's grant page for anyone with the link, without the admin share box" do
       get funder_page_path(link.slug)
 
       expect(response).to be_successful
       expect(response.headers["X-Robots-Tag"]).to include("noindex")
-      expect(response.body).to include("Thank you", "Healing Arts Fund")
+      expect(response.body).to include("Healing Arts Fund", recipient.name)
       expect(response.body).not_to include(link.access_code)
+    end
+
+    it "lists the grants of a funder with several" do
+      create(:grant, name: "Second Fund", funder: funder)
+      get funder_page_path(link.slug)
+
+      expect(response.body).to include("Thank you", "Healing Arts Fund", "Second Fund")
     end
 
     it "shows admins the link and code to send" do
@@ -55,13 +62,13 @@ RSpec.describe "Funder impact pages", type: :request do
   end
 
   describe "person pages" do
-    let!(:story) { create(:story, :unpublished, author: recipient, funder_only: true, title: "Only for the funder") }
+    let!(:story) { create(:story, :published, author: recipient, funder_only: true, title: "Only for the funder") }
 
     it "asks for the code before showing their stories" do
       get funder_page_person_path(link.slug, grant, recipient)
 
       expect(response).to be_successful
-      expect(response.body).to include(recipient.name, "Access code")
+      expect(response.body).to include(recipient.name, "Access code", "Photo opens with the code")
       expect(response.body).not_to include("Only for the funder")
     end
 
