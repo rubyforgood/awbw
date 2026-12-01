@@ -123,9 +123,6 @@ class OrganizationDecorator < ApplicationDecorator
   end
 
   # Orgs without a recorded connected_on read their earliest affiliation start.
-  def connected_since_date
-    object.connected_on || affiliated_since_date || object.start_date
-  end
 
   def connected_since_display
     connected_since_date&.strftime("%b %Y") || ""
