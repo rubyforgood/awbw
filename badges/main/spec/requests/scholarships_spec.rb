@@ -145,6 +145,27 @@ RSpec.describe "Scholarships", type: :request do
     end
   end
 
+  describe "PATCH /scholarships/:id raising the amount past what's owed" do
+    it "re-renders the form with the overshoot warning instead of failing silently" do
+      # $100 event: this award holds $50 and another holds $30, leaving $20 owed.
+      other = create(:scholarship, recipient: registration.registrant, amount_cents: 3000)
+      create(:allocation, source: other, allocatable: registration, amount: 3000)
+
+      patch scholarship_path(scholarship), params: { scholarship: { amount_dollars: "80" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Cannot allocate more than remaining event cost. Remaining: $70")
+      expect(scholarship.reload.amount_cents).to eq(5000)
+    end
+
+    it "caps the amount input at what's owed plus this award" do
+      get edit_scholarship_path(scholarship)
+
+      # $50 owed + this award's $50.
+      expect(response.body).to match(/<input(?=[^>]*name="scholarship\[amount_dollars\]")(?=[^>]*max="100.0")[^>]*>/)
+    end
+  end
+
   describe "PATCH /scholarships/:id from the registrants roster (no return_to)" do
     it "returns to the registrants roster" do
       patch scholarship_path(scholarship),
