@@ -465,6 +465,19 @@ RSpec.describe PublicFormSubmission do
         expect(old_affiliation.reload.end_date).to be_nil
       end
 
+      it "adds a new Facilitator affiliation beside an ended one at the same org, leaving the ended one as history" do
+        form.update!(role: "reinstatement")
+        person = create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
+        ended = create(:affiliation, person: person, organization: org, type: "facilitator",
+                                     start_date: Date.new(2020, 1, 1), end_date: Date.new(2023, 6, 30))
+
+        result = described_class.call(form: form, form_params: org_params)
+
+        expect(ended.reload.end_date).to eq(Date.new(2023, 6, 30))
+        expect(person.affiliations.facilitators.where(organization: org).pluck(:start_date))
+          .to contain_exactly(Date.new(2020, 1, 1), result.form_submission.submitted_on)
+      end
+
       it "dates a reinstatement submitted on a Pacific evening to that Pacific day" do
         form.update!(role: "reinstatement")
         person = create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
