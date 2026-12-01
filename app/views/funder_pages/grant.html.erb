@@ -10,8 +10,14 @@
 <section class="bg-brand-green-100/50 relative isolate overflow-hidden">
   <div class="bg-brand-yellow-200/40 absolute -top-32 right-0 -z-10 size-[30rem] rounded-full blur-3xl"></div>
   <div class="mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-    <%= link_to funder_page_path(@funder_link.slug), class: "text-brand-green-800 hover:text-brand-green-950 inline-flex items-center gap-2 text-sm font-semibold" do %>
-      <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> <%= funder_name %>
+    <% if allowed_to?(:share?, @funder_link) %>
+      <%= link_to funders_path, class: "text-brand-green-800 hover:text-brand-green-950 inline-flex items-center gap-2 text-sm font-semibold" do %>
+        <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> All funders
+      <% end %>
+    <% elsif !@single_grant %>
+      <%= link_to funder_page_path(@funder_link.slug), class: "text-brand-green-800 hover:text-brand-green-950 inline-flex items-center gap-2 text-sm font-semibold" do %>
+        <i class="fa-solid fa-arrow-left text-xs" aria-hidden="true"></i> <%= funder_name %>
+      <% end %>
     <% end %>
 
     <div class="mt-10 grid grid-cols-1 items-end gap-12 lg:grid-cols-[1fr_22rem]">
@@ -65,6 +71,10 @@
 </section>
 
 <section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+  <% if allowed_to?(:share?, @funder_link) %>
+    <%= render "funder_pages/share_panel", funder_link: @funder_link %>
+  <% end %>
+
   <p class="<%= FundersHelper::EYEBROW %>">The people you sent</p>
   <h2 class="text-brand-green-950 mt-3 font-display text-4xl tracking-tight sm:text-5xl">
     <%= pluralize(@showcase.recipients.size, "facilitator") %>, <span class="text-brand-green-700 italic">trained</span>
@@ -80,7 +90,7 @@
         <% shared = @showcase.stories_for(person) %>
         <article class="group ring-brand-green-900/10 hover:shadow-brand-green-900/10 relative flex flex-col rounded-[2rem] bg-white p-6 ring-1 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl">
           <header class="flex items-center gap-4">
-            <%= render "funders/portrait", record: person, name: person.name, image: (person.avatar if person.avatar.attached?),
+            <%= render "funders/portrait", record: person, name: person.name, image: (person.avatar if unlocked && person.avatar.attached?),
                        box_class: "size-14 rounded-full", text_class: "text-lg" %>
             <div class="min-w-0">
               <h3 class="text-brand-green-950 truncate text-lg font-bold">
