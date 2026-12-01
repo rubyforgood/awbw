@@ -15,4 +15,21 @@ RSpec.describe FundersHelper, type: :helper do
       expect(helper.recipient_portrait_image(person, [ create(:story, author: person) ])).to be_nil
     end
   end
+
+  describe "#recipient_affiliation" do
+    let(:person) { create(:person) }
+
+    it "prefers their active job over the org they facilitate for" do
+      create(:affiliation, :facilitator, person:)
+      job = create(:affiliation, person:, title: "Case manager")
+
+      expect(helper.recipient_affiliation(person.reload)).to eq(job)
+    end
+
+    it "falls back to the org they facilitate for" do
+      facilitator = create(:affiliation, :facilitator, person:)
+
+      expect(helper.recipient_affiliation(person.reload)).to eq(facilitator)
+    end
+  end
 end
