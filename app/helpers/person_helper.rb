@@ -242,6 +242,11 @@ module PersonHelper
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 #{profile_hidden_wash_class} #{profile_hidden_text_class}"
   end
 
+  # Blue admin-only wash for a card that keeps its own border.
+  def admin_only_card_bg_class
+    "admin-only #{DomainTheme.bg_class_for(:admin_only, intensity: 100)}"
+  end
+
   # Blue admin-only pill for record data that lives only on the edit form and has
   # no public profile home (contact/identity extras, internal fields).
   def admin_only_chip_class

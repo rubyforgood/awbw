@@ -24,7 +24,7 @@ RSpec.describe "Organization profile events-attended section", type: :request do
   end
 
   it "shows an event a member attended without a status badge or wash" do
-    event = create(:event, title: "Trauma-Informed Art Day")
+    event = create(:event, :published, title: "Trauma-Informed Art Day")
     register(event: event, status: "attended")
 
     get_events_section
@@ -81,7 +81,7 @@ RSpec.describe "Organization profile events-attended section", type: :request do
     register(event: create(:event, published: false, title: "Draft Workshop"), status: "attended")
 
     get_events_section
-    expect(response.body).to include("Draft Workshop")
+    expect(response.body).to include("Draft Workshop", "Unpublished", "admin-only bg-blue-100")
 
     sign_in create(:user, :facilitator)
     get_events_section

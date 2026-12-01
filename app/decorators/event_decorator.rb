@@ -99,6 +99,10 @@ class EventDecorator < ApplicationDecorator
     payment_due_deadline.in_time_zone(Time.zone).strftime("%-l:%M %p %Z on %B %-d, %Y")
   end
 
+  def unpublished_badge
+    { label: "Unpublished", icon: "fa-eye-slash", classes: "border-blue-200 bg-blue-100 text-gray-600" }
+  end
+
   def profile_card_title
     h.safe_join([
       title,

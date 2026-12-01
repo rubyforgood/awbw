@@ -99,7 +99,7 @@ RSpec.describe "Person profile events section", type: :request do
     registration_for("Draft Event", status: "attended", published: false)
 
     get_events_section
-    expect(response.body).to include("Draft Event")
+    expect(response.body).to include("Draft Event", "Unpublished", "admin-only bg-blue-100")
 
     sign_in owner_user
     get_events_section
