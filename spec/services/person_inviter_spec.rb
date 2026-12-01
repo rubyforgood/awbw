@@ -61,6 +61,18 @@ RSpec.describe PersonInviter do
       }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
     end
 
+    it "invites a super user who has not been granted basic access" do
+      person = create(:person)
+      person.user.update!(super_user: true)
+
+      expect {
+        result = described_class.call(person: person, sender: sender)
+        expect(result.invited).to be(true)
+      }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
+
+      expect(person.user.reload.has_role?(:basic)).to be(true)
+    end
+
     it "skips a person with no email address" do
       person = create(:person, user: nil, email: nil, email_2: nil)
 

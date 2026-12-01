@@ -109,6 +109,23 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
         )
       end
 
+      it "invites a super user who has no basic access" do
+        user = person.user
+        user.update!(super_user: true)
+
+        described_class.call(
+          event_registration: registration,
+          person: person,
+          create_user: false,
+          send_invite: true,
+          send_confirmation_email: false,
+          send_admin_fyi: false,
+          current_user: admin
+        )
+
+        expect(user.reload.has_role?(:basic)).to be(true)
+      end
+
       it "does nothing when person has no user" do
         person.user.destroy!
         person.reload

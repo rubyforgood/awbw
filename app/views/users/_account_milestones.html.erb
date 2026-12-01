@@ -28,10 +28,10 @@
       <% if step.detail %>
         <span class="block"><%= step.detail %></span>
       <% end %>
-      <% if step.key == :access_granted_at && (invite_label = account.invite_action_label) %>
-        <%= button_to invite_label, send_invite_user_path(account, return_to: "user"),
+      <% if step.key == :access_granted_at && !account.basic_access? && allowed_to?(:send_invite?, account) %>
+        <%= button_to "Send email invite", send_invite_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm) %>
-      <% elsif step.key == :access_granted_at && account.portal_access? %>
+      <% elsif step.key == :access_granted_at && allowed_to?(:revoke_access?, account) %>
         <%= button_to "Revoke access", revoke_access_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2",
                       data: { turbo_confirm: "Revoke access for #{account.email}?" },

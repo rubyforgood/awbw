@@ -119,12 +119,6 @@ class UserDecorator < ApplicationDecorator
       .includes(:user).order(:time).to_a
   end
 
-  def invite_action_label
-    return if access_granted_at
-
-    "Send email invite"
-  end
-
   def locked_by_failed_logins?
     locked_at.present? && failed_attempts >= Devise.maximum_attempts
   end

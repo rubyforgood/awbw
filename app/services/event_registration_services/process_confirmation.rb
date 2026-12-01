@@ -69,7 +69,7 @@ module EventRegistrationServices
     def send_invite
       user = @person.user
       return unless user
-      return if user.portal_access?
+      return if user.basic_access?
 
       AccountInviter.call(user, sender: @current_user)
 

@@ -16,7 +16,7 @@ namespace :data do
     rows = []
 
     add = lambda do |user, granted_at|
-      next if user.super_user? || existing.include?(user.id)
+      next if existing.include?(user.id)
 
       rows << {
         user_id: user.id,

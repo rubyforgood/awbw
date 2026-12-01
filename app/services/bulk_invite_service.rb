@@ -31,11 +31,11 @@ class BulkInviteService
       return results
     end
 
-    with_access, invitable = users.partition(&:portal_access?)
+    with_access, invitable = users.partition(&:basic_access?)
 
     if with_access.any?
       @results[:already_invited_ids] = with_access.map(&:id)
-      log "Already have access (skipping): #{with_access.map { |u| "#{u.id}: #{u.name} <#{u.email}>" }.join(", ")}"
+      log "Already have basic access (skipping): #{with_access.map { |u| "#{u.id}: #{u.name} <#{u.email}>" }.join(", ")}"
     end
 
     if invitable.empty?

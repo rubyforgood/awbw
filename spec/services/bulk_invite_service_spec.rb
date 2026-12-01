@@ -111,6 +111,15 @@ RSpec.describe BulkInviteService do
           described_class.call(ids: [ invited_user.id ])
         }.not_to have_enqueued_mail(PasswordlessMailer, :sign_in)
       end
+
+      it "sends to a super user who has no basic access" do
+        super_user = create(:user, super_user: true)
+
+        results = described_class.call(ids: [ super_user.id ])
+
+        expect(results[:sent_ids]).to eq([ super_user.id ])
+        expect(super_user.reload.has_role?(:basic)).to be(true)
+      end
     end
 
     context "with a mix of valid and invalid IDs" do

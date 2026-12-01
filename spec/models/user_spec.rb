@@ -169,21 +169,69 @@ RSpec.describe User do
     end
   end
 
-  describe "#portal_access?" do
+  describe "#basic_access?" do
     let(:user) { create(:user) }
 
     it "is true with an active basic role" do
       AccountRoles.grant!(user, :basic)
 
-      expect(user.portal_access?).to be(true)
+      expect(user.basic_access?).to be(true)
     end
 
-    it "is false without an access role" do
-      expect(user.portal_access?).to be(false)
+    it "is false without a basic role" do
+      expect(user.basic_access?).to be(false)
     end
 
-    it "is true for a super user" do
-      expect(create(:user, :admin).portal_access?).to be(true)
+    it "is false once the basic role has ended" do
+      AccountRoles.grant!(user, :basic)
+      AccountRoles.end!(user, :basic, reason: "revoked")
+
+      expect(user.basic_access?).to be(false)
+    end
+
+    it "is false for a super user until the invite grants basic" do
+      expect(create(:user, :admin).basic_access?).to be(false)
+    end
+  end
+
+  describe ".invited" do
+    it "includes active basic holders and excludes ended or ungranted accounts" do
+      granted = create(:user)
+      AccountRoles.grant!(granted, :basic)
+
+      revoked = create(:user)
+      AccountRoles.grant!(revoked, :basic)
+      AccountRoles.end!(revoked, :basic, reason: "revoked")
+
+      create(:user)
+
+      expect(User.invited).to contain_exactly(granted)
+    end
+  end
+
+  describe "#can_receive_sign_in_link?" do
+    it "requires basic access" do
+      user = create(:user)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
+
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.reload.can_receive_sign_in_link?).to be(true)
+    end
+
+    it "is false when inactive" do
+      user = create(:user, inactive: true)
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
+    end
+
+    it "is false when locked" do
+      user = create(:user, locked: true)
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
     end
   end
 
@@ -318,6 +366,27 @@ RSpec.describe User do
     end
   end
 
+  describe "#valid_password?" do
+    let(:password) { "MyString" }
+    let(:user) { create(:user, password: password) }
+
+    it "accepts the right password for an account with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_password?(password)).to be(true)
+    end
+
+    it "rejects the right password without basic access" do
+      expect(user.valid_password?(password)).to be(false)
+    end
+
+    it "rejects the wrong password even with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_password?("wrong")).to be(false)
+    end
+  end
+
   describe "#first_name_or_email" do
     it "returns person first_name when person exists" do
       person = create(:person, first_name: "Jane")
@@ -395,7 +464,7 @@ RSpec.describe User do
       expect(results).not_to include(unconfirmed_user)
     end
 
-    context 'with and without portal access' do
+    context 'with and without basic access' do
       let!(:basic_user) { create(:user, confirmed_at: nil) }
       let!(:no_access_user) { create(:user, confirmed_at: nil) }
 
@@ -407,16 +476,16 @@ RSpec.describe User do
         expect(results).not_to include(admin_user, regular_user)
       end
 
-      it 'filters to users with portal access' do
+      it 'filters to users with basic access' do
         results = User.search_by_params(access: 'true')
-        expect(results).to include(basic_user, admin_user)
-        expect(results).not_to include(no_access_user, regular_user, inactive_user, locked_user)
+        expect(results).to include(basic_user)
+        expect(results).not_to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
       end
 
-      it 'filters to users without portal access' do
+      it 'filters to users without basic access, including admins not yet invited' do
         results = User.search_by_params(access: 'false')
-        expect(results).to include(no_access_user, regular_user, inactive_user, locked_user)
-        expect(results).not_to include(basic_user, admin_user)
+        expect(results).to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
+        expect(results).not_to include(basic_user)
       end
     end
 

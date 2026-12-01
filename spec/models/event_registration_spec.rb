@@ -1480,6 +1480,15 @@ RSpec.describe EventRegistration, type: :model do
       it "returns an unfiltered relation for unknown values" do
         expect(EventRegistration.account_status("bogus")).to include(none_reg, access_reg, invited_reg, no_access_reg)
       end
+
+      it "does not treat a super user without basic access as invited" do
+        super_user = create(:user, super_user: true, confirmed_at: nil)
+        super_reg = create(:event_registration, event: event, registrant: create(:person, user: super_user))
+
+        expect(EventRegistration.account_status("invited")).not_to include(super_reg)
+        expect(EventRegistration.account_status("no_access")).to include(super_reg)
+        expect(EventRegistration.account_status("not_invited")).to include(super_reg)
+      end
     end
   end
 
@@ -2221,6 +2230,13 @@ RSpec.describe EventRegistration, type: :model do
     it "is no_access when the account cannot sign in and has no pending invite" do
       person = create(:person)
       person.user.update!(confirmed_at: nil, welcome_instructions_sent_at: nil)
+      expect(registration_for(person).account_status).to eq("no_access")
+    end
+
+    it "is no_access for a super user without basic access" do
+      person = create(:person)
+      person.user.update!(super_user: true, confirmed_at: nil)
+
       expect(registration_for(person).account_status).to eq("no_access")
     end
   end

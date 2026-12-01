@@ -101,10 +101,8 @@ class User < ApplicationRecord
   HAS_ACCESS_SQL = "users.locked_at IS NULL AND COALESCE(users.inactive, FALSE) = FALSE AND users.confirmed_at IS NOT NULL".freeze
 
   scope :has_access, -> { where(locked_at: nil, inactive: [ false, nil ]).where.not(confirmed_at: nil) }
-  scope :with_portal_access, -> {
-    where(super_user: true)
-      .or(where(id: Role.active.where(role: %w[basic member super_admin]).select(:user_id)))
-  }
+  # All invited users get the basic role.
+  scope :invited, -> { where(id: Role.active.where(role: "basic").select(:user_id)) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
   def self.search_by_params(params)
@@ -112,9 +110,9 @@ class User < ApplicationRecord
     results = results.search(params[:search]) if params[:search].present?
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
     if params[:access] == "true"
-      results = results.with_portal_access
+      results = results.invited
     elsif params[:access] == "false"
-      results = results.where.not(id: User.with_portal_access.select(:id))
+      results = results.where.not(id: User.invited.select(:id))
     end
     case params[:confirmed]
     when "true" then results = results.where.not(confirmed_at: nil)
@@ -176,6 +174,10 @@ class User < ApplicationRecord
 
   def active_for_authentication?
     super && !inactive?
+  end
+
+  def valid_password?(password)
+    super && basic_access?
   end
 
   # Instance-level mirror of the `has_access` scope: the account can sign in —
@@ -289,12 +291,12 @@ class User < ApplicationRecord
     send_devise_notification(:confirmation_instructions, @raw_confirmation_token, opts)
   end
 
-  def portal_access?
-    super_user? || roles.any? { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }
+  def basic_access?
+    roles.any? { |role| role.ended_at.nil? && role.role == "basic" }
   end
 
   def can_receive_sign_in_link?
-    portal_access? && !inactive? && locked_at.nil?
+    basic_access? && !inactive? && locked_at.nil?
   end
 
   def track_auth_event(name, properties = {})

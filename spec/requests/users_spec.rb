@@ -80,6 +80,19 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
+      it "offers an invite to a super user without basic access, and a check once invited" do
+        uninvited_admin = create(:user, :admin, email: "admin-uninvited@example.com")
+        invited_admin = create(:user, :admin, email: "admin-invited@example.com")
+        AccountRoles.grant!(invited_admin, :basic)
+
+        get users_url(search: "admin-"), headers: { "Turbo-Frame" => "users_results" }
+
+        rows = Nokogiri::HTML(response.body).css("tr[id]").index_by { |row| row["id"] }
+        expect(rows["user_row_#{uninvited_admin.id}"].text).to include("Send invite")
+        expect(rows["user_row_#{invited_admin.id}"].css(".fa-check-circle")).not_to be_empty
+        expect(rows["user_row_#{invited_admin.id}"].text).not_to include("Send invite")
+      end
+
       it "links the email, person and admin cells to the user's show page" do
         user = create(:user, :admin, email: "cells@example.com")
 
@@ -354,6 +367,12 @@ RSpec.describe "/users", type: :request do
           post users_url, params: { user: valid_attributes }
           expect(response).to redirect_to(user_url(User.last))
         end
+
+        it "grants basic access when the account is created as an admin" do
+          post users_url, params: { user: valid_attributes.merge(super_user: "1") }
+
+          expect(User.last.has_role?(:basic)).to be(true)
+        end
       end
 
       context "with invalid parameters" do
@@ -419,6 +438,12 @@ RSpec.describe "/users", type: :request do
           patch user_url(user), params: { user: { time_zone: "Eastern Time (US & Canada)" } }
           user.reload
           expect(user.time_zone).to eq("Eastern Time (US & Canada)")
+        end
+
+        it "grants basic access when the account is made an admin" do
+          patch user_url(user), params: { user: { super_user: "1" } }
+
+          expect(user.reload.has_role?(:basic)).to be(true)
         end
       end
 
@@ -787,6 +812,16 @@ RSpec.describe "/users", type: :request do
         }.not_to have_enqueued_mail(PasswordlessMailer, :sign_in)
         expect(flash[:notice]).to include("already has access")
       end
+
+      it "invites a super user who has no basic access" do
+        super_user = create(:user, super_user: true)
+
+        expect {
+          post send_invite_user_url(super_user)
+        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
+
+        expect(super_user.reload.has_role?(:basic)).to be(true)
+      end
     end
 
     context "as regular_user" do
@@ -828,6 +863,16 @@ RSpec.describe "/users", type: :request do
         expect(user.reload.has_role?(:basic)).to be(false)
         expect(code.reload.claimed_at).to be_present
         expect(response).to redirect_to(user_path(user))
+      end
+
+      it "refuses to revoke a super user's basic access" do
+        super_user = create(:user, super_user: true)
+        AccountRoles.grant!(super_user, :basic)
+
+        post revoke_access_user_url(super_user)
+
+        expect(super_user.reload.has_role?(:basic)).to be(true)
+        expect(response).to redirect_to(root_path)
       end
     end
 

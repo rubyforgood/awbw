@@ -23,7 +23,7 @@ class PersonInviter
 
     user = @person.user || create_user(email)
     return Result.new(invited: false, reason: :no_user) unless user
-    return Result.new(invited: false, reason: :already_invited) if user.portal_access?
+    return Result.new(invited: false, reason: :already_invited) if user.basic_access?
 
     send_invite(user)
     if @comp_membership

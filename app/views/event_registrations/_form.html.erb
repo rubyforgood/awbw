@@ -93,7 +93,7 @@
                  [ "border-red-300", "fa-lock", "text-red-600", "Locked" ]
                elsif account.inactive?
                  [ "border-red-300", "fa-lock", "text-red-600", "Inactive" ]
-               elsif account.portal_access?
+               elsif account.basic_access?
                  [ "border-green-300", "fa-user-shield", "text-green-600", "Active" ]
                else
                  [ "border-yellow-400", "fa-clock", "text-yellow-600", "No access" ]
