@@ -107,9 +107,7 @@ class EventDecorator < ApplicationDecorator
     h.safe_join([
       title,
       h.tag.br,
-      h.tag.span(short_date_range, class: "text-xs text-gray-500"),
-      h.tag.br,
-      h.tag.span(times, class: "text-xs text-gray-500")
+      h.tag.span("#{short_date_range} · #{times}", class: "text-xs text-gray-500")
     ])
   end
 
