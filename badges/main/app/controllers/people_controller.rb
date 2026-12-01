@@ -420,15 +420,20 @@ class PeopleController < ApplicationController
       ],
       field_logins: ->(person) { logins_by_email_field(person) },
       merge_outcomes: ->(keep, delete) { person_merge_outcomes(keep, delete) },
-      # Merging two people who each have a login leaves the kept person with both
-      # (users.person_id has no unique constraint); both logins still sign in to the
-      # one record. Surface it so the admin isn't surprised — it doesn't block.
+      # Merging two people who each have a login folds the extra login into the primary
+      # one, so the kept person ends with a single login. Surface it so the admin isn't surprised.
       merge_notes: ->(keep, delete) {
-        [ dropped_email_note(keep, delete), login_merge_note(keep, delete) ].compact +
+        [ dropped_email_note(keep, delete), login_merge_note(keep, delete), *login_fold_notes(keep, delete) ].compact +
           registration_merges(keep, delete).flat_map(&:notes)
+      },
+      # The logins the merge folds away ride on the dedupe.person event, so it alone holds the undo data.
+      event_details: ->(keep, delete) {
+        folded = folded_logins(keep, delete)
+        folded.empty? ? {} : { folded_logins: folded.map { |login| dedupe_parameter_filter.filter(login.attributes) } }
       },
       merge_blocks: ->(keep, delete) {
         membership_merge_blocks(keep, delete) + locked_merge_blocks(keep, delete) +
+          login_fold_blocks(keep, delete) +
           registration_merges(keep, delete).flat_map(&:blocks)
       },
       # Before the merge moves the deleted person's taggings onto the keeper (where
@@ -451,6 +456,7 @@ class PeopleController < ApplicationController
         @keeper_primary_address_signature = AddressDeduper.primary_signature(keep, delete)
         @keeper_primary_contact_signatures = ContactMethodDeduper.primary_signatures(keep, delete)
         @primary_login_id = primary_login(keep, delete)&.id
+        @folded_login_ids = folded_logins(keep, delete).map(&:id)
         @registration_merges = registration_merges(keep, delete).each { |merge| merge.tap(&:prepare).carry_details }
       },
       # Reconcile what the generic merge leaves inconsistent on the kept person:
@@ -467,6 +473,7 @@ class PeopleController < ApplicationController
       #   * duplicate addresses / contact methods (merge identical ones into one,
       #     keeping a single primary — the survivor's own, else the deleted person's);
       #   * identical affiliations (same org, title, dates, and status → one);
+      #   * more than one login (fold the others into the primary login, so one remains);
       #   * a survivor gaining a login (adopt the primary login's email as primary).
       after_merge: ->(keep) {
         PersonServices::ReconcileProfessionalLicenses.new(keep).call
@@ -482,6 +489,7 @@ class PeopleController < ApplicationController
           primary_signatures: @keeper_primary_contact_signatures).call
         AffiliationDeduper.new(keep).call
         @registration_merges.each(&:reconcile!)
+        fold_logins_into_primary
         sync_primary_login_email(keep)
       },
       record_partial: "people/dedupe_record"
@@ -521,7 +529,7 @@ class PeopleController < ApplicationController
   end
 
   def person_merge_outcomes(keep, delete)
-    outcomes = email_merge_outcomes(keep, delete)
+    outcomes = email_merge_outcomes(keep, delete).deep_merge(login_fold_outcomes(keep, delete))
     return outcomes unless combined_notes(keep, delete)
 
     outcomes.deep_merge(fields: { "notes" => { delete: "added to the keeper's notes" } })
@@ -632,10 +640,60 @@ class PeopleController < ApplicationController
     login = primary_login(keep, delete)
     return "#{keep.full_name} takes over the other person's login, so its email (#{login.email}) becomes their primary email. The email chosen here moves to their secondary email." unless keep.user
 
-    both = "Both people have a login. After the merge, both logins sign in to the kept person (#{keep.full_name}) — no login is lost. Their profile shows whichever login was used most recently."
+    folded = folded_logins(keep, delete).map(&:email)
+    both = "Both people have a login, so the merge folds #{folded.to_sentence} into #{login.email} " \
+      "(#{primary_login_reason(login, keep, delete)}) and #{keep.full_name} keeps one login. " \
+      "#{folded.one? ? "That email no longer signs in" : "Those emails no longer sign in"}; their history moves to #{login.email}."
     return both if login.email.casecmp?(keep.email.to_s)
 
-    "#{both} Their primary email becomes #{login.email}, #{primary_login_reason(login, keep, delete)}. The email chosen here moves to their secondary email."
+    "#{both} Their primary email becomes #{login.email}. The email chosen here moves to their secondary email."
+  end
+
+  # Every login of both people except the primary one: the merge folds them into it,
+  # so the kept person ends with a single login.
+  def folded_logins(keep, delete)
+    @folded_logins ||= Hash.new do |memo, (kept, deleted)|
+      primary = primary_login(kept, deleted)
+      memo[[ kept, deleted ]] = primary ? User.where(person_id: [ kept.id, deleted.id ]).where.not(id: primary.id).order(:id).to_a : []
+    end
+    @folded_logins[[ keep, delete ]]
+  end
+
+  def login_fold_notes(keep, delete)
+    primary = primary_login(keep, delete)
+    return [] if primary.nil? || primary.super_user?
+
+    folded_logins(keep, delete).select(&:super_user?).map do |login|
+      "#{login.email} is an admin login and #{primary.email} isn't, so admin access ends with the merge."
+    end
+  end
+
+  def login_fold_blocks(keep, delete)
+    primary = primary_login(keep, delete)
+    folded_logins(keep, delete).filter_map do |login|
+      if login == current_user
+        "You're signed in as #{login.email}, which this merge folds into #{primary.email}. Have another admin merge these people."
+      elsif (unhandled = UserServices::MergeLogins.deduper.unhandled_references(login)).any?
+        "#{unhandled.map { |ref| ref[:table] }.uniq.join(", ")} still reference the login #{login.email} and the " \
+          "logins deduper doesn't reassign them. A developer needs to teach ModelDeduper about them before merging."
+      end
+    end
+  end
+
+  def login_fold_outcomes(keep, delete)
+    primary = primary_login(keep, delete)
+    records = folded_logins(keep, delete).to_h do |login|
+      [ login, { text: "folds into #{primary.email}; signing in as #{login.email} stops working", loss: true } ]
+    end
+    records.empty? ? {} : { records: records }
+  end
+
+  # Runs after the people merge, so every folded login already points at the kept person.
+  def fold_logins_into_primary
+    primary = User.find_by(id: @primary_login_id)
+    return unless primary
+
+    User.where(id: @folded_login_ids).find_each { |login| UserServices::MergeLogins.new(primary, login).call }
   end
 
   # The login whose email the kept person's primary email follows: an adopted login,
