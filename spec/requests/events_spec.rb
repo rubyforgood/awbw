@@ -175,6 +175,12 @@ RSpec.describe "Events", type: :request do
         expect(response).to have_http_status(:ok)
       end
 
+      it "allows a facilitator who didn't register to view" do
+        sign_in create(:user, :facilitator)
+        get event_path(ended_event)
+        expect(response).to have_http_status(:ok)
+      end
+
       it "allows registered user to view" do
         user_with_person = create(:user, :with_person)
         sign_in user_with_person
@@ -4237,6 +4243,12 @@ RSpec.describe "Events", type: :request do
 
       it "allows an admin to view" do
         sign_in admin
+        get staff_event_path(ended_event)
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "allows a facilitator who didn't register to view" do
+        sign_in create(:user, :facilitator)
         get staff_event_path(ended_event)
         expect(response).to have_http_status(:ok)
       end

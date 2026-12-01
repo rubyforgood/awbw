@@ -13,6 +13,11 @@ class OrganizationPolicy < ApplicationPolicy
     admin? || affiliated_with?
   end
 
+  # How many members missed or dropped each event, beside the public attended count.
+  def show_attendance_breakdown?
+    admin? || affiliated_with?
+  end
+
   # The "Show workshop logs" profile toggle hides the org's workshop logs from
   # affiliated users; admins always see them.
   def show_workshop_logs?

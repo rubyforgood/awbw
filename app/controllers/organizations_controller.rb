@@ -50,16 +50,16 @@ class OrganizationsController < ApplicationController
     if turbo_frame_request? && params[:section] == "events"
       # Hidden from the profile means admins only, crafted ?section= requests included.
       authorize! @organization, to: :manage? unless @organization.profile_show_events_registered?
-      # Everyone else sees only events a member attended; admins also see the
-      # rest, each flagged with its members' statuses.
+      # Everyone else sees only events a member attended; admins also see the rest.
       registrations = @organization.event_registrations
-      registrations = registrations.attended unless allowed_to?(:manage?, @organization)
-      events = Event.where(id: registrations.select(:event_id)).includes(:primary_asset).order(start_date: :desc)
+      listed = allowed_to?(:manage?, @organization) ? registrations : registrations.attended
+      events = Event.where(id: listed.select(:event_id)).includes(:primary_asset).order(start_date: :desc)
       events = events.published unless allowed_to?(:manage?, Event)
       events = events.paginate(page: params[:page], per_page: 9)
-      registrations_by_event = registrations.where(event_id: events.map(&:id)).group_by(&:event_id)
+      counted = allowed_to?(:show_attendance_breakdown?, @organization) ? registrations : registrations.attended
+      status_counts = counted.where(event_id: events.map(&:id)).group(:event_id, :status).count
       return render partial: "organizations/sections/events",
-                    locals: { organization: @organization, events: events, registrations_by_event: registrations_by_event }
+                    locals: { organization: @organization, events: events, status_counts: status_counts }
     end
 
     if turbo_frame_request? && params[:section] == "workshop_logs"

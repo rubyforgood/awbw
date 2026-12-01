@@ -41,7 +41,42 @@ RSpec.describe "Organization profile events-attended section", type: :request do
 
     get_events_section
 
-    expect(response.body).to include("Upcoming Workshop", "Registered", "No show", "admin-only")
+    expect(response.body).to include("Upcoming Workshop", "1 registered", "1 no show", "admin-only")
+  end
+
+  describe "attendance counts on an event members attended" do
+    let(:event) { create(:event, :published, title: "Mixed Workshop") }
+
+    before do
+      register(event: event, status: "attended")
+      register(event: event, status: "attended")
+      register(event: event, status: "no_show")
+    end
+
+    it "shows how many attended to every viewer, but not who missed it" do
+      sign_in create(:user, :facilitator)
+
+      get_events_section
+
+      expect(response.body).to include("2 attended")
+      expect(response.body).not_to include("1 no show", "organization-only")
+    end
+
+    it "shows a member the other counts, marked members-and-admins only" do
+      member = create(:user, :facilitator)
+      create(:affiliation, organization: organization, person: member.person)
+      sign_in member
+
+      get_events_section
+
+      expect(response.body).to include("2 attended", "1 no show", "organization-only")
+    end
+
+    it "shows an admin the other counts too" do
+      get_events_section
+
+      expect(response.body).to include("2 attended", "1 no show", "organization-only")
+    end
   end
 
   it "shows everyone else only events a member attended" do

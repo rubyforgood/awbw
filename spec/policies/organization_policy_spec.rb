@@ -97,6 +97,24 @@ RSpec.describe OrganizationPolicy, type: :policy do
     end
   end
 
+  describe "#show_attendance_breakdown?" do
+    let(:organization) { create(:organization) }
+
+    it "allows admins" do
+      expect(policy_for(record: organization, user: admin_user)).to be_allowed_to(:show_attendance_breakdown?)
+    end
+
+    it "allows the organization's members" do
+      member = create(:user, :with_person)
+      create(:affiliation, organization: organization, person: member.person)
+      expect(policy_for(record: organization, user: member)).to be_allowed_to(:show_attendance_breakdown?)
+    end
+
+    it "denies facilitators from other organizations" do
+      expect(policy_for(record: organization, user: facilitator_user)).not_to be_allowed_to(:show_attendance_breakdown?)
+    end
+  end
+
   describe "#populations_served?" do
     context "with admin user" do
       subject { policy_for(record: organization, user: admin_user) }

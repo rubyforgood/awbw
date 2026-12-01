@@ -5,6 +5,7 @@
 <% anonymous ||= false %>
 <% card_badge ||= nil %>
 <% card_badges ||= [ card_badge ].compact %>
+<% card_members_badges ||= [] %>
 <% show_created_date = true if local_assigns[:show_created_date].nil? %>
 <% link_target ||= record.link_target %>
 
@@ -47,12 +48,14 @@
           <span class="ml-1">Anonymous</span>
         </span>
       <% end %>
-      <% if card_badges.any? %>
-        <div class="mt-2 flex flex-wrap gap-1">
-          <% card_badges.each do |badge| %>
-            <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= badge[:classes] %>">
-              <%= render "event_registrations/attendance_status_label",
-                    icon: badge[:icon], label: badge[:label], outcome: badge[:outcome] %>
+      <% if card_badges.any? || card_members_badges.any? %>
+        <div class="mt-2 flex flex-wrap items-center gap-1">
+          <%= render "people/card_badges", badges: card_badges %>
+          <% if card_members_badges.any? %>
+            <span class="organization-only inline-flex flex-wrap items-center gap-1 rounded-lg border border-dashed px-1.5 py-0.5 <%= DomainTheme.bg_class_for(:user_only) %> <%= DomainTheme.border_class_for(:user_only) %>"
+                  title="Only visible to members and admins">
+              <i class="fa-solid fa-lock text-2xs <%= DomainTheme.text_class_for(:user_only, intensity: 700) %>" aria-hidden="true"></i>
+              <%= render "people/card_badges", badges: card_members_badges %>
             </span>
           <% end %>
         </div>
