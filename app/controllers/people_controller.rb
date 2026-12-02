@@ -294,9 +294,7 @@ class PeopleController < ApplicationController
       @person.avatar.purge
     end
 
-    attrs = person_params
-    reject_locked_license_changes!(attrs)
-    @person.assign_attributes(attrs)
+    @person.assign_attributes(person_params)
 
     if @person.save
       redirect_to person_update_return_path, notice: "Person was successfully updated."
@@ -927,32 +925,7 @@ class PeopleController < ApplicationController
     end
   end
 
-  # Only allow a list of trusted parameters through.
-  # Server-side backstop for the per-license edit gating (ProfessionalLicensePolicy):
-  # drop any submitted change to a license the current user isn't allowed to edit or
-  # destroy — i.e. a CE-tied license edited by a non-admin owner. The view already
-  # renders those read-only; this stops a crafted request from slipping past. Admins
-  # are allowed everything, so it's a no-op for them (and thus for the admin-only form
-  # today). New licenses (no id) have no CE registrations yet, so they pass through.
-  def reject_locked_license_changes!(attrs)
-    license_attrs = attrs[:professional_licenses_attributes]
-    return if license_attrs.blank?
-
-    license_attrs.keys.each do |key|
-      license = license_attrs[key]
-      id = license[:id]
-      next if id.blank?
-
-      record = @person.professional_licenses.find_by(id: id)
-      next unless record
-
-      destroying = license[:_destroy].to_s.in?(%w[ 1 true ])
-      rule = destroying ? :destroy? : :update?
-      license_attrs.delete(key) unless allowed_to?(rule, record)
-    end
-  end
-
-  # Permit + admin-only filtering lives in PersonPolicy's params_filter, so a
+  # Permit, admin-only, and locked-license filtering live in PersonPolicy's params_filter, so a
   # non-admin owner's submission is stripped to the fields they may change.
   def person_params
     authorized(params.require(:person))
