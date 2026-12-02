@@ -93,6 +93,7 @@ module AffiliationServices
         filemaker_code: Affiliation.join_filemaker_codes(into.filemaker_code, imported.filemaker_code),
         start_date: into.start_date || imported.start_date,
         end_date: into.end_date || imported.end_date,
+        organization_address_id: into.organization_address_id || imported.organization_address_id,
         primary_contact: into.primary_contact || imported.primary_contact,
         inactive_supplied: true
       }

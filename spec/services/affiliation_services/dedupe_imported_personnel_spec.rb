@@ -36,6 +36,16 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
     expect(portal.reload).to have_attributes(start_date: Date.new(2012, 5, 1), filemaker_code: "PS0002")
   end
 
+  it "fills a portal row's blank address from the imported one" do
+    portal = facilitator(start_date: Date.new(2012, 6, 1), end_date: nil)
+    address = create(:address, addressable: organization)
+    facilitator(start_date: Date.new(2012, 5, 1), end_date: nil, filemaker_code: "PS0007", organization_address: address)
+
+    dedupe
+
+    expect(portal.reload.organization_address).to eq(address)
+  end
+
   it "keeps a different stretch apart" do
     facilitator(start_date: Date.new(2024, 1, 10), end_date: nil)
     facilitator(start_date: Date.new(2010, 2, 1), end_date: Date.new(2012, 12, 31), inactive: true, filemaker_code: "PS0003")

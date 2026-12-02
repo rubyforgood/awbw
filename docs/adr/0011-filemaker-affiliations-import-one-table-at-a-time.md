@@ -61,10 +61,12 @@ report. Each one is mostly code round one already has, split out.
   an FA (round two's recommendation in Open questions). A "No longer with" row ends on the day
   FileMaker last saved it.
 - **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
-  holds.
+  holds. Work addresses link each affiliation to one of its org's addresses; layers 1 and 3
+  already link an org's only address when the affiliation is created. Rolodex titles matter
+  most here: the JA dedupe matches on title.
 - **5 — dedupe last, as its own pass.** Through the affiliation deduper, so notes and codes
-  move to the survivor. A portal row a training or staff made keeps its own dates and gains the
-  FileMaker code. A pair it can't call is listed, not merged.
+  move to the survivor. A portal row a training or staff made keeps its own dates and address,
+  fills either one it left blank from the folded row, and gains the FileMaker code. A pair it can't call is listed, not merged.
   - **Only one stretch folds into another.** ADR-0012 D7 says an ended FA is never deleted: it's
     the record of when someone facilitated. Merging two rows for the same stretch keeps that
     record in the survivor; two different stretches both stay.
