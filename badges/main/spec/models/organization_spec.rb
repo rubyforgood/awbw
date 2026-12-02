@@ -38,6 +38,17 @@ RSpec.describe Organization do
     end
   end
 
+  describe "#connected_on" do
+    it "defaults to today for a new organization" do
+      expect(create(:organization).connected_on).to eq(Date.current)
+    end
+
+    it "preserves a supplied connected date" do
+      date = Date.new(2012, 4, 9)
+      expect(create(:organization, connected_on: date).connected_on).to eq(date)
+    end
+  end
+
   describe 'validations' do
     subject { build(:organization) }
     it { should validate_presence_of(:name) }

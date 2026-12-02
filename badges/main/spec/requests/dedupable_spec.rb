@@ -991,6 +991,35 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(keep.reload.member_since).to eq(Date.new(2020, 5, 1))
       end
 
+      describe "a keeper with a login" do
+        let!(:login) { create(:user, person: keep, email: "keeper.login@example.com") }
+
+        it "locks the keeper's primary email on the preview" do
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          html = Nokogiri::HTML(response.body)
+          expect(html.at_css("input[name$='person_to_keep][email]']")).to be_nil
+          expect(html.at_css("[data-locked-field='email']").text).to include(keep.reload.email, "user account")
+          expect(html.at_css("input[name$='person_to_keep][email_2]']")).to be_present
+        end
+
+        it "ignores an inline edit to the keeper's primary email" do
+          patch dedupe_update_keep_people_path, params: { id: keep.id, person_to_keep: { email: "picked@example.com" } }
+
+          expect(keep.reload.email).to eq("keeper.login@example.com")
+        end
+
+        it "ignores the keeper's primary email on merge" do
+          post dedupe_perform_people_path, params: {
+            person_to_delete_id: delete_rec.id,
+            person_to_keep_id: keep.id,
+            person_to_keep: { email: "picked@example.com" }
+          }
+
+          expect(keep.reload.email).to eq("keeper.login@example.com")
+        end
+      end
+
       describe "emails" do
         before do
           keep.update!(email: "keeper@example.com", email_2: nil)
