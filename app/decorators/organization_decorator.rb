@@ -122,13 +122,8 @@ class OrganizationDecorator < ApplicationDecorator
     affiliations.maximum(:end_date)
   end
 
-  # Connected dates are populated on create and backfilled for existing organizations.
-  def connected_since_date
-    object.connected_on
-  end
-
   def connected_since_display
-    connected_since_date&.strftime("%b %Y") || ""
+    object.connected_on&.strftime("%b %Y") || ""
   end
 
   # "Facilitators since" — facilitators only, at month precision, since the exact
@@ -245,7 +240,7 @@ class OrganizationDecorator < ApplicationDecorator
   end
 
   def badges
-    earliest = connected_since_date
+    earliest = connected_on
     years = earliest ? (Time.zone.now.year - earliest.year) : nil
     badges = []
     badges << badge("Legacy Organization (10+ years)", :legacy_facilitator) if years && years >= 10
