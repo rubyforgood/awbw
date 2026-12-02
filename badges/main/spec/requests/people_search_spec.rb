@@ -167,7 +167,7 @@ RSpec.describe "People search", type: :request do
   # bar's admin-only controls must not be appliable by URL — they narrow the list
   # by internal data (PersonPolicy::ADMIN_ONLY_FILTERS).
   describe "GET /people (turbo frame) as a non-admin" do
-    let(:viewer) { create(:user) }
+    let(:viewer) { create(:user, :facilitator) }
     let(:tag) { create(:staff_tag) }
     let(:topic) { create(:topic_subscription_type) }
 
@@ -497,7 +497,7 @@ RSpec.describe "People search", type: :request do
     end
 
     context "as a non-admin" do
-      before { sign_in create(:user) }
+      before { sign_in create(:user, :facilitator) }
 
       it_behaves_like "a tag filter", :sector_ids, :target_sector, :other_sector
       it_behaves_like "a tag filter", :age_range_ids, :target_age, :other_age
@@ -595,7 +595,7 @@ RSpec.describe "People search", type: :request do
     end
 
     it "is ignored for a non-admin" do
-      sign_in create(:user)
+      sign_in create(:user, :facilitator)
       [ worker, homebody ].each do |person|
         person.update!(profile_is_searchable: true)
         create(:affiliation, person: person, type: "facilitator", start_date: 1.year.ago, inactive: false)

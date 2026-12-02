@@ -207,6 +207,13 @@ class EventRegistrationDecorator < ApplicationDecorator
     status == "incomplete_attendance" ? "Incomplete" : attendance_status_label
   end
 
+  # Pill for how many of an organization's registrations for one event hold a status.
+  def self.status_count_badge(status, count)
+    label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
+    { label: "#{count} #{label.downcase}", icon: ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question"),
+      classes: ATTENDANCE_STATUS_CLASSES.fetch(status, "bg-gray-50 text-gray-500 border-gray-200") }
+  end
+
   # Pill bundle for the profile event card's status marker, reusing the shared
   # status SSOT so label, icon, and colors stay in one place.
   def attendance_status_badge

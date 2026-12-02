@@ -3,12 +3,21 @@
     <div class="grid grid-cols-1 gap-6 blur-on-submit sm:grid-cols-2 lg:grid-cols-3">
       <% events.each do |event| %>
         <% decorated = event.decorate %>
+        <%# Admins alone get unpublished events and events no member attended, so
+            those take the admin-only wash. Counts other than attended reach only
+            admins and members (the controller drops them for everyone else). %>
+        <% count_badge = ->(status) { (count = status_counts[[ event.id, status ]]) && EventRegistrationDecorator.status_count_badge(status, count) } %>
+        <% attended_badge = count_badge.call("attended") %>
+        <% other_badges = (EventRegistration::ATTENDANCE_STATUSES - [ "attended" ]).filter_map { |status| count_badge.call(status) } %>
         <%= render "people/show_card",
                    bookmarkable: event,
-                   record_title: "#{decorated.title}<br>" +
-                     "<span class='text-xs text-gray-500'>TIME: " +
-                     "#{decorated.times}<span>",
-                   record: decorated, title_font_size: "text-sm" %>
+                   record_title: decorated.profile_card_title,
+                   show_created_date: false,
+                   record: decorated, title_font_size: "text-sm",
+                   bg_color: (attended_badge && event.published? ? "bg-white" : admin_only_card_bg_class),
+                   show_hidden_badge: false,
+                   card_badges: [ (decorated.unpublished_badge unless event.published?), *(attended_badge ? [ attended_badge ] : other_badges) ].compact,
+                   card_members_badges: (attended_badge ? other_badges : []) %>
       <% end %>
     </div>
     <div class="mt-6 flex justify-center">

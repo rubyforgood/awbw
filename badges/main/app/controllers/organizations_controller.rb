@@ -50,12 +50,16 @@ class OrganizationsController < ApplicationController
     if turbo_frame_request? && params[:section] == "events"
       # Hidden from the profile means admins only, crafted ?section= requests included.
       authorize! @organization, to: :manage? unless @organization.profile_show_events_registered?
-      events = authorized_scope(
-        Event.where(id: @organization.event_registrations.active.select(:event_id))
-             .includes(:primary_asset)
-             .order(start_date: :desc)
-      ).paginate(page: params[:page], per_page: 9)
-      return render partial: "organizations/sections/events", locals: { organization: @organization, events: events }
+      # Everyone else sees only events a member attended; admins also see the rest.
+      registrations = @organization.event_registrations
+      listed = allowed_to?(:manage?, @organization) ? registrations : registrations.attended
+      events = Event.where(id: listed.select(:event_id)).includes(:primary_asset).order(start_date: :desc)
+      events = events.published unless allowed_to?(:manage?, Event)
+      events = events.paginate(page: params[:page], per_page: 9)
+      counted = allowed_to?(:show_attendance_breakdown?, @organization) ? registrations : registrations.attended
+      status_counts = counted.where(event_id: events.map(&:id)).group(:event_id, :status).count
+      return render partial: "organizations/sections/events",
+                    locals: { organization: @organization, events: events, status_counts: status_counts }
     end
 
     if turbo_frame_request? && params[:section] == "workshop_logs"

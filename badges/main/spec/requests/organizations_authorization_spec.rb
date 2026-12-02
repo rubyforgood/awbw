@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Organizations authorization", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :facilitator) }
 
   let!(:organization_status) { create(:organization_status, name: "Active") }
   let!(:organization) { create(:organization, organization_status: organization_status) }

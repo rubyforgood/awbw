@@ -13,6 +13,11 @@ class OrganizationPolicy < ApplicationPolicy
     admin? || affiliated_with?
   end
 
+  # How many members missed or dropped each event, beside the public attended count.
+  def show_attendance_breakdown?
+    admin? || affiliated_with?
+  end
+
   # The "Show workshop logs" profile toggle hides the org's workshop logs from
   # affiliated users; admins always see them.
   def show_workshop_logs?
@@ -50,10 +55,10 @@ class OrganizationPolicy < ApplicationPolicy
 
   private
 
-  # Signed-in users can preview org profiles everywhere but production, where
+  # Facilitators can preview org profiles everywhere but production, where
   # the feature stays off until launch. Admins have access regardless.
   def profiles_visible_to_users?
-    authenticated? && !Rails.env.production?
+    authenticated? && !Rails.env.production? && facilitator?
   end
 
   def affiliated_with?

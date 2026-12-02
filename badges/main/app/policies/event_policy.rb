@@ -55,11 +55,12 @@ class EventPolicy < ApplicationPolicy
   # Owners see their own event's page unconditionally — same as an admin — so they
   # can preview a draft (unpublished, not yet publicly visible) or a past event
   # before anyone else can, which is what the layout-template previews rely on.
+  # Facilitators open any published past event, so a profile's past-event cards lead somewhere.
   def show?
     return true if admin? || owner?
 
     if record.ended?
-      authenticated? && record.published? && record.actively_registered?(user.person)
+      authenticated? && record.published? && (facilitator? || record.actively_registered?(user.person))
     else
       record.publicly_visible? || (authenticated? && record.published?)
     end
@@ -72,7 +73,7 @@ class EventPolicy < ApplicationPolicy
     return true if admin?
 
     if record.ended?
-      authenticated? && record.published? && record.actively_registered?(user.person)
+      authenticated? && record.published? && (facilitator? || record.actively_registered?(user.person))
     else
       record.publicly_visible? || (authenticated? && record.published?)
     end
