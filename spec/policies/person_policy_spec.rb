@@ -543,4 +543,41 @@ RSpec.describe PersonPolicy, type: :policy do
       expect(write_params_for(admin_user).keys).to match_array(submitted_attributes.keys)
     end
   end
+
+  describe "params_filter on CE-tied licenses" do
+    let(:owner) { create(:user, :with_person) }
+    let(:person) { owner.person }
+    let(:locked) { create(:professional_license, person: person, kind: "LMFT") }
+    let(:unlocked) { create(:professional_license, person: person, kind: "LCSW") }
+
+    before do
+      registration = create(:event_registration, registrant: person)
+      create(:continuing_education_registration, event_registration: registration, professional_license: locked)
+    end
+
+    def licenses_for(user, licenses)
+      submitted = ActionController::Parameters.new(professional_licenses_attributes: licenses)
+      policy_for(record: person, user: user)
+        .apply_scope(submitted, type: :action_controller_params)[:professional_licenses_attributes].to_h
+    end
+
+    it "drops an owner's edit to a CE-tied license and keeps the rest" do
+      filtered = licenses_for(owner, {
+        "0" => { id: locked.id.to_s, kind: "HACKED" },
+        "1" => { id: unlocked.id.to_s, kind: "LPCC" },
+        "2" => { kind: "LCSW", number: "NEW-1" }
+      })
+
+      expect(filtered.keys).to contain_exactly("1", "2")
+    end
+
+    it "drops an admin's removal of a CE-tied license but keeps the edit" do
+      filtered = licenses_for(create(:user, :admin), {
+        "0" => { id: locked.id.to_s, _destroy: "1" },
+        "1" => { id: locked.id.to_s, kind: "LPCC" }
+      })
+
+      expect(filtered.keys).to contain_exactly("1")
+    end
+  end
 end

@@ -225,6 +225,7 @@ class PersonPolicy < ApplicationPolicy
       notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES,
       professional_licenses_attributes: [ :id, :number, :kind, :issuing_state, :issuing_state_outside_usa, :issuing_country, :expires_on, :_destroy ]
     )
+    permitted[:professional_licenses_attributes] = without_locked_license_changes(permitted[:professional_licenses_attributes]) if permitted[:professional_licenses_attributes]
     next permitted if admin?
 
     owner_params = permitted.except(*ADMIN_ONLY_FIELDS)
@@ -234,6 +235,20 @@ class PersonPolicy < ApplicationPolicy
   end
 
   private
+
+  def without_locked_license_changes(items)
+    return items.reject { |item| locked_license_change?(item) } if items.is_a?(Array)
+
+    items.reject { |_key, item| locked_license_change?(item) }
+  end
+
+  def locked_license_change?(item)
+    license = item[:id].presence && ProfessionalLicense.find_by(id: item[:id])
+    return false unless license
+
+    rule = item[:_destroy].to_s.in?(%w[1 true]) ? :destroy? : :update?
+    !allowed_to?(rule, license)
+  end
 
   def without_admin_sector_flags(items)
     return items.map { |item| item.except(*ADMIN_ONLY_SECTOR_FIELDS) } if items.is_a?(Array)
