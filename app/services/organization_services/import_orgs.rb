@@ -105,6 +105,7 @@ module OrganizationServices
       apply_status(organization, data["Status"])
       stamp(organization, data)
       organization.filemaker_code = Organization.join_filemaker_codes(code, *claimable_project_codes(projects))
+      organization.connected_on = (@connected_dates ||= ConnectedDates.new).result_for(organization)&.date
       return failed(organization, "#{code} #{name}") unless organization.save
 
       index(organization)
