@@ -3,14 +3,23 @@
     <div class="grid grid-cols-1 gap-6 blur-on-submit sm:grid-cols-2 lg:grid-cols-3">
       <% event_registrations.each do |event_registration| %>
         <% registration = event_registration.decorate %>
+        <% event = event_registration.event.decorate %>
+        <%# The controller hands unpublished events only to admins and unattended
+            ones only to admins and the owner, so each gets that audience's wash.
+            Only they get the ticket link; it's the registration's private URL. %>
+        <% bg_color = if !event.published? then admin_only_card_bg_class
+                      elsif !registration.attended? then profile_hidden_card_bg_class
+                      else "bg-white"
+                      end %>
+        <% badges = [ (event.unpublished_badge unless event.published?),
+                      (registration.attendance_status_badge unless registration.attended?) ].compact %>
         <%= render "show_card",
                    bookmarkable: event_registration.event,
-                   record_title: "#{event_registration.event.title}<br>" +
-                     "<span class='text-xs text-gray-500'>TIME: " +
-                     "#{event_registration.event.decorate.times}<span>",
+                   record_title: event.profile_card_title,
+                   show_created_date: false,
                    record: registration, title_font_size: "text-sm",
-                   bg_color: (registration.active? ? "bg-white" : "bg-blue-50"),
-                   card_badge: (registration.active? ? nil : registration.attendance_status_badge) %>
+                   link_target: (allowed_to?(:own_record?, person) ? registration.link_target : event_path(event)),
+                   bg_color: bg_color, card_badges: badges %>
       <% end %>
     </div>
     <div class="mt-6 flex justify-center">

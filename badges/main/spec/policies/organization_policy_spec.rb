@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe OrganizationPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
+  let(:facilitator_user) { create(:user, :facilitator) }
 
   let(:organization) { build_stubbed(:organization) }
 
@@ -26,8 +27,14 @@ RSpec.describe OrganizationPolicy, type: :policy do
       end
     end
 
-    context "with regular user" do
+    context "with a signed-in user who isn't a facilitator" do
       subject { policy_for(user: regular_user) }
+
+      it { is_expected.not_to be_allowed_to(:index?) }
+    end
+
+    context "with a facilitator" do
+      subject { policy_for(user: facilitator_user) }
 
       it { is_expected.to be_allowed_to(:index?) }
 
@@ -51,8 +58,17 @@ RSpec.describe OrganizationPolicy, type: :policy do
       it { is_expected.to be_allowed_to(:show?) }
     end
 
-    context "with regular user" do
+    context "with a signed-in user who isn't a facilitator" do
       subject { policy_for(record: organization, user: regular_user) }
+
+      it "denies viewing a published organization" do
+        allow(organization).to receive(:published?).and_return(true)
+        is_expected.not_to be_allowed_to(:show?)
+      end
+    end
+
+    context "with a facilitator" do
+      subject { policy_for(record: organization, user: facilitator_user) }
 
       it "allows viewing a published organization" do
         allow(organization).to receive(:published?).and_return(true)
@@ -81,6 +97,24 @@ RSpec.describe OrganizationPolicy, type: :policy do
     end
   end
 
+  describe "#show_attendance_breakdown?" do
+    let(:organization) { create(:organization) }
+
+    it "allows admins" do
+      expect(policy_for(record: organization, user: admin_user)).to be_allowed_to(:show_attendance_breakdown?)
+    end
+
+    it "allows the organization's members" do
+      member = create(:user, :with_person)
+      create(:affiliation, organization: organization, person: member.person)
+      expect(policy_for(record: organization, user: member)).to be_allowed_to(:show_attendance_breakdown?)
+    end
+
+    it "denies facilitators from other organizations" do
+      expect(policy_for(record: organization, user: facilitator_user)).not_to be_allowed_to(:show_attendance_breakdown?)
+    end
+  end
+
   describe "#populations_served?" do
     context "with admin user" do
       subject { policy_for(record: organization, user: admin_user) }
@@ -105,8 +139,17 @@ RSpec.describe OrganizationPolicy, type: :policy do
       end
     end
 
-    context "with regular user" do
+    context "with a signed-in user who isn't a facilitator" do
       let(:policy) { policy_for(record: Organization, user: regular_user) }
+
+      it "returns no organizations" do
+        scope = policy.apply_scope(Organization.all, type: :active_record_relation)
+        expect(scope.to_sql).to eq(Organization.none.to_sql)
+      end
+    end
+
+    context "with a facilitator" do
+      let(:policy) { policy_for(record: Organization, user: facilitator_user) }
 
       it "filters to published organizations" do
         scope = policy.apply_scope(Organization.all, type: :active_record_relation)

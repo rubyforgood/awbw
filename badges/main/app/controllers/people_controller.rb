@@ -102,11 +102,11 @@ class PeopleController < ApplicationController
         @resources = visible_authored_content(Resource.credited_to_person(@person)).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/resources", locals: { person: @person, resources: @resources }
       when "events"
-        # Admins and the profile's own person also see reconciled-away registrations
-        # (cancelled, no-show, transferred-out), flagged with their status; everyone
-        # else sees only active ones.
+        # Everyone else sees only events the person attended; admins and the
+        # person themselves also see the rest, each flagged with its status.
         registrations = @person.event_registrations.includes(:event).order("events.start_date DESC").references(:events)
-        registrations = registrations.active unless allowed_to?(:own_record?, @person)
+        registrations = registrations.attended unless allowed_to?(:own_record?, @person)
+        registrations = registrations.merge(Event.published) unless allowed_to?(:manage?, Event)
         @event_registrations = registrations.paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/events", locals: { person: @person, event_registrations: @event_registrations }
       when "workshop_ideas"

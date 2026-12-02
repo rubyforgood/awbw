@@ -4,6 +4,11 @@
 <% bookmarkable ||= record.object %>
 <% anonymous ||= false %>
 <% card_badge ||= nil %>
+<% card_badges ||= [ card_badge ].compact %>
+<% card_members_badges ||= [] %>
+<% show_created_date = true if local_assigns[:show_created_date].nil? %>
+<% link_target ||= record.link_target %>
+<% show_hidden_badge = true if local_assigns[:show_hidden_badge].nil? %>
 
 <div class="relative h-full <%= "opacity-70" if anonymous %>">
   <!-- BOOKMARK ICON -->
@@ -20,7 +25,7 @@
     <div class="flex w-18 flex-shrink-0 flex-col items-center justify-start border-b border-gray-200 px-3 py-4 pb-3 text-center md:w-24 md:border-r md:border-b-0">
       <!-- IMAGE -->
       <div class="relative h-12 w-12 md:h-16 md:w-16">
-        <%= link_to record.link_target, data: { turbo_frame: "_top"}, class: "block w-full h-full" do %>
+        <%= link_to link_target, data: { turbo_frame: "_top"}, class: "block w-full h-full" do %>
           <%= render "assets/display_image",
                      resource: record.object,
                      width: "full", height: "full",
@@ -34,7 +39,7 @@
     </div>
 
     <!-- RIGHT SIDE -->
-    <div class="flex min-w-0 flex-1 flex-col justify-between py-1 pr-10 pl-4">
+    <div class="flex min-w-0 flex-1 flex-col <%= show_created_date ? "justify-between" : "justify-start" %> py-1 pr-10 pl-4">
       <% if anonymous %>
         <%# Admin/owner-only marker: this credit renders "Anonymous" publicly, so
             the item is hidden from everyone else. %>
@@ -44,24 +49,37 @@
           <span class="ml-1">Anonymous</span>
         </span>
       <% end %>
-      <% if card_badge %>
-        <span class="mt-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= card_badge[:classes] %>">
-          <%= render "event_registrations/attendance_status_label",
-                icon: card_badge[:icon], label: card_badge[:label], outcome: card_badge[:outcome] %>
-        </span>
-      <% end %>
       <div class="my-2">
-        <%= link_to record.link_target,
+        <%= link_to link_target,
                     data: { turbo_frame: "_top"},
                     class: "inline-flex min-w-0 max-w-full text-lg font-semibold
                             text-gray-900 leading-tight hover:underline" do %>
           <%= title_with_badges(record, font_size: title_font_size,
-                                record_title: record_title).html_safe %>
+                                record_title: record_title, show_hidden_badge: show_hidden_badge).html_safe %>
         <% end %>
       </div>
-      <div class="mb-2 text-sm text-gray-400">
-        <%= record.created_at.strftime("%b %d, %Y") %>
-      </div>
+      <% if card_badges.any? %>
+        <div class="mb-2 flex flex-wrap items-center gap-1">
+          <%= render "people/card_badges", badges: card_badges %>
+        </div>
+      <% end %>
+      <% if card_members_badges.any? %>
+        <div class="organization-only mb-2 rounded-lg border p-2 <%= DomainTheme.bg_class_for(:admin_or_owner) %> <%= DomainTheme.border_class_for(:admin_or_owner, intensity: 200) %>"
+             title="Only visible to members and admins">
+          <p class="mb-1.5 flex items-center gap-1 text-2xs font-medium whitespace-nowrap italic <%= DomainTheme.text_class_for(:admin_or_owner, intensity: 700) %>">
+            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+            Hidden from public view
+          </p>
+          <div class="flex flex-wrap items-center gap-1">
+            <%= render "people/card_badges", badges: card_members_badges %>
+          </div>
+        </div>
+      <% end %>
+      <% if show_created_date %>
+        <div class="mb-2 text-sm text-gray-400">
+          <%= record.created_at.strftime("%b %d, %Y") %>
+        </div>
+      <% end %>
     </div>
   </div>
 </div>

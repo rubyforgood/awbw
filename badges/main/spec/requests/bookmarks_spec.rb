@@ -152,6 +152,7 @@ RSpec.describe "Bookmarks", type: :request do
 
       it "links the creator's profile when the viewer can open it" do
         create(:affiliation, :facilitator, person: creator.person)
+        create(:affiliation, :facilitator, person: create(:person, user: regular_user))
 
         get personal_bookmarks_path, headers: { "Turbo-Frame" => "personal_bookmarks_results" }
 
