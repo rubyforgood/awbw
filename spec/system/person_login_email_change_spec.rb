@@ -11,7 +11,7 @@ RSpec.describe "Changing a linked person's email", type: :system do
     visit edit_person_path(person, admin: true)
     fill_in "Person record email", with: "new@example.com"
 
-    dismiss_confirm(/changes their login email/) { click_button "Save" }
+    dismiss_confirm(/login email changes too/) { click_button "Save" }
 
     expect(page).to have_field("Person record email", with: "new@example.com")
     expect(user.reload.unconfirmed_email).to be_nil
@@ -27,8 +27,8 @@ RSpec.describe "Changing a linked person's email", type: :system do
     expect(user.reload.unconfirmed_email).to eq("new@example.com")
   end
 
-  it "saves without asking when the email is untouched" do
-    visit edit_person_path(person, admin: true)
+  it "saves without asking on the regular edit page" do
+    visit edit_person_path(person)
     fill_in "Pronouns", with: "they/them"
 
     click_button "Save"

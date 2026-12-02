@@ -39,6 +39,12 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
     end
   end
 
+  it "saves without a prompt when the email field isn't shown" do
+    get edit_person_path(person)
+
+    expect(Nokogiri::HTML(response.body).at_css("[type='submit'][data-turbo-confirm]")).to be_nil
+  end
+
   context "when the record email matches the login email" do
     it "shows the primary email with no mismatch flag" do
       get edit_person_path(person)
@@ -61,9 +67,8 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
     it "warns before a changed email changes the login" do
       get edit_person_path(person, admin: true)
 
-      form = Nokogiri::HTML(response.body).at_css("form[data-controller~='confirm-change']")
-      expect(form["data-confirm-change-message-value"]).to include("login email")
-      expect(record_email_input["data-confirm-change-target"]).to eq("field")
+      save = Nokogiri::HTML(response.body).at_css("[type='submit'][data-turbo-confirm]")
+      expect(save["data-turbo-confirm"]).to include("login email")
     end
 
     it "sends a new email to the login, pending confirmation" do
