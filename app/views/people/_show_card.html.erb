@@ -38,7 +38,7 @@
     </div>
 
     <!-- RIGHT SIDE -->
-    <div class="flex min-w-0 flex-1 flex-col justify-between py-1 pr-10 pl-4">
+    <div class="flex min-w-0 flex-1 flex-col <%= show_created_date ? "justify-between" : "justify-start" %> py-1 pr-10 pl-4">
       <% if anonymous %>
         <%# Admin/owner-only marker: this credit renders "Anonymous" publicly, so
             the item is hidden from everyone else. %>
@@ -47,22 +47,6 @@
           <span class="inline-flex w-5 justify-center"><i class="fa-solid fa-eye-slash"></i></span>
           <span class="ml-1">Anonymous</span>
         </span>
-      <% end %>
-      <% if card_badges.any? %>
-        <div class="mt-2 flex flex-wrap items-center gap-1">
-          <%= render "people/card_badges", badges: card_badges %>
-        </div>
-      <% end %>
-      <% if card_members_badges.any? %>
-        <div class="organization-only mt-2 rounded-lg border p-2 <%= DomainTheme.bg_class_for(:user_only) %> <%= DomainTheme.border_class_for(:user_only, intensity: 200) %>">
-          <p class="mb-1.5 flex items-center gap-1 text-2xs font-medium italic <%= DomainTheme.text_class_for(:user_only, intensity: 700) %>">
-            <i class="fa-solid fa-lock" aria-hidden="true"></i>
-            Members and admins only
-          </p>
-          <div class="flex flex-wrap items-center gap-1">
-            <%= render "people/card_badges", badges: card_members_badges %>
-          </div>
-        </div>
       <% end %>
       <div class="my-2">
         <%= link_to link_target,
@@ -73,6 +57,23 @@
                                 record_title: record_title).html_safe %>
         <% end %>
       </div>
+      <% if card_badges.any? %>
+        <div class="mb-2 flex flex-wrap items-center gap-1">
+          <%= render "people/card_badges", badges: card_badges %>
+        </div>
+      <% end %>
+      <% if card_members_badges.any? %>
+        <div class="organization-only mb-2 rounded-lg border p-2 <%= DomainTheme.bg_class_for(:admin_or_owner) %> <%= DomainTheme.border_class_for(:admin_or_owner, intensity: 200) %>"
+             title="Only visible to members and admins">
+          <p class="mb-1.5 flex items-center gap-1 text-2xs font-medium whitespace-nowrap italic <%= DomainTheme.text_class_for(:admin_or_owner, intensity: 700) %>">
+            <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+            Hidden from public view
+          </p>
+          <div class="flex flex-wrap items-center gap-1">
+            <%= render "people/card_badges", badges: card_members_badges %>
+          </div>
+        </div>
+      <% end %>
       <% if show_created_date %>
         <div class="mb-2 text-sm text-gray-400">
           <%= record.created_at.strftime("%b %d, %Y") %>
