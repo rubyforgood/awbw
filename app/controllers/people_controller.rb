@@ -294,9 +294,13 @@ class PeopleController < ApplicationController
       @person.avatar.purge
     end
 
-    @person.assign_attributes(person_params)
+    attrs = person_params
+    login_email = extract_login_email_change!(attrs)
+    @person.assign_attributes(attrs)
 
-    if @person.save
+    if save_person_and_login_email(login_email)
+      return redirect_to confirm_email_change_user_path(@person.user) if login_email
+
       redirect_to person_update_return_path, notice: "Person was successfully updated."
     else
       set_form_variables
@@ -923,6 +927,37 @@ class PeopleController < ApplicationController
     else
       @person
     end
+  end
+
+  # A linked person's primary email mirrors their login, so an edited one goes to the
+  # login as a pending change and reaches the person once confirmed (PersonLoginEmailSync).
+  def extract_login_email_change!(attrs)
+    user = @person.user
+    email = Person.normalize_value_for(:email, attrs[:email])
+    return if user.nil? || email.blank? || !allowed_to?(:update?, user)
+    return if email.casecmp?(user.email) || email.casecmp?(@person.email.to_s)
+
+    attrs.delete(:email)
+    email
+  end
+
+  def save_person_and_login_email(login_email)
+    Person.transaction do
+      raise ActiveRecord::Rollback unless @person.save && (login_email.nil? || change_login_email(login_email))
+
+      true
+    end
+  end
+
+  def change_login_email(email)
+    user = @person.user
+    user.email = email
+    user.skip_confirmation_notification!
+    return true if user.save
+
+    user.restore_attributes
+    @person.errors.add(:email, "couldn't change the login email: #{user.errors.full_messages.to_sentence}")
+    false
   end
 
   # Permit, admin-only, and locked-license filtering live in PersonPolicy's params_filter, so a

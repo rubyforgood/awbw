@@ -1,5 +1,7 @@
 <%= simple_form_for @person, html: { multipart: true, class: "space-y-4",
-                                          data: { controller: "dirty-form affiliation-dates affiliation-facilitator-warning",
+                                          data: { controller: "dirty-form affiliation-dates affiliation-facilitator-warning confirm-change",
+                                                  action: "submit->confirm-change#guard:capture",
+                                                  confirm_change_message_value: "This also changes their login email. The login switches once the new address is confirmed. Save anyway?",
                                                   affiliation_dates_member_since_value: @person.member_since&.strftime("%Y-%m-%d") || "" } } do |f| %>
   <%= render 'shared/errors', resource: @person if @person.errors.any? %>
   <%= render "duplicate_people_warning" %>
@@ -56,8 +58,10 @@
               <% end %>
               <% if params[:admin] == "true" %>
                 <%= f.input :email, label: "Person record email",
+                                    hint: "Changing it changes the login email too.",
                                     wrapper_html: { class: "mt-3 mb-0" },
-                                    input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
+                                    input_html: { value: Person.normalize_value_for(:email, f.object.email),
+                                                  data: { confirm_change_target: "field" } } %>
               <% end %>
             </div>
           <% else %>

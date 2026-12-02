@@ -58,11 +58,49 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       expect(record_email_input["value"]).to eq("stale@example.com")
     end
 
-    it "saves an edited record email without touching the login" do
-      patch person_path(person), params: { person: { email: "fixed@example.com" } }
+    it "warns before a changed email changes the login" do
+      get edit_person_path(person, admin: true)
 
-      expect(person.reload.email).to eq("fixed@example.com")
-      expect(user.reload.email).to eq("login@example.com")
+      form = Nokogiri::HTML(response.body).at_css("form[data-controller~='confirm-change']")
+      expect(form["data-confirm-change-message-value"]).to include("login email")
+      expect(record_email_input["data-confirm-change-target"]).to eq("field")
+    end
+
+    it "sends a new email to the login, pending confirmation" do
+      patch person_path(person), params: { person: { email: "new@example.com" } }
+
+      expect(response).to redirect_to(confirm_email_change_user_path(user))
+      expect(user.reload).to have_attributes(email: "login@example.com", unconfirmed_email: "new@example.com")
+      expect(person.reload.email).to eq("login@example.com")
+    end
+
+    it "keeps the person unchanged when the login can't take the email" do
+      create(:user, email: "taken@example.com")
+
+      patch person_path(person), params: { person: { email: "taken@example.com", pronouns: "they/them" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("couldn&#39;t change the login email")
+      expect(person.reload).to have_attributes(email: "login@example.com", pronouns: nil)
+      expect(user.reload.unconfirmed_email).to be_nil
+    end
+
+    it "fixes a drifted record email to the login without touching the login" do
+      person.update_columns(email: "stale@example.com")
+
+      patch person_path(person), params: { person: { email: "login@example.com" } }
+
+      expect(person.reload.email).to eq("login@example.com")
+      expect(user.reload.unconfirmed_email).to be_nil
+    end
+
+    it "leaves the login alone when the record email isn't edited" do
+      person.update_columns(email: "stale@example.com")
+
+      patch person_path(person), params: { person: { email: "stale@example.com", pronouns: "they/them" } }
+
+      expect(person.reload).to have_attributes(email: "stale@example.com", pronouns: "they/them")
+      expect(user.reload.unconfirmed_email).to be_nil
     end
   end
 end

@@ -54,6 +54,9 @@ application.register("cocoon", CocoonController)
 import CollectionController from "./collection_controller"
 application.register("collection", CollectionController)
 
+import ConfirmChangeController from "./confirm_change_controller"
+application.register("confirm-change", ConfirmChangeController)
+
 import ConfirmEmailController from "./confirm_email_controller"
 application.register("confirm-email", ConfirmEmailController)
 
