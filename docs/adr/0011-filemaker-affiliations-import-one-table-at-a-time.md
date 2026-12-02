@@ -42,9 +42,9 @@ report. Each one is mostly code round one already has, split out.
 | 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
-| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | New |
+| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | Built: `fm:import_people_to_orgs`, `fm:end_imported_people_to_orgs` |
 | 4 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
-| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built for FAs: `fm:dedupe_imported_personnel` |
+| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built: `fm:dedupe_imported_personnel` (FAs), `fm:dedupe_imported_people_to_orgs` (JAs) |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
 - **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
@@ -60,6 +60,16 @@ report. Each one is mostly code round one already has, split out.
 - **3 — jobs, as layers 1 and 2 for people-to-organizations.** Every row becomes a JA, never
   an FA (round two's recommendation in Open questions). A "No longer with" row ends on the day
   FileMaker last saved it.
+  - **Import** (`fm:import_people_to_orgs`): titled as written or untitled. No start date;
+    `DateEntered` becomes `created_at` ("Added …"). A "No longer with" row is flagged inactive.
+    An `OrgID` on several orgs is placed by the 2026-11-14 clues.
+  - **Listed for staff, still imported:** rows with no Personnel row at that FileMaker
+    organization, and open rows whose Rolodex card names another organization.
+  - **End** (`fm:end_imported_people_to_orgs`): a flagged JA ends on the day the row was last
+    saved (`ModificationTimeStamp`), and its comment says FileMaker never recorded the real day.
+    "Left in 2016" ends there too, not on December 31, 2016.
+  - **Undo:** `fm:undo_import_people_to_orgs RUN=…`. Layer 5 folds its JAs
+    (`fm:dedupe_imported_people_to_orgs`).
 - **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
   holds. Work addresses link each affiliation to one of its org's addresses; layers 1 and 3
   already link an org's only address when the affiliation is created. Rolodex titles matter

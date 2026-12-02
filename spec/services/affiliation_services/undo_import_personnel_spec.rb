@@ -38,4 +38,16 @@ RSpec.describe AffiliationServices::UndoImportPersonnel do
     expect(described_class.new(run: "run-b").call.results[:deleted]).to be_empty
     expect(Affiliation.count).to eq(2)
   end
+
+  it "takes back a people-to-organizations run through its archive" do
+    create(:organization, filemaker_code: "ORG00002")
+    FmPeopleToOrganization.create!(fm_id: "67001", data: { "PersonID" => "00006", "OrgID" => "ORG00002", "DateEntered" => "2022-03-01 00:00:00" })
+    AffiliationServices::ImportPeopleToOrgs.new(run: "run-jobs").call
+
+    undo = described_class.new(run: "run-jobs", archive: FmPeopleToOrganization).call
+
+    expect(undo.results[:deleted].size).to eq(1)
+    expect(person.affiliations.jobs).to be_empty
+    expect(person.affiliations.facilitators.count).to eq(2)
+  end
 end
