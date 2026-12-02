@@ -378,13 +378,7 @@ class FormSubmission < ApplicationRecord
   # The date a conferred Facilitator affiliation starts: the training's start
   # for an event registration, else the submission date.
   def link_training_date
-    (event.starts_on if event_registration_submission?) || submitted_on
-  end
-
-  # The program-calendar (Pacific) day it was submitted — an evening submission
-  # is still that day, not tomorrow's UTC date.
-  def submitted_on
-    created_at&.in_time_zone(Event::PROGRAM_ZONE)&.to_date
+    (event.starts_on if event_registration_submission?) || created_at.to_date
   end
 
   def event_registration_submission?

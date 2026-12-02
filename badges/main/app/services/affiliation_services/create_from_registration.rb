@@ -99,7 +99,7 @@ module AffiliationServices
     end
 
     def facilitator_start_date
-      (training_registration? ? @event_registration.facilitator_start_on : @training_date).presence&.to_date || Event.program_today
+      (training_registration? ? @event_registration.facilitator_start_on : @training_date).presence&.to_date || Date.current
     end
 
     def active_or_pending_affiliations_with_title(title)
