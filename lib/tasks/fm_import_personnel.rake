@@ -5,9 +5,12 @@
 #   2. fm:end_imported_personnel — dates the end of each imported Inactive row (run right after 1)
 #   3. fm:import_people_to_orgs, then fm:end_imported_people_to_orgs — a job affiliation for every
 #      people-to-organizations row, then an end date for each whose notes say the person left
+#   4. fm:title_jobs_from_rolodex, then fm:link_work_addresses — each person's Rolodex card titles
+#      their job at its org and points their affiliations at its work address, run before the dedupe
 #   5. fm:dedupe_imported_personnel, fm:dedupe_imported_people_to_orgs — folds each imported row
 #      into the portal one for the same stretch, run last
-#   fm:undo_import_personnel / fm:undo_import_people_to_orgs RUN=… takes one import run back,
+#   fm:undo_import_personnel / fm:undo_import_people_to_orgs / fm:undo_title_jobs_from_rolodex RUN=…
+#   takes one run's new affiliations back,
 #   before the layers after it touch it.
 #
 # Each is a dry run by default: it does everything, prints the report, and rolls back. Set
@@ -169,6 +172,57 @@ namespace :fm do
 
       print_results.call(say, ending.results, %i[no_evidence failed])
       ending
+    end
+  end
+
+  desc "ADR-0011 layer 4: title each person's job at the org their Rolodex card names, making one when they have no untitled job there. Dry run unless DRY_RUN=false."
+  task title_jobs_from_rolodex: :environment do
+    source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
+    affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:|
+      say.("Reading Rolodex cards that name an organization and a title…")
+      progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
+      titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:).call
+
+      print_results.call(say, titling.results, %i[skipped failed])
+      print_counts.call(say, "Skipped, by reason", titling.skip_reasons)
+      titling.flagged.each do |reason, labels|
+        say.("\nMade, for staff to check — #{reason} (#{labels.size}):")
+        labels.each { |label| say.("  #{label}") }
+      end
+      print_counts.call(say, "Staff names no alias answers to (credited to the import user)", titling.unmatched_staff)
+      say.("\nNext: bin/rails fm:link_work_addresses")
+      say.("To take this run's new jobs back first: bin/rails fm:undo_title_jobs_from_rolodex RUN=#{run}")
+      titling
+    end
+  end
+
+  desc "ADR-0011 layer 4: land each Rolodex card's work address on the person's org and point their affiliations there at it. Dry run unless DRY_RUN=false."
+  task link_work_addresses: :environment do
+    affiliation_run.call("fm:link_work_addresses", "update.affiliation") do |say:, started:, **|
+      say.("Reading Rolodex cards with a work address…")
+      progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
+      linking = AffiliationServices::LinkWorkAddresses.new(progress:).call
+
+      print_results.call(say, linking.results, %i[skipped failed])
+      print_counts.call(say, "Skipped, by reason", linking.skip_reasons)
+      linking.unmatched_addresses.each do |field, values|
+        print_counts.call(say, "Address #{field.to_s.humanize(capitalize: false)} values nothing translates", values)
+      end
+      say.("\nNext: layer 5, the dedupes.")
+      linking
+    end
+  end
+
+  desc "Take one fm:title_jobs_from_rolodex run's new jobs back (RUN=fm-title-jobs-from-rolodex-…). Titles it gave stay. Dry run unless DRY_RUN=false."
+  task undo_title_jobs_from_rolodex: :environment do
+    target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-title-jobs-from-rolodex-… (the task prints it).")
+    source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
+    affiliation_run.call("fm:undo_title_jobs_from_rolodex", "undo.affiliation", source:) do |say:, **|
+      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmRolodex)
+      say.("Run #{target} created #{undo.ids.size} affiliations.")
+      undo.call
+      print_results.call(say, undo.results, %i[kept missing])
+      undo
     end
   end
 
