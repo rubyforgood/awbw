@@ -1,0 +1,10 @@
+name: "User page flags a person email that doesn't match the login"
+area: people
+display_status: admin_facing
+released_on: 2026-12-02
+pr_number: 3123
+action_path: "/users"
+summary: >-
+  When a login's linked person has a different primary email, the user page
+  shows a yellow warning with the person's email. Click it to fix the email on
+  the person's edit page.
