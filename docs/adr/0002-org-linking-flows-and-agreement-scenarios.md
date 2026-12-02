@@ -56,7 +56,7 @@ in both editors belongs in the core, not a wrapper.
 | Scenario | Confers Facilitator | End-dating |
 |---|---|---|
 | `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — once marked attended, dated to that day (ADR-0003 D6e) | none |
-| `reinstatement` (form role) | yes — dated to submission, only when no active one exists | none |
+| `reinstatement` (form role) | yes — a new row dated to submission, only when no active one exists; an ended row is never reopened | none |
 | `new_job` (form role) | yes — dated to submission; the job affiliation is start-dated too | other orgs' affiliations |
 | `facilitator_training` (scheduled facilitator-training event) | yes — once marked attended, dated to event start (ADR-0003 D6e) | none |
 | `non_facilitator_training` (any other event) | no — job affiliation only | none |
@@ -86,6 +86,10 @@ agreement, never by merely attending an org-linked event.
 - **Reinstatement** — nothing ends: it reconciles registration-style, creating
   the Facilitator (and, from the submitted position, job) affiliation only
   where no active one exists; an already-active row means nothing to do.
+  It **never reopens an ended Facilitator affiliation** (decided 2026-12-01):
+  an ended row is intentional history — the lapse that makes the organization
+  read Reinstated — so a returning facilitator always gets a new row dated to
+  the submission, beside the ended one ([ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6a).
 - **On-demand** — nothing ends.
 
 Event-registration linking never auto-ends anything. The processing panel's
