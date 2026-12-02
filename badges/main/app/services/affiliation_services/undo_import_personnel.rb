@@ -1,15 +1,16 @@
 module AffiliationServices
-  # Takes one layer 1 run (ImportPersonnel) back: deletes the Facilitator affiliations its create
-  # events name, with their import comments. Meant for before later layers touch them, so a row
-  # that has changed since (tied to a registration, given a code that isn't Personnel's) is kept
-  # and listed.
+  # Takes one import run (ImportPersonnel, or ImportPeopleToOrgs with its archive) back: deletes
+  # the affiliations its create events name, with their import comments. Meant for before the
+  # later layers touch them, so a row that has changed since (tied to a registration, given a
+  # code from outside the archive the run read) is kept and listed.
   class UndoImportPersonnel
     OUTCOMES = %i[deleted kept missing].freeze
 
     attr_reader :results
 
-    def initialize(run:)
+    def initialize(run:, archive: FmPersonnel)
       @run = run
+      @archive = archive
       @results = OUTCOMES.index_with { [] }
     end
 
@@ -17,7 +18,8 @@ module AffiliationServices
       Current.set(source: nil, user: nil) do
         ids.each_slice(ImportPersonnel::BATCH_SIZE) do |slice|
           found = Affiliation.where(id: slice).index_by(&:id)
-          ActiveRecord::Base.transaction(requires_new: true) { slice.each { |id| undo_one(id, found[id]) } }
+          archived = @archive.where(fm_id: found.values.flat_map(&:filemaker_codes)).pluck(:fm_id).to_set
+          ActiveRecord::Base.transaction(requires_new: true) { slice.each { |id| undo_one(id, found[id], archived) } }
         end
       end
       self
@@ -31,11 +33,11 @@ module AffiliationServices
 
     private
 
-    def undo_one(id, affiliation)
+    def undo_one(id, affiliation, archived)
       return @results[:missing] << "##{id}" unless affiliation
 
       label = "##{affiliation.id} #{affiliation.filemaker_code}"
-      if affiliation.event_registration_id || affiliation.filemaker_codes.any? { |code| !code.start_with?("PS") }
+      if affiliation.event_registration_id || affiliation.filemaker_codes.any? { |code| !archived.include?(code) }
         @results[:kept] << label
       else
         affiliation.destroy!

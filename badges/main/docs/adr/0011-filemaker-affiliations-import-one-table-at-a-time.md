@@ -42,9 +42,9 @@ report. Each one is mostly code round one already has, split out.
 | 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
-| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | New |
+| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | Built: `fm:import_people_to_orgs`, `fm:end_imported_people_to_orgs` |
 | 4 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
-| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built for FAs: `fm:dedupe_imported_personnel` |
+| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built: `fm:dedupe_imported_personnel` (FAs), `fm:dedupe_imported_people_to_orgs` (JAs) |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
 - **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
@@ -60,6 +60,16 @@ report. Each one is mostly code round one already has, split out.
 - **3 — jobs, as layers 1 and 2 for people-to-organizations.** Every row becomes a JA, never
   an FA (round two's recommendation in Open questions). A "No longer with" row ends on the day
   FileMaker last saved it.
+  - **Import** (`fm:import_people_to_orgs`): titled as written or untitled. No start date;
+    `DateEntered` becomes `created_at` ("Added …"). A "No longer with" row is flagged inactive.
+    An `OrgID` on several orgs is placed by the 2026-11-14 clues.
+  - **Listed for staff, still imported:** rows with no Personnel row at that FileMaker
+    organization, and open rows whose Rolodex card names another organization.
+  - **End** (`fm:end_imported_people_to_orgs`): a flagged JA ends on the day the row was last
+    saved (`ModificationTimeStamp`), and its comment says FileMaker never recorded the real day.
+    "Left in 2016" ends there too, not on December 31, 2016.
+  - **Undo:** `fm:undo_import_people_to_orgs RUN=…`. Layer 5 folds its JAs
+    (`fm:dedupe_imported_people_to_orgs`).
 - **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
   holds. Work addresses link each affiliation to one of its org's addresses; layers 1 and 3
   already link an org's only address when the affiliation is created. Rolodex titles matter
@@ -467,11 +477,10 @@ Personnel row entered closest in time; "Active" is any Personnel row there.
 - **Person:** as in round one.
 - **Organization:** the `Organization` whose `filemaker_code` includes the row's `OrgID`.
   - No org carries it: the row is **skipped** ("organization not imported").
-  - Several orgs carry it (the code was spread across programs): the row is **skipped and
-    listed** so staff can place it by hand. We don't guess between an umbrella's programs.
+  - Several orgs carry it (the code was spread across programs): placed by the 2026-11-14
+    clues (Open questions); a row they don't settle is **skipped and listed** for staff.
   - No matching by name. Codes only.
-- **Reopened 2026-11-24:** the next two rules, on what kind of affiliation a row is, wait on
-  Open questions. The rest of round two assumes them.
+- **Settled 2026-12-02** (Open questions): every row is a job affiliation, titled or not.
 - **A row with no title is an untitled job affiliation** (decided 2026-11-17; 805 rows, 71% of
   the table). It still records that the person was at the organization, with the same dates
   as any row here.
@@ -493,6 +502,8 @@ Personnel row entered closest in time; "Active" is any Personnel row there.
   Facilitator affiliation is never linked, so this round never changes one.
 - **Idempotent:** if an affiliation already carries the row's `RecordID`, the row counts as
   `already_imported`.
+- **Dates: replaced 2026-12-02** (Open questions): no start date, `DateEntered` becomes
+  `created_at`, and a left note ends on the last save. The 2026-11-13 rule, for the record:
 - **Dates: whatever FileMaker knows goes on the affiliation** (decided 2026-11-13). This
   table has no start or end date of its own, so the import reads its two record dates:
   - **Start:** `DateEntered`, the first day FileMaker records the person at the org. A job
@@ -557,7 +568,7 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
 ## Open questions
 
 - **Round two: is a people-to-organizations row a job affiliation, a Facilitator affiliation,
-  or both?** (reopened 2026-11-24; settle before building `fm:import_people_to_orgs`). 1,038 of
+  or both?** (reopened 2026-11-24; decided below). 1,038 of
   1,128 rows name someone with a Personnel row at the same organization; 752 of those have no
   title.
   - **Ways a row could come in:**
@@ -573,7 +584,7 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     - The 91 rows with no left note whose card names a different organization: open jobs as
       written, open and listed for staff, or skipped for staff.
     - Whether Rolodex and project dates should fill or check affiliation dates.
-  - **Recommended (2026-12-02): every row a job affiliation, never a Facilitator one.**
+  - **Decided 2026-12-02 (#3131): every row a job affiliation, never a Facilitator one.**
     - Personnel is the facilitator record, and layer 1 already makes those FAs. An FA from
       these rows would double-count, and most of them only say the person left.
     - Untitled rows come in as untitled JAs: a link to the organization, which ADR-0003 D1
@@ -585,7 +596,8 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     - No start date, per ADR-0003 D1 (2026-11-30): nothing stamps a JA's start. The row's
       `DateEntered` becomes its `created_at`, so it shows as "Added …". This replaces the
       2026-11-13 "Dates" rule below. A "No longer with" note ends it on the day the row was
-      last saved, as layer 2 does for Personnel.
+      last saved, as layer 2 does for Personnel. "Left in 2016" does too, not December 31,
+      2016.
     - Rolodex and project dates neither fill nor check JA dates.
 - **Meanwhile** the FileMaker archive shows a person's facilitator and job affiliations side
     by side, with each row's dates (#3048). That's display only: people-to-organizations rows
