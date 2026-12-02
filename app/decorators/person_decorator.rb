@@ -102,11 +102,13 @@ class PersonDecorator < ApplicationDecorator
 
   # The address shown on the person's profile — excludes the admin-only email_2.
   def profile_email
-    user&.email.presence || object.email_on_file
+    object.email_on_file
   end
 
   def profile_email_login?
-    user&.email.present?
+    return false if user&.email.blank?
+
+    profile_email.to_s.casecmp?(user.email)
   end
 
   def record_email_differs_from_login?
