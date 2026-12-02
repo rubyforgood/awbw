@@ -37,8 +37,8 @@ report. Each one is mostly code round one already has, split out.
 | Layer | Does | From round one's code |
 |---|---|---|
 | 0 | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
-| 1 | Create an FA for every Personnel row that names one person and one org | `question`, `create` |
-| 2 | End each imported Inactive FA that has no end date | `ended_on`, `noted_end` |
+| 1 | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
+| 2 | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
 | 3 | Merge each imported FA into the portal FA it duplicates | `linkable?`, `same_stretch?`, `identical?` |
 | 4 | People-to-organizations → JAs: layers 1–3 again | New, after its open question |
 | 5 | Work addresses, primary contacts, Rolodex titles | Later rounds |
@@ -47,7 +47,9 @@ report. Each one is mostly code round one already has, split out.
 - **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
   Active stays open; Inactive is flagged inactive. Only a row that can't be placed (no person,
   no org, several of either, an unreadable date or status) is skipped, with its reason. No
-  linking, no merging: a row the portal already holds becomes a second FA, which layer 3 folds.
+  linking: a row the portal already holds becomes a second FA, which layer 3 folds. The one
+  exception is an exact twin (same person, org, dates, status), which `Affiliation` refuses to
+  save twice; the row's code joins it.
 - **2 — ends right after 1.** Program status reads only dates, so an Inactive FA with no end
   counts as running until this runs. Same evidence order as round one: project close date,
   dated notes, a people-to-organizations "No longer with", the last workshop log, else
@@ -57,8 +59,10 @@ report. Each one is mostly code round one already has, split out.
   A pair it can't call is listed, not merged.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
-- **Undo:** layer 1 tags its run, the way `fm:import_people` does, so one run can be removed
-  before layers 2–3 touch it. Round one doesn't tag runs yet.
+- **Undo:** layer 1 tags its run, the way `fm:import_people` does, and
+  `fm:undo_import_personnel RUN=…` removes one run before layers 2–3 touch it.
+- **Review before running:** two Blazer queries preview layers 1–2 row by row (outcome, start and
+  end dates and where each came from) and in counts, for admins to check first.
 
 ## Context
 
