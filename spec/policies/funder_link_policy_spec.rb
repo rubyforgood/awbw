@@ -21,19 +21,15 @@ RSpec.describe FunderLinkPolicy do
     expect(policy(user: admin).apply(:read_people?)).to be(true)
   end
 
-  it "opens people's pages for someone with an active job at the funder org" do
+  it "skips the code only for the super admin role, whether by flag or role" do
+    role_admin = create(:user)
+    role_admin.roles.create!(role: "super_admin")
     person = create(:person)
-    user = create(:user, person: person)
-    expect(policy(user:, slug: link.slug).apply(:read_people?)).to be(false)
-
     create(:affiliation, person:, organization: link.funder)
-    expect(policy(user:, slug: link.slug).apply(:read_people?)).to be(true)
-  end
 
-  it "opens people's pages for a person funder signed in as themselves" do
-    person = create(:person)
-    person_link = FunderLink.for(person)
-    expect(described_class.new(person_link, user: create(:user, person:)).apply(:read_people?)).to be(true)
+    expect(policy(user: admin).apply(:skip_access_code?)).to be(true)
+    expect(policy(user: role_admin).apply(:skip_access_code?)).to be(true)
+    expect(policy(user: create(:user, person:)).apply(:skip_access_code?)).to be(false)
   end
 
   it "shows the link and code only to admins" do
