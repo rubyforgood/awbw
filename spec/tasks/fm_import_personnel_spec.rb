@@ -40,6 +40,13 @@ RSpec.describe "fm:import_personnel" do
   context "with an import user chosen" do
     before { Setting.create!(import_user: create(:user)) }
 
+    around do |example|
+      ENV["DRY_RUN"] = "false"
+      example.run
+    ensure
+      ENV.delete("DRY_RUN")
+    end
+
     it "imports the rows it can and lists the ones it skipped, by reason" do
       output = run_task
 
@@ -59,6 +66,20 @@ RSpec.describe "fm:import_personnel" do
       summary = Ahoy::Event.find_by!(name: "import.affiliation")
       expect(summary.properties).to include("source" => "fm_import_personnel", "created" => 1, "skipped" => 1,
                                             "report_blob_id" => ActiveStorage::Blob.last.id)
+      expect(summary.properties["run"]).to start_with("fm-import-personnel-")
+    end
+
+    it "runs layer 5 as its own task" do
+      run_task
+      Rake::Task["fm:dedupe_imported_personnel"].reenable
+      expect { Rake::Task["fm:dedupe_imported_personnel"].invoke }.to output(/Checking 0 person-and-org pairs/).to_stdout
+    end
+
+    it "writes nothing on a dry run" do
+      ENV["DRY_RUN"] = "true"
+
+      expect(run_task).to include("DRY RUN")
+      expect(Affiliation.count).to eq(0)
     end
   end
 end
