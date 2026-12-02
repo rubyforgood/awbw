@@ -23,6 +23,10 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-2 text-end text-right">
+        <%= link_to funders_path, class: button_classes(:primary_outline) do %>
+          <i class="fa-solid fa-seedling" aria-hidden="true"></i>
+          Funder pages
+        <% end %>
         <% if allowed_to?(:index?, Scholarship) %>
           <%= link_to scholarships_path, class: button_classes(:primary_outline) do %>
             <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
