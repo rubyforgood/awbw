@@ -83,6 +83,10 @@ report. Each one is mostly code round one already has, split out.
     record in the survivor; two different stretches both stay.
   - **A JA folds into one with the same title, or into a titled one when it has none**
     (decided 2026-12-02), over the same stretch either way.
+  - **A portal start on the 1st takes FileMaker's day in the same month** (decided
+    2026-12-02). The 1st is a month-only placeholder, so a portal row starting 2021-05-01 that
+    folds in one entered 2021-05-19 starts on the 19th; the fold comment notes the move. Any
+    other portal start stays.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layer 1 tags its run, the way `fm:import_people` does, and

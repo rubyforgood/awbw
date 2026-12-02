@@ -27,6 +27,30 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
     expect(result.results[:merged].size).to eq(1)
   end
 
+  it "moves a portal start on the 1st to the imported date in the same month" do
+    portal = facilitator(start_date: Date.new(2021, 5, 1), end_date: nil)
+    facilitator(start_date: Date.new(2021, 5, 19), end_date: nil, filemaker_code: "PS0008")
+
+    dedupe
+
+    expect(portal.reload.start_date).to eq(Date.new(2021, 5, 19))
+    expect(portal.comments.pluck(:body)).to include(
+      "FileMaker Personnel PS0008 folded into this affiliation; its start moved from 2021-05-01 to FileMaker's 2021-05-19."
+    )
+  end
+
+  it "keeps a portal start on the 1st when the imported date is in another month" do
+    portal = facilitator(start_date: Date.new(2021, 5, 1), end_date: nil)
+    facilitator(start_date: Date.new(2021, 4, 19), end_date: nil, filemaker_code: "PS0009")
+
+    dedupe
+
+    expect(portal.reload.start_date).to eq(Date.new(2021, 5, 1))
+    expect(portal.comments.pluck(:body)).to include(
+      "FileMaker Personnel PS0009 folded into this affiliation; it keeps its own dates."
+    )
+  end
+
   it "fills a portal row's blank dates from the imported one" do
     portal = facilitator(start_date: nil, end_date: nil)
     facilitator(start_date: Date.new(2012, 5, 1), end_date: nil, filemaker_code: "PS0002")
