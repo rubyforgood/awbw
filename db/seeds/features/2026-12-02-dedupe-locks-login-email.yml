@@ -1,0 +1,10 @@
+name: "Merge preview locks a primary email that follows a login"
+area: people
+display_status: admin_facing
+released_on: 2026-12-02
+pr_number: 3123
+action_path: "/people"
+summary: >-
+  When merging duplicate people, the kept person's primary email is locked if
+  they have a login, so a merge can't leave it out of step with the login.
+  Change it on their user account instead.
