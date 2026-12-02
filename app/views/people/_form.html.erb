@@ -39,25 +39,26 @@
         <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
           <% if f.object.user %>
             <div class="mb-4">
-              <label class="mb-1 block text-md font-medium text-gray-700">Primary email</label>
-              <span class="font-medium text-gray-900"><%= f.object.user.email %></span>
+              <% if params[:admin] == "true" %>
+                <%= f.input :email, label: "Primary email",
+                                    wrapper_html: { class: "mb-0" },
+                                    input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
+              <% else %>
+                <label class="mb-1 block text-md font-medium text-gray-700">Primary email</label>
+                <span class="font-medium text-gray-900" data-primary-email><%= f.object.email.presence || "none" %></span>
+              <% end %>
               <p class="mt-1 text-sm text-gray-500">
                 Edit on <%= link_to "user account", user_path(f.object.user), class: "underline" %>
               </p>
               <%= render "people/pending_email_change_badge", person: f.object %>
               <% if f.object.decorate.record_email_differs_from_login? %>
-                <% differs_label = capture do %>Person record differs: <strong><%= f.object.email.presence || "none" %></strong><% end %>
-                <div class="mt-1" data-record-email>
+                <% differs_label = capture do %>Login email differs: <strong><%= f.object.user.email %></strong><% end %>
+                <div class="mt-1" data-login-email>
                   <%= render "shared/badge",
                         label: differs_label,
                         classes: "bg-yellow-50 text-yellow-800 border-yellow-300",
                         icon: "fa-solid fa-triangle-exclamation text-yellow-500" %>
                 </div>
-              <% end %>
-              <% if params[:admin] == "true" %>
-                <%= f.input :email, label: "Person record email",
-                                    wrapper_html: { class: "mt-3 mb-0" },
-                                    input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
               <% end %>
             </div>
           <% else %>
