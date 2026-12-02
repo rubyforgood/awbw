@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-11-27
 - **Updated:** 2026-11-28 — March 2026 attendance and scholarships, the 2026 facilitator-affiliation
-  cleanup, and test data
+  cleanup, and test data; 2026-11-30 — July 2026, FA ties, and transfers and scholarships
 - **Builds on:** [ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) (what an
   affiliation records), [ADR-0005](0005-filemaker-code-archive-mapping.md) (FileMaker codes),
   [ADR-0011](0011-filemaker-affiliations-import-one-table-at-a-time.md) (Personnel as facilitator
@@ -175,7 +175,14 @@ facilitation). It is created when the registration is marked Attended, not when 
   on the day they completed it: the registration's `marked_attended_on` (#3096; D4).
 - **One active one, not tied:** tie it and date it; don't add a second. Keep its FileMaker
   code.
-- **More than one active:** list it; staff choose which stays.
+- **More than one active:** list it; staff choose which stays. A no-start copy staff entered by
+  hand beside the training-dated one is a duplicate: merge it into the training-dated one
+  (affiliation deduper), so its notes and codes move over (2026-11-30).
+- **One ended on purpose:** tie it to the registration and leave it ended. Staff's end date, or
+  FileMaker Personnel marked Inactive, records that they stopped (2026-11-30).
+- **None at the linked organization, one active elsewhere:** when staff deleted the FA at the
+  organization the registration links and the person holds one at another, the link is what's
+  wrong. Re-link the registration to that organization and tie the FA there (2026-11-30).
 - **Only ended ones:** keep them ended and add a new one for this training. An import never
   clears an end date (ADR-0003 D6a).
 - **Didn't complete, but holds an active one:** list it; don't change it.
@@ -225,10 +232,17 @@ added to any already there, never replacing them (decided 2026-11-27).
 - **A grant can't pay past its amount.** Check every grant's room in the dry run and stop if any
   is over. When a grant is short, staff add an overflow grant; awards fill the first grant
   exactly and the rest goes to the overflow, splitting an award in two where needed.
-- **Each award is** accepted and capped at what the registration still owes. For a training
-  that's over, its tasks are marked complete; open tasks would lock the attendee's certificate.
+- **Each award is** accepted and capped at what the registration still owes. An award nobody
+  answered is accepted on the person's behalf once the training is over (2026-11-30).
+- **Tasks are marked complete only once the funder's window has passed** (2026-11-30). Funders
+  ask for highlight stories within 6 months of the training, so a training under 6 months old
+  keeps its tasks open, which keeps the certificate locked until staff confirm them. An older
+  training's tasks are marked complete.
 - **It goes on that training's registration,** even when the portal has it cancelled or
   transferred out. A transfer keeps one balance, so the award still counts where they went.
+- **Check the registration a transfer went to first.** Staff may already have entered the award
+  there; adding it to the transferred-out one too pays the balance twice. Skip it when the
+  destination already holds an award from the same funder (2026-11-30).
 - A registration that already has a scholarship is skipped.
 
 ### D10 — How every run behaves
@@ -264,6 +278,10 @@ Kinds of change only; the exact records are in the Ahoy audit log.
   them deleted (D7). March 2026 attendance recorded from FileMaker (D4). March 2026
   scholarships created from its scholarship event (D9a). Test people moved to the Test event
   and merged (D2).
+- **2026-11-30:** March and July 2026 FAs tied to their registrations (D7), including duplicate
+  hand-entered FAs merged, one ended FA tied without reopening, and July registrations re-linked
+  to the organization their FA is at. A scholarship added twice across a transfer removed (D9a).
+  A July registration FileMaker shows wasn't attended set to no-show (D4).
 
 ## Consequences
 
@@ -275,13 +293,17 @@ Kinds of change only; the exact records are in the Ahoy audit log.
   events and people, and taking stray FileMaker codes off organizations.
 - **Placeholder dates are fixed only for the trainings an import touches.** Older ones stay
   until their training is imported.
-- **The importers don't set `marked_attended_on` yet.** The CSV importer and `fm:on_demand_2026`
-  mark rows Attended, so #3096 stamps the import day. That's wrong for an on-demand row: its
-  certificate, completions by month, and FA start all read that day. The CSV importer needs a
-  completion-date column; the FileMaker task, FileMaker's completion date.
-- **March 2026 attendance was recorded before #3074.** Marking it Attended then made no FA, so
-  March's attendees still need their FA tied to the March registration and dated to the
-  training when the attendance import runs.
+- **The CSV importer sets `marked_attended_on` (#3108)** from a CompletedOn column, else an
+  on-demand row's sign-up day. `fm:on_demand_2026` still stamps the import day; it needs
+  FileMaker's completion date before the next on-demand import.
+- **March 2026 attendance was recorded before #3074,** so its FAs were tied afterwards by a
+  console script (2026-11-30). July 2026 was recorded by staff in the portal and tied the same
+  way.
 - **The CSV importer's scholarships follow D9a (#3079).** Each scholarship's grant is picked on
   its row of the preview, or named exactly in a ScholarshipGrant column. A grant without room
-  stops the import, and a past training's tasks are marked complete.
+  stops the import, and a past training's tasks are marked complete. It still marks them
+  complete inside the 6-month window, which D9a now says to leave open.
+- **The cost check doesn't see across a transfer.** A scholarship is checked against what its
+  own registration owes (#3109), so one added to a transferred-out registration isn't checked
+  against the shared balance the registration it went to carries. That's how an award was
+  counted twice in July.
