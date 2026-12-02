@@ -28,6 +28,17 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
     end
   end
 
+  describe "the connected-since date" do
+    it "dates a new organization from the archive, not the import day" do
+      fm_organization("ORG00070", CreationDate: "2016-01-27 00:00:00")
+      project("P0070", "ORG00070", DateEntered: "2004-08-09 00:00:00")
+
+      import
+
+      expect(Organization.sole.connected_on).to eq(Date.new(2004, 8, 9))
+    end
+  end
+
   describe "a project Locality the portal doesn't offer" do
     it "works the locality out from the address instead of storing the archive's word" do
       fm_organization("ORG00050", OrgName: "Shelter")

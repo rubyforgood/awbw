@@ -83,6 +83,7 @@ module OrganizationServices
       contact_signatures = ContactMethodDeduper.primary_signatures(keeper, other)
       keeper.filemaker_code = Organization.join_filemaker_codes(keeper.filemaker_code, other.filemaker_code)
       FILLED_FIELDS.each { |field| keeper[field] = other[field] if keeper[field].blank? && other[field].present? }
+      keeper.connected_on = [ keeper.connected_on, other.connected_on ].compact.min
       keeper.parent_id = nil if [ keeper.id, other.id ].include?(keeper.parent_id)
       keeper.school ||= other.school
       ActiveRecord::Base.transaction(requires_new: true) do

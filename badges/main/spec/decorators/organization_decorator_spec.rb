@@ -52,25 +52,40 @@ RSpec.describe OrganizationDecorator do
     end
   end
 
-  describe "#affiliated_since_display" do
+  describe "#connected_since_display" do
     let(:organization) { create(:organization) }
 
-    it "is blank when there are no affiliations and no start date" do
+    it "is blank when no connected date is recorded" do
       organization.update_column(:start_date, nil)
-      expect(organization.decorate.affiliated_since_display).to eq("")
+      organization.update_column(:connected_on, nil)
+      expect(organization.decorate.connected_since_display).to eq("")
     end
 
-    it "falls back to the org start_date when there are no affiliations" do
+    it "shows the connected date over an earlier affiliation start" do
+      organization.update_column(:connected_on, Date.new(2015, 3, 9))
+      create(:affiliation, organization: organization, start_date: Date.new(2010, 1, 1))
+      expect(organization.reload.decorate.connected_since_display).to eq("Mar 2015")
+    end
+
+    it "does not derive the connected date from an affiliation" do
+      organization.update_column(:connected_on, nil)
+      create(:affiliation, organization: organization, start_date: Date.new(2013, 1, 1))
+      create(:affiliation, organization: organization, start_date: Date.new(2010, 6, 1))
+      expect(organization.reload.decorate.connected_since_display).to eq("")
+    end
+
+    it "does not derive the connected date from the org start_date" do
       organization.update_column(:start_date, Date.new(2015, 3, 1))
-      expect(organization.decorate.affiliated_since_display).to eq("Mar 2015")
+      organization.update_column(:connected_on, nil)
+      expect(organization.decorate.connected_since_display).to eq("")
     end
+  end
 
-    it "shows merged affiliation periods" do
-      create(:affiliation, organization: organization, person: create(:person),
-                           start_date: Date.new(2010, 1, 1), end_date: Date.new(2012, 6, 1))
-      create(:affiliation, organization: organization, person: create(:person),
-                           start_date: Date.new(2013, 1, 1), end_date: Date.new(2015, 6, 1))
-      expect(organization.reload.decorate.affiliated_since_display).to eq("2010-2012, 2013-2015")
+  describe "#badges" do
+    it "dates the organization's tenure from its connected date" do
+      organization = create(:organization, connected_on: 12.years.ago.to_date)
+      create(:affiliation, organization: organization, start_date: 1.year.ago.to_date)
+      expect(organization.reload.decorate.badges.pluck(:label)).to include("Legacy Organization (10+ years)")
     end
   end
 
