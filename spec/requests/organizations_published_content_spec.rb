@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Organization profile published content", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:viewer) { create(:user) }
+  let(:viewer) { create(:user, :facilitator) }
   let(:organization) { create(:organization) }
   let(:facilitator) { create(:person) }
 

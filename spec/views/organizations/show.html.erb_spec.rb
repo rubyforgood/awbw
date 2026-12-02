@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "organizations/show", type: :view do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :facilitator) }
   let(:admin) { create(:user, :admin) }
 
   let!(:organization) { create(:organization, name: "Organization 1") }

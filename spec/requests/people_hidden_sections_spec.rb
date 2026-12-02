@@ -4,7 +4,7 @@ RSpec.describe "Person profile sections the owner hid", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
-  let(:other_user) { create(:user) }
+  let(:other_user) { create(:user, :facilitator) }
 
   before do
     person.update!(profile_is_searchable: true)

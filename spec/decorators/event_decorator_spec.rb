@@ -177,6 +177,35 @@ RSpec.describe EventDecorator do
     end
   end
 
+  describe "#profile_card_title" do
+    it "puts the event dates and time on one line, escaping the title" do
+      event = build(:event, title: "Art <b>Day</b>", start_date: Time.zone.local(2026, 6, 11, 9), end_date: Time.zone.local(2026, 6, 12, 17)).decorate
+      html = event.profile_card_title
+
+      expect(html).to include("Art &lt;b&gt;Day&lt;/b&gt;")
+      expect(html).to include("Jun 11-12, 2026 · #{event.compact_times}")
+      expect(html).not_to include("TIME:", "Thu")
+    end
+  end
+
+  describe "#compact_times" do
+    def hours(from, to)
+      build(:event, start_date: Time.zone.local(2026, 6, 11, *from), end_date: Time.zone.local(2026, 6, 12, *to)).decorate.compact_times
+    end
+
+    it "drops the start's am/pm when the end carries it" do
+      expect(hours([ 9 ], [ 16, 30 ])).to eq("9–4:30 pm #{Time.zone.local(2026, 6, 11).strftime('%Z')}")
+    end
+
+    it "keeps the start's am/pm when the hours run past midnight" do
+      expect(hours([ 22 ], [ 1 ])).to start_with("10 pm–1 am")
+    end
+
+    it "shows one time when start and end match" do
+      expect(hours([ 9 ], [ 9 ])).to start_with("9 am ")
+    end
+  end
+
   describe "#date_range" do
     it "shows a single weekday-prefixed date when there is no end date" do
       event = build(:event, start_date: Time.zone.local(2026, 6, 11, 12), end_date: nil).decorate
