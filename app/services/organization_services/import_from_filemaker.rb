@@ -70,8 +70,9 @@ module OrganizationServices
     def unmatched_addresses = @address_attributes.unmatched
     def unmatched_staff = @staff.unmatched
 
-    def initialize(fm_ids: nil, progress: nil, run: nil)
+    def initialize(fm_ids: nil, progress: nil, run: nil, dry_run: false)
       @fm_ids = fm_ids.presence&.to_set
+      @dry_run = dry_run
       @progress = progress
       @run = run
       @results = OUTCOMES.index_with { [] }

@@ -384,12 +384,21 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
       expect(Organization.sole.contact_methods.order(:filemaker_code).pluck(:contact_type)).to eq(%w[work personal])
     end
 
-    it "lists the phone types it can't read" do
+    it "types a fax number as fax" do
       fm_organization("ORG00001")
       phone("10", "555-0101", PhoneType: "Fax")
-      phone("11", "555-0102", PhoneType: "Fax")
 
-      expect(import.unmatched_phone_types).to eq("Fax" => 2)
+      import
+
+      expect(Organization.sole.contact_methods.sole.contact_type).to eq("fax")
+    end
+
+    it "lists the phone types it can't read" do
+      fm_organization("ORG00001")
+      phone("10", "555-0101", PhoneType: "Hotline")
+      phone("11", "555-0102", PhoneType: "Hotline")
+
+      expect(import.unmatched_phone_types).to eq("Hotline" => 2)
     end
 
     it "adds the code to a phone the organization already has, keeping its primary" do
