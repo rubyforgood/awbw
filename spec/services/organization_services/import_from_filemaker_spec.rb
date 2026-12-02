@@ -134,6 +134,22 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
       .to eq([ [ "", "Fresno", "work", false ], [ "PO Box 9", "Reno", "work", true ] ])
   end
 
+  it "lists an archive address missing a city or state, and skips a blank one" do
+    fm_organization("ORG00001")
+    FmAddress.create!(fm_id: "1", data: { "OrgID" => "ORG00001", "StreetNo" => "12", "AddrsLine1" => "Oak Ave",
+                                          "AddrsState" => "CA", "AddrsPostalCode" => "91101" })
+    FmAddress.create!(fm_id: "2", data: { "OrgID" => "ORG00001", "AddrsCity" => "Reno" })
+    FmAddress.create!(fm_id: "3", data: { "OrgID" => "ORG00001", "AddrsCity" => " " })
+
+    result = import
+
+    expect(Organization.sole.addresses).to be_empty
+    expect(result.dropped_addresses).to contain_exactly(
+      "1 (Harbor House): 12 Oak Ave, CA, 91101",
+      "2 (Harbor House): Reno"
+    )
+  end
+
   it "doesn't add a street-less address in a city the organization already has an address in" do
     existing = create(:organization, name: "Harbor House", filemaker_code: "ORG00001")
     address = create(:address, addressable: existing, street_address: "1 Main St", city: "Fresno", state: "CA")
@@ -229,6 +245,15 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
 
       expect(Organization.sole.addresses.sole).to have_attributes(city: "Pasadena", state: "CA", country: "United States",
                                                                   locality: "LA County", la_service_planning_area: 3)
+    end
+
+    it "tags the address it builds for a project's city with the project's code" do
+      fm_organization("ORG00001")
+      project("P0001", "ORG00001", City: "Pasadena", State: "CA")
+
+      import
+
+      expect(Organization.sole.addresses.sole).to have_attributes(city: "Pasadena", filemaker_code: "P0001")
     end
 
     it "fills a project with no city onto the organization's primary address" do

@@ -65,7 +65,7 @@ module OrganizationServices
     COMMENT_SOURCES = { FmOrganization => "FileMaker organization", FmProject => "FileMaker project",
                         FmRolodex => "FileMaker Rolodex agency" }.freeze
 
-    attr_reader :results, :differences, :unmatched_types, :unmatched_phone_types, :nested, :unplaced, :code_mismatches
+    attr_reader :results, :differences, :unmatched_types, :unmatched_phone_types, :nested, :unplaced, :dropped_addresses, :code_mismatches
 
     def unmatched_addresses = @address_attributes.unmatched
     def unmatched_staff = @staff.unmatched
@@ -79,6 +79,7 @@ module OrganizationServices
       @differences = []
       @nested = []
       @unplaced = []
+      @dropped_addresses = []
       @code_mismatches = []
       @unmatched_types = Hash.new(0)
       @unmatched_phone_types = Hash.new(0)
@@ -536,10 +537,11 @@ module OrganizationServices
 
     # An organization gathers addresses from every source, so one it already has takes the
     # archive row's code and the others are added; the first becomes its primary when it has none.
+    # A row without the city or state an address needs is listed in #dropped_addresses.
     def add_addresses(organization, fm_addresses)
       fm_addresses.each do |fm_address|
         attributes = @address_attributes.call(fm_address.data, organization: true)
-        next if attributes.nil?
+        next note_dropped_address(organization, fm_address) if attributes.nil?
 
         held = FmAddressAttributes.held(organization.addresses, attributes)
         next held.filemaker_code = Address.join_filemaker_codes(held.filemaker_code, fm_address.fm_id) if held
@@ -551,8 +553,8 @@ module OrganizationServices
 
     # FileMaker records a project's locality and districts, which the portal keeps on an
     # address — so they land on the program's address in the project's city (its primary
-    # address when the project names no city), or on a new one holding just the city when
-    # the program has no address there yet. A California locality places a project left
+    # address when the project names no city), or on a new one holding just the city, coded
+    # with the project's ID, when the program has no address there yet. A California locality places a project left
     # without a state; one with nowhere to land is listed in #unplaced.
     def place_project(organization, project)
       data = project.data
@@ -575,7 +577,7 @@ module OrganizationServices
 
       primary = organization.addresses.none?(&:primary?)
       place = @address_attributes.place(city:, state:, county: geography[:county])
-      organization.addresses.build(place.merge(geography.compact, address_type: "work", primary:))
+      organization.addresses.build(place.merge(geography.compact, address_type: "work", primary:, filemaker_code: project.fm_id))
     end
 
     def project_geography(data)
@@ -600,6 +602,17 @@ module OrganizationServices
     def note_unplaced(project, missing, geography)
       found = geography.map { |attribute, value| "#{Address.human_attribute_name(attribute)} #{value}" }
       @unplaced << "#{project.fm_id} #{project_name(project)}: #{missing}#{" (#{found.join(", ")})" if found.any?}"
+    end
+
+    def note_dropped_address(organization, fm_address)
+      data = fm_address.data
+      street = data.values_at("StreetNo", "AddrsLine1").join(" ").squish
+      found = [ street, *data.values_at("AddrsLine2", "AddrsCity", "AddrsState", "AddrsPostalCode", "AddrsCountry") ]
+                .filter_map { |value| value.to_s.squish.presence }
+      return if found.empty?
+
+      owner = [ ("##{organization.id}" if organization.persisted?), organization.name ].compact.join(" ")
+      @dropped_addresses << "#{fm_address.fm_id} (#{owner}): #{found.join(", ")}"
     end
 
     def district_number(value)
