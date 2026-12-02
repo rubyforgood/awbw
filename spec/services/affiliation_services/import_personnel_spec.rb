@@ -78,7 +78,7 @@ RSpec.describe AffiliationServices::ImportPersonnel do
   end
 
   describe "a Facilitator affiliation the portal already holds" do
-    it "adds the row beside it, for layer 3 to fold" do
+    it "adds the row beside it, for layer 5 to fold" do
       existing = create(:affiliation, person:, organization: program, type: "facilitator", start_date: nil, end_date: nil)
       personnel("PS0001")
 

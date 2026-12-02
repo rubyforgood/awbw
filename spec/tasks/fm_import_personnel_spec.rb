@@ -69,7 +69,7 @@ RSpec.describe "fm:import_personnel" do
       expect(summary.properties["run"]).to start_with("fm-import-personnel-")
     end
 
-    it "runs layer 3 as its own task" do
+    it "runs layer 5 as its own task" do
       run_task
       Rake::Task["fm:dedupe_imported_personnel"].reenable
       expect { Rake::Task["fm:dedupe_imported_personnel"].invoke }.to output(/Checking 0 person-and-org pairs/).to_stdout

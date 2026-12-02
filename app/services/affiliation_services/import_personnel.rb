@@ -1,7 +1,7 @@
 module AffiliationServices
   # ADR-0011 layer 1: each FileMaker Personnel row that names one person and one org becomes a
   # Facilitator affiliation there, carrying the row's code. It doesn't look for one the portal
-  # already holds: layer 3 folds duplicates. The exception is an exact twin (same dates and
+  # already holds: layer 5 folds duplicates. The exception is an exact twin (same dates and
   # status), which Affiliation won't save twice, so the row's code joins the twin's. A row it
   # can't place is skipped with its reason. An Inactive row is flagged inactive with no end date;
   # layer 2 (EndImportedPersonnel) dates its end and has to run next, since program status reads

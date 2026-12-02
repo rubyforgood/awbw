@@ -1,6 +1,6 @@
 module AffiliationServices
   # Takes one layer 1 run (ImportPersonnel) back: deletes the Facilitator affiliations its create
-  # events name, with their import comments. Meant for before layers 2 and 3 touch them, so a row
+  # events name, with their import comments. Meant for before later layers touch them, so a row
   # that has changed since (tied to a registration, given a code that isn't Personnel's) is kept
   # and listed.
   class UndoImportPersonnel

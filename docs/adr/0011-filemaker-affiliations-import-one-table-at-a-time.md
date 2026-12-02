@@ -42,31 +42,38 @@ report. Each one is mostly code round one already has, split out.
 | 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
-| 3 | Dedupe | Merge each imported FA into the portal FA it duplicates | Built: `fm:dedupe_imported_personnel` |
-| 4 | Import, enrich, dedupe | People-to-organizations → JAs: layers 1–3 again | New, after its open question |
-| 5 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
+| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | New |
+| 4 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
+| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built for FAs: `fm:dedupe_imported_personnel` |
 
-- **0 — addresses first.** Affiliations point at an org address; layer 5 needs them there.
+- **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
 - **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
   Active stays open; Inactive is flagged inactive. Only a row that can't be placed (no person,
   no org, several of either, an unreadable date or status) is skipped, with its reason. No
-  linking: a row the portal already holds becomes a second FA, which layer 3 folds. The one
+  linking: a row the portal already holds becomes a second FA, which layer 5 folds. The one
   exception is an exact twin (same person, org, dates, status), which `Affiliation` refuses to
   save twice; the row's code joins it.
 - **2 — ends right after 1.** Program status reads only dates, so an Inactive FA with no end
   counts as running until this runs. Same evidence order as round one: project close date,
   dated notes, a people-to-organizations "No longer with", the last workshop log, else
   December 31 of the start year. One comment names which.
-- **3 — dedupe as its own pass.** Through the affiliation deduper, so notes and codes move to
-  the survivor. A portal FA a training made keeps its own dates and gains the FileMaker code.
-  A pair it can't call is listed, not merged.
+- **3 — jobs, as layers 1 and 2 for people-to-organizations.** Every row becomes a JA, never
+  an FA (round two's recommendation in Open questions). A "No longer with" row ends on the day
+  FileMaker last saved it.
+- **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
+  holds.
+- **5 — dedupe last, as its own pass.** Through the affiliation deduper, so notes and codes
+  move to the survivor. A portal row a training or staff made keeps its own dates and gains the
+  FileMaker code. A pair it can't call is listed, not merged.
   - **Only one stretch folds into another.** ADR-0012 D7 says an ended FA is never deleted: it's
     the record of when someone facilitated. Merging two rows for the same stretch keeps that
     record in the survivor; two different stretches both stay.
+  - **A JA folds into one with the same title, or into a titled one when it has none**
+    (decided 2026-12-02), over the same stretch either way.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layer 1 tags its run, the way `fm:import_people` does, and
-  `fm:undo_import_personnel RUN=…` removes one run before layers 2–3 touch it.
+  `fm:undo_import_personnel RUN=…` removes one run before later layers touch it.
 - **Review before running:** two Blazer queries preview layers 1–2 row by row (outcome, start and
   end dates and where each came from) and in counts, for admins to check first.
 

@@ -1,5 +1,5 @@
 module AffiliationServices
-  # ADR-0011 layer 3: folds each Facilitator affiliation layer 1 imported into the portal one it
+  # ADR-0011 layer 5: folds each Facilitator affiliation layer 1 imported into the portal one it
   # duplicates — the same person, org and stretch. The portal row survives: its dates came from a
   # training or from staff, so it keeps them, fills only what it left blank, and gains the
   # FileMaker code; ModelDeduper moves the imported row's comments onto it. Only one stretch folds
