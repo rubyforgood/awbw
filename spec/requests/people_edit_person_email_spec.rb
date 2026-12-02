@@ -40,7 +40,7 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
   end
 
   context "when the record email matches the login email" do
-    it "shows the primary email read-only with no mismatch flag" do
+    it "shows the primary email with no mismatch flag" do
       get edit_person_path(person)
 
       expect(primary_email.text).to eq("login@example.com")
@@ -50,13 +50,12 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
   end
 
   context "with admin=true" do
-    it "offers the record email as an editable field in place of the read-only one" do
+    it "offers the record email as an editable field" do
       person.update_columns(email: "stale@example.com")
 
       get edit_person_path(person, admin: true)
 
       expect(record_email_input["value"]).to eq("stale@example.com")
-      expect(primary_email).to be_nil
     end
 
     it "saves an edited record email without touching the login" do

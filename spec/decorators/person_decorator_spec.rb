@@ -141,10 +141,11 @@ RSpec.describe PersonDecorator do
   end
 
   describe "#profile_email" do
-    it "prefers the login email" do
-      person = create(:person, email: "record@example.com")
+    it "shows the person's own email, not the login email" do
+      person = create(:person)
+      person.update_columns(email: "record@example.com")
 
-      expect(person.decorate.profile_email).to eq(person.user.email)
+      expect(person.decorate.profile_email).to eq("record@example.com")
     end
 
     it "falls back to the record email" do

@@ -1,12 +1,13 @@
-name: "Edit page shows the person's own primary email"
+name: "Edit page and profile show the person's own primary email"
 area: people
 display_status: admin_facing
 released_on: 2026-12-02
+pr_number: 3123
 action_path: "/people"
 summary: >-
-  For a person with a login, the edit page's primary email is now the one
-  stored on the person. When the login email doesn't match it, a yellow warning
-  shows the login email so the mismatch is easy to spot.
+  For a person with a login, the edit page and profile now show the primary
+  email stored on the person. When the login email doesn't match it, a yellow
+  warning on the edit page shows the login email so the mismatch is easy to spot.
 pro_tips:
   - "Change a login email on the user account; the person's primary email follows it."
-  - "Add ?admin=true to the edit page's address to edit the person's primary email directly. The login email stays as it is."
+  - "Add ?admin=true to the edit page's address to edit the person record's email directly. The login email stays as it is."
