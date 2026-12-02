@@ -3,8 +3,12 @@
 - **Status:** Proposed
 - **Date:** 2026-11-13
 - **Affiliation research:** 2026-11-24, into Personnel and people-to-organizations
+- **Revised:** 2026-12-02 — import first, enrich next, dedupe after, in layers (below; supersedes round one's linking rules)
 
 ## TL;DR
+
+- **Superseded in part (2026-12-02):** the layered plan below replaces round one's linking and
+  skip-on-disagreement rules. Rows are imported first and folded by a separate dedupe pass.
 
 - **Facilitator affiliations come first.** Round one reads Personnel (`fm_personnels`), and
   every row becomes a Facilitator affiliation (FA).
@@ -24,6 +28,56 @@
 - **Later rounds:** Rolodex titles and work addresses, each decided here before it's built.
 - **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14). It did
   everything in one run; each thing it did that's still wanted becomes its own task here.
+
+## Revised plan — import first, enrich next, dedupe after, in layers (2026-12-02)
+
+Round one as built (`fm:import_personnel`, #3004) decides, row by row, whether each Personnel
+row is already in the portal before creating it. That reasoning, the end-date inference and
+the creating all run in one pass, which is hard to review and hard to undo. Instead, each
+layer below is its own small task and PR, runs dry first, reruns as a no-op, and saves a
+report. Each one is mostly code round one already has, split out.
+
+| Layer | Phase | Does | Code |
+|---|---|---|---|
+| 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
+| 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
+| 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
+| 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | New |
+| 4 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
+| 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built for FAs: `fm:dedupe_imported_personnel` |
+
+- **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
+- **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
+  Active stays open; Inactive is flagged inactive. Only a row that can't be placed (no person,
+  no org, several of either, an unreadable date or status) is skipped, with its reason. No
+  linking: a row the portal already holds becomes a second FA, which layer 5 folds. The one
+  exception is an exact twin (same person, org, dates, status), which `Affiliation` refuses to
+  save twice; the row's code joins it.
+- **2 — ends right after 1.** Program status reads only dates, so an Inactive FA with no end
+  counts as running until this runs. Same evidence order as round one: project close date,
+  dated notes, a people-to-organizations "No longer with", the last workshop log, else
+  December 31 of the start year. One comment names which.
+- **3 — jobs, as layers 1 and 2 for people-to-organizations.** Every row becomes a JA, never
+  an FA (round two's recommendation in Open questions). A "No longer with" row ends on the day
+  FileMaker last saved it.
+- **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
+  holds. Work addresses link each affiliation to one of its org's addresses; layers 1 and 3
+  already link an org's only address when the affiliation is created. Rolodex titles matter
+  most here: the JA dedupe matches on title.
+- **5 — dedupe last, as its own pass.** Through the affiliation deduper, so notes and codes
+  move to the survivor. A portal row a training or staff made keeps its own dates and address,
+  fills either one it left blank from the folded row, and gains the FileMaker code. A pair it can't call is listed, not merged.
+  - **Only one stretch folds into another.** ADR-0012 D7 says an ended FA is never deleted: it's
+    the record of when someone facilitated. Merging two rows for the same stretch keeps that
+    record in the survivor; two different stretches both stay.
+  - **A JA folds into one with the same title, or into a titled one when it has none**
+    (decided 2026-12-02), over the same stretch either way.
+- **Audit:** each layer logs one summary event and saves its report, not an event per row
+  ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
+- **Undo:** layer 1 tags its run, the way `fm:import_people` does, and
+  `fm:undo_import_personnel RUN=…` removes one run before later layers touch it.
+- **Review before running:** two Blazer queries preview layers 1–2 row by row (outcome, start and
+  end dates and where each came from) and in counts, for admins to check first.
 
 ## Context
 
@@ -519,7 +573,21 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     - The 91 rows with no left note whose card names a different organization: open jobs as
       written, open and listed for staff, or skipped for staff.
     - Whether Rolodex and project dates should fill or check affiliation dates.
-  - **Meanwhile** the FileMaker archive shows a person's facilitator and job affiliations side
+  - **Recommended (2026-12-02): every row a job affiliation, never a Facilitator one.**
+    - Personnel is the facilitator record, and layer 1 already makes those FAs. An FA from
+      these rows would double-count, and most of them only say the person left.
+    - Untitled rows come in as untitled JAs: a link to the organization, which ADR-0003 D1
+      allows (the kind decides, not the title).
+    - The 90 rows with no Personnel row there: JAs only, listed for staff. No inferred FA; FAs
+      come from Personnel or a training.
+    - The 91 open rows whose card names another organization: imported open, as written, and
+      listed for staff.
+    - No start date, per ADR-0003 D1 (2026-11-30): nothing stamps a JA's start. The row's
+      `DateEntered` becomes its `created_at`, so it shows as "Added …". This replaces the
+      2026-11-13 "Dates" rule below. A "No longer with" note ends it on the day the row was
+      last saved, as layer 2 does for Personnel.
+    - Rolodex and project dates neither fill nor check JA dates.
+- **Meanwhile** the FileMaker archive shows a person's facilitator and job affiliations side
     by side, with each row's dates (#3048). That's display only: people-to-organizations rows
     sit under "Job affiliation" there, and nothing is imported by it.
 - **Round two: the 260 rows whose `OrgID` is on several orgs** (decided below). A same-name merge (`fm:merge_same_named_organizations`) would settle only the
@@ -542,7 +610,9 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     org is close enough: for a job affiliation the exact program matters little, and it's
     usually the org already holding the affiliations. Rows whose own clues point at several
     orgs, or with no clue, go to staff.
-- **Round one: reconcile vs history** (open since ADR-0008). Imported Facilitator rows have no
+- **Round one: reconcile vs history** (open since ADR-0008). **Moot since #3099** removed the
+  Reconcile affiliations page; attendance now owns only the FA a registration holds (#3074),
+  so an untied imported FA is never touched. Imported Facilitator rows have no
   registration, so the event reconcile page (which includes hand-entered rows) can end them
   when no attended training backs them. Exempt rows carrying a `PS…` code?
   - **How big it is** (production, 2026-11-13). Reconciling a training only ends an open
