@@ -258,7 +258,6 @@ module OrganizationServices
       rows.select { |source| source.is_a?(FmProject) }.each { |project| place_project(organization, project) }
       add_phones(organization, @phones.fetch(row.fm_id, []))
       fill_email(organization, @emails.fetch(row.fm_id, []).map { |email| email.data["EmailAddress"] })
-      stamp_connected_on(organization)
       return failed(organization, label) unless organization.save
 
       rows.each { |source| @codes.add(source.fm_id, organization.id) }
@@ -525,12 +524,6 @@ module OrganizationServices
     def stamp(organization, data)
       organization.created_by_id ||= @staff.user_id_for(data["CreatedBy"].presence || data["EnteredBy"]) || @import_user_id
       organization.updated_by_id ||= @staff.user_id_for(data["ModifiedBy"]) || @import_user_id
-    end
-
-    def stamp_connected_on(organization)
-      return unless organization.new_record?
-
-      organization.connected_on ||= (@connected_dates ||= ConnectedDates.new).result_for(organization)&.date
     end
 
     # An organization gathers addresses from every source, so one it already has takes the

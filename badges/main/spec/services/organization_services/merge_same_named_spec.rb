@@ -38,16 +38,6 @@ RSpec.describe OrganizationServices::MergeSameNamed do
     expect(coded.reload).to have_attributes(name: "Greater Hope", website_url: "greaterhope.example.org")
   end
 
-  it "keeps the earlier connected-since date of the two" do
-    keeper = create(:organization, name: "Bright Path Combined", connected_on: Date.new(2018, 5, 1))
-    create(:affiliation, organization: keeper)
-    create(:organization, name: "Bright Path", connected_on: Date.new(2011, 2, 1))
-
-    merge
-
-    expect(keeper.reload.connected_on).to eq(Date.new(2011, 2, 1))
-  end
-
   it "keeps apart same-name organizations in different cities with no FileMaker parent in common" do
     harbor = in_city(create(:organization, name: "Safe Harbor Combined"), "Sheboygan")
     other = in_city(create(:organization, name: "Safe Harbor, Inc. Women's"), "Easley")

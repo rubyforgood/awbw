@@ -40,14 +40,14 @@
           <% if f.object.user %>
             <div class="mb-4">
               <label class="mb-1 block text-md font-medium text-gray-700">Primary email</label>
-              <span class="font-medium text-gray-900" data-primary-email><%= f.object.email.presence || "none" %></span>
+              <span class="font-medium text-gray-900"><%= f.object.user.email %></span>
               <p class="mt-1 text-sm text-gray-500">
                 Edit on <%= link_to "user account", user_path(f.object.user), class: "underline" %>
               </p>
               <%= render "people/pending_email_change_badge", person: f.object %>
               <% if f.object.decorate.record_email_differs_from_login? %>
-                <% differs_label = capture do %>Login email differs: <strong><%= f.object.user.email %></strong><% end %>
-                <div class="mt-1" data-login-email>
+                <% differs_label = capture do %>Person record differs: <strong><%= f.object.email.presence || "none" %></strong><% end %>
+                <div class="mt-1" data-record-email>
                   <%= render "shared/badge",
                         label: differs_label,
                         classes: "bg-yellow-50 text-yellow-800 border-yellow-300",
@@ -56,7 +56,6 @@
               <% end %>
               <% if params[:admin] == "true" %>
                 <%= f.input :email, label: "Person record email",
-                                    hint: "Changing it changes the login email too.",
                                     wrapper_html: { class: "mt-3 mb-0" },
                                     input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
               <% end %>
@@ -69,6 +68,7 @@
                       label: "Primary email type",
                       as: :select,
                       collection: Person::EMAIL_TYPES.map { |type| [type.to_s.humanize, type] },
+                      selected: f.object.email_type || f.object.user&.email_type,
                       include_blank: true %>
 
           <%= f.input :email_2, label: "Secondary email", input_html: { value: Person.normalize_value_for(:email_2, f.object.email_2) } %>
@@ -473,8 +473,7 @@
 
     <%= link_to "Cancel", people_path, class: button_classes(:secondary_outline),
                 data: { action: "click->dirty-form#confirmCancel" } %>
-    <% save_data = params[:admin] == "true" && f.object.user ? { turbo_confirm: "If you changed the person record email, their login email changes too, once the new address is confirmed. Save?" } : {} %>
-    <%= f.button :submit, class: button_classes(:primary), data: save_data %>
+    <%= f.button :submit, class: button_classes(:primary) %>
   </div>
 
   <% if f.object.persisted? && !allowed_to?(:manage?, Person) %>

@@ -176,23 +176,6 @@ RSpec.describe "/users", type: :request do
         expect(response).to be_successful
       end
 
-      it "flags a linked person whose email differs from the login" do
-        person = create(:person)
-        person.update_columns(email: "stale@example.com")
-
-        get user_url(person.user)
-
-        note = Nokogiri::HTML(response.body).at_css("[data-person-email]")
-        expect(note.text).to include("Person email differs:", "stale@example.com")
-        expect(note.at_css("a")["href"]).to eq(edit_person_path(person, admin: true, anchor: "emails"))
-      end
-
-      it "leaves the email flag off when the person matches the login" do
-        get user_url(create(:person).user)
-
-        expect(Nokogiri::HTML(response.body).at_css("[data-person-email]")).to be_nil
-      end
-
       it "labels an admin, locked account with chips beside the email" do
         user.update_columns(super_user: true, locked_at: Time.current)
 

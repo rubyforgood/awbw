@@ -21,7 +21,6 @@
     union_columns:       Column names whose values are combined into the keeper (not replaced)
     fill_blank_columns:  Column names the merge fills from the deleted record when the keeper's is blank
     column_sections:     Optional { column_name => heading } starting a titled group of field rows at that column
-    locked_columns:      Optional lambda(keep) → { column_name => reason } showing those keeper fields read-only
     form_builder:        The parent form builder (f)
     belongs_to_options:  Hash of { column_name => collection } for select fields
 %>
@@ -48,7 +47,6 @@
   column_sections ||= {}
   delete_logins = local_assigns[:field_logins]&.call(record_to_delete) || {}
   keep_logins = local_assigns[:field_logins]&.call(record_to_keep) || {}
-  keep_locked = local_assigns[:locked_columns]&.call(record_to_keep) || {}
   field_outcomes = local_assigns[:merge_outcomes]&.dig(:fields) || {}
   record_outcomes = local_assigns[:merge_outcomes]&.dig(:records) || {}
   deprecated_columns ||= []
@@ -265,15 +263,7 @@
             <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-500">Deprecated</span>
           <% end %>
         </label>
-        <% if (lock_reason = keep_locked[col.name]) %>
-          <div data-locked-field="<%= col.name %>">
-            <div class="flex items-center gap-2 rounded border border-gray-200 bg-gray-100 px-2 py-1 text-gray-700">
-              <i class="fa-solid fa-lock text-xs text-gray-500" aria-hidden="true"></i>
-              <span><%= record_to_keep.public_send(col.name).presence || "(none)" %></span>
-            </div>
-            <p class="mt-1 text-xs text-gray-500"><%= lock_reason %></p>
-          </div>
-        <% elsif choices %>
+        <% if choices %>
           <%= keep_f.select col.name.to_sym, choices, {},
                             class: "w-full px-2 py-1 border border-gray-300 rounded text-gray-900 focus:border-blue-500 focus:ring-blue-200",
                             data: { autosave_skip: true } %>

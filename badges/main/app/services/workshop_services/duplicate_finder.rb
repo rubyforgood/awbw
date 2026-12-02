@@ -20,10 +20,8 @@ module WorkshopServices
 
     def groups
       by_id = @scope.where(id: components.flatten).includes(:windows_type, :author).index_by(&:id)
-      components.filter_map do |ids|
-        records = ids.sort.filter_map { |id| by_id[id] }
-        next if records.size < 2
-
+      components.map do |ids|
+        records = ids.sort.map { |id| by_id[id] }
         Group.new(
           key: records.map(&:id).join("-"),
           label: records.first.title.to_s,

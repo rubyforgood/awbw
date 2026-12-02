@@ -64,17 +64,6 @@
                             person_path(@user.person),
                             class: "text-indigo-600 hover:underline" %>
               </p>
-              <% if @user.person.decorate.record_email_differs_from_login? %>
-                <% differs_label = capture do %>Person email differs: <strong><%= @user.person.email.presence || "none" %></strong><% end %>
-                <div class="mt-1" data-person-email>
-                  <%= render "shared/badge",
-                        label: differs_label,
-                        classes: "bg-yellow-50 text-yellow-800 border-yellow-300",
-                        icon: "fa-solid fa-triangle-exclamation text-yellow-500",
-                        href: edit_person_path(@user.person, admin: true, anchor: "emails"),
-                        title: "Edit the person record's email" %>
-                </div>
-              <% end %>
             <% end %>
           </div>
 

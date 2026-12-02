@@ -310,7 +310,7 @@ class OrganizationsController < ApplicationController
   # Strong parameters
   def organization_params
     params.require(:organization).permit(
-      :name, :description, :start_date, :end_date, :connected_on, :mission_vision_values,
+      :name, :description, :start_date, :end_date, :mission_vision_values,
       :organization_type, :organization_type_other, :school, :filemaker_code, :logo, :notes, :email, :website_url,
       :organization_status_id, :location_id, :windows_type_id, :high_profile, :parent_id,
       :tax_id,
@@ -364,10 +364,9 @@ class OrganizationsController < ApplicationController
       candidate_finder: -> { OrganizationServices::DuplicateFinder.new.groups },
       editable_columns: %w[
         name filemaker_code email website_url organization_type description
-        mission_vision_values notes organization_status_id organization_obligation_id connected_on
+        mission_vision_values notes organization_status_id organization_obligation_id
       ],
       union_columns: %w[filemaker_code],
-      fill_blank_columns: %w[connected_on],
       merge_keeper: ->(keep, delete) {
         keep.filemaker_code = Organization.join_filemaker_codes(keep.filemaker_code, delete.filemaker_code)
         @keeper_primary_address_signature = AddressDeduper.primary_signature(keep, delete)

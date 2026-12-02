@@ -154,7 +154,7 @@ module Dedupable
     record = mc.find(params[:id])
     keep_param_key = "#{mn}_to_keep"
 
-    record.update!(params.require(keep_param_key).permit(dedupe_editable_columns(config, record))) if params[keep_param_key].present?
+    record.update!(params.require(keep_param_key).permit(dedupe_editable_columns(config))) if params[keep_param_key].present?
 
     head :ok
   rescue ActionPolicy::Unauthorized
@@ -187,7 +187,7 @@ module Dedupable
 
     keep_param_key = "#{mn}_to_keep"
     if params[keep_param_key].present?
-      record_to_keep.assign_attributes(params.require(keep_param_key).permit(dedupe_editable_columns(config, record_to_keep)))
+      record_to_keep.assign_attributes(params.require(keep_param_key).permit(dedupe_editable_columns(config)))
     end
 
     Dedupable.fill_empty_links(record_to_keep, record_to_delete, dedupe_linked_associations(config))
@@ -272,9 +272,8 @@ module Dedupable
   end
 
   # The preview only renders editable_columns when a config lists them, so only those are accepted.
-  def dedupe_editable_columns(config, record = nil)
-    columns = config[:editable_columns].presence || (config[:model_class].column_names - %w[id legacy_id] - AUDIT_COLUMNS)
-    record ? columns - Hash(config[:locked_columns]&.call(record)).keys : columns
+  def dedupe_editable_columns(config)
+    config[:editable_columns].presence || (config[:model_class].column_names - %w[id legacy_id] - AUDIT_COLUMNS)
   end
 
   def dedupe_audit_columns(config)
@@ -307,8 +306,6 @@ module Dedupable
   #                       that column, e.g. a person's profile settings (optional)
   #   field_logins:       Lambda(record) returning { column_name => User } for fields holding a login's
   #                       email, so the preview flags them with the login's status (optional)
-  #   locked_columns:     Lambda(keep) returning { column_name => reason } for editable columns shown
-  #                       read-only on this keeper and never accepted on save (optional)
   #   deprecated_columns: Array of column names to render muted with a "Deprecated" badge (optional)
   #   editable_columns:   Array of column names the preview shows and lets an admin edit on the keeper;
   #                       only these are accepted on save (optional, defaults to every column)
@@ -413,7 +410,6 @@ module Dedupable
       field_notes: config[:field_notes] || {},
       column_sections: config[:column_sections] || {},
       field_logins: config[:field_logins],
-      locked_columns: config[:locked_columns],
       deprecated_columns: Array(config[:deprecated_columns]).map(&:to_s),
       preview_images: config[:preview_images],
       record_extras: config[:record_extras],
