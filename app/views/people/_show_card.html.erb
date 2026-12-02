@@ -8,6 +8,7 @@
 <% card_members_badges ||= [] %>
 <% show_created_date = true if local_assigns[:show_created_date].nil? %>
 <% link_target ||= record.link_target %>
+<% show_hidden_badge = true if local_assigns[:show_hidden_badge].nil? %>
 
 <div class="relative h-full <%= "opacity-70" if anonymous %>">
   <!-- BOOKMARK ICON -->
@@ -54,7 +55,7 @@
                     class: "inline-flex min-w-0 max-w-full text-lg font-semibold
                             text-gray-900 leading-tight hover:underline" do %>
           <%= title_with_badges(record, font_size: title_font_size,
-                                record_title: record_title).html_safe %>
+                                record_title: record_title, show_hidden_badge: show_hidden_badge).html_safe %>
         <% end %>
       </div>
       <% if card_badges.any? %>

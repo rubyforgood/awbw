@@ -15,7 +15,8 @@
                    show_created_date: false,
                    record: decorated, title_font_size: "text-sm",
                    bg_color: (attended_badge && event.published? ? "bg-white" : admin_only_card_bg_class),
-                   card_badges: (attended_badge ? [ attended_badge ] : other_badges),
+                   show_hidden_badge: false,
+                   card_badges: [ (decorated.unpublished_badge unless event.published?), *(attended_badge ? [ attended_badge ] : other_badges) ].compact,
                    card_members_badges: (attended_badge ? other_badges : []) %>
       <% end %>
     </div>
