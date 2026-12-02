@@ -293,8 +293,11 @@ Kinds of change only; the exact records are in the Ahoy audit log.
 - **Placeholder dates are fixed only for the trainings an import touches.** Older ones stay
   until their training is imported.
 - **The CSV importer sets `marked_attended_on` (#3108)** from a CompletedOn column, else an
-  on-demand row's sign-up day. `fm:on_demand_2026` still stamps the import day; it needs
-  FileMaker's completion date before the next on-demand import.
+  on-demand row's sign-up day. `fm:on_demand_2026` sets it on the attended registrations it
+  creates: a date beside "completed" in the row's notes, else the day FileMaker last saved the
+  row (`DateTimeModified`), else the sign-up day. FileMaker has no completion field; staff add
+  "COMPLETED" to the notes, rarely dated, so the last save is usually when they wrote it. A
+  registration it adopts keeps its day; a different archive day is listed.
 - **March 2026 attendance was recorded before #3074,** so its FAs were tied afterwards by a
   console script (2026-11-30). July 2026 was recorded by staff in the portal and tied the same
   way.
