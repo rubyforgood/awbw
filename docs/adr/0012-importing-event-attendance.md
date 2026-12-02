@@ -233,10 +233,9 @@ added to any already there, never replacing them (decided 2026-11-27).
   exactly and the rest goes to the overflow, splitting an award in two where needed.
 - **Each award is** accepted and capped at what the registration still owes. An award nobody
   answered is accepted on the person's behalf once the training is over (2026-11-30).
-- **Tasks are marked complete only once the funder's window has passed** (2026-11-30). Funders
-  ask for highlight stories within 6 months of the training, so a training under 6 months old
-  keeps its tasks open, which keeps the certificate locked until staff confirm them. An older
-  training's tasks are marked complete.
+- **An import never marks tasks complete** (2026-12-02). Admins mark them done by hand once the
+  funder's tasks are in, such as highlight stories within 6 months of the training. Open tasks
+  keep the certificate locked, which is intended.
 - **It goes on that training's registration,** even when the portal has it cancelled or
   transferred out. A transfer keeps one balance, so the award still counts where they went.
 - **Check the registration a transfer went to first.** Staff may already have entered the award
@@ -303,8 +302,7 @@ Kinds of change only; the exact records are in the Ahoy audit log.
   way.
 - **The CSV importer's scholarships follow D9a (#3079).** Each scholarship's grant is picked on
   its row of the preview, or named exactly in a ScholarshipGrant column. A grant without room
-  stops the import, and a past training's tasks are marked complete. It still marks them
-  complete inside the 6-month window, which D9a now says to leave open.
+  stops the import, and the importer leaves every scholarship's tasks open for an admin.
 - **The cost check doesn't see across a transfer.** A scholarship is checked against what its
   own registration owes (#3109), so one added to a transferred-out registration isn't checked
   against the shared balance the registration it went to carries. That's how an award was

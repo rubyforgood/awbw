@@ -6,8 +6,8 @@ action_path: "/event_registrations/import"
 pr_number: 3079
 summary: >-
   The registrant import's preview lets you pick the grant that funds each
-  scholarship. Import waits until every scholarship has a grant with room, and a
-  past training's scholarships arrive with tasks complete.
+  scholarship. Import waits until every scholarship has a grant with room, and
+  each scholarship arrives with its tasks open for an admin to mark done.
 pro_tips:
   - "Pick Unfunded for awards no grant funded."
   - "Put a grant's exact name in the ScholarshipGrant column and it's picked for you."
