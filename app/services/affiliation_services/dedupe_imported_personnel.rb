@@ -10,7 +10,6 @@ module AffiliationServices
   class DedupeImportedPersonnel
     OUTCOMES = %i[merged listed].freeze
     SAME_STRETCH_DAYS = 90
-    PERSONNEL_CODE = /\APS/i
 
     attr_reader :results
 
@@ -33,34 +32,37 @@ module AffiliationServices
       self
     end
 
-    # Each person and org holding an imported Facilitator affiliation beside a portal one.
+    # Each person and org holding an imported affiliation beside a portal one.
     def pairs
-      imported = Affiliation.facilitators.where("affiliations.filemaker_code REGEXP '(^|,)[[:space:]]*PS'")
-      portal = Affiliation.facilitators.where("affiliations.filemaker_code IS NULL OR affiliations.filemaker_code NOT REGEXP '(^|,)[[:space:]]*PS'")
-      @pairs ||= imported.joins("INNER JOIN affiliations portal ON portal.person_id = affiliations.person_id " \
+      @pairs ||= imported_affiliations.joins("INNER JOIN affiliations portal ON portal.person_id = affiliations.person_id " \
                                 "AND portal.organization_id = affiliations.organization_id")
-        .where(portal: { id: portal.select(:id) })
+        .where(portal: { id: kind.where.not(id: imported_affiliations.select(:id)).select(:id) })
         .distinct.pluck(:person_id, :organization_id)
     end
 
     private
 
+    def kind = Affiliation.facilitators
+
+    def imported_affiliations = kind.where("affiliations.filemaker_code REGEXP '(^|,)[[:space:]]*PS'")
+
+    def archive_label = "FileMaker Personnel"
+
+    def same_role?(_portal, _imported) = true
+
     def fold(person_id, organization_id)
-      rows = Affiliation.facilitators.where(person_id:, organization_id:).includes(:comments).order(:id).to_a
-      imported, portal = rows.partition { |affiliation| imported?(affiliation) }
+      rows = kind.where(person_id:, organization_id:).includes(:comments).order(:id).to_a
+      imported_ids = imported_affiliations.where(person_id:, organization_id:).pluck(:id).to_set
+      imported, portal = rows.partition { |affiliation| imported_ids.include?(affiliation.id) }
       imported.each do |row|
-        match = portal.find { |candidate| same_stretch?(candidate, row) }
+        match = portal.find { |candidate| same_role?(candidate, row) && same_stretch?(candidate, row) }
         if match
           merge(row, into: match)
           portal.delete(match)
-        elsif (other = portal.find { |candidate| dates_agree?(candidate, row) })
+        elsif (other = portal.find { |candidate| same_role?(candidate, row) && dates_agree?(candidate, row) })
           @results[:listed] << "##{row.id} #{row.filemaker_code} vs ##{other.id}: same dates, but one is open and the other ended"
         end
       end
-    end
-
-    def imported?(affiliation)
-      affiliation.filemaker_codes.any? { |code| code.match?(PERSONNEL_CODE) }
     end
 
     # The same stretch: dates that agree where both have them and the same open/ended state, or
@@ -100,7 +102,7 @@ module AffiliationServices
       deduper.merge(into, imported)
       into.reload.update!(carried)
       into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC,
-                            body: "FileMaker Personnel #{imported.filemaker_code} folded into this affiliation; it keeps its own dates.")
+                            body: "#{archive_label} #{imported.filemaker_code} folded into this affiliation; it keeps its own dates.")
       @results[:merged] << "##{imported.id} #{imported.filemaker_code} → ##{into.id}"
     end
 

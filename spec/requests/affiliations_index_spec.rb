@@ -174,9 +174,9 @@ RSpec.describe "Affiliations index", type: :request do
         create(:comment, commentable: affiliation, topic: note::COMMENT_TOPIC, body: "FileMaker Personnel PS100: status Inactive.#{ends}")
       end
 
-      def import_create_event(affiliation)
+      def import_create_event(affiliation, source: note::SOURCE)
         create(:ahoy_event, name: note::CREATE_EVENT, properties: {
-          resource_type: "Affiliation", resource_id: affiliation.id, source: note::SOURCE
+          resource_type: "Affiliation", resource_id: affiliation.id, source:
         })
       end
 
@@ -200,6 +200,13 @@ RSpec.describe "Affiliations index", type: :request do
 
         get affiliations_path(primary: "yes")
         expect(Capybara.string(response.body)).to have_checked_field("more-filters-toggle", visible: :all)
+      end
+
+      it "counts a job affiliation the people-to-organizations import created as created" do
+        import_comment(job_row)
+        import_create_event(job_row, source: note::PEOPLE_TO_ORGS_SOURCE)
+
+        expect(ids_in(results(import: "created"))).to eq([ job_row.id ])
       end
 
       it "ignores create events from other sources" do
