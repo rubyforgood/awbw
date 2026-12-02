@@ -421,7 +421,7 @@ class PeopleController < ApplicationController
         anonymous_contributions blog_contributor
       ],
       field_logins: ->(person) { logins_by_email_field(person) },
-      locked_columns: ->(person) { person.user ? { "email" => "Follows their login. Change it on the user account." } : {} },
+      locked_columns: ->(person) { person.user ? { "email" => "Follows their login. Change it on the user account after deduping." } : {} },
       merge_outcomes: ->(keep, delete) { person_merge_outcomes(keep, delete) },
       # Merging two people who each have a login folds the extra login into the primary
       # one, so the kept person ends with a single login. Surface it so the admin isn't surprised.
