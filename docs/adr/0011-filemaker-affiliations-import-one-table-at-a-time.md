@@ -7,6 +7,9 @@
 
 ## TL;DR
 
+- **Superseded in part (2026-12-02):** the layered plan below replaces round one's linking and
+  skip-on-disagreement rules. Rows are imported first and folded by a separate dedupe pass.
+
 - **Facilitator affiliations come first.** Round one reads Personnel (`fm_personnels`), and
   every row becomes a Facilitator affiliation (FA).
 - **Only rows with no open question are imported.** The rest are skipped with their reason
@@ -57,6 +60,9 @@ report. Each one is mostly code round one already has, split out.
 - **3 — dedupe as its own pass.** Through the affiliation deduper, so notes and codes move to
   the survivor. A portal FA a training made keeps its own dates and gains the FileMaker code.
   A pair it can't call is listed, not merged.
+  - **Only one stretch folds into another.** ADR-0012 D7 says an ended FA is never deleted: it's
+    the record of when someone facilitated. Merging two rows for the same stretch keeps that
+    record in the survivor; two different stretches both stay.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layer 1 tags its run, the way `fm:import_people` does, and
@@ -558,7 +564,21 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     - The 91 rows with no left note whose card names a different organization: open jobs as
       written, open and listed for staff, or skipped for staff.
     - Whether Rolodex and project dates should fill or check affiliation dates.
-  - **Meanwhile** the FileMaker archive shows a person's facilitator and job affiliations side
+  - **Recommended (2026-12-02): every row a job affiliation, never a Facilitator one.**
+    - Personnel is the facilitator record, and layer 1 already makes those FAs. An FA from
+      these rows would double-count, and most of them only say the person left.
+    - Untitled rows come in as untitled JAs: a link to the organization, which ADR-0003 D1
+      allows (the kind decides, not the title).
+    - The 90 rows with no Personnel row there: JAs only, listed for staff. No inferred FA; FAs
+      come from Personnel or a training.
+    - The 91 open rows whose card names another organization: imported open, as written, and
+      listed for staff.
+    - No start date, per ADR-0003 D1 (2026-11-30): nothing stamps a JA's start. The row's
+      `DateEntered` becomes its `created_at`, so it shows as "Added …". This replaces the
+      2026-11-13 "Dates" rule below. A "No longer with" note ends it on the day the row was
+      last saved, as layer 2 does for Personnel.
+    - Rolodex and project dates neither fill nor check JA dates.
+- **Meanwhile** the FileMaker archive shows a person's facilitator and job affiliations side
     by side, with each row's dates (#3048). That's display only: people-to-organizations rows
     sit under "Job affiliation" there, and nothing is imported by it.
 - **Round two: the 260 rows whose `OrgID` is on several orgs** (decided below). A same-name merge (`fm:merge_same_named_organizations`) would settle only the
@@ -581,7 +601,9 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     org is close enough: for a job affiliation the exact program matters little, and it's
     usually the org already holding the affiliations. Rows whose own clues point at several
     orgs, or with no clue, go to staff.
-- **Round one: reconcile vs history** (open since ADR-0008). Imported Facilitator rows have no
+- **Round one: reconcile vs history** (open since ADR-0008). **Moot since #3099** removed the
+  Reconcile affiliations page; attendance now owns only the FA a registration holds (#3074),
+  so an untied imported FA is never touched. Imported Facilitator rows have no
   registration, so the event reconcile page (which includes hand-entered rows) can end them
   when no attended training backs them. Exempt rows carrying a `PS…` code?
   - **How big it is** (production, 2026-11-13). Reconciling a training only ends an open
