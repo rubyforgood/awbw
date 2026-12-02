@@ -106,6 +106,11 @@ namespace :fm do
           import.unplaced.each { |line| say.("  #{line}") }
         end
 
+        if import.try(:dropped_addresses).present?
+          say.("\nAddresses missing a city or state, not imported — for AWBW to review (#{import.dropped_addresses.size}):")
+          import.dropped_addresses.each { |line| say.("  #{line}") }
+        end
+
         tallies = {
           "Organization types read as Other, kept as its description" => import.try(:unmatched_types),
           "Staff names no alias answers to (credited to the import user; record them with data:load_staff_aliases)" => import.try(:unmatched_staff),
