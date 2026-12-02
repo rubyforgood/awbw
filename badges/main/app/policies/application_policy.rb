@@ -39,12 +39,6 @@ class ApplicationPolicy < ActionPolicy::Base
 
   def authenticated? = user.present?
 
-  def facilitator?
-    return @facilitator if defined?(@facilitator)
-
-    @facilitator = user&.person_id.present? && Affiliation.facilitators.active.exists?(person_id: user.person_id)
-  end
-
   def credited_author?
     return false unless user&.person_id
     [ record.try(:author_id), record.try(:co_author_id) ].compact.include?(user.person_id)

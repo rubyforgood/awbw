@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "/organizations", type: :request do
-  let(:user) { create(:user, :facilitator) }
+  let(:user) { create(:user) }
   let(:admin) { create(:user, :admin) }
 
   let!(:location) { create(:location) }

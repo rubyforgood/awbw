@@ -97,7 +97,7 @@ RSpec.describe "Person profile stories section", type: :request do
   end
 
   context "as a different, non-admin viewer" do
-    before { sign_in create(:user, :facilitator) }
+    before { sign_in create(:user) }
 
     def make_viewable(profile_person)
       profile_person.update!(profile_is_searchable: true)

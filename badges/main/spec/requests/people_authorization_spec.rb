@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "People authorization", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:regular_user) { create(:user, :facilitator) }
+  let(:regular_user) { create(:user, :with_person) }
   let(:other_person) { create(:person) }
 
   describe "GET /people" do

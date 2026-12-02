@@ -3,7 +3,6 @@ require "rails_helper"
 RSpec.describe PersonPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
-  let(:facilitator_user) { create(:user, :facilitator) }
   let(:owner_user) { build_stubbed(:user) }
 
   let(:searchable_person) { build_stubbed(:person, profile_is_searchable: true, user: build_stubbed(:user)) }
@@ -25,8 +24,8 @@ RSpec.describe PersonPolicy, type: :policy do
       it { is_expected.to be_allowed_to(:index?) }
     end
 
-    context "with a facilitator" do
-      subject { policy_for(user: facilitator_user) }
+    context "with regular user" do
+      subject { policy_for(user: regular_user) }
 
       it { is_expected.to be_allowed_to(:index?) }
 
@@ -34,12 +33,6 @@ RSpec.describe PersonPolicy, type: :policy do
         in_production
         is_expected.not_to be_allowed_to(:index?)
       end
-    end
-
-    context "with a signed-in user who isn't a facilitator" do
-      subject { policy_for(user: regular_user) }
-
-      it { is_expected.not_to be_allowed_to(:index?) }
     end
 
     context "with no user" do
@@ -62,16 +55,8 @@ RSpec.describe PersonPolicy, type: :policy do
       it { is_expected.to be_allowed_to(:show?) }
     end
 
-    context "with a signed-in user who isn't a facilitator and a published person" do
+    context "with regular user and a published person" do
       subject { policy_for(record: searchable_person, user: regular_user) }
-
-      before { allow(searchable_person).to receive(:published?).and_return(true) }
-
-      it { is_expected.not_to be_allowed_to(:show?) }
-    end
-
-    context "with a facilitator and a published person" do
-      subject { policy_for(record: searchable_person, user: facilitator_user) }
 
       before { allow(searchable_person).to receive(:published?).and_return(true) }
 

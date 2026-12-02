@@ -68,13 +68,6 @@ FactoryBot.define do
       person { association :person, user: instance }
     end
 
-    # Holds an active facilitator affiliation, which is what opens other people's
-    # and organizations' profiles outside production.
-    trait :facilitator do
-      with_person
-      after(:create) { |user| create(:affiliation, :facilitator, person: user.person) }
-    end
-
     trait :orphaned_reports do
       email { "orphaned_reports@awbw.org" }
       super_user { true }

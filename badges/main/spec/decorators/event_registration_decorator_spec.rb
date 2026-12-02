@@ -1,16 +1,6 @@
 require "rails_helper"
 
 RSpec.describe EventRegistrationDecorator, type: :decorator do
-  describe ".status_count_badge" do
-    it "labels the count with the status in lower case, in that status's colors" do
-      badge = described_class.status_count_badge("no_show", 2)
-
-      expect(badge[:label]).to eq("2 no show")
-      expect(badge[:icon]).to eq(described_class::ATTENDANCE_STATUS_ICONS["no_show"])
-      expect(badge[:classes]).to eq(described_class::ATTENDANCE_STATUS_CLASSES["no_show"])
-    end
-  end
-
   describe "#ticket_merge_note" do
     let(:registration) { create(:event_registration) }
 

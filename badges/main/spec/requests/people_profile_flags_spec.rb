@@ -4,7 +4,7 @@ RSpec.describe "Person profile flag visibility", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
-  let(:other_user) { create(:user, :facilitator) }
+  let(:other_user) { create(:user) }
 
   before do
     person.update!(
@@ -350,7 +350,7 @@ RSpec.describe "Person profile flag visibility", type: :request do
     end
 
     it "never shows to other users" do
-      sign_in create(:user, :facilitator)
+      sign_in create(:user)
       get person_path(person)
       expect(response).to have_http_status(:ok)
       expect(section_titles & submitted_titles).to be_empty

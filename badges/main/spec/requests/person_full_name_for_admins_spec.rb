@@ -34,7 +34,7 @@ RSpec.describe "Person names shown to admins", type: :request do
   end
 
   context "as a non-admin" do
-    before { sign_in create(:user, :facilitator) }
+    before { sign_in create(:user, :with_person) }
 
     it "shows the preferred name on the people index" do
       get people_path, headers: people_frame

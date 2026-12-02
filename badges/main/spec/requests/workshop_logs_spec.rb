@@ -57,7 +57,7 @@ RSpec.describe "/workshop_logs", type: :request do
   describe "GET /show" do
     it "links the organization when the viewer can see it and the creator as a link (non-admin, non-production)" do
       person = create(:person, user: user)
-      create(:affiliation, :facilitator, person: person, organization: organization)
+      create(:affiliation, person: person, organization: organization)
       workshop_log = create(:workshop_log, created_by: user, organization: organization,
                             workshop: workshop, windows_type: windows_type, workshop_held_on: 1.day.ago)
 

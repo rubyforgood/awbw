@@ -99,31 +99,6 @@ class EventDecorator < ApplicationDecorator
     payment_due_deadline.in_time_zone(Time.zone).strftime("%-l:%M %p %Z on %B %-d, %Y")
   end
 
-  def unpublished_badge
-    { label: "Unpublished", icon: "fa-eye-slash", classes: "border-blue-200 bg-blue-100 text-gray-600" }
-  end
-
-  def profile_card_title
-    h.safe_join([
-      title,
-      h.tag.br,
-      h.tag.span("#{short_date_range} · #{compact_times}", class: "text-xs text-gray-500")
-    ])
-  end
-
-  # Daily hours with the start's am/pm dropped when the end carries it
-  # (e.g. "9–4:30 pm PDT"), for cards too narrow for `times`.
-  def compact_times
-    s = start_date.in_time_zone(Time.zone)
-    e = (end_date || start_date).in_time_zone(Time.zone)
-    clock = ->(t) { t.min.zero? ? t.strftime("%-l") : t.strftime("%-l:%M") }
-    finish = "#{clock.call(e)} #{e.strftime('%P')}"
-    return "#{finish} #{s.strftime('%Z')}" if s.strftime("%H%M") == e.strftime("%H%M")
-
-    start = s.strftime("%H%M") < e.strftime("%H%M") ? clock.call(s) : "#{clock.call(s)} #{s.strftime('%P')}"
-    "#{start}–#{finish} #{s.strftime('%Z')}"
-  end
-
   # Weekday-prefixed date range (e.g. "Thu-Fri, Jan 1-2, 2026") that collapses the
   # year — and the month/weekday where possible — so nothing repeats unnecessarily.
   def date_range

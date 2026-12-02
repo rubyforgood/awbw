@@ -13,7 +13,7 @@ RSpec.describe "People with profiles enabled", type: :request do
   end
 
   describe "viewing as a non-admin signed-in user" do
-    before { sign_in create(:user, :facilitator) }
+    before { sign_in create(:user) }
 
     it "renders the people index" do
       get people_path

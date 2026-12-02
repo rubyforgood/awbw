@@ -217,11 +217,6 @@ module PersonHelper
     "admin-or-owner #{DomainTheme.bg_class_for(:admin_or_owner, intensity: 100)} #{profile_hidden_border_class}"
   end
 
-  # The wash alone, for a card that keeps its own border.
-  def profile_hidden_card_bg_class
-    "admin-or-owner #{DomainTheme.bg_class_for(:admin_or_owner, intensity: 100)}"
-  end
-
   def profile_hidden_border_class
     DomainTheme.border_class_for(:admin_or_owner, intensity: 200)
   end
@@ -240,11 +235,6 @@ module PersonHelper
 
   def profile_hidden_chip_class
     "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 #{profile_hidden_wash_class} #{profile_hidden_text_class}"
-  end
-
-  # Blue admin-only wash for a card that keeps its own border.
-  def admin_only_card_bg_class
-    "admin-only #{DomainTheme.bg_class_for(:admin_only, intensity: 100)}"
   end
 
   # Blue admin-only pill for record data that lives only on the edit form and has
