@@ -3,7 +3,8 @@ class ContactMethod < ApplicationRecord
   filemaker_archived_in FmPhoneNumber
 
   UNKNOWN_CONTACT_TYPE = "unknown"
-  CONTACT_TYPES = [ nil, "work", "personal", UNKNOWN_CONTACT_TYPE ].freeze
+  FAX_CONTACT_TYPE = "fax"
+  CONTACT_TYPES = [ nil, "work", "personal", FAX_CONTACT_TYPE, UNKNOWN_CONTACT_TYPE ].freeze
 
   belongs_to :contactable, polymorphic: true
   belongs_to :created_by, class_name: "User", optional: true

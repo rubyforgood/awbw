@@ -26,6 +26,10 @@ module OrganizationServices
       @meant = {}
     end
 
+    # Each organization fills on its own, so a dry run can roll back batch by batch instead of
+    # holding the whole run in one transaction, which outgrows a production console's memory.
+    def rolls_back_each_batch? = true
+
     def call
       @tracker = Ahoy::Tracker.new
       @wanted = @fm_ids
@@ -46,6 +50,15 @@ module OrganizationServices
     end
 
     private
+
+    def import_batch(rows, &)
+      return super unless @dry_run
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        super
+        raise ActiveRecord::Rollback
+      end
+    end
 
     # The organization's FileMaker organization rows first, so their type and stamps lead.
     def fill_organization(organization)

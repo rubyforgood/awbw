@@ -15,7 +15,8 @@ class AddressTranslation
     "work" => "work", "home/work" => "work", "business" => "work", "professional" => "work", "work/day" => "work", "office" => "work",
     "work phone" => "work", "business line" => "work", "organization" => "work", "program" => "work",
     "corporate" => "work", "corporate office" => "work", "district office" => "work", "workshop site" => "work",
-    "mailing" => "mailing", "postal" => "mailing"
+    "mailing" => "mailing", "postal" => "mailing",
+    "fax" => "fax"
   }.freeze
 
   # Spellings found in our data that the countries gem doesn't read, by ISO code. A US city
