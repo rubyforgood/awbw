@@ -175,6 +175,13 @@ RSpec.describe PersonDecorator do
     it "is false without a user account" do
       expect(create(:person, user: nil, email: "record@example.com").decorate.profile_email_login?).to be(false)
     end
+
+    it "is false when the profile email isn't the login email" do
+      person = create(:person)
+      person.update_columns(email: "record@example.com")
+
+      expect(person.decorate.profile_email_login?).to be(false)
+    end
   end
 
   describe "#record_email_differs_from_login?" do

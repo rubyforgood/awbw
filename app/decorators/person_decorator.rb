@@ -106,7 +106,9 @@ class PersonDecorator < ApplicationDecorator
   end
 
   def profile_email_login?
-    user&.email.present?
+    return false if user&.email.blank?
+
+    profile_email.to_s.casecmp?(user.email)
   end
 
   def record_email_differs_from_login?
