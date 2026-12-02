@@ -124,5 +124,19 @@ RSpec.describe PersonServices::DuplicateFinder do
 
       expect(described_class.new.groups).to be_empty
     end
+
+    it "skips people deleted after the finder read its candidates" do
+      a = person(first_name: "Gone", last_name: "Soon", email: "g1@example.com")
+      b = person(first_name: "Gone", last_name: "Soon", email: "g2@example.com")
+      c = person(first_name: "Gone", last_name: "Soon", email: "g3@example.com")
+      d = person(first_name: "Pair", last_name: "Merged", email: "p1@example.com")
+      e = person(first_name: "Pair", last_name: "Merged", email: "p2@example.com")
+      finder = described_class.new
+
+      a.destroy!
+      e.destroy!
+
+      expect(finder.groups.map(&:records)).to eq([ [ b, c ] ])
+    end
   end
 end

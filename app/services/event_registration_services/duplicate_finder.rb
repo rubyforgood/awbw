@@ -31,13 +31,15 @@ module EventRegistrationServices
     def groups
       candidates = @registrations.index_by(&:id)
       by_id = @scope.where(id: components.flatten).includes({ registrant: :user }, :event).index_by(&:id)
-      components.map do |ids|
-        records = ids.sort.map { |id| by_id[id] }
+      components.filter_map do |ids|
+        records = ids.sort.filter_map { |id| by_id[id] }
+        next if records.size < 2
+
         Group.new(
           key: records.map(&:id).join("-"),
           label: label_for(records),
           records: records,
-          reasons: reasons_for(ids.sort.map { |id| candidates[id] })
+          reasons: reasons_for(records.map { |record| candidates[record.id] })
         )
       end.sort_by { |group| group.label.to_s.downcase }
     end
