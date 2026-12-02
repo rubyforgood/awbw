@@ -833,6 +833,64 @@ RSpec.describe EventRegistrationImporter do
         expect(result.payments_recorded).to eq(0)
       end
 
+      describe "a registration transferred out to another event" do
+        let(:header) { %w[FirstName LastName EMail Scholarship ScholarshipGrant AmountPaid] }
+        let(:person) { create(:person, first_name: "Pat", last_name: "Example", email: "pat@example.org") }
+        let!(:registration) { create(:event_registration, event: event, registrant: person, status: "transferred_out") }
+        let!(:destination) { create(:event_registration, registrant: person, transferred_from_registration: registration) }
+
+        def pay_destination(cents)
+          create(:allocation, allocatable: destination, amount: cents,
+            source: create(:payment, amount_cents: cents, amount_cents_remaining: cents))
+        end
+
+        it "applies no money once the registration it moved to owes nothing, and says why" do
+          pay_destination(event.cost_cents)
+          row = [ "Pat", "Example", "pat@example.org", "5.00", "Unfunded", "5.00" ]
+
+          preview = import_rows(header, row, dry_run: true)
+          import_rows(header, row)
+
+          expect(preview.rows.first.warnings).to include(
+            "Scholarship not applied — the registration this one transferred to already covers the cost",
+            "Payment not applied — the registration this one transferred to already covers the cost"
+          )
+          expect(preview.scholarships_recorded).to eq(0)
+          expect(preview.payments_recorded).to eq(0)
+          expect(registration.reload.allocations).to be_empty
+          expect(Scholarship.count).to eq(0)
+        end
+
+        it "caps the scholarship at what the shared balance still owes" do
+          pay_destination(event.cost_cents - 300)
+          row = [ "Pat", "Example", "pat@example.org", "5.00", "Unfunded", "" ]
+
+          preview = import_rows(header, row, dry_run: true)
+          import_rows(header, row)
+
+          expect(preview.rows.first.scholarship_cents).to eq(300)
+          expect(preview.rows.first.warnings).to include(
+            "Scholarship over $3 not applied — the registration this one transferred to covers the rest"
+          )
+          expect(registration.reload.scholarships.sole.amount_cents).to eq(300)
+          expect(destination.reload).to be_paid_in_full
+        end
+
+        it "caps the payment at what the shared balance still owes" do
+          pay_destination(event.cost_cents - 100)
+          row = [ "Pat", "Example", "pat@example.org", "", "", "5.00" ]
+
+          preview = import_rows(header, row, dry_run: true)
+          import_rows(header, row)
+
+          expect(preview.rows.first.warnings).to include(
+            "Payment over $1 not applied — the registration this one transferred to covers the rest"
+          )
+          expect(registration.reload.allocations.sum(:amount)).to eq(100)
+          expect(destination.reload).not_to be_over_allocated
+        end
+      end
+
       it "reads a count of CE hours as asking for CE" do
         import_rows(%w[FirstName LastName EMail CEHours], %w[Pat Example pat@example.org 6])
 
