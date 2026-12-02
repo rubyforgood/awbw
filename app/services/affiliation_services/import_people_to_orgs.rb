@@ -1,5 +1,5 @@
 module AffiliationServices
-  # ADR-0011 layer 4, import: each FileMaker people-to-organizations row becomes a job affiliation,
+  # ADR-0011 layer 3, import: each FileMaker people-to-organizations row becomes a job affiliation,
   # titled as FileMaker has it or untitled, never a Facilitator one (Personnel is the facilitator
   # record). It carries no start date (ADR-0003 D1); the row's DateEntered becomes created_at, so
   # it shows as "Added …". A row whose notes say the person left is flagged inactive with no end

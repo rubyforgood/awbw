@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-# ADR-0011's affiliation layers, each its own run.
-# Personnel → Facilitator affiliations:
+# ADR-0011's affiliation layers, each its own run:
 #   1. fm:import_personnel      — a Facilitator affiliation for every row that names one person and one org
 #   2. fm:end_imported_personnel — dates the end of each imported Inactive row (run right after 1)
-#   5. fm:dedupe_imported_personnel — folds each imported row into the portal one for the same stretch
-#   fm:undo_import_personnel RUN=… takes one layer 1 run back, before layer 2 touches it.
-# People-to-organizations → job affiliations (layer 4, the same three steps):
-#   fm:import_people_to_orgs, fm:end_imported_people_to_orgs, fm:dedupe_imported_people_to_orgs,
-#   and fm:undo_import_people_to_orgs RUN=….
+#   3. fm:import_people_to_orgs, then fm:end_imported_people_to_orgs — a job affiliation for every
+#      people-to-organizations row, then an end date for each whose notes say the person left
+#   5. fm:dedupe_imported_personnel, fm:dedupe_imported_people_to_orgs — folds each imported row
+#      into the portal one for the same stretch, run last
+#   fm:undo_import_personnel / fm:undo_import_people_to_orgs RUN=… takes one import run back,
+#   before the layers after it touch it.
 #
 # Each is a dry run by default: it does everything, prints the report, and rolls back. Set
 # DRY_RUN=false to write. A real run commits in batches, so a rerun skips what it finished. The
@@ -134,7 +134,7 @@ namespace :fm do
     end
   end
 
-  desc "ADR-0011 layer 4: a job affiliation for every FileMaker people-to-organizations row that names one person and one org. Dry run unless DRY_RUN=false."
+  desc "ADR-0011 layer 3: a job affiliation for every FileMaker people-to-organizations row that names one person and one org. Dry run unless DRY_RUN=false."
   task import_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
     affiliation_run.call("fm:import_people_to_orgs", "import.affiliation", source:) do |run:, say:, started:|
@@ -158,7 +158,7 @@ namespace :fm do
     end
   end
 
-  desc "ADR-0011 layer 4: end each imported job affiliation whose people-to-organizations notes say the person left. Dry run unless DRY_RUN=false."
+  desc "ADR-0011 layer 3: end each imported job affiliation whose people-to-organizations notes say the person left. Dry run unless DRY_RUN=false."
   task end_imported_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
     affiliation_run.call("fm:end_imported_people_to_orgs", "end.affiliation", source:) do |say:, started:, **|
@@ -172,7 +172,7 @@ namespace :fm do
     end
   end
 
-  desc "ADR-0011 layer 4: fold each imported job affiliation into the portal one with its title, for the same stretch. Dry run unless DRY_RUN=false."
+  desc "ADR-0011 layer 5: fold each imported job affiliation into the portal one with its title (or any title, when it has none), for the same stretch. Dry run unless DRY_RUN=false."
   task dedupe_imported_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
     affiliation_run.call("fm:dedupe_imported_people_to_orgs", "dedupe.affiliation", source:) do |say:, started:, **|
@@ -186,7 +186,7 @@ namespace :fm do
     end
   end
 
-  desc "Take one fm:import_people_to_orgs run back (RUN=fm-import-people-to-orgs-…), before layer 4's end step touches it. Dry run unless DRY_RUN=false."
+  desc "Take one fm:import_people_to_orgs run back (RUN=fm-import-people-to-orgs-…), before its end step touches it. Dry run unless DRY_RUN=false."
   task undo_import_people_to_orgs: :environment do
     target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-import-people-to-orgs-… (the import prints it).")
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE

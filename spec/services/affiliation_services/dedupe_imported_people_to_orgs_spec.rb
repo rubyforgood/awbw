@@ -34,9 +34,27 @@ RSpec.describe AffiliationServices::DedupeImportedPeopleToOrgs do
     expect(result.results[:merged].size).to eq(1)
   end
 
+  it "folds an untitled imported job into a titled portal one for the same stretch, keeping its title" do
+    portal = job(title: "Therapist", start_date: Date.new(2024, 2, 1))
+    imported = job(title: nil, filemaker_code: "67001")
+
+    result = dedupe
+
+    expect(Affiliation.exists?(imported.id)).to be(false)
+    expect(portal.reload).to have_attributes(title: "Therapist", filemaker_code: "67001")
+    expect(result.results[:merged].size).to eq(1)
+  end
+
+  it "keeps an untitled imported job apart from a titled one over a different stretch" do
+    job(title: "Therapist", start_date: Date.new(2024, 2, 1))
+    job(title: nil, end_date: Date.new(2023, 5, 10), inactive: true, filemaker_code: "67001")
+
+    expect { dedupe }.not_to change(Affiliation, :count)
+  end
+
   it "keeps a job with another title apart" do
     job(title: "Therapist")
-    job(title: nil, filemaker_code: "67001")
+    job(title: "Advocate", filemaker_code: "67001")
 
     expect { dedupe }.not_to change(Affiliation, :count)
   end

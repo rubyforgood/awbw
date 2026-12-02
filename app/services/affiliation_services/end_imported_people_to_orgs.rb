@@ -1,5 +1,5 @@
 module AffiliationServices
-  # ADR-0011 layer 4, enrich: dates the end of each job affiliation ImportPeopleToOrgs flagged
+  # ADR-0011 layer 3, end: dates the end of each job affiliation ImportPeopleToOrgs flagged
   # inactive because its row's notes say the person left. FileMaker never recorded the day, so it
   # ends on the day staff last saved the row, when they already knew; a comment says so. A row with
   # an end date is left alone, so a rerun changes nothing.

@@ -1,8 +1,9 @@
 module AffiliationServices
-  # ADR-0011 layer 4, dedupe: folds each job affiliation ImportPeopleToOrgs made into the portal
+  # ADR-0011 layer 5, for job affiliations: folds each one ImportPeopleToOrgs made into the portal
   # one it duplicates, the way DedupeImportedPersonnel folds Facilitator ones. A duplicate is the
-  # same person, org and title (ignoring case; untitled matches only untitled) over the same
-  # stretch; a pair whose open/ended state disagrees is listed for staff.
+  # same person and org over the same stretch, with the same title (ignoring case) or, for an
+  # untitled import, any title; the portal row keeps its own. A pair whose open/ended state
+  # disagrees is listed for staff.
   class DedupeImportedPeopleToOrgs < DedupeImportedPersonnel
     private
 
@@ -13,7 +14,7 @@ module AffiliationServices
     def archive_label = "FileMaker people-to-organizations"
 
     def same_role?(portal, imported)
-      portal.title.to_s.casecmp?(imported.title.to_s)
+      imported.title.blank? || portal.title.to_s.casecmp?(imported.title.to_s)
     end
   end
 end
