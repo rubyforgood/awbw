@@ -1,7 +1,7 @@
 module Api
   module V1
     class FeaturedStoriesController < Api::BaseController
-      # GET /api/v1/featured_stories — publicly featured, never funder-only.
+      # GET /api/v1/featured_stories - publicly featured only.
       #
       # [
       #   {
@@ -19,7 +19,7 @@ module Api
       # ]
       #
       # Published tags only; empty lists and nulls are kept.
-      # `primary` marks the starred sector/audience — the only starrable tags.
+      # `primary` marks the starred sector/audience - the only starrable tags.
       # `categories` keys on the type's stable name; `label` is the admin's
       # editable wording, so clients don't depend on the key.
       def index
