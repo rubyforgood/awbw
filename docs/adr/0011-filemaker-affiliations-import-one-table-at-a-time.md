@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-11-13
 - **Affiliation research:** 2026-11-24, into Personnel and people-to-organizations
-- **Revised:** 2026-12-02 — import first, dedupe after, in layers (below; supersedes round one's linking rules)
+- **Revised:** 2026-12-02 — import first, enrich next, dedupe after, in layers (below; supersedes round one's linking rules)
 
 ## TL;DR
 
@@ -29,7 +29,7 @@
 - **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14). It did
   everything in one run; each thing it did that's still wanted becomes its own task here.
 
-## Revised plan — import first, dedupe after, in layers (2026-12-02)
+## Revised plan — import first, enrich next, dedupe after, in layers (2026-12-02)
 
 Round one as built (`fm:import_personnel`, #3004) decides, row by row, whether each Personnel
 row is already in the portal before creating it. That reasoning, the end-date inference and
@@ -37,14 +37,14 @@ the creating all run in one pass, which is hard to review and hard to undo. Inst
 layer below is its own small task and PR, runs dry first, reruns as a no-op, and saves a
 report. Each one is mostly code round one already has, split out.
 
-| Layer | Does | From round one's code |
-|---|---|---|
-| 0 | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
-| 1 | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
-| 2 | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
-| 3 | Merge each imported FA into the portal FA it duplicates | `linkable?`, `same_stretch?`, `identical?` |
-| 4 | People-to-organizations → JAs: layers 1–3 again | New, after its open question |
-| 5 | Work addresses, primary contacts, Rolodex titles | Later rounds |
+| Layer | Phase | Does | Code |
+|---|---|---|---|
+| 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
+| 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
+| 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
+| 3 | Dedupe | Merge each imported FA into the portal FA it duplicates | `linkable?`, `same_stretch?`, `identical?` |
+| 4 | Import, enrich, dedupe | People-to-organizations → JAs: layers 1–3 again | New, after its open question |
+| 5 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 5 needs them there.
 - **1 — create, don't reason.** Each row carries its `PrsnlRecID`. Start is `DateEntered`;
