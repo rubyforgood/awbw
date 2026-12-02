@@ -24,6 +24,14 @@ RSpec.describe AffiliationServices::EndImportedPeopleToOrgs do
     expect(result.results[:ended].size).to eq(1)
   end
 
+  it "writes nothing on a dry run" do
+    job = imported_job("67001", notes: "No longer with organization")
+
+    expect(described_class.new(dry_run: true).call.results[:ended].size).to eq(1)
+    expect(job.reload.end_date).to be_nil
+    expect(job.comments).to be_empty
+  end
+
   it "takes the latest save when several of the job's rows say they left" do
     job = imported_job("67001", notes: "No longer with organization", title: "Advocate")
     FmPeopleToOrganization.create!(fm_id: "67002", data: { "Notes" => "Left in 2016", "ModificationTimeStamp" => "2024-01-15 09:00:00" })

@@ -75,6 +75,21 @@ RSpec.describe "fm:import_personnel" do
       expect { Rake::Task["fm:dedupe_imported_personnel"].invoke }.to output(/Checking 0 person-and-org pairs/).to_stdout
     end
 
+    it "rolls a dry run back batch by batch, never holding one transaction across the run" do
+      ENV["DRY_RUN"] = "true"
+      depths = []
+      allow_any_instance_of(AffiliationServices::ImportPersonnel).to receive(:import_row).and_wrap_original do |original, *args|
+        depths << ActiveRecord::Base.connection.open_transactions
+        original.call(*args)
+      end
+      outside = ActiveRecord::Base.connection.open_transactions
+
+      run_task
+
+      expect(depths.uniq).to eq([ outside + 1 ])
+      expect(Ahoy::Event.count).to eq(0)
+    end
+
     it "writes nothing on a dry run" do
       ENV["DRY_RUN"] = "true"
 

@@ -4,12 +4,15 @@ module AffiliationServices
   # later layers touch them, so a row that has changed since (tied to a registration, given a
   # code from outside the archive the run read) is kept and listed.
   class UndoImportPersonnel
+    include BatchTransaction
+
     OUTCOMES = %i[deleted kept missing].freeze
 
     attr_reader :results
 
-    def initialize(run:, archive: FmPersonnel)
+    def initialize(run:, archive: FmPersonnel, dry_run: false)
       @run = run
+      @dry_run = dry_run
       @archive = archive
       @results = OUTCOMES.index_with { [] }
     end
@@ -19,7 +22,7 @@ module AffiliationServices
         ids.each_slice(ImportPersonnel::BATCH_SIZE) do |slice|
           found = Affiliation.where(id: slice).index_by(&:id)
           archived = @archive.where(fm_id: found.values.flat_map(&:filemaker_codes)).pluck(:fm_id).to_set
-          ActiveRecord::Base.transaction(requires_new: true) { slice.each { |id| undo_one(id, found[id], archived) } }
+          in_batch_transaction { slice.each { |id| undo_one(id, found[id], archived) } }
         end
       end
       self
