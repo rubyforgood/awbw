@@ -39,6 +39,16 @@ RSpec.describe AffiliationServices::LinkWorkAddresses do
     expect(job.reload.organization_address).to eq(address)
   end
 
+  it "writes nothing on a dry run" do
+    job = create(:affiliation, person:, organization:)
+    work_address
+    card
+
+    expect(described_class.new(dry_run: true).call.results[:linked].size).to eq(1)
+    expect(organization.addresses).to be_empty
+    expect(job.reload.organization_address).to be_nil
+  end
+
   it "joins the address the org already holds on the same street, taking its code" do
     held = create(:address, addressable: organization, street_address: "12 Oak St", city: "Ojai")
     create(:address, addressable: organization)

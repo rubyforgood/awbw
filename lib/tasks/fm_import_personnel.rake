@@ -176,10 +176,10 @@ namespace :fm do
   desc "ADR-0011 layer 4: title each person's job at the org their Rolodex card names, making one when they have no untitled job there. Dry run unless DRY_RUN=false."
   task title_jobs_from_rolodex: :environment do
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
-    affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:|
+    affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:, dry_run:|
       say.("Reading Rolodex cards that name an organization and a title…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:).call
+      titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:, dry_run:).call
 
       print_results.call(say, titling.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", titling.skip_reasons)
@@ -196,10 +196,10 @@ namespace :fm do
 
   desc "ADR-0011 layer 4: turn primary contact on for the person each agency's Rolodex card names as its contact. Dry run unless DRY_RUN=false."
   task primary_contacts_from_agency_cards: :environment do
-    affiliation_run.call("fm:primary_contacts_from_agency_cards", "update.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:primary_contacts_from_agency_cards", "update.affiliation") do |say:, started:, dry_run:, **|
       say.("Reading agency cards that name a contact…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      contacts = AffiliationServices::PrimaryContactsFromAgencyCards.new(progress:).call
+      contacts = AffiliationServices::PrimaryContactsFromAgencyCards.new(progress:, dry_run:).call
 
       print_results.call(say, contacts.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", contacts.skip_reasons)
@@ -209,10 +209,10 @@ namespace :fm do
 
   desc "ADR-0011 layer 4: land each Rolodex card's work address on the person's org and point their affiliations there at it. Dry run unless DRY_RUN=false."
   task link_work_addresses: :environment do
-    affiliation_run.call("fm:link_work_addresses", "update.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:link_work_addresses", "update.affiliation") do |say:, started:, dry_run:, **|
       say.("Reading Rolodex cards with a work address…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      linking = AffiliationServices::LinkWorkAddresses.new(progress:).call
+      linking = AffiliationServices::LinkWorkAddresses.new(progress:, dry_run:).call
 
       print_results.call(say, linking.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", linking.skip_reasons)
@@ -228,8 +228,8 @@ namespace :fm do
   task undo_title_jobs_from_rolodex: :environment do
     target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-title-jobs-from-rolodex-… (the task prints it).")
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
-    affiliation_run.call("fm:undo_title_jobs_from_rolodex", "undo.affiliation", source:) do |say:, **|
-      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmRolodex)
+    affiliation_run.call("fm:undo_title_jobs_from_rolodex", "undo.affiliation", source:) do |say:, dry_run:, **|
+      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmRolodex, dry_run:)
       say.("Run #{target} created #{undo.ids.size} affiliations.")
       undo.call
       print_results.call(say, undo.results, %i[kept missing])
