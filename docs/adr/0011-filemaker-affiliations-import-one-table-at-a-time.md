@@ -42,7 +42,7 @@ report. Each one is mostly code round one already has, split out.
 | 0 | Before | Org addresses: `fm:import_fm_org_data` | Already built (ADR-0008) |
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
-| 3 | Dedupe | Merge each imported FA into the portal FA it duplicates | `linkable?`, `same_stretch?`, `identical?` |
+| 3 | Dedupe | Merge each imported FA into the portal FA it duplicates | Built: `fm:dedupe_imported_personnel` |
 | 4 | Import, enrich, dedupe | People-to-organizations → JAs: layers 1–3 again | New, after its open question |
 | 5 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
 

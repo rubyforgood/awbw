@@ -1,0 +1,110 @@
+module AffiliationServices
+  # ADR-0011 layer 3: folds each Facilitator affiliation layer 1 imported into the portal one it
+  # duplicates — the same person, org and stretch. The portal row survives: its dates came from a
+  # training or from staff, so it keeps them, fills only what it left blank, and gains the
+  # FileMaker code; ModelDeduper moves the imported row's comments onto it. Only one stretch folds
+  # into another (ADR-0012 D7: an ended FA is facilitation history), so different stretches stay
+  # apart, and a pair whose dates agree but whose open/ended state doesn't is listed for staff.
+  #
+  # Activity: its saves log nothing; the task logs one summary event pointing at its report.
+  class DedupeImportedPersonnel
+    OUTCOMES = %i[merged listed].freeze
+    SAME_STRETCH_DAYS = 90
+    PERSONNEL_CODE = /\APS/i
+
+    attr_reader :results
+
+    def initialize(progress: nil)
+      @progress = progress
+      @results = OUTCOMES.index_with { [] }
+    end
+
+    def call
+      read = 0
+      Current.set(source: nil, user: nil) do
+        pairs.each_slice(ImportPersonnel::BATCH_SIZE) do |slice|
+          ActiveRecord::Base.transaction(requires_new: true) do
+            ActiveRecord::Base.no_touching { slice.each { |person_id, organization_id| fold(person_id, organization_id) } }
+          end
+          read += slice.size
+          @progress&.call(read)
+        end
+      end
+      self
+    end
+
+    # Each person and org holding an imported Facilitator affiliation beside a portal one.
+    def pairs
+      imported = Affiliation.facilitators.where("affiliations.filemaker_code REGEXP '(^|,)[[:space:]]*PS'")
+      portal = Affiliation.facilitators.where("affiliations.filemaker_code IS NULL OR affiliations.filemaker_code NOT REGEXP '(^|,)[[:space:]]*PS'")
+      @pairs ||= imported.joins("INNER JOIN affiliations portal ON portal.person_id = affiliations.person_id " \
+                                "AND portal.organization_id = affiliations.organization_id")
+        .where(portal: { id: portal.select(:id) })
+        .distinct.pluck(:person_id, :organization_id)
+    end
+
+    private
+
+    def fold(person_id, organization_id)
+      rows = Affiliation.facilitators.where(person_id:, organization_id:).includes(:comments).order(:id).to_a
+      imported, portal = rows.partition { |affiliation| imported?(affiliation) }
+      imported.each do |row|
+        match = portal.find { |candidate| same_stretch?(candidate, row) }
+        if match
+          merge(row, into: match)
+          portal.delete(match)
+        elsif (other = portal.find { |candidate| dates_agree?(candidate, row) })
+          @results[:listed] << "##{row.id} #{row.filemaker_code} vs ##{other.id}: same dates, but one is open and the other ended"
+        end
+      end
+    end
+
+    def imported?(affiliation)
+      affiliation.filemaker_codes.any? { |code| code.match?(PERSONNEL_CODE) }
+    end
+
+    # The same stretch: dates that agree where both have them and the same open/ended state, or
+    # an open portal row starting within 90 days of an open imported one (usually a training's).
+    def same_stretch?(portal, imported)
+      return false unless open?(portal) == open?(imported)
+      return true if dates_agree?(portal, imported)
+
+      open?(portal) && portal.start_date && imported.start_date &&
+        (portal.start_date - imported.start_date).abs <= SAME_STRETCH_DAYS
+    end
+
+    def dates_agree?(left, right)
+      start = left.start_date || right.start_date
+      finish = left.end_date || right.end_date
+      same_or_blank?(left.start_date, right.start_date) && same_or_blank?(left.end_date, right.end_date) &&
+        (start.nil? || finish.nil? || start <= finish)
+    end
+
+    def same_or_blank?(left, right)
+      left.nil? || right.nil? || left == right
+    end
+
+    def open?(affiliation)
+      !affiliation.inactive? && (affiliation.end_date.nil? || affiliation.end_date >= Date.current)
+    end
+
+    def merge(imported, into:)
+      carried = {
+        filemaker_code: Affiliation.join_filemaker_codes(into.filemaker_code, imported.filemaker_code),
+        start_date: into.start_date || imported.start_date,
+        end_date: into.end_date || imported.end_date,
+        primary_contact: into.primary_contact || imported.primary_contact,
+        inactive_supplied: true
+      }
+      deduper.merge(into, imported)
+      into.reload.update!(carried)
+      into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC,
+                            body: "FileMaker Personnel #{imported.filemaker_code} folded into this affiliation; it keeps its own dates.")
+      @results[:merged] << "##{imported.id} #{imported.filemaker_code} → ##{into.id}"
+    end
+
+    def deduper
+      @deduper ||= ModelDeduper.new(model_class: Affiliation, logger: Rails.logger, dry_run: false)
+    end
+  end
+end

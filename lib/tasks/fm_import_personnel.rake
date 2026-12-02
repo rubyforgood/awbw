@@ -3,6 +3,7 @@
 # ADR-0011's Personnel layers, each its own run:
 #   1. fm:import_personnel      — a Facilitator affiliation for every row that names one person and one org
 #   2. fm:end_imported_personnel — dates the end of each imported Inactive row (run right after 1)
+#   3. fm:dedupe_imported_personnel — folds each imported row into the portal one for the same stretch
 #   fm:undo_import_personnel RUN=… takes one layer 1 run back, before layer 2 touches it.
 #
 # Each is a dry run by default: it does everything, prints the report, and rolls back. Set
@@ -101,6 +102,19 @@ namespace :fm do
       sources = ending.sources.transform_keys { |source| AffiliationServices::PersonnelImportNote::END_SOURCES[source] }
       print_counts.call(say, "End dates, by where they came from", sources)
       ending
+    end
+  end
+
+  desc "ADR-0011 layer 3: fold each imported Facilitator affiliation into the portal one for the same stretch. Dry run unless DRY_RUN=false."
+  task dedupe_imported_personnel: :environment do
+    personnel_run.call("fm:dedupe_imported_personnel", "dedupe.affiliation") do |say:, started:, **|
+      dedupe = AffiliationServices::DedupeImportedPersonnel.new
+      total = dedupe.pairs.size
+      say.("Checking #{total} person-and-org pairs holding an imported and a portal Facilitator affiliation…")
+      dedupe = AffiliationServices::DedupeImportedPersonnel.new(progress: ->(read) { puts "  #{read} / #{total} — #{(Time.current - started).round}s" }).call
+
+      print_results.call(say, dedupe.results, %i[merged listed])
+      dedupe
     end
   end
 
