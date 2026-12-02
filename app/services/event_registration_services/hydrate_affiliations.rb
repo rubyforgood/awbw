@@ -70,7 +70,6 @@ module EventRegistrationServices
         note("added job affiliation “#{@job_title}”")
       end
 
-      job.start_date ||= @registration.registered_on
       finish(job, job_codes)
     end
 

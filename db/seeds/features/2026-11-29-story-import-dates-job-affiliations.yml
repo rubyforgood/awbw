@@ -1,8 +1,0 @@
-name: "Story import dates the author's job affiliation"
-area: stories
-display_status: admin_facing
-released_on: 2026-11-29
-action_path: "/stories/import/new"
-summary: >-
-  When a story import adds an author's job affiliation, it now starts on the
-  story's submission date from the sheet. A row with no date leaves it blank.
