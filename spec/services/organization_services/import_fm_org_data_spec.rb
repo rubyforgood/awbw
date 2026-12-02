@@ -158,4 +158,18 @@ RSpec.describe OrganizationServices::ImportFmOrgData do
     expect(named.addresses.count).to eq(1)
     expect(unnamed.addresses.count).to eq(0)
   end
+
+  it "rolls back each batch on a dry run, still reporting what it would fill" do
+    organization = create(:organization, name: "Harbor House", filemaker_code: "ORG00001", website_url: nil)
+    fm_organization("ORG00001", Website: "harbor.example.org")
+    fm_address("101", "ORG00001")
+
+    import = described_class.new(dry_run: true)
+    expect(import.rolls_back_each_batch?).to be(true)
+    import.call
+
+    expect(import.results[:filled].size).to eq(1)
+    expect(organization.reload.website_url).to be_nil
+    expect(organization.addresses).to be_empty
+  end
 end
