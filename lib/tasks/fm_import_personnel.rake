@@ -5,8 +5,9 @@
 #   2. fm:end_imported_personnel — dates the end of each imported Inactive row (run right after 1)
 #   3. fm:import_people_to_orgs, then fm:end_imported_people_to_orgs — a job affiliation for every
 #      people-to-organizations row, then an end date for each whose notes say the person left
-#   4. fm:title_jobs_from_rolodex, then fm:link_work_addresses — each person's Rolodex card titles
-#      their job at its org and points their affiliations at its work address, run before the dedupe
+#   4. fm:title_jobs_from_rolodex, then fm:primary_contacts_from_agency_cards and fm:link_work_addresses —
+#      each person's Rolodex card titles their job at its org, each agency card's contact becomes its
+#      primary contact, and affiliations point at the card's work address, run before the dedupe
 #   5. fm:dedupe_imported_personnel, fm:dedupe_imported_people_to_orgs — folds each imported row
 #      into the portal one for the same stretch, run last
 #   fm:undo_import_personnel / fm:undo_import_people_to_orgs / fm:undo_title_jobs_from_rolodex RUN=…
@@ -190,9 +191,22 @@ namespace :fm do
         labels.each { |label| say.("  #{label}") }
       end
       print_counts.call(say, "Staff names no alias answers to (credited to the import user)", titling.unmatched_staff)
-      say.("\nNext: bin/rails fm:link_work_addresses")
+      say.("\nNext: bin/rails fm:primary_contacts_from_agency_cards, then fm:link_work_addresses")
       say.("To take this run's new jobs back first: bin/rails fm:undo_title_jobs_from_rolodex RUN=#{run}")
       titling
+    end
+  end
+
+  desc "ADR-0011 layer 4: turn primary contact on for the person each agency's Rolodex card names as its contact. Dry run unless DRY_RUN=false."
+  task primary_contacts_from_agency_cards: :environment do
+    affiliation_run.call("fm:primary_contacts_from_agency_cards", "update.affiliation") do |say:, started:, **|
+      say.("Reading agency cards that name a contact…")
+      progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
+      contacts = AffiliationServices::PrimaryContactsFromAgencyCards.new(progress:).call
+
+      print_results.call(say, contacts.results, %i[skipped failed])
+      print_counts.call(say, "Skipped, by reason", contacts.skip_reasons)
+      contacts
     end
   end
 

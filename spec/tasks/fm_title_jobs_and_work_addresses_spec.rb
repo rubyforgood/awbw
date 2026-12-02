@@ -48,6 +48,16 @@ RSpec.describe "ADR-0011 layer 4 tasks" do
     expect(ActiveStorage::Blob.last.download).to include("== Result ==", "Linked")
   end
 
+  it "turns primary contact on for the person an agency card names" do
+    job = create(:affiliation, person:, organization:)
+    FmRolodex.create!(fm_id: "00500", data: { "isAgency__c" => "1", "OrgID" => "ORG00001", "PrimaryContactID" => "00200" })
+
+    output = run_task("fm:primary_contacts_from_agency_cards")
+
+    expect(job.reload.primary_contact).to be(true)
+    expect(output).to include("Turned on")
+  end
+
   it "takes one titling run's new jobs back" do
     run = run_task("fm:title_jobs_from_rolodex")[/RUN=(\S+)/, 1]
     ENV["RUN"] = run

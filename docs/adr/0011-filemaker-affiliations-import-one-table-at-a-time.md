@@ -25,7 +25,7 @@
   (`AffiliationServices::ImportPersonnel`), then `fm:import_people_to_orgs`
   (`AffiliationServices::ImportPeopleToOrgs`). Each writes, commits in batches, skips finished
   rows on a rerun, and prints and saves a report.
-- **Layer 4 (proposed 2026-12-02):** Rolodex titles, then work addresses; see "Layer 4" below.
+- **Layer 4 (decided 2026-12-02):** Rolodex titles, agency contacts, then work addresses; see "Layer 4" below.
 - **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14). It did
   everything in one run; each thing it did that's still wanted becomes its own task here.
 
@@ -43,7 +43,7 @@ report. Each one is mostly code round one already has, split out.
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
 | 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | Built: `fm:import_people_to_orgs`, `fm:end_imported_people_to_orgs` |
-| 4 | Enrich | Title jobs from each Rolodex card, then land its work addresses on the org and point affiliations at them | Proposed: `fm:title_jobs_from_rolodex`, `fm:link_work_addresses` |
+| 4 | Enrich | Title jobs from each Rolodex card, mark each agency card's contact as primary, then land work addresses on the org and point affiliations at them | Built: `fm:title_jobs_from_rolodex`, `fm:primary_contacts_from_agency_cards`, `fm:link_work_addresses` |
 | 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built: `fm:dedupe_imported_personnel` (FAs), `fm:dedupe_imported_people_to_orgs` (JAs) |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
@@ -543,11 +543,11 @@ Personnel row entered closest in time; "Active" is any Personnel row there.
 - **Round two doesn't do:** primary contact, addresses, a placeholder person, or name
   matching.
 
-## Layer 4 — Rolodex titles and work addresses (proposed 2026-12-02)
+## Layer 4 — Rolodex titles, agency contacts and work addresses (decided 2026-12-02)
 
 Each person's Rolodex card names the organization they work at (`OrgID`), their `Title` there
-and the addresses they work at. Layer 4 reads only person cards (never an agency's own card, or
-one marked for deletion), and only for people the portal already holds. Both steps run dry
+and the addresses they work at; an agency's own card names its contact. Layer 4 skips cards
+marked for deletion, and touches only people the portal already holds. Both steps run dry
 first and rerun as a no-op.
 
 - **Titles first (`fm:title_jobs_from_rolodex`,
@@ -581,9 +581,12 @@ first and rerun as a no-op.
     layers made (a create event from layers 1, 3 or 4) trades the sole address it defaulted to
     for this one; one staff or a training made takes it only when it names none. The worksite
     goes first, so it's the one they point at; further work addresses only land on the org.
-- **Primary contacts need no step here.** Layer 1 already sets them from the Personnel role
-  (Leader, Liaison), and layer 5 carries them to the survivor. An agency card's
-  `PrimaryContactID` isn't read (open question below).
+- **Then agency contacts (`fm:primary_contacts_from_agency_cards`,
+  `AffiliationServices::PrimaryContactsFromAgencyCards`).** An agency card's `PrimaryContactID`
+  names a person card. Their open affiliations at the agency's org (the org carrying the card's
+  code, else its `OrgID`'s) turn primary contact on, with a comment. Only on, never off. A
+  contact with nothing open there is listed, never given an affiliation. Layer 1 already sets
+  primary contact from the Personnel role (Leader, Liaison), and layer 5 carries it.
 
 ## Later rounds (sketch; each one gets decided here before it's built)
 
@@ -609,14 +612,11 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
 
 ## Open questions
 
-- **Layer 4 (proposed 2026-12-02), to settle before it runs:**
-  - Should a card title make a new job where the person holds no untitled one, or only title
-    an existing one? Proposed: make it, and list the ones that look stale.
-  - Should a work address point ended affiliations too? Proposed: yes, it's the best record of
-    where they worked; ADR-0010's console move pointed only active ones.
-  - Should an agency card's `PrimaryContactID` turn on primary contact for that person's
-    affiliation there? Not built.
-
+- **Layer 4 (decided 2026-12-02):**
+  - A card title fills an untitled job there, else makes a titled one; stale-looking ones are
+    listed.
+  - A work address points ended affiliations too: it's the best record of where they worked.
+  - An agency card's contact gets primary contact on their open affiliations there.
 - **Round two: is a people-to-organizations row a job affiliation, a Facilitator affiliation,
   or both?** (reopened 2026-11-24; decided below). 1,038 of
   1,128 rows name someone with a Personnel row at the same organization; 752 of those have no
