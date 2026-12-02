@@ -249,7 +249,7 @@ class PaymentsController < ApplicationController
       raise ActiveRecord::RecordInvalid.new(payment)
     end
 
-    remaining_needed = cost_cents - allocatable.allocations_sum
+    remaining_needed = cost_cents - allocatable.billing_registration.allocations_sum
 
     if remaining_needed <= 0
       payment.errors.add(:base, "#{label} is already fully paid.")

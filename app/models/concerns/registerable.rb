@@ -8,6 +8,10 @@ module Registerable
   #   - respond to `registrant`
   #
 
+  # The record whose balance this one's allocations settle. EventRegistration
+  # overrides it so a transferred-out reg settles its destination's shared balance.
+  def billing_registration = self
+
   # Total covered by every allocation — payments, discounts, scholarships.
   def allocations_sum
     return allocations.to_a.sum(&:amount) if allocations.loaded?

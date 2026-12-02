@@ -303,7 +303,7 @@ Kinds of change only; the exact records are in the Ahoy audit log.
 - **The CSV importer's scholarships follow D9a (#3079).** Each scholarship's grant is picked on
   its row of the preview, or named exactly in a ScholarshipGrant column. A grant without room
   stops the import, and the importer leaves every scholarship's tasks open for an admin.
-- **The cost check doesn't see across a transfer.** A scholarship is checked against what its
-  own registration owes (#3109), so one added to a transferred-out registration isn't checked
-  against the shared balance the registration it went to carries. That's how an award was
-  counted twice in July.
+- **The cost check sees across a transfer (this PR).** An allocation added to or raised on a
+  transferred-out registration is checked against the balance it shares with the registration
+  it went to (the last one, for a chained transfer). Before this, a scholarship was checked
+  only against its own registration (#3109), which is how an award was counted twice in July.

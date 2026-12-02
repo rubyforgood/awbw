@@ -988,8 +988,11 @@ class EventRegistration < ApplicationRecord
     (transferred_out? && transferred_to_registration) || self
   end
 
-  # The balance follows the registrant to the reg they hold now.
-  def billing_registration = current_registration
+  # The balance follows the registrant to the reg they hold now, to the end of a chained transfer.
+  def billing_registration
+    current = current_registration
+    current == self ? self : current.billing_registration
+  end
 
   # Every allocation settling this reg's balance, across the transfer.
   def billing_allocations

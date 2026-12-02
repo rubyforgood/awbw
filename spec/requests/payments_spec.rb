@@ -152,6 +152,30 @@ RSpec.describe "Payments", type: :request do
         expect(payment.memo).to eq("Spring workshop")
       end
     end
+
+    context "when the registration was transferred out" do
+      let(:event) { create(:event, cost_cents: 10_000) }
+      let(:registration) { create(:event_registration, event:, status: "transferred_out") }
+
+      it "allocates only what the balance shared with its destination still owes" do
+        destination = create(:event_registration, registrant: registration.registrant, transferred_from_registration: registration)
+        create(:allocation, allocatable: destination, amount: 6_000,
+          source: create(:payment, amount_cents: 6_000, amount_cents_remaining: 6_000))
+
+        post payments_path, params: {
+          payment: {
+            type: "CashPayment",
+            payer_type: "Person",
+            person_id: person.id,
+            amount_dollars: "100.00",
+            allocatable_sgid: registration.to_sgid.to_s
+          }
+        }
+
+        expect(registration.allocations.sum(:amount)).to eq(4_000)
+        expect(destination.reload).to be_paid_in_full
+      end
+    end
   end
 
   describe "POST /payments for a ContinuingEducationRegistration" do

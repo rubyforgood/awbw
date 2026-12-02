@@ -303,6 +303,15 @@ RSpec.describe EventRegistration, type: :model do
         expect(incoming.billing_registration).to eq(incoming)
       end
 
+      it "follows a chained transfer to the registration the registrant holds now" do
+        source.update!(status: "transferred_out")
+        incoming.update!(status: "transferred_out")
+        last = create(:event_registration, transferred_from_registration: incoming)
+
+        expect(source.reload.billing_registration).to eq(last)
+        expect(incoming.reload.billing_registration).to eq(last)
+      end
+
       it "keeps its own balance while the transfer has no destination" do
         pending_out = create(:event_registration, status: "transferred_out")
 
