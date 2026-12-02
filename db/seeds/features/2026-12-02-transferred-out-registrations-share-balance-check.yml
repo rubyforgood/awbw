@@ -2,6 +2,7 @@ name: "Money added to a transferred-out registration counts the registration it 
 area: registration
 display_status: admin_facing
 released_on: 2026-12-02
+pr_number: 3130
 summary: >-
   Adding or raising a payment, scholarship, or discount on a transferred-out
   registration now checks the balance it shares with the registration it moved
