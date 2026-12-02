@@ -42,17 +42,20 @@ interchangeable. The title is only a label:
 
 - **Job affiliation** — the role the person holds at the org ("Counselor",
   "Program Director", "Lead Facilitator"). It answers *who this person is to this
-  organization*. Its start is the day we first learned of the job — we rarely know
-  when they took it, and the first word of it is the earliest date we can stand
-  behind (decided 2026-11-28):
-  - **Registration, admin org linking, attendance** (`CreateFromRegistration`) — the
-    sign-up day (`EventRegistration#registered_on`, ADR-0012 D6). A job the person
-    already holds with that title and no start gets the same day and stays untied.
-  - **Attendance import** (`HydrateAffiliations`) — the same, per ADR-0012 D6.
-  - **Story import** — the story's submission date, the sheet's publish date.
-  - **An approved "Add a new affiliation" request** — its proposed start, else the day
-    it was requested, unless it ended before then.
-  - **Hand entry** — the start field opens on today; staff change or clear it.
+  organization*. Its start is only what someone actually tells us — we rarely know
+  when they took the job, so nothing stamps one (decided 2026-11-30, replacing the
+  2026-11-28 rule that dated it to the first word of the job):
+  - **Registration, admin org linking, attendance, attendance import, story import**
+    — the job is added with a blank start, and a blank start on a held job stays blank.
+  - **An approved "Add a new affiliation" request** — its proposed start, else blank.
+    When the request also ends jobs they left, the new job starts the day after those
+    end (the proposed start, else the approval day), so old and new never overlap.
+  - **Hand entry** — the start field opens blank.
+  - **A blank start shows when the row was added.** The editors show the affiliation's
+    own `created_at` (today for an unsaved row) in grey inside the empty field, as
+    "Added 12/23/23" (`AffiliationDecorator#start_placeholder_label`). It's the day
+    the row reached the portal, not a guess at the start, so it isn't labelled an
+    estimate. Display only — never saved, and nothing that reads `start_date` sees it.
 - **Facilitator affiliation** — `type` `facilitator` (`Affiliation#facilitator?` and the
   `.facilitators` scope). It carries no title; screens show it as "Facilitator". It
   answers *this organization was running an art program, staffed by this person,

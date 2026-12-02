@@ -768,15 +768,8 @@ RSpec.describe StoryImporter do
       expect(author.affiliations.map(&:display_title)).to contain_exactly("Facilitator", "Program director")
     end
 
-    it "starts the job affiliation on the story's submission date" do
+    it "leaves the job affiliation undated" do
       import([ base_row("facilitator_job_title" => "Program director", "published_date" => "2021-07-11 10:07:53") ])
-
-      job = Person.find_by(first_name: "Jamie", last_name: "Rivera").affiliations.jobs.sole
-      expect(job.start_date).to eq(Date.new(2021, 7, 11))
-    end
-
-    it "leaves the job affiliation undated when the row has no submission date" do
-      import([ base_row("facilitator_job_title" => "Program director", "published_date" => "") ])
 
       expect(Person.find_by(first_name: "Jamie", last_name: "Rivera").affiliations.jobs.sole.start_date).to be_nil
     end

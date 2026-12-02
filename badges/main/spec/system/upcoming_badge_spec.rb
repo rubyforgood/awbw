@@ -54,4 +54,20 @@ RSpec.describe "Affiliation status badges", type: :system do
     expect(page).to have_css("[data-inactive-toggle-target='upcomingBadge'].hidden", visible: :all, wait: 5)
     expect(badge_hidden?(row, "inactiveBadge")).to be true
   end
+
+  it "shows the added date in the start field only while it's blank" do
+    create(:affiliation, person: person, organization: org, title: "Counselor", start_date: nil, end_date: nil)
+
+    visit edit_person_path(person)
+    row = find(".nested-fields", wait: 10)
+    expect(badge_hidden?(row, "startPlaceholder")).to be false
+
+    set_start_date(row, 1.year.ago.to_date.iso8601)
+    expect(page).to have_css("[data-inactive-toggle-target='startPlaceholder'].hidden", visible: :all, wait: 5)
+    expect(row.find("input[data-inactive-toggle-target~='startDate']")[:class]).not_to include("text-transparent!")
+
+    set_start_date(row, "")
+    expect(page).to have_css("[data-inactive-toggle-target='startPlaceholder']:not(.hidden)", wait: 5)
+    expect(row.find("input[data-inactive-toggle-target~='startDate']")[:class]).to include("text-transparent!")
+  end
 end

@@ -139,7 +139,7 @@ class PublicFormSubmission
       organization: organization,
       entry: submission.org_entry,
       scenario: submission.linking_scenario,
-      training_date: submission.created_at.to_date,
+      training_date: submission.link_training_date,
       event_registration: registration
     )
 
