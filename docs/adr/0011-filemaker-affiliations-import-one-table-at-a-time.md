@@ -25,7 +25,7 @@
   (`AffiliationServices::ImportPersonnel`), then `fm:import_people_to_orgs`
   (`AffiliationServices::ImportPeopleToOrgs`). Each writes, commits in batches, skips finished
   rows on a rerun, and prints and saves a report.
-- **Later rounds:** Rolodex titles and work addresses, each decided here before it's built.
+- **Layer 4 (decided 2026-12-02):** Rolodex titles, agency contacts, then work addresses; see "Layer 4" below.
 - **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14). It did
   everything in one run; each thing it did that's still wanted becomes its own task here.
 
@@ -43,7 +43,7 @@ report. Each one is mostly code round one already has, split out.
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
 | 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | Built: `fm:import_people_to_orgs`, `fm:end_imported_people_to_orgs` |
-| 4 | Enrich | Work addresses, primary contacts, Rolodex titles | Later rounds |
+| 4 | Enrich | Title jobs from each Rolodex card, mark each agency card's contact as primary, then land work addresses on the org and point affiliations at them | Built: `fm:title_jobs_from_rolodex`, `fm:primary_contacts_from_agency_cards`, `fm:link_work_addresses` |
 | 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built: `fm:dedupe_imported_personnel` (FAs), `fm:dedupe_imported_people_to_orgs` (JAs) |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
@@ -73,7 +73,8 @@ report. Each one is mostly code round one already has, split out.
 - **4 — enrich before dedupe,** so the dedupe compares rows that carry everything FileMaker
   holds. Work addresses link each affiliation to one of its org's addresses; layers 1 and 3
   already link an org's only address when the affiliation is created. Rolodex titles matter
-  most here: the JA dedupe matches on title.
+  most here: the JA dedupe matches on title. Decided 2026-12-02 (below, "Layer 4"); titles run
+  first, so a job they make gets an address too.
 - **5 — dedupe last, as its own pass.** Through the affiliation deduper, so notes and codes
   move to the survivor. A portal row a training or staff made keeps its own dates and address,
   fills either one it left blank from the folded row, and gains the FileMaker code. A pair it can't call is listed, not merged.
@@ -542,11 +543,55 @@ Personnel row entered closest in time; "Active" is any Personnel row there.
 - **Round two doesn't do:** primary contact, addresses, a placeholder person, or name
   matching.
 
+## Layer 4 — Rolodex titles, agency contacts and work addresses (decided 2026-12-02)
+
+Each person's Rolodex card names the organization they work at (`OrgID`), their `Title` there
+and the addresses they work at; an agency's own card names its contact. Layer 4 skips cards
+marked for deletion, and touches only people the portal already holds. Both steps run dry
+first and rerun as a no-op.
+
+- **Titles first (`fm:title_jobs_from_rolodex`,
+  `AffiliationServices::TitleJobsFromRolodex`).**
+  - **The org:** the one the card's `OrgID` names. A code on several orgs goes to the one the
+    person holds an affiliation at; none or several, and the card is skipped. A card with no
+    `OrgID` isn't read (no name matching).
+  - **An untitled job there takes the title** — the open one first, then the one FileMaker
+    saved last. A comment names the card. This is what lets layer 5 fold untitled imports by
+    title.
+  - **No untitled job there: a titled job is made** — open, no start date (ADR-0003 D1), added
+    the day FileMaker last saved the card, credited to who saved it. Listed for staff when
+    they hold a job there with another title, or when everything else they hold there has
+    ended (the card may be stale: 84% of people-to-organizations rows name a different
+    organization from the card, Research above).
+  - **A job already holding the title** (ignoring case) is left alone; a card titled exactly
+    `Facilitator` is skipped, since only Personnel makes FAs.
+  - **Undo:** `fm:undo_title_jobs_from_rolodex RUN=…` deletes the jobs one run made; titles it
+    gave stay, with their comments.
+- **Then work addresses (`fm:link_work_addresses`,
+  `AffiliationServices::LinkWorkAddresses`), per ADR-0010.**
+  - **Which addresses:** the card's worksite (`WorksiteAddrsID`) and any of its addresses typed
+    Work. The people import leaves these off the person.
+  - **The org:** one the person is affiliated with — the one the address row's `OrgID` names,
+    else the one the card's names, else the only org they hold affiliations at. Anything else
+    is skipped and listed.
+  - **The address:** joins the org's address carrying its code, or one on the same street in
+    the same city (`FmAddressAttributes.held`), taking the code; otherwise it's added, typed
+    work, primary only when the org has none.
+  - **The affiliations:** every one the person holds there, open or ended. One the import
+    layers made (a create event from layers 1, 3 or 4) trades the sole address it defaulted to
+    for this one; one staff or a training made takes it only when it names none. The worksite
+    goes first, so it's the one they point at; further work addresses only land on the org.
+- **Then agency contacts (`fm:primary_contacts_from_agency_cards`,
+  `AffiliationServices::PrimaryContactsFromAgencyCards`).** An agency card's `PrimaryContactID`
+  names a person card. Their open affiliations at the agency's org (the org carrying the card's
+  code, else its `OrgID`'s) turn primary contact on, with a comment. Only on, never off. A
+  contact with nothing open there is listed, never given an affiliation. Layer 1 already sets
+  primary contact from the Personnel role (Leader, Liaison), and layer 5 carries it.
+
 ## Later rounds (sketch; each one gets decided here before it's built)
 
-3. **Rolodex card `OrgID` + `Title` → job affiliation.** This overlaps round two. The card
-   has no ID of its own, so a rerun matches on person + org + title.
-4. **Work addresses → the organization** (ADR-0008, ADR-0010).
+3. **Rolodex card `OrgID` + `Title` → job affiliation.** Now layer 4 (above).
+4. **Work addresses → the organization** (ADR-0008, ADR-0010). Now layer 4 (above).
 5. **More end dates from FileMaker's other notes.** The import reads each Personnel row's own
    notes. The project's `Comments` and `MessageText` (811 stand-in rows mention a year there)
    and `fm_notes` (616 dated notes on a project, org or Rolodex card) aren't read yet; a later
@@ -567,6 +612,11 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
 
 ## Open questions
 
+- **Layer 4 (decided 2026-12-02):**
+  - A card title fills an untitled job there, else makes a titled one; stale-looking ones are
+    listed.
+  - A work address points ended affiliations too: it's the best record of where they worked.
+  - An agency card's contact gets primary contact on their open affiliations there.
 - **Round two: is a people-to-organizations row a job affiliation, a Facilitator affiliation,
   or both?** (reopened 2026-11-24; decided below). 1,038 of
   1,128 rows name someone with a Personnel row at the same organization; 752 of those have no
