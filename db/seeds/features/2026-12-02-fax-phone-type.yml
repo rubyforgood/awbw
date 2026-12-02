@@ -2,7 +2,7 @@ name: "Fax numbers have their own phone type"
 area: people
 display_status: admin_facing
 released_on: 2026-12-02
-pr_number: PRNUM
+pr_number: 3132
 summary: >-
   Phone numbers can be typed as Fax. FileMaker numbers marked Fax come in as
   fax numbers instead of an unknown type.
