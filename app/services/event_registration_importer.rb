@@ -38,8 +38,8 @@ require "bigdecimal"
 #     a CE the row asked for), then a Discount comping whatever a paying row still
 #     owes, so it reads Paid. A CE the row doesn't mention is left alone. The
 #     scholarship follows ADR-0012 D9a: each row's grant is picked by hand
-#     (`grants:`), a grant can't fund past its amount, and a training that's over
-#     gets its tasks marked complete so the certificate isn't locked.
+#     (`grants:`), a grant can't fund past its amount, and its tasks stay open for
+#     an admin to mark done.
 #
 # No emails are sent and no mailing-list subscription is made. Runs in a
 # transaction with a dry_run mode that rolls back for the preview.
@@ -982,9 +982,8 @@ class EventRegistrationImporter
   end
 
   # An accepted award capped at what the registration still owes, from the grant its
-  # row picked. A training that's over has its tasks marked complete: open tasks
-  # would lock the attendee's certificate (ADR-0012 D9a). A registration that
-  # already carries a scholarship keeps it.
+  # row picked. Its tasks stay open until an admin marks them done (ADR-0012 D9a).
+  # A registration that already carries a scholarship keeps it.
   def apply_scholarship(person, registration, values, preview)
     cents = parse_cents(values[:scholarship_amount]).to_i
     return unless cents.positive?
@@ -997,8 +996,7 @@ class EventRegistrationImporter
 
     scholarship = Scholarship.new(
       recipient: person, amount_cents: amount, agreement_response_status: "accepted",
-      grant: preview.scholarship_grant, tasks_completed: @event.ended?,
-      created_by: @import_user, updated_by: @import_user
+      grant: preview.scholarship_grant, created_by: @import_user, updated_by: @import_user
     )
     scholarship.build_allocation(allocatable: registration, amount: amount)
     save_scholarship!(scholarship)
