@@ -83,5 +83,19 @@ RSpec.describe EventRegistrationServices::DuplicateFinder do
 
       expect(described_class.new.groups).to be_empty
     end
+
+    it "skips registrations deleted after the finder read its candidates" do
+      a = registration(first_name: "Gone", last_name: "Soon", email: "g1@example.com")
+      b = registration(first_name: "Gone", last_name: "Soon", email: "g2@example.com")
+      c = registration(first_name: "Gone", last_name: "Soon", email: "g3@example.com")
+      registration(first_name: "Pair", last_name: "Merged", email: "p1@example.com")
+      e = registration(first_name: "Pair", last_name: "Merged", email: "p2@example.com")
+      finder = described_class.new
+
+      a.destroy!
+      e.destroy!
+
+      expect(finder.groups.map(&:records)).to eq([ [ b, c ] ])
+    end
   end
 end
