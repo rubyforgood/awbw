@@ -259,6 +259,6 @@ RSpec.describe AffiliationServices::CreateFromRegistration do
     described_class.call(person: person, organization: organization, job_title: nil)
 
     facilitator = person.affiliations.find_by(organization: organization, type: "facilitator")
-    expect(facilitator.start_date).to eq(Date.current)
+    expect(facilitator.start_date).to eq(Event.program_today)
   end
 end
