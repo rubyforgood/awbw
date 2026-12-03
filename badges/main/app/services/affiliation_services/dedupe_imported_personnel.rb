@@ -2,7 +2,8 @@ module AffiliationServices
   # ADR-0011 layer 5: folds each Facilitator affiliation layer 1 imported into the portal one it
   # duplicates — the same person, org and stretch. The portal row survives: its dates came from a
   # training or from staff, so it keeps them, fills only what it left blank, and gains the
-  # FileMaker code; ModelDeduper moves the imported row's comments onto it. Only one stretch folds
+  # FileMaker code. A portal start on the 1st is a month-only placeholder, so FileMaker's exact
+  # day in that month replaces it; ModelDeduper moves the imported row's comments onto it. Only one stretch folds
   # into another (ADR-0012 D7: an ended FA is facilitation history), so different stretches stay
   # apart, and a pair whose dates agree but whose open/ended state doesn't is listed for staff.
   #
@@ -93,17 +94,34 @@ module AffiliationServices
     def merge(imported, into:)
       carried = {
         filemaker_code: Affiliation.join_filemaker_codes(into.filemaker_code, imported.filemaker_code),
-        start_date: into.start_date || imported.start_date,
+        start_date: merged_start(into, imported),
         end_date: into.end_date || imported.end_date,
         organization_address_id: into.organization_address_id || imported.organization_address_id,
         primary_contact: into.primary_contact || imported.primary_contact,
         inactive_supplied: true
       }
+      portal_start = into.start_date
       deduper.merge(into, imported)
       into.reload.update!(carried)
-      into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC,
-                            body: "#{archive_label} #{imported.filemaker_code} folded into this affiliation; it keeps its own dates.")
+      into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body: merge_note(imported, portal_start, into.start_date))
       @results[:merged] << "##{imported.id} #{imported.filemaker_code} → ##{into.id}"
+    end
+
+    def merged_start(portal, imported)
+      return imported.start_date if placeholder_start?(portal.start_date, imported.start_date)
+
+      portal.start_date || imported.start_date
+    end
+
+    def placeholder_start?(portal_start, imported_start)
+      portal_start&.day == 1 && imported_start&.beginning_of_month == portal_start
+    end
+
+    def merge_note(imported, portal_start, merged_start)
+      folded = "#{archive_label} #{imported.filemaker_code} folded into this affiliation"
+      return "#{folded}; it keeps its own dates." if portal_start.nil? || portal_start == merged_start
+
+      "#{folded}; its start moved from #{portal_start.iso8601} to FileMaker's #{merged_start.iso8601}."
     end
 
     def deduper

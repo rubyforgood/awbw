@@ -5,7 +5,8 @@ module AffiliationServices
     COMMENT_TOPIC = "FileMaker import".freeze
     SOURCE = "fm_import_personnel".freeze
     PEOPLE_TO_ORGS_SOURCE = "fm_import_people_to_orgs".freeze
-    SOURCES = [ SOURCE, PEOPLE_TO_ORGS_SOURCE ].freeze
+    ROLODEX_SOURCE = "fm_title_jobs_from_rolodex".freeze
+    SOURCES = [ SOURCE, PEOPLE_TO_ORGS_SOURCE, ROLODEX_SOURCE ].freeze
     CREATE_EVENT = "create.affiliation".freeze
     END_SOURCES = {
       never_started: "their FileMaker notes, which say the program never started",
