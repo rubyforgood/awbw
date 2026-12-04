@@ -128,6 +128,11 @@ module ApplicationHelper
     form_label_html(text)
   end
 
+  # Plain text for a text email: tags become line breaks, HTML codes become characters.
+  def plain_text_from_html(html)
+    Loofah.fragment(html.to_s).to_text(encode_special_chars: false).tr("\u00a0", " ").strip
+  end
+
   # The day-relative phrase appended to the default reminder message: " today",
   # " tomorrow", " in N days", or "" when the day count isn't known. Leads with a
   # space so it can be concatenated directly after "...event". The day count is

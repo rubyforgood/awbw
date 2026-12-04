@@ -1,6 +1,16 @@
 require "rails_helper"
 
 RSpec.describe ApplicationHelper, type: :helper do
+  describe "#plain_text_from_html" do
+    it "strips tags and leaves characters readable" do
+      expect(helper.plain_text_from_html("<p>Don't <strong>miss</strong> it &amp; bring \"pens\"&nbsp;too</p>")).to eq("Don't miss it & bring \"pens\" too")
+    end
+
+    it "puts line breaks and paragraphs on their own lines" do
+      expect(helper.plain_text_from_html("<p>One</p><p>Two<br>Three</p>")).to eq("One\n\nTwo\nThree")
+    end
+  end
+
   describe "#tooltip_class" do
     it "is white by default" do
       expect(helper.tooltip_class.split).to include("bg-white", "ring-gray-200")

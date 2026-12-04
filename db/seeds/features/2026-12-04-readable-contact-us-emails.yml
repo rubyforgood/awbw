@@ -5,6 +5,7 @@ released_on: 2026-12-04
 pr_number: 3142
 action_path: "/comments_and_communications"
 summary: >-
-  Contact form confirmations and FYI copies show as readable text in
-  Comments & communications instead of raw email code. Older event emails
-  also show their two event dates on separate lines.
+  Contact form emails show as readable text in Comments & communications
+  instead of raw email code. Reminder emails show apostrophes and ampersands
+  instead of codes like &#39;, and older event emails put each date on its
+  own line.

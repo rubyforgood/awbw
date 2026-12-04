@@ -321,6 +321,12 @@ RSpec.describe EventMailer, type: :mailer do
         expect(mail.text_part.body.encoded).to include("Please bring your art supplies.")
       end
 
+      it "keeps apostrophes, ampersands and quotes readable in the plain-text body" do
+        mail = described_class.event_registration_reminder(event_registration, custom_message: "Don't forget pens & \"paper\"")
+
+        expect(mail.text_part.body.decoded).to include("Don't forget pens & \"paper\"")
+      end
+
       it "strips disallowed HTML from the message" do
         mail = described_class.event_registration_reminder(event_registration, custom_message: "Hi<script>alert(1)</script>")
         expect(mail.html_part.body.encoded).to include("Hi")

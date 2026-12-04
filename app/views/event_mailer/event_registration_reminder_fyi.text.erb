@@ -7,7 +7,7 @@ A reminder email was sent to <%= @recipient_labels.size %> registrant<%= "s" if 
 --
 Reminder content sent to each registrant:
 
-<% if @custom_message.present? %><%= strip_tags(@custom_message).strip %>
+<% if @custom_message.present? %><%= plain_text_from_html(@custom_message) %>
 
 <% end %><% unless @hide_event_card %><%= @event.title %>
 <% Time.use_zone(@time_zone) do %><% if event_dates_detail_label(@event.object).present? %><%= event_dates_detail_label(@event.object) %>

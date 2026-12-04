@@ -51,6 +51,12 @@ RSpec.describe NotificationDecorator, type: :decorator do
       expect(notification.decorate.body_text).to eq("Thu, Jul 23 @ 9 am\nFri, Jul 24 @ 4:30 pm PDT")
     end
 
+    it "decodes HTML codes in a plain-text body" do
+      notification = build_stubbed(:notification, email_body_text: "you&#39;re in &amp; &quot;set&quot;&nbsp;now")
+
+      expect(notification.decorate.body_text).to eq("you're in & \"set\" now")
+    end
+
     it "is nil without a body" do
       expect(build_stubbed(:notification, email_body_text: nil).decorate.body_text).to be_nil
     end

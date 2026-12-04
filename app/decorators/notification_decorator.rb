@@ -51,10 +51,10 @@ class NotificationDecorator < ApplicationDecorator
 
   BLOCK_ELEMENTS = "p, div, h1, h2, h3, h4, h5, h6, li, tr, table".freeze
 
-  # An HTML-only email was saved with its HTML as the text body too; older event
-  # emails carry a stray <br> from the event times in their text part.
+  # An HTML-only email was saved with its HTML as the text body too; older text
+  # parts carry a stray <br> (event times) or HTML codes like &#39; (reminders).
   def body_text
-    return email_body_text&.gsub(/<br\s*\/?>/i, "\n") unless email_body_text.to_s.match?(/\A\s*</)
+    return decode_plain_text(email_body_text) unless email_body_text.to_s.match?(/\A\s*</)
 
     doc = Nokogiri::HTML(email_body_text)
     doc.css("head, style, script").remove
@@ -268,6 +268,12 @@ class NotificationDecorator < ApplicationDecorator
   end
 
   private
+
+  def decode_plain_text(text)
+    return if text.nil?
+
+    CGI.unescapeHTML(text.gsub(/<br\s*\/?>/i, "\n").gsub("&nbsp;", " "))
+  end
 
   def queued_on
     created_at.in_time_zone.strftime("%-m/%-d/%y %-l:%M %p")
