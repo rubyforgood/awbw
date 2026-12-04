@@ -148,9 +148,11 @@ class Allocation < ApplicationRecord
       "Wait for the online checkout to expire before recording a manual payment or credit.")
   end
 
+  # Checked against the balance a transfer carries, so money on the destination counts here too.
   def within_allocatable_cost
     messages = COST_ERRORS.fetch(allocatable_type)
-    cost_cents = allocatable.cost_cents.to_i
+    billing = allocatable.billing_registration
+    cost_cents = billing.cost_cents.to_i
 
     if cost_cents <= 0
       errors.add(:base, messages[:no_cost])
@@ -161,7 +163,7 @@ class Allocation < ApplicationRecord
     # Lowering an allocation can't overshoot further — and is how an overage gets fixed.
     return if persisted? && amount.to_i <= amount_was.to_i
 
-    other_total = allocatable.allocations_sum
+    other_total = billing.allocations_sum
     other_total -= amount_was if persisted?
 
     if other_total >= cost_cents

@@ -164,6 +164,19 @@ RSpec.describe "Scholarships", type: :request do
       # $50 owed + this award's $50.
       expect(response.body).to match(/<input(?=[^>]*name="scholarship\[amount_dollars\]")(?=[^>]*max="100.0")[^>]*>/)
     end
+
+    it "caps a transferred-out registration's award at the balance shared with its destination" do
+      registration.update!(status: "transferred_out")
+      destination = create(:event_registration, registrant: registration.registrant, transferred_from_registration: registration)
+      create(:allocation, allocatable: destination, amount: 3000,
+        source: create(:payment, amount_cents: 3000, amount_cents_remaining: 3000))
+
+      get edit_scholarship_path(scholarship)
+
+      # $20 owed + this award's $50.
+      expect(response.body).to match(/<input(?=[^>]*name="scholarship\[amount_dollars\]")(?=[^>]*max="70.0")[^>]*>/)
+      expect(response.body).to include("$20")
+    end
   end
 
   describe "PATCH /scholarships/:id from the registrants roster (no return_to)" do
