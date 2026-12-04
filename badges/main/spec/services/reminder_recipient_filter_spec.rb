@@ -199,25 +199,6 @@ RSpec.describe ReminderRecipientFilter do
       end
     end
 
-    context "scholarship survey" do
-      before do
-        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
-        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
-      end
-
-      let!(:filled) { registration(first_name: "Filled").tap { |r| award_scholarship(r).update!(agreement_signed: true) && r.mark_post_survey_completed! } }
-      let!(:outstanding) { registration(first_name: "Owes").tap { |r| award_scholarship(r).update!(agreement_signed: true) } }
-      let!(:unsigned) { registration(first_name: "Unsigned").tap { |r| award_scholarship(r) } }
-
-      it "filters recipients who filled out the survey" do
-        expect(matched({ scholarship: "survey_done" }, [ filled, outstanding, unsigned ])).to eq([ filled.id ].to_set)
-      end
-
-      it "filters recipients whose open survey is not filled out" do
-        expect(matched({ scholarship: "survey_not_done" }, [ filled, outstanding, unsigned ])).to eq([ outstanding.id ].to_set)
-      end
-    end
-
     context "account status" do
       let!(:no_account) { registration(first_name: "None", user: nil) }
       let!(:has_access) { registration(first_name: "Open") }

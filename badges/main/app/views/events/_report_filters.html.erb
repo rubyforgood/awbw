@@ -3,7 +3,6 @@
     events scholarship report and the /scholarships index. `event_all_label`
     overrides the Event dropdown's blank option. %>
 <%= render "events/time_period_filter" %>
-<%= render "events/event_filter", all_label: local_assigns.fetch(:event_all_label, "All trainings"),
-      wrapper_class: local_assigns.fetch(:event_wrapper_class, "w-full sm:w-96") %>
+<%= render "events/event_filter", all_label: local_assigns.fetch(:event_all_label, "All trainings") %>
 <%= render "events/event_search_filter" %>
 <%= render "events/funder_filter" %>
