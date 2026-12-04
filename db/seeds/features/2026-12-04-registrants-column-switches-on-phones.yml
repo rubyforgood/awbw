@@ -6,4 +6,4 @@ action_path: "/events"
 summary: >-
   On a phone or narrow window, the registrants page's column switches wrap onto
   extra lines so you can reach all of them, and the page no longer scrolls
-  sideways or shows a blank strip above the menu bar.
+  sideways.
