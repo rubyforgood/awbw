@@ -9,7 +9,7 @@
 
     <!-- Access -->
     <%= render "shared/filter_select", param: :access, label: "Access",
-          options: [ [ "Invited", "true" ], [ "Not invited", "false" ] ], selected: params[:access],
+          options: User::ACCESS_FILTER_OPTIONS, selected: params[:access],
           blank: "All", field_class: search_field_class, wrapper_class: "w-full lg:w-36" %>
 
     <!-- Confirmation -->

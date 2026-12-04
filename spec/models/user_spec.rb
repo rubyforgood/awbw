@@ -448,9 +448,14 @@ RSpec.describe User do
 
     context 'with and without basic access' do
       let!(:basic_user) { create(:user, confirmed_at: nil) }
+      let!(:revoked_user) { create(:user) }
       let!(:no_access_user) { create(:user, confirmed_at: nil) }
 
-      before { AccountRoles.grant!(basic_user, :basic) }
+      before do
+        AccountRoles.grant!(basic_user, :basic)
+        AccountRoles.grant!(revoked_user, :basic)
+        AccountRoles.end!(revoked_user, :basic, reason: "revoked")
+      end
 
       it 'filters by confirmed false to every unconfirmed user' do
         results = User.search_by_params(confirmed: 'false')
@@ -458,16 +463,21 @@ RSpec.describe User do
         expect(results).not_to include(admin_user, regular_user)
       end
 
-      it 'filters to users with basic access' do
-        results = User.search_by_params(access: 'true')
+      it 'filters to invited users' do
+        results = User.search_by_params(access: 'invited')
         expect(results).to include(basic_user)
-        expect(results).not_to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
+        expect(results).not_to include(revoked_user, admin_user, no_access_user, regular_user, inactive_user, locked_user)
       end
 
-      it 'filters to users without basic access, including admins not yet invited' do
-        results = User.search_by_params(access: 'false')
+      it 'filters to revoked users' do
+        results = User.search_by_params(access: 'revoked')
+        expect(results).to contain_exactly(revoked_user)
+      end
+
+      it 'filters to users who were never invited' do
+        results = User.search_by_params(access: 'never_invited')
         expect(results).to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
-        expect(results).not_to include(basic_user)
+        expect(results).not_to include(basic_user, revoked_user)
       end
     end
 

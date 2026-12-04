@@ -95,22 +95,28 @@ class User < ApplicationRecord
     [ "Confirmed", "true" ]
   ].freeze
   ACCESS_FILTER_OPTIONS = [
-    [ "Invited", "true" ],
-    [ "Not invited", "false" ]
+    [ "Invited", "invited" ],
+    [ "Revoked", "revoked" ],
+    [ "Never invited", "never_invited" ]
   ].freeze
 
-  # All invited users get the basic role.
+  # The three states of the invite ledger: active, ended, or never granted.
   scope :invited, -> { where(id: Role.active.where(role: "basic").select(:user_id)) }
+  scope :revoked, -> {
+    where(id: Role.where(role: "basic").where.not(ended_at: nil).select(:user_id))
+      .where.not(id: Role.active.where(role: "basic").select(:user_id))
+  }
+  scope :never_invited, -> { where.not(id: Role.where(role: "basic").select(:user_id)) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
   def self.search_by_params(params)
     results = is_a?(ActiveRecord::Relation) ? self : all
     results = results.search(params[:search]) if params[:search].present?
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
-    if params[:access] == "true"
-      results = results.invited
-    elsif params[:access] == "false"
-      results = results.where.not(id: User.invited.select(:id))
+    case params[:access]
+    when "invited" then results = results.invited
+    when "revoked" then results = results.revoked
+    when "never_invited" then results = results.never_invited
     end
     case params[:confirmed]
     when "true" then results = results.where.not(confirmed_at: nil)
