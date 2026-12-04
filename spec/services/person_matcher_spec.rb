@@ -36,8 +36,22 @@ RSpec.describe PersonMatcher do
     expect(described_class.call(email: "jamie@example.com", last_name: "Rivera-Cole", first_names: [ "Dana" ])).to be_nil
   end
 
+  it "matches a compound last name written with a space" do
+    expect(described_class.call(email: "jamie@example.com", last_name: "Rivera  Cole", first_names: [ "Jamie" ])).to eq(person)
+  end
+
+  it "matches one part of a compound last name" do
+    expect(described_class.call(email: "jamie@example.com", last_name: "Cole", first_names: [ "Jamie" ])).to eq(person)
+  end
+
+  it "matches a compound last name against a stored single part" do
+    person.update!(last_name: "Rivera")
+
+    expect(described_class.call(email: "jamie@example.com", last_name: "Rivera Cole", first_names: [ "Jamie" ])).to eq(person)
+  end
+
   it "does not match a different last name" do
-    expect(described_class.call(email: "jamie@example.com", last_name: "Cole", first_names: [ "Jamie" ])).to be_nil
+    expect(described_class.call(email: "jamie@example.com", last_name: "Coleman", first_names: [ "Jamie" ])).to be_nil
   end
 
   it "matches on email and last name alone when no first names are given" do
