@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Analytics::PersonTimeline do
+RSpec.describe Analytics::ActivityTimeline do
   describe "#entries" do
     it "merges events and communications into one timeline, newest first" do
       older_event = build_stubbed(:ahoy_event, time: 3.days.ago)

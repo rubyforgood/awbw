@@ -1,8 +1,8 @@
 module Analytics
-  # Merges a person's Ahoy events and communications into one timestamp-ordered
-  # timeline. They live in separate tables, so the merge happens in Ruby — fine
-  # for a bounded, admin-only person history.
-  class PersonTimeline
+  # Merges a person's or org's Ahoy events and communications into one
+  # timestamp-ordered timeline. They live in separate tables, so the merge happens
+  # in Ruby — fine for a bounded, admin-only history.
+  class ActivityTimeline
     Entry = Data.define(:kind, :record, :occurred_at) do
       def communication? = kind == :communication
     end
