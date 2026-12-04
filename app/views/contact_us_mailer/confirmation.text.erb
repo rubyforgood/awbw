@@ -1,0 +1,12 @@
+We received your message
+
+Hello <%= @user.present? ? @user.first_name : @contact_us[:first_name] %>,
+
+Thank you for reaching out. A member of our team will review your inquiry and get back to you as soon as possible.
+
+Subject: <%= @contact_us[:subject] %>
+
+<%= @contact_us[:message] %>
+
+In community,
+AWBW Programs

@@ -14,7 +14,7 @@
 <% body_admin_only = notification.channel != "autoemail" %>
 <% show_body = admin || !body_admin_only %>
 <% subject = notification.email_subject.presence || notification.kind.to_s.humanize %>
-<% body = notification.email_body_text.to_s if show_body %>
+<% body = notification.decorate.body_text.to_s if show_body %>
 <%# The name shown is who the communication is *from* — the sender for outgoing,
     the person themselves for incoming; hover reveals their email when on file. %>
 <% decorated = notification.decorate %>
