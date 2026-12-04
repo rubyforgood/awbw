@@ -251,6 +251,7 @@
         </div>
         <% if delete_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: delete_logins[col.name] %></div>
+          <%= delete_logins[col.name].decorate.email_change_note(extra: "mt-1") %>
         <% end %>
         <% if delete_outcome && !delete_outcome.is_a?(Symbol) %>
           <div class="mt-1"><%= render "dedupes/merge_outcome", text: delete_outcome %></div>
@@ -303,6 +304,7 @@
         <% end %>
         <% if keep_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: keep_logins[col.name] %></div>
+          <%= keep_logins[col.name].decorate.email_change_note(extra: "mt-1") %>
         <% end %>
         <% if field_outcomes.dig(col.name, :keep) %>
           <div class="mt-1"><%= render "dedupes/merge_outcome", text: field_outcomes.dig(col.name, :keep) %></div>

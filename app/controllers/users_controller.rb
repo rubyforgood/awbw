@@ -356,7 +356,8 @@ class UsersController < ApplicationController
       candidate_finder: -> { UserServices::DuplicateFinder.new.groups },
       record_label: ->(user) { user.full_name_with_email },
       search_model: SearchController::USER_ANY_STATUS_MODEL,
-      read_only_columns: %w[email super_user confirmed_at last_sign_in_at sign_in_count inactive locked_at],
+      read_only_columns: %w[email unconfirmed_email super_user confirmed_at last_sign_in_at sign_in_count inactive locked_at],
+      column_labels: { "unconfirmed_email" => "Pending email change" },
       editable_columns: %w[time_zone notes],
       reference_columns: UserServices::MergeLogins::REFERENCE_COLUMNS,
       record_extras: ->(user) {

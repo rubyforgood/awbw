@@ -1003,6 +1003,17 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(html.at_css("input[name$='person_to_keep][email_2]']")).to be_present
         end
 
+        it "shows each login's pending email change" do
+          login.update_columns(unconfirmed_email: "keeper.new@example.com")
+          create(:user, person: delete_rec, email: "dup.login@example.com", unconfirmed_email: "dup.new@example.com")
+          delete_rec.update!(email: "dup.login@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          page_text = Nokogiri::HTML(response.body).text.squish
+          expect(page_text).to include("Email change pending: keeper.new@example.com", "Email change pending: dup.new@example.com")
+        end
+
         it "ignores an inline edit to the keeper's primary email" do
           patch dedupe_update_keep_people_path, params: { id: keep.id, person_to_keep: { email: "picked@example.com" } }
 
@@ -2018,6 +2029,15 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Last sign in at", "Sign in count")
         expect(response.body).to include("Signing in as jane.old@example.com stops working")
         expect(response.body).not_to include("Merge blocked")
+      end
+
+      it "shows a pending email change, dropped with the merged-away login" do
+        delete_rec.update_columns(unconfirmed_email: "jane.new@example.com")
+
+        get dedupe_preview_users_path(user_to_keep_id: keep.id, user_to_delete_id: delete_rec.id)
+
+        page_text = Nokogiri::HTML(response.body).text.squish
+        expect(page_text).to include("Pending email change jane.new@example.com Will be dropped")
       end
 
       it "blocks merging logins that belong to different people" do

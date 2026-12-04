@@ -1,0 +1,9 @@
+name: "Merge previews show pending email changes"
+area: people
+display_status: admin_facing
+released_on: 2026-12-03
+action_path: "/people/dedupe_index"
+summary: >-
+  The people and logins merge previews now show any email change still
+  awaiting confirmation. On the logins preview, a change on the login being
+  merged away is marked as dropped.
