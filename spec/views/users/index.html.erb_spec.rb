@@ -15,6 +15,8 @@ RSpec.describe "users/index", type: :view do
   it "renders the search form" do
     expect(rendered).to have_field("search")
     expect(rendered).to have_select("access")
+    expect(rendered).to have_select("inactive")
+    expect(rendered).to have_select("locked")
     expect(rendered).to have_select("super_user")
   end
 

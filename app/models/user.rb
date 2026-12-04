@@ -96,9 +96,10 @@ class User < ApplicationRecord
   ].freeze
   ACCESS_FILTER_OPTIONS = [
     [ "Invited", "invited" ],
-    [ "Revoked", "revoked" ],
-    [ "Never invited", "never_invited" ]
+    [ "Never invited", "never_invited" ],
+    [ "Revoked", "revoked" ]
   ].freeze
+
 
   # The three states of the invite ledger: active, ended, or never granted.
   scope :invited, -> { where(id: Role.active.where(role: "basic").select(:user_id)) }
@@ -121,6 +122,14 @@ class User < ApplicationRecord
     case params[:confirmed]
     when "true" then results = results.where.not(confirmed_at: nil)
     when "false" then results = results.unconfirmed
+    end
+    case params[:inactive]
+    when "true" then results = results.where(inactive: true)
+    when "false" then results = results.where(inactive: [ false, nil ])
+    end
+    case params[:locked]
+    when "true" then results = results.where.not(locked_at: nil)
+    when "false" then results = results.where(locked_at: nil)
     end
     results = results.where("users.sign_in_count > 0") if params[:authenticated] == "true"
     results

@@ -446,6 +446,30 @@ RSpec.describe User do
       expect(results).not_to include(unconfirmed_user)
     end
 
+    it 'filters by legacy inactive accounts' do
+      results = User.search_by_params(inactive: 'true')
+      expect(results).to include(inactive_user)
+      expect(results).not_to include(admin_user, regular_user, locked_user)
+    end
+
+    it 'filters by accounts that are not legacy inactive' do
+      results = User.search_by_params(inactive: 'false')
+      expect(results).to include(admin_user, regular_user, locked_user)
+      expect(results).not_to include(inactive_user)
+    end
+
+    it 'filters by locked accounts' do
+      results = User.search_by_params(locked: 'true')
+      expect(results).to include(locked_user)
+      expect(results).not_to include(admin_user, regular_user, inactive_user)
+    end
+
+    it 'filters by unlocked accounts' do
+      results = User.search_by_params(locked: 'false')
+      expect(results).to include(admin_user, regular_user, inactive_user)
+      expect(results).not_to include(locked_user)
+    end
+
     context 'with and without basic access' do
       let!(:basic_user) { create(:user, confirmed_at: nil) }
       let!(:revoked_user) { create(:user) }

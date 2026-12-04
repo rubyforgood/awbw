@@ -315,6 +315,8 @@ class UsersController < ApplicationController
                            super_user: params[:super_user],
                            access: params[:access],
                            confirmed: params[:confirmed],
+                           inactive: params[:inactive],
+                           locked: params[:locked],
                            sort: params[:sort],
                            direction: params[:direction],
                            page: params[:page],

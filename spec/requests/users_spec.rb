@@ -164,6 +164,28 @@ RSpec.describe "/users", type: :request do
         expect(text).not_to include("settled-user@example.com")
         expect(response.body).to include("confirmed=false")
       end
+
+      it "filters by legacy inactive accounts" do
+        create(:user, email: "dormant@example.com", inactive: true)
+        create(:user, email: "running@example.com")
+
+        get users_url(inactive: "true"), headers: { "Turbo-Frame" => "users_results" }
+
+        text = Nokogiri::HTML(response.body).text
+        expect(text).to include("dormant@example.com")
+        expect(text).not_to include("running@example.com")
+      end
+
+      it "filters by locked accounts" do
+        create(:user, email: "sealed@example.com", locked_at: Time.current)
+        create(:user, email: "open@example.com")
+
+        get users_url(locked: "true"), headers: { "Turbo-Frame" => "users_results" }
+
+        text = Nokogiri::HTML(response.body).text
+        expect(text).to include("sealed@example.com")
+        expect(text).not_to include("open@example.com")
+      end
     end
 
     context "as regular_user" do
