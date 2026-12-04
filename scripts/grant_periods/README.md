@@ -7,12 +7,15 @@ script moves the existing data across.
 
 ## How to run
 
-Prod Rails console, right after the deploy. Paste the **whole file** at once.
+Right after the deploy, on the prod app server:
 
-1. Paste as-is (`DRY_RUN = true`) and read the report. Nothing is written.
-2. Set `DRY_RUN = false` and paste again. One transaction.
+```
+bin/rails runner scripts/grant_periods/backfill_grant_periods.rb                 # dry run, prints the report
+DRY_RUN=false bin/rails runner scripts/grant_periods/backfill_grant_periods.rb   # one transaction
+```
 
-Re-running is a no-op. Writes are credited to the import user (App settings → Default people).
+The logic lives in `GrantPeriodBackfill` (with a spec). Re-running is a no-op. Writes are credited to
+the import user (App settings → Default people).
 
 ## What it does
 
