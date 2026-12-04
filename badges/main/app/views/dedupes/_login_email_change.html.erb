@@ -1,0 +1,7 @@
+<%# A login's pending email change, with what the merge does to it. Locals: login, outcomes ({ login => chip kind }). %>
+<% if (note = login.decorate.email_change_note) %>
+  <div class="mt-1 flex flex-wrap items-center gap-2">
+    <%= note %>
+    <%= render "dedupes/outcome_chip", kind: outcomes[login] if outcomes[login] %>
+  </div>
+<% end %>
