@@ -272,83 +272,39 @@ class EventRegistration < ApplicationRecord
   scope :registrant_topic_subscription, ->(type_id) {
     where(registrant_id: TopicSubscription.active.where(topic_subscription_type_id: type_id).select(:person_id)).distinct
   }
-  scope :with_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-      )
-    SQL
-  }
+  scope :with_scholarship, -> { where(holds_scholarship_sql) }
   scope :scholarship_tasks_completed, -> { with_scholarship_where_tasks(true) }
   scope :scholarship_tasks_incomplete, -> { with_scholarship_where_tasks(false) }
-  scope :with_scholarship_where_tasks, ->(completed) {
-    where(<<~SQL.squish, completed)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.tasks_completed = ?
-      )
-    SQL
-  }
-  scope :with_agreed_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.agreement_response_status = 'accepted'
-      )
-    SQL
-  }
+  scope :with_scholarship_where_tasks, ->(completed) { where(holds_scholarship_sql("scholarships.tasks_completed = ?"), completed) }
+  scope :with_agreed_scholarship, -> { where(holds_scholarship_sql("scholarships.agreement_response_status = 'accepted'")) }
   # Awarded but not yet agreed to: still pending or asking for support. Declined
   # awards are left out — those recipients already answered.
   scope :with_unagreed_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.agreement_response_status IN ('pending', 'support_requested')
-      )
-    SQL
+    where(holds_scholarship_sql("scholarships.agreement_response_status IN ('pending', 'support_requested')"))
   }
-  scope :with_undeclined_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.agreement_response_status <> 'declined'
-      )
-    SQL
-  }
+  scope :with_undeclined_scholarship, -> { where(holds_scholarship_sql("scholarships.agreement_response_status <> 'declined'")) }
   # Recipients whose survey is open to them but not filled out — the ones staff can chase.
   scope :scholarship_survey_outstanding, -> {
     candidates = with_undeclined_scholarship.where(post_survey_completed_at: nil).preload(RECIPIENT_SURVEY_PRELOADS)
     where(id: candidates.select(&:recipient_survey_available?).map(&:id))
   }
-  scope :without_scholarship, -> {
-    where(<<~SQL.squish)
-      NOT EXISTS (
+  scope :without_scholarship, -> { where("NOT #{holds_scholarship_sql}") }
+
+  # An award on the registration, or on the one it transferred from — the SQL side
+  # of #effective_scholarships, one hop deep.
+  def self.holds_scholarship_sql(condition = nil)
+    <<~SQL.squish
+      EXISTS (
         SELECT 1 FROM allocations
+        INNER JOIN scholarships ON scholarships.id = allocations.source_id
         WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
           AND allocations.source_type = 'Scholarship'
+          AND allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
+          #{"AND #{condition}" if condition}
       )
     SQL
-  }
+  end
+
   scope :scholarship_status, ->(value) {
     case value
     when "yes" then with_scholarship

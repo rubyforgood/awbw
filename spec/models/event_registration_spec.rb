@@ -1070,12 +1070,14 @@ RSpec.describe EventRegistration, type: :model do
   end
 
   describe ".scholarship_status survey options" do
-    let(:event) do
+    def event_with_open_survey
       create(:event, cost_cents: 50_000).tap do |event|
         callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
         callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
       end
     end
+
+    let(:event) { event_with_open_survey }
 
     def recipient(status: "accepted", survey_completed_at: nil)
       reg = create(:event_registration, event: event, post_survey_completed_at: survey_completed_at)
@@ -1097,6 +1099,17 @@ RSpec.describe EventRegistration, type: :model do
 
     it "survey_not_done matches only recipients whose survey is open to them" do
       expect(EventRegistration.scholarship_status("survey_not_done")).to contain_exactly(outstanding)
+    end
+
+    it "matches a registration through the award on the one it transferred from" do
+      moved_in = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: outstanding)
+      outstanding.update_columns(status: "transferred")
+
+      expect(EventRegistration.scholarship_status("survey_not_done")).to include(moved_in)
+      moved_in.mark_post_survey_completed!
+      expect(EventRegistration.scholarship_status("survey_done")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("agreed")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("no")).not_to include(moved_in)
     end
   end
 
