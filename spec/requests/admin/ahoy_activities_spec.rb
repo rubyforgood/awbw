@@ -625,6 +625,24 @@ RSpec.describe "Admin::AhoyActivities", type: :request do
         expect(table_text.index("Comms row marker xyz")).to be < table_text.index("Zelda Timelinerow")
       end
 
+      it "sorts the person's timeline oldest first, communications included" do
+        person = create(:person, first_name: "Olive", last_name: "Sortrow")
+        create(:notification, recipient_email: person.communications_email,
+                              email_subject: "Newer comm marker", created_at: 1.day.ago)
+        create(:ahoy_event, name: "update.person", visit: visit_for_admin,
+                            resource_type: "Person", resource_id: person.id, time: 2.days.ago,
+                            properties: { "resource_type" => "Person", "resource_id" => person.id })
+
+        get index_path, params: { person_id: person.id, time_period: "all_time", audience: %w[visitors users staff],
+                                  sort: "time", direction: "asc" }, headers: frame_headers
+
+        doc = Nokogiri::HTML(response.body)
+        table_text = doc.at_css("table.responsive-table").text
+        expect(table_text.index("Olive Sortrow")).to be < table_text.index("Newer comm marker")
+        sort_hrefs = doc.css("table.responsive-table thead a").map { |a| a["href"] }
+        expect(sort_hrefs).to include(a_string_including("sort=user", "person_id=#{person.id}"))
+      end
+
       it "labels an incoming communication as Received" do
         person = create(:person)
         create(:notification, :incoming, recipient_email: person.communications_email, email_subject: "Inbound note")
