@@ -45,6 +45,12 @@ RSpec.describe NotificationDecorator, type: :decorator do
       expect(notification.decorate.body_text).to eq("We received your message\nHello Kim,\nLine one\nline two & more")
     end
 
+    it "breaks the line at a stray <br> in a plain-text body" do
+      notification = build_stubbed(:notification, email_body_text: "Thu, Jul 23 @ 9 am<br>Fri, Jul 24 @ 4:30 pm PDT")
+
+      expect(notification.decorate.body_text).to eq("Thu, Jul 23 @ 9 am\nFri, Jul 24 @ 4:30 pm PDT")
+    end
+
     it "is nil without a body" do
       expect(build_stubbed(:notification, email_body_text: nil).decorate.body_text).to be_nil
     end

@@ -51,9 +51,10 @@ class NotificationDecorator < ApplicationDecorator
 
   BLOCK_ELEMENTS = "p, div, h1, h2, h3, h4, h5, h6, li, tr, table".freeze
 
-  # An HTML-only email was saved with its HTML as the text body too.
+  # An HTML-only email was saved with its HTML as the text body too; older event
+  # emails carry a stray <br> from the event times in their text part.
   def body_text
-    return email_body_text unless email_body_text.to_s.match?(/\A\s*</)
+    return email_body_text&.gsub(/<br\s*\/?>/i, "\n") unless email_body_text.to_s.match?(/\A\s*</)
 
     doc = Nokogiri::HTML(email_body_text)
     doc.css("head, style, script").remove
