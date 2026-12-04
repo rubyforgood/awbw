@@ -2,12 +2,14 @@ name: "Filter scholarship recipients by whether they filled out the survey"
 area: scholarships
 display_status: admin_facing
 released_on: 2026-12-03
-action_path: /scholarships?survey=not_completed
+action_path: /scholarships?scholarship=survey_not_done
 pr_number: 3141
 summary: >-
-  The scholarships list has a new Survey filter and column, so you can see who
-  has and hasn't filled out the scholarship recipient survey and follow up.
+  The scholarships list has a new Status filter (agreement, tasks, and survey)
+  and a Survey column, so you can see who has and hasn't filled out the
+  scholarship recipient survey and follow up.
 pro_tips:
-  - "Not filled out lists only recipients whose survey is open: agreement signed and the survey's open date passed."
+  - "Status uses the same choices as the Scholarship filter on an event's registrants list."
+  - "Survey not filled out lists only recipients whose survey is open: agreement signed and the survey's open date passed."
   - "Hover a Yes in the Survey column to see the date it was filled out. A dash means the survey isn't open to them yet."
   - "Combine it with the Funder filter to chase surveys a funder needs."

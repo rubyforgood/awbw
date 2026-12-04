@@ -27,12 +27,12 @@
     <%# Shared scholarship-report filters: time period, training, abbreviation, funder. %>
     <%= form_with url: scholarships_path, method: :get, local: true, class: "flex flex-wrap items-end gap-4 mb-6" do %>
       <% if params[:recipient_id].present? %><%= hidden_field_tag :recipient_id, params[:recipient_id] %><% end %>
-      <%= render "events/report_filters", event_wrapper_class: "w-full sm:w-72" %>
-      <div class="w-full sm:w-40">
-        <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="survey">Survey</label>
-        <%= select_tag :survey,
-              options_for_select([ [ "Filled out", "completed" ], [ "Not filled out", "not_completed" ] ], @survey_filter),
-              include_blank: "Any",
+      <%= render "events/report_filters", event_wrapper_class: "w-full sm:w-60" %>
+      <div class="w-full sm:w-48">
+        <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="scholarship">Status</label>
+        <%= select_tag :scholarship,
+              options_for_select(Scholarship::STATUS_FILTER_OPTIONS, @status_filter),
+              include_blank: "Any status",
               class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
               onchange: "this.form.requestSubmit()" %>
       </div>

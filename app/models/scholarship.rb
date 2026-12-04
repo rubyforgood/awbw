@@ -10,6 +10,9 @@ class Scholarship < ApplicationRecord
 
   AGREEMENT_RESPONSE_STATUSES = %w[pending accepted declined support_requested].freeze
 
+  # The registrants roster's Scholarship-status options that apply to a single award.
+  STATUS_FILTER_OPTIONS = EventRegistration::SCHOLARSHIP_STATUS_FILTER_OPTIONS.reject { |_, value| value.in?(%w[ yes no ]) }.freeze
+
   # Statuses that stash the recipient's free-text note for the history row.
   REASON_BEARING_STATUSES = %w[declined support_requested].freeze
 
@@ -63,6 +66,19 @@ class Scholarship < ApplicationRecord
   # The recipient survey stamps the registration the award counts toward.
   def survey_completed?
     award_registration&.post_survey_completed? || false
+  end
+
+  # Mirrors EventRegistration.scholarship_status for one award.
+  def matches_status?(value)
+    case value
+    when "agreed" then agreement_signed?
+    when "not_agreed" then agreement_pending? || agreement_support_requested?
+    when "complete" then tasks_completed?
+    when "incomplete" then !tasks_completed?
+    when "survey_done" then survey_completed?
+    when "survey_not_done" then survey_open? && !survey_completed?
+    else true
+    end
   end
 
   # Open once the recipient has signed and the training's survey has opened.

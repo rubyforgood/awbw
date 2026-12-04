@@ -532,7 +532,7 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       expect(response.body).not_to include("Dropped Two")
     end
 
-    describe "survey filter" do
+    describe "status filter" do
       def training(survey_open: true)
         event = create(:event, facilitator_training: true, cost_cents: 50_000)
         callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
@@ -566,18 +566,25 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       end
 
       it "lists only recipients who filled out the survey" do
-        get scholarships_path(survey: "completed")
+        get scholarships_path(scholarship: "survey_done")
 
         expect(response.body).to include("Filled Recipient")
         expect(response.body).not_to include("Pending Recipient", "Declined Recipient", "Grantonly Recipient")
       end
 
       it "lists only recipients whose survey is open and not filled out" do
-        get scholarships_path(survey: "not_completed")
+        get scholarships_path(scholarship: "survey_not_done")
 
         expect(response.body).to include("Pending Recipient")
         expect(response.body).not_to include("Filled Recipient", "Unsigned Recipient", "Upcoming Recipient",
                                              "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "shares the roster's agreement and tasks options" do
+        get scholarships_path(scholarship: "not_agreed")
+
+        expect(response.body).to include("Unsigned Recipient", "Grantonly Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Pending Recipient", "Declined Recipient")
       end
 
       it "reads the survey off the registration a transferred award counts toward" do
@@ -587,7 +594,7 @@ RSpec.describe "GET /scholarships (index)", type: :request do
                transferred_from_registration: origin, post_survey_completed_at: Time.current)
         origin.update_columns(status: "transferred")
 
-        get scholarships_path(survey: "completed")
+        get scholarships_path(scholarship: "survey_done")
 
         expect(response.body).to include("Moved Recipient")
       end

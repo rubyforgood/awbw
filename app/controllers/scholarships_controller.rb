@@ -2,12 +2,10 @@ class ScholarshipsController < ApplicationController
   before_action :set_scholarship, only: [ :show, :edit, :update, :destroy, :toggle_tasks, :reoffer ]
   before_action :set_grant, only: [ :new, :create ]
 
-  SURVEY_FILTERS = %w[completed not_completed].freeze
-
   def index
     authorize! Scholarship
     set_report_filter_state
-    grouping = ScholarshipsGrouping.new(survey_filtered(filtered_scholarships))
+    grouping = ScholarshipsGrouping.new(status_filtered(filtered_scholarships))
     @funder_groups = grouping.funder_groups
     @scholarships_count = grouping.total_count
     @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder)
@@ -160,17 +158,15 @@ class ScholarshipsController < ApplicationController
     scope
   end
 
-  # Narrows by the recipient survey, read off each award's registration.
-  def survey_filtered(scholarships)
+  # The roster's Scholarship-status vocabulary, applied per award.
+  def status_filtered(scholarships)
     scholarships = scholarships.to_a
     registrations = scholarships.filter_map(&:award_registration)
     ActiveRecord::Associations::Preloader.new(records: registrations, associations: EventRegistration::RECIPIENT_SURVEY_PRELOADS).call
-    @survey_filter = params[:survey].presence_in(SURVEY_FILTERS)
-    case @survey_filter
-    when "completed" then scholarships.select(&:survey_completed?)
-    when "not_completed" then scholarships.select { |scholarship| scholarship.survey_open? && !scholarship.survey_completed? }
-    else scholarships
-    end
+    @status_filter = params[:scholarship].presence_in(Scholarship::STATUS_FILTER_OPTIONS.map(&:last))
+    return scholarships unless @status_filter
+
+    scholarships.select { |scholarship| scholarship.matches_status?(@status_filter) }
   end
 
   # Event ids matching the year / specific-event / search filters, or nil

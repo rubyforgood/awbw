@@ -116,10 +116,10 @@ class EventRegistration < ApplicationRecord
     [ "All recipients", "yes" ],
     [ "Agreed", "agreed" ],
     [ "Not agreed yet", "not_agreed" ],
-    [ "Tasks complete", "complete" ],
-    [ "Tasks not complete", "incomplete" ],
     [ "Survey filled out", "survey_done" ],
     [ "Survey not filled out", "survey_not_done" ],
+    [ "Tasks complete", "complete" ],
+    [ "Tasks not complete", "incomplete" ],
     [ "No scholarship", "no" ]
   ].freeze
   # What #recipient_survey_available? reads, preloaded so a list checks it without per-row queries.
