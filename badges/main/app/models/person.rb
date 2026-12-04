@@ -123,6 +123,21 @@ class Person < ApplicationRecord
     name&.strip&.gsub(DASH_VARIANTS, "-")
   end
 
+  NAME_PART_SEPARATORS = /[\s-]+/
+
+  def self.name_parts(name)
+    normalize_name(name).to_s.downcase.split(NAME_PART_SEPARATORS).compact_blank
+  end
+
+  # "Smith-Jones", "Smith Jones", and "Smith" all share a part, so a registrant who drops or respaces half a compound name stays one person.
+  def self.last_names_overlap?(one, other)
+    parts = name_parts(one)
+    other_parts = name_parts(other)
+    return false if parts.empty? || other_parts.empty?
+
+    (parts - other_parts).empty? || (other_parts - parts).empty?
+  end
+
   def self.same_name?(one, other)
     one.to_s.squish.casecmp?(other.to_s.squish)
   end
