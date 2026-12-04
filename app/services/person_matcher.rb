@@ -9,7 +9,7 @@ class PersonMatcher
 
   def initialize(email:, last_name:, first_names: nil)
     @email = email.to_s.strip.downcase
-    @last_name = Person.normalize_name(last_name).to_s.downcase
+    @last_name = last_name
     @first_names = first_names&.filter_map { |name| Person.normalize_name(name)&.downcase.presence }&.uniq
   end
 
@@ -18,14 +18,19 @@ class PersonMatcher
   end
 
   # Everyone the name + email reaches, for a caller that has to tell one match from
-  # several rather than take the first. Distinct, since the login join lists a person
-  # once per account they hold.
+  # several rather than take the first.
   def matches
-    return Person.none if @email.blank? || @last_name.blank?
-    return Person.none if @first_names&.empty?
+    return [] if @email.blank? || Person.name_parts(@last_name).empty?
+    return [] if @first_names&.empty?
 
+    sharing_email.select { |person| Person.last_names_overlap?(person.last_name, @last_name) }
+  end
+
+  private
+
+  # Distinct, since the login join lists a person once per account they hold.
+  def sharing_email
     scope = Person.left_joins(:user).distinct
-      .where("LOWER(people.last_name) = ?", @last_name)
       .where("LOWER(people.email) = :email OR LOWER(people.email_2) = :email OR LOWER(users.email) = :email", email: @email)
     scope = scope.where(
       "LOWER(people.first_name) IN (:names) OR LOWER(COALESCE(people.legal_first_name, '')) IN (:names)",
