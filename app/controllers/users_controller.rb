@@ -379,7 +379,11 @@ class UsersController < ApplicationController
         end
         blocks
       },
+      merge_outcomes: ->(keep, delete) {
+        UserServices::MergeLogins.takes_pending_email?(keep, delete) ? { fields: { "unconfirmed_email" => { delete: :moves } } } : {}
+      },
       merge_keeper: ->(keep, delete) {
+        UserServices::MergeLogins.carry_pending_email(keep, delete)
         keep.person_id ||= delete.person_id
         @merged_login_id = delete.id
       },
