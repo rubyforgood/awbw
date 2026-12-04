@@ -50,14 +50,28 @@ RSpec.describe UserDecorator do
       expect(milestones.map(&:date)).to eq([ "Oct 3, 2026", nil, nil, nil ])
     end
 
-    it "counts an undated step as reached when a later one is" do
+    it "counts an undated created step as reached when a later one is" do
       user = build(:user, created_at: nil, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
 
       milestones = user.decorate.account_milestones
 
-      expect(milestones.map(&:state)).to all(eq(:reached))
+      expect(milestones.map(&:state)).to eq(%i[reached pending reached reached])
       expect(milestones.last.label).to eq("Current login")
       expect(milestones.last.date).to eq("Nov 20, 2026")
+    end
+
+    it "shows access revoked with the date and actor" do
+      user = create(:user)
+      admin = create(:user, :admin)
+      AccountRoles.grant!(user, :basic)
+      AccountRoles.end!(user, :basic, reason: "revoked", by: admin)
+
+      milestone = user.reload.decorate.account_milestones[1]
+
+      expect(milestone.state).to eq(:admin_revoked)
+      expect(milestone.label).to eq("Access revoked")
+      expect(milestone.date).to eq(Time.current.strftime("%b %-d, %Y"))
+      expect(milestone.detail).to start_with("By ")
     end
 
     it "keeps access pending when the account is confirmed without an access role" do

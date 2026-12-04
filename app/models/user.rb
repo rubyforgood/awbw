@@ -295,6 +295,18 @@ class User < ApplicationRecord
     roles.any? { |role| role.ended_at.nil? && role.role == "basic" }
   end
 
+  def higher_access?
+    super_user? || paid_member? || roles.any? { |role| role.ended_at.nil? && role.role != "basic" }
+  end
+
+  def basic_revoked_at
+    roles.detect { |role| role.role == "basic" }&.ended_at
+  end
+
+  def basic_revoked_by
+    roles.detect { |role| role.role == "basic" }&.ended_by
+  end
+
   def can_receive_sign_in_link?
     basic_access? && !inactive? && locked_at.nil?
   end

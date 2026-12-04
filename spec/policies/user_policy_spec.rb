@@ -52,6 +52,13 @@ RSpec.describe UserPolicy, type: :policy do
       expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
     end
 
+    it "denies an account with a higher role" do
+      target = create(:user)
+      AccountRoles.grant!(target, :member)
+
+      expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
+    end
+
     it "denies a regular user" do
       target = create(:user)
       AccountRoles.grant!(target, :basic)

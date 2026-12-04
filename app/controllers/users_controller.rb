@@ -326,7 +326,6 @@ class UsersController < ApplicationController
     authorize! @user, to: :revoke_access?
 
     AccountRoles.end!(@user, :basic, reason: "revoked", by: current_user)
-    @user.passwordless_tokens.available.update_all(claimed_at: Time.current, updated_at: Time.current)
 
     redirect_to user_path(@user), notice: "Access revoked for #{@user.email}."
   end

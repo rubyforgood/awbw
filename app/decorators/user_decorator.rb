@@ -88,24 +88,33 @@ class UserDecorator < ApplicationDecorator
   # still be waiting for an admin to grant basic access.
   def account_milestones
     dates = ACCOUNT_MILESTONES.map { |_, _, attribute| public_send(attribute) }
-    reached = ACCOUNT_MILESTONES.each_with_index.map do |(_, _, attribute), index|
+    states = ACCOUNT_MILESTONES.each_with_index.map do |(_, _, attribute), index|
       if attribute == :access_granted_at
-        access_granted_at.present? || latest_sign_in_at.present?
+        if basic_revoked_at.present? && access_granted_at.nil?
+          :admin_revoked
+        elsif access_granted_at.present?
+          :reached
+        else
+          :pending
+        end
       else
-        dates.drop(index).any?(&:present?)
+        dates.drop(index).any?(&:present?) ? :reached : :pending
       end
     end
 
     ACCOUNT_MILESTONES.each_with_index.map do |(reached_label, pending_label, attribute), index|
-      state = reached[index] ? :reached : :pending
-      detail = milestone_detail(index) if reached[index]
-      Milestone.new(label: reached[index] ? reached_label : pending_label, date: short_date(dates[index]), detail:, state:, key: attribute)
+      state = states[index]
+      label = state == :admin_revoked ? "Access revoked" : (state == :reached ? reached_label : pending_label)
+      date = state == :admin_revoked ? basic_revoked_at : dates[index]
+      detail = milestone_detail_for(state, index)
+      Milestone.new(label:, date: short_date(date), detail:, state:, key: attribute)
     end
   end
 
   # Admin grants and removals slot in by date among the reached steps, ahead of a Locked or Inactive stop.
   def account_timeline
     times = ACCOUNT_MILESTONES.map { |_, _, attribute| public_send(attribute) }
+    times[1] = basic_revoked_at if basic_revoked_at.present? && access_granted_at.nil?
     steps = account_milestones.zip(times)
     admin_changes.each do |event|
       index = steps.index { |step, time| step.state == :pending || time&.after?(event.time) } || steps.size
@@ -216,6 +225,14 @@ class UserDecorator < ApplicationDecorator
     case ACCOUNT_MILESTONES[index].last
     when :created_at then created_by && "By #{created_by.full_name}"
     when :latest_sign_in_at then h.pluralize(sign_in_count, "login") if sign_in_count.positive?
+    end
+  end
+
+  def milestone_detail_for(state, index)
+    if state == :admin_revoked
+      basic_revoked_by && "By #{basic_revoked_by.full_name}"
+    elsif state == :reached
+      milestone_detail(index)
     end
   end
 

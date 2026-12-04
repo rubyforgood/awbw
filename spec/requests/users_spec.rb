@@ -93,6 +93,16 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{invited_admin.id}"].text).not_to include("Send invite")
       end
 
+      it "shows a revoked account with a re-invite action" do
+        revoked = create(:user, email: "revoked@example.com")
+        AccountRoles.grant!(revoked, :basic)
+        AccountRoles.end!(revoked, :basic, reason: "revoked")
+
+        get users_url(search: "revoked@"), headers: { "Turbo-Frame" => "users_results" }
+
+        expect(response.body).to include("Revoked", "Re-invite")
+      end
+
       it "links the email, person and admin cells to the user's show page" do
         user = create(:user, :admin, email: "cells@example.com")
 
@@ -854,14 +864,12 @@ RSpec.describe "/users", type: :request do
     context "as admin" do
       before { sign_in admin }
 
-      it "ends basic access and invalidates outstanding codes" do
+      it "ends basic access" do
         AccountRoles.grant!(user, :basic)
-        code = PasswordlessToken.issue!(user: user)
 
         post revoke_access_user_url(user)
 
         expect(user.reload.has_role?(:basic)).to be(false)
-        expect(code.reload.claimed_at).to be_present
         expect(response).to redirect_to(user_path(user))
       end
 

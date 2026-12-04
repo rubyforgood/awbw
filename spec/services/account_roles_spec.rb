@@ -25,6 +25,12 @@ RSpec.describe AccountRoles do
       expect(user.has_role?(:manager, on: organization)).to be(true)
     end
 
+    it "grants basic when granting a higher role" do
+      described_class.grant!(user, :member)
+
+      expect(user.reload.has_role?(:basic)).to be(true)
+    end
+
     it "returns the existing active role without writing" do
       role = described_class.grant!(user, :basic, by: admin)
       role.update!(granted_at: 1.week.ago)
@@ -68,6 +74,21 @@ RSpec.describe AccountRoles do
         updated_by: admin
       )
       expect(role.ended_at).to be_present
+    end
+
+    it "logs access grant and revoke events" do
+      expect(Analytics::LifecycleBuffer).to receive(:push).with(hash_including(name: "auth.access_granted")).once
+      expect(Analytics::LifecycleBuffer).to receive(:push).with(hash_including(name: "auth.access_revoked")).once
+
+      described_class.grant!(user, :basic)
+      described_class.end!(user, :basic, reason: "revoked")
+    end
+
+    it "does not end basic while a higher role is active" do
+      described_class.grant!(user, :member)
+      described_class.end!(user, :basic, reason: "revoked")
+
+      expect(user.reload.has_role?(:basic)).to be(true)
     end
 
     it "does nothing when there is no active role" do

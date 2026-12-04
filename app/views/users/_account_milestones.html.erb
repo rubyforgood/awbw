@@ -29,8 +29,9 @@
         <span class="block"><%= step.detail %></span>
       <% end %>
       <% if step.key == :access_granted_at && !account.basic_access? && allowed_to?(:send_invite?, account) %>
-        <%= button_to "Send email invite", send_invite_user_path(account, return_to: "user"),
-                      method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm) %>
+        <%= button_to(account.basic_revoked_at.present? ? "Re-invite" : "Send email invite",
+                      send_invite_user_path(account, return_to: "user"),
+                      method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm)) %>
       <% elsif step.key == :access_granted_at && allowed_to?(:revoke_access?, account) %>
         <%= button_to "Revoke access", revoke_access_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2",
