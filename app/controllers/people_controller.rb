@@ -685,10 +685,20 @@ class PeopleController < ApplicationController
 
   def login_fold_outcomes(keep, delete)
     primary = primary_login(keep, delete)
-    records = folded_logins(keep, delete).to_h do |login|
+    folded = folded_logins(keep, delete)
+    return {} if folded.empty?
+
+    records = folded.to_h do |login|
       [ login, { text: "folds into #{primary.email}; signing in as #{login.email} stops working", loss: true } ]
     end
-    records.empty? ? {} : { records: records }
+    # Logins fold in id order, so only the first pending change reaches a keeper without one.
+    moved = false
+    pending_emails = folded.select { |login| login.unconfirmed_email.present? }.to_h do |login|
+      moves = !moved && UserServices::MergeLogins.takes_pending_email?(primary, login)
+      moved ||= moves
+      [ login, moves ? :moves : :dropped ]
+    end
+    { records: records, pending_emails: pending_emails }
   end
 
   # Runs after the people merge, so every folded login already points at the kept person.

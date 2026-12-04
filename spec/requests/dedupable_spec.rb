@@ -1003,6 +1003,47 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(html.at_css("input[name$='person_to_keep][email_2]']")).to be_present
         end
 
+        it "shows each login's pending email change, dropped with a folded login" do
+          login.update_columns(unconfirmed_email: "keeper.new@example.com", last_sign_in_at: 1.day.ago)
+          create(:user, person: delete_rec, email: "dup.login@example.com", unconfirmed_email: "dup.new@example.com")
+          delete_rec.update!(email: "dup.login@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          pending_text = ->(email) { Nokogiri::HTML(response.body).at_xpath("//span[contains(., 'Email change pending: #{email}')]/..").text.squish }
+          expect(pending_text.call("dup.new@example.com")).to include("Will be dropped")
+          expect(pending_text.call("keeper.new@example.com")).not_to include("Will be dropped")
+        end
+
+        it "marks only the first folded login's pending email change as moving" do
+          login.update_columns(last_sign_in_at: 1.day.ago)
+          first, second = %w[first second].map do |name|
+            create(:user, person: delete_rec, email: "#{name}.login@example.com").tap { |user| user.update_columns(unconfirmed_email: "#{name}.new@example.com") }
+          end
+          delete_rec.update!(email: first.email, email_2: second.email)
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          pending_text = ->(email) { Nokogiri::HTML(response.body).at_xpath("//span[contains(., 'Email change pending: #{email}')]/..").text.squish }
+          expect(pending_text.call("first.new@example.com")).to include("Moves to keeper")
+          expect(pending_text.call("second.new@example.com")).to include("Will be dropped")
+        end
+
+        it "moves a folded login's pending email change to the kept login" do
+          login.update_columns(last_sign_in_at: 1.day.ago)
+          dup_login = create(:user, person: delete_rec, email: "dup.login@example.com")
+          dup_login.update_columns(unconfirmed_email: "dup.new@example.com", confirmation_token: "dup-token")
+          delete_rec.update!(email: "dup.login@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+          pending = Nokogiri::HTML(response.body).at_xpath("//span[contains(., 'Email change pending: dup.new@example.com')]/..")
+          expect(pending.text.squish).to include("Moves to keeper")
+
+          post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+
+          expect(login.reload).to have_attributes(unconfirmed_email: "dup.new@example.com", confirmation_token: "dup-token")
+        end
+
         it "ignores an inline edit to the keeper's primary email" do
           patch dedupe_update_keep_people_path, params: { id: keep.id, person_to_keep: { email: "picked@example.com" } }
 
@@ -2020,6 +2061,25 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).not_to include("Merge blocked")
       end
 
+      it "shows a pending email change that moves to the kept login" do
+        delete_rec.update_columns(unconfirmed_email: "jane.new@example.com")
+
+        get dedupe_preview_users_path(user_to_keep_id: keep.id, user_to_delete_id: delete_rec.id)
+
+        page_text = Nokogiri::HTML(response.body).text.squish
+        expect(page_text).to include("Pending email change jane.new@example.com Moves to keeper")
+      end
+
+      it "marks a pending email change dropped when the kept login has its own" do
+        keep.update_columns(unconfirmed_email: "jane.mine@example.com")
+        delete_rec.update_columns(unconfirmed_email: "jane.new@example.com")
+
+        get dedupe_preview_users_path(user_to_keep_id: keep.id, user_to_delete_id: delete_rec.id)
+
+        page_text = Nokogiri::HTML(response.body).text.squish
+        expect(page_text).to include("Pending email change jane.new@example.com Will be dropped")
+      end
+
       it "blocks merging logins that belong to different people" do
         delete_rec.update!(person: create(:person, first_name: "Other", last_name: "Human", user: nil))
 
@@ -2046,6 +2106,14 @@ RSpec.describe "Dedupable concern", type: :request do
     end
 
     describe "POST dedupe_perform" do
+      it "hands the deleted login's pending email change to the keeper" do
+        delete_rec.update_columns(unconfirmed_email: "jane.new@example.com", confirmation_token: "jane-token")
+
+        post dedupe_perform_users_path, params: { user_to_delete_id: delete_rec.id, user_to_keep_id: keep.id }
+
+        expect(keep.reload).to have_attributes(unconfirmed_email: "jane.new@example.com", confirmation_token: "jane-token")
+      end
+
       it "moves the deleted login's records and history onto the keeper" do
         bookmark = create(:bookmark, user: delete_rec)
         grant = create(:grant, created_by: delete_rec)

@@ -51,6 +51,7 @@
   keep_locked = local_assigns[:locked_columns]&.call(record_to_keep) || {}
   field_outcomes = local_assigns[:merge_outcomes]&.dig(:fields) || {}
   record_outcomes = local_assigns[:merge_outcomes]&.dig(:records) || {}
+  pending_email_outcomes = local_assigns[:merge_outcomes]&.dig(:pending_emails) || {}
   deprecated_columns ||= []
   preview_images ||= nil
   read_only_columns = Array(local_assigns[:read_only_columns]).filter_map { |name| model_class.columns_hash[name.to_s] }
@@ -251,6 +252,7 @@
         </div>
         <% if delete_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: delete_logins[col.name] %></div>
+          <%= render "dedupes/login_email_change", login: delete_logins[col.name], outcomes: pending_email_outcomes %>
         <% end %>
         <% if delete_outcome && !delete_outcome.is_a?(Symbol) %>
           <div class="mt-1"><%= render "dedupes/merge_outcome", text: delete_outcome %></div>
@@ -303,6 +305,7 @@
         <% end %>
         <% if keep_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: keep_logins[col.name] %></div>
+          <%= render "dedupes/login_email_change", login: keep_logins[col.name], outcomes: pending_email_outcomes %>
         <% end %>
         <% if field_outcomes.dig(col.name, :keep) %>
           <div class="mt-1"><%= render "dedupes/merge_outcome", text: field_outcomes.dig(col.name, :keep) %></div>
