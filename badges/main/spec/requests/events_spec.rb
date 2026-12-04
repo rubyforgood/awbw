@@ -2227,6 +2227,37 @@ RSpec.describe "Events", type: :request do
       end
     end
 
+    context "filtering scholarship recipients by survey" do
+      def recipient(first_name, survey_completed_at: nil)
+        reg = create(:event_registration, event: event, post_survey_completed_at: survey_completed_at,
+                     registrant: create(:person, first_name: first_name, last_name: "Recipient"))
+        award = create(:scholarship, recipient: reg.registrant, amount_cents: 0, agreement_response_status: "accepted")
+        create(:allocation, source: award, allocatable: reg, amount: 0)
+      end
+
+      before do
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
+        recipient("Filled", survey_completed_at: 1.day.ago)
+        recipient("Owes")
+      end
+
+      it "lists recipients who still owe the survey" do
+        get registrants_event_path(event, scholarship: "survey_not_done")
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Owes Recipient")
+        expect(response.body).not_to include("Filled Recipient")
+      end
+
+      it "lists recipients who filled out the survey" do
+        get registrants_event_path(event, scholarship: "survey_done")
+
+        expect(response.body).to include("Filled Recipient")
+        expect(response.body).not_to include("Owes Recipient")
+      end
+    end
+
     context "with unknown filter params" do
       it "does not crash on an invalid payment_status" do
         get registrants_event_path(event, payment_status: "bogus")

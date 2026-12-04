@@ -5,7 +5,7 @@ class ScholarshipsController < ApplicationController
   def index
     authorize! Scholarship
     set_report_filter_state
-    grouping = ScholarshipsGrouping.new(filtered_scholarships)
+    grouping = ScholarshipsGrouping.new(status_filtered(filtered_scholarships))
     @funder_groups = grouping.funder_groups
     @scholarships_count = grouping.total_count
     @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder)
@@ -156,6 +156,17 @@ class ScholarshipsController < ApplicationController
     event_ids = filter_event_ids
     scope = scope.for_events(event_ids) if event_ids
     scope
+  end
+
+  # The roster's Scholarship-status vocabulary, applied per award.
+  def status_filtered(scholarships)
+    scholarships = scholarships.to_a
+    registrations = scholarships.filter_map(&:award_registration)
+    ActiveRecord::Associations::Preloader.new(records: registrations, associations: EventRegistration::RECIPIENT_SURVEY_PRELOADS).call
+    @status_filter = params[:scholarship].presence_in(Scholarship::STATUS_FILTER_OPTIONS.map(&:last))
+    return scholarships unless @status_filter
+
+    scholarships.select { |scholarship| scholarship.matches_status?(@status_filter) }
   end
 
   # Event ids matching the year / specific-event / search filters, or nil

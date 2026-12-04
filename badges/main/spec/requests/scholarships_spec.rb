@@ -532,6 +532,76 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       expect(response.body).not_to include("Dropped Two")
     end
 
+    describe "status filter" do
+      def training(survey_open: true)
+        event = create(:event, facilitator_training: true, cost_cents: 50_000)
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"),
+                                                         display_from: survey_open ? 1.day.ago : 1.day.from_now)
+        event
+      end
+
+      def award_for(first_name, survey_completed_at: nil, agreement_response_status: "accepted", survey_open: true)
+        recipient = create(:person, first_name: first_name, last_name: "Recipient")
+        registration = create(:event_registration, registrant: recipient, event: training(survey_open:),
+                              post_survey_completed_at: survey_completed_at)
+        award = create(:scholarship, recipient: recipient, amount_cents: 4_000, grant: create(:grant), agreement_response_status: agreement_response_status)
+        create(:allocation, source: award, allocatable: registration, amount: 4_000)
+        award
+      end
+
+      before do
+        award_for("Filled", survey_completed_at: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 2, 12))
+        award_for("Pending")
+        award_for("Unsigned", agreement_response_status: "pending")
+        award_for("Upcoming", survey_open: false)
+        award_for("Declined", agreement_response_status: "declined")
+        create(:scholarship, grant: create(:grant), recipient: create(:person, first_name: "Grantonly", last_name: "Recipient"))
+      end
+
+      it "shows each award's survey status" do
+        get scholarships_path
+
+        expect(response.body).to include("Survey", "Filled out November 2, 2026", "Survey not open yet")
+      end
+
+      it "lists only recipients who filled out the survey" do
+        get scholarships_path(scholarship: "survey_done")
+
+        expect(response.body).to include("Filled Recipient")
+        expect(response.body).not_to include("Pending Recipient", "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "lists only recipients whose survey is open and not filled out" do
+        get scholarships_path(scholarship: "survey_not_done")
+
+        expect(response.body).to include("Pending Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Unsigned Recipient", "Upcoming Recipient",
+                                             "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "shares the roster's agreement and tasks options" do
+        get scholarships_path(scholarship: "not_agreed")
+
+        expect(response.body).to include("Unsigned Recipient", "Grantonly Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Pending Recipient", "Declined Recipient")
+      end
+
+      it "reads the survey off the last registration in a transfer chain" do
+        award = award_for("Moved")
+        origin = award.reload.allocation.allocatable
+        middle = create(:event_registration, registrant: award.recipient, event: training, transferred_from_registration: origin)
+        create(:event_registration, registrant: award.recipient, event: training,
+               transferred_from_registration: middle, post_survey_completed_at: Time.current)
+        origin.update_columns(status: "transferred")
+        middle.update_columns(status: "transferred")
+
+        get scholarships_path(scholarship: "survey_done")
+
+        expect(response.body).to include("Moved Recipient")
+      end
+    end
+
     it "links a grant group's grant back to the scholarship index via from_scholarships" do
       grant = create(:grant, name: "Marisla")
       create(:scholarship, grant: grant)
