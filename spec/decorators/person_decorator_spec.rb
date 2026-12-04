@@ -438,8 +438,9 @@ RSpec.describe PersonDecorator do
     it "credits community news and resource authors" do
       create(:community_news, author: author)
       create(:resource, author: author)
+      create(:video_recording, author: author)
 
-      expect(labels.call(author)).to include("Community News Author", "Resource Author")
+      expect(labels.call(author)).to include("Community News Author", "Resource Author", "Video Author")
     end
 
     it "credits idea authors, including a story idea's co-author" do
@@ -460,12 +461,13 @@ RSpec.describe PersonDecorator do
       create(:workshop_variation, author: author, created_by: entered_by)
       create(:community_news, author: author, created_by: entered_by)
       create(:resource, author: author, created_by: entered_by)
+      create(:video_recording, author: author, created_by: entered_by)
       create(:story_idea, author: author, created_by: entered_by)
       create(:workshop_idea, author: author, created_by: entered_by)
       create(:workshop_variation_idea, author: author, created_by: entered_by)
 
       expect(labels.call(entered_by.person)).not_to include("Story Author", "Workshop Author", "Workshop Variation Author",
-                                                            "Community News Author", "Resource Author", "Story Idea Author",
+                                                            "Community News Author", "Resource Author", "Video Author", "Story Idea Author",
                                                             "Workshop Idea Author", "Workshop Variation Idea Author")
     end
   end
