@@ -59,6 +59,7 @@
         land the card on everyone's ideas. %>
     <li class="mb-2 break-inside-avoid"><%= index_button person.community_news_as_author, params: { author_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.resources_as_author, params: { author_id: person.id } %></li>
+    <li class="mb-2 break-inside-avoid"><%= index_button person.video_recordings_as_author, params: { author_id: person.id, video_type: "all" } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.stories_as_author, params: { author_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button StoryIdea.created_by_person(person.id), params: { created_by_person_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.workshops_as_author, params: { author_id: person.id } %></li>

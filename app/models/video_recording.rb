@@ -1,8 +1,10 @@
 class VideoRecording < ApplicationRecord
-  include Featureable, Publishable, TagFilterable, Trendable, RichTextSearchable
+  include Featureable, Publishable, TagFilterable, Trendable, RichTextSearchable, AuthorCreditable
+  credits_to_org
 
   has_rich_text :rhino_body
 
+  belongs_to :author, class_name: "Person", inverse_of: :video_recordings_as_author, optional: true
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
 
@@ -72,6 +74,7 @@ class VideoRecording < ApplicationRecord
     resources = resources.title_or_body(params[:search]) if params[:search].present?
     resources = resources.title(params[:title]) if params[:title].present?
     resources = resources.body(params[:body]) if params[:body].present?
+    resources = resources.authored_by(params[:author_id])
     if visibility_params_present?(params)
       resources = apply_visibility_filters(resources, params)
     elsif params[:published].present?

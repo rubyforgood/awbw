@@ -50,6 +50,8 @@ class Person < ApplicationRecord
            dependent: :restrict_with_error
   has_many :resources_as_author, inverse_of: :author, class_name: "Resource", foreign_key: :author_id,
            dependent: :restrict_with_error
+  has_many :video_recordings_as_author, inverse_of: :author, class_name: "VideoRecording", foreign_key: :author_id,
+           dependent: :restrict_with_error
   has_many :story_ideas_as_author, inverse_of: :author, class_name: "StoryIdea", foreign_key: :author_id,
            dependent: :restrict_with_error
   has_many :story_ideas_as_co_author, inverse_of: :co_author, class_name: "StoryIdea", foreign_key: :co_author_id,

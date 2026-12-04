@@ -6,6 +6,7 @@
                 autocomplete: "off",
                 local: false,
                 class: "space-y-4" do |f| %>
+    <%= hidden_field_tag :author_id, @author.id if @author %>
     <div class="flex flex-wrap items-end gap-4">
       <%= render "shared/filter_text", param: :search, label: "Title or body contains",
             placeholder: "e.g. Profile, Workshop search…",
