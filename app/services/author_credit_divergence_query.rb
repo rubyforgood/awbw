@@ -17,6 +17,7 @@ class AuthorCreditDivergenceQuery
     WorkshopVariationIdea
     Resource
     CommunityNews
+    VideoRecording
   ].freeze
 
   SECTIONS = %w[preference legacy creator unattributed].freeze
