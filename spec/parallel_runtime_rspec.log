@@ -696,7 +696,7 @@ spec/views/organization_statuses/new.html.erb_spec.rb:0.023
 spec/helpers/sortable_header_helper_spec.rb:0.022
 spec/routing/organization_statuses_routing_spec.rb:0.022
 spec/routing/faqs_routing_spec.rb:0.021
-spec/services/analytics/person_timeline_spec.rb:0.021
+spec/services/analytics/activity_timeline_spec.rb:0.021
 spec/services/deployed_revision_spec.rb:0.021
 spec/views/faqs/new.html.erb_spec.rb:0.021
 spec/requests/health_checks_spec.rb:0.021
