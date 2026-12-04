@@ -3,15 +3,16 @@ class Membership::Create
     def success? = errors.blank?
   end
 
-  def self.call(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil)
-    new(person:, start_date:, cost_cents:, invoice_cost_cents:).call
+  def self.call(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil, by: nil)
+    new(person:, start_date:, cost_cents:, invoice_cost_cents:, by:).call
   end
 
-  def initialize(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil)
+  def initialize(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil, by: nil)
     @person = person
     @start_date = start_date.to_date
     @cost_cents = cost_cents
     @invoice_cost_cents = invoice_cost_cents
+    @by = by
   end
 
   def call
@@ -33,12 +34,19 @@ class Membership::Create
       lock_other_memberships(membership)
     end
 
+    grant_basic_access
     Result.new(membership:, errors: [])
   rescue ActiveRecord::RecordInvalid => e
     Result.new(membership:, errors: e.record.errors.full_messages)
   end
 
   private
+
+  def grant_basic_access
+    return unless @person.user
+
+    AccountRoles.grant!(@person.user, :basic, by: @by)
+  end
 
   def invoice_cost_cents(membership)
     return @invoice_cost_cents if @invoice_cost_cents

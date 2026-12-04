@@ -10,6 +10,12 @@
   <h1 class="text-primary mb-1 font-display text-2xl font-bold">New membership</h1>
   <p class="mb-6 text-sm text-gray-500"><%= @person.full_name %></p>
 
+  <% if @person.user.nil? %>
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      This person has no portal user. The membership will be created, but they won't be able to sign in to manage it. Create or invite a portal login first.
+    </div>
+  <% end %>
+
   <% if @errors.present? %>
     <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <%= @errors.to_sentence %>
