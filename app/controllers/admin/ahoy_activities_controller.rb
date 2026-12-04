@@ -124,20 +124,22 @@ module Admin
           .decorate
       end
 
+      @sort = Analytics::ActivityTimeline::SORTS.include?(params[:sort]) ? params[:sort] : "time"
+      @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+
       # A person's or org's history folds in their communications, which aren't
       # ahoy-tracked, as their own stream.
       if @person || @organization
         entries = Analytics::ActivityTimeline.new(
           events: scope.to_a,
-          communications: timeline_communications.to_a
+          communications: timeline_communications.to_a,
+          sort: @sort,
+          direction: @sort_direction
         ).entries
         @timeline = entries.paginate(page: page, per_page: per_page)
         @total_count = @timeline.total_entries
         activity_events = @timeline.reject(&:communication?).map(&:record)
       else
-        sortable = %w[time name user]
-        @sort = sortable.include?(params[:sort]) ? params[:sort] : "time"
-        @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
         scope = apply_event_sort(scope, @sort, @sort_direction)
 
         @events = scope.paginate(page: page, per_page: per_page)

@@ -349,6 +349,23 @@ RSpec.describe "Admin::AhoyActivities", type: :request do
         expect(table_text.index("Harbor call marker")).to be < table_text.index("harbor_update_marker")
       end
 
+      it "sorts an organization's history by activity name, communications included" do
+        org = create(:organization)
+        create(:notification, noticeable: org, recipient_email: "n/a", email_subject: "Org comm marker", created_at: 1.day.ago)
+        create(:ahoy_event, name: "update.organization", visit: visit_for_admin, user: admin,
+                            resource_type: "Organization", resource_id: org.id, time: 1.hour.ago,
+                            properties: { "resource_title" => "org_update_marker" })
+
+        get index_path, params: { organization_id: org.id, time_period: "all_time", audience: %w[visitors users staff],
+                                  sort: "name", direction: "asc" }, headers: frame_headers
+
+        doc = Nokogiri::HTML(response.body)
+        table_text = doc.at_css("table.responsive-table").text
+        expect(table_text.index("Org comm marker")).to be < table_text.index("org_update_marker")
+        sort_hrefs = doc.css("table.responsive-table thead a").map { |a| a["href"] }
+        expect(sort_hrefs).to include(a_string_including("sort=name", "organization_id=#{org.id}"))
+      end
+
       it "hide_communications drops an organization's communications from its history" do
         org = create(:organization)
         create(:notification, noticeable: org, recipient_email: "n/a", email_subject: "Hidden org comm marker")
