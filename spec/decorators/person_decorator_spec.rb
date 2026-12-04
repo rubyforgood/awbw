@@ -416,4 +416,57 @@ RSpec.describe PersonDecorator do
       expect(decorated.staff_card_additional_age_groups).to eq([])
     end
   end
+
+  describe "author badges" do
+    let(:author) { create(:person) }
+    let(:labels) { ->(person) { person.reload.decorate.badges.map { |badge| badge[:label] } } }
+
+    it "credits the person named as author, even without a login" do
+      create(:story, author: author)
+      create(:workshop, author: author)
+      create(:workshop_variation, author: author)
+
+      expect(labels.call(author)).to include("Story Author", "Workshop Author", "Workshop Variation Author")
+    end
+
+    it "credits a story's co-author" do
+      create(:story, author: create(:person), co_author: author)
+
+      expect(labels.call(author)).to include("Story Author")
+    end
+
+    it "credits community news and resource authors" do
+      create(:community_news, author: author)
+      create(:resource, author: author)
+
+      expect(labels.call(author)).to include("Community News Author", "Resource Author")
+    end
+
+    it "credits idea authors, including a story idea's co-author" do
+      create(:story_idea, author: author)
+      create(:workshop_idea, author: author)
+      create(:workshop_variation_idea, author: author)
+      co_author = create(:person)
+      create(:story_idea, author: create(:person), co_author: co_author)
+
+      expect(labels.call(author)).to include("Story Idea Author", "Workshop Idea Author", "Workshop Variation Idea Author")
+      expect(labels.call(co_author)).to include("Story Idea Author")
+    end
+
+    it "doesn't credit the account that only entered the records" do
+      entered_by = create(:user, person: create(:person))
+      create(:story, author: author, created_by: entered_by)
+      create(:workshop, author: author, created_by: entered_by)
+      create(:workshop_variation, author: author, created_by: entered_by)
+      create(:community_news, author: author, created_by: entered_by)
+      create(:resource, author: author, created_by: entered_by)
+      create(:story_idea, author: author, created_by: entered_by)
+      create(:workshop_idea, author: author, created_by: entered_by)
+      create(:workshop_variation_idea, author: author, created_by: entered_by)
+
+      expect(labels.call(entered_by.person)).not_to include("Story Author", "Workshop Author", "Workshop Variation Author",
+                                                            "Community News Author", "Resource Author", "Story Idea Author",
+                                                            "Workshop Idea Author", "Workshop Variation Idea Author")
+    end
+  end
 end
