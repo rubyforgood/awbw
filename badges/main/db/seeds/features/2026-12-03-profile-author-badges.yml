@@ -1,0 +1,11 @@
+name: "Profile author badges credit the named author"
+area: people
+display_status: admin_facing
+released_on: 2026-12-03
+summary: >-
+  Author badges on a person's profile now go to the person named as author,
+  login or not. New badges cover community news, resources, and story,
+  workshop and workshop variation ideas.
+pro_tips:
+  - "A story or story idea's co-author gets the badge too."
+  - "Whoever only typed the record in doesn't get credit."
