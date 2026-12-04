@@ -160,12 +160,15 @@ class ScholarshipsController < ApplicationController
     scope
   end
 
-  # Narrows by the recipient survey, read off each award's registration (already preloaded).
+  # Narrows by the recipient survey, read off each award's registration.
   def survey_filtered(scholarships)
+    scholarships = scholarships.to_a
+    registrations = scholarships.filter_map(&:award_registration)
+    ActiveRecord::Associations::Preloader.new(records: registrations, associations: EventRegistration::RECIPIENT_SURVEY_PRELOADS).call
     @survey_filter = params[:survey].presence_in(SURVEY_FILTERS)
     case @survey_filter
     when "completed" then scholarships.select(&:survey_completed?)
-    when "not_completed" then scholarships.select { |scholarship| scholarship.survey_expected? && !scholarship.survey_completed? }
+    when "not_completed" then scholarships.select { |scholarship| scholarship.survey_open? && !scholarship.survey_completed? }
     else scholarships
     end
   end

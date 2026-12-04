@@ -65,9 +65,9 @@ class Scholarship < ApplicationRecord
     award_registration&.post_survey_completed? || false
   end
 
-  # Declined awards and ones funding no training have no survey to fill out.
-  def survey_expected?
-    !agreement_declined? && award_registration.present?
+  # Open once the recipient has signed and the training's survey has opened.
+  def survey_open?
+    !agreement_declined? && award_registration&.recipient_survey_available? || false
   end
 
   # Funding split (the app-wide convention, mirrored by EventDashboard and

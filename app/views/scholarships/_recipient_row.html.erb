@@ -39,10 +39,10 @@
                  classes: "bg-green-50 text-green-700 border-green-200",
                  icon: "fa-solid fa-check text-xs",
                  title: scholarship.survey_completed_title %>
-    <% elsif scholarship.survey_expected? %>
+    <% elsif scholarship.survey_open? %>
       <span class="text-gray-400">No</span>
     <% else %>
-      <span class="text-gray-400">—</span>
+      <span class="text-gray-400" title="Survey not open yet">—</span>
     <% end %>
   </td>
 </tr>

@@ -118,7 +118,15 @@ class EventRegistration < ApplicationRecord
     [ "Not agreed yet", "not_agreed" ],
     [ "Tasks complete", "complete" ],
     [ "Tasks not complete", "incomplete" ],
+    [ "Survey filled out", "survey_done" ],
+    [ "Survey not filled out", "survey_not_done" ],
     [ "No scholarship", "no" ]
+  ].freeze
+  # What #recipient_survey_available? reads, preloaded so a list checks it without per-row queries.
+  RECIPIENT_SURVEY_PRELOADS = [
+    :scholarships, :event_attendance_time_entries,
+    { transferred_from_registration: :scholarships },
+    { event: { registration_ticket_callouts: :registration_ticket_callout_forms } }
   ].freeze
   # The ce_status value meaning "never signed up for CE" — the only one that asks
   # about the absence of a CE registration rather than its stage.
@@ -314,6 +322,23 @@ class EventRegistration < ApplicationRecord
       )
     SQL
   }
+  scope :with_undeclined_scholarship, -> {
+    where(<<~SQL.squish)
+      EXISTS (
+        SELECT 1 FROM allocations
+        INNER JOIN scholarships ON scholarships.id = allocations.source_id
+        WHERE allocations.allocatable_type = 'EventRegistration'
+          AND allocations.allocatable_id = event_registrations.id
+          AND allocations.source_type = 'Scholarship'
+          AND scholarships.agreement_response_status <> 'declined'
+      )
+    SQL
+  }
+  # Recipients whose survey is open to them but not filled out — the ones staff can chase.
+  scope :scholarship_survey_outstanding, -> {
+    candidates = with_undeclined_scholarship.where(post_survey_completed_at: nil).preload(RECIPIENT_SURVEY_PRELOADS)
+    where(id: candidates.select(&:recipient_survey_available?).map(&:id))
+  }
   scope :without_scholarship, -> {
     where(<<~SQL.squish)
       NOT EXISTS (
@@ -332,6 +357,8 @@ class EventRegistration < ApplicationRecord
     when "not_agreed" then with_unagreed_scholarship
     when "complete" then scholarship_tasks_completed
     when "incomplete" then scholarship_tasks_incomplete
+    when "survey_done" then with_scholarship.where.not(post_survey_completed_at: nil)
+    when "survey_not_done" then scholarship_survey_outstanding
     else all
     end
   }

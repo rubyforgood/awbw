@@ -8,6 +8,6 @@ summary: >-
   The scholarships list has a new Survey filter and column, so you can see who
   has and hasn't filled out the scholarship recipient survey and follow up.
 pro_tips:
-  - "Not filled out skips declined awards and awards with no training behind them."
-  - "Hover a Yes in the Survey column to see the date it was filled out."
+  - "Not filled out lists only recipients whose survey is open: agreement signed and the survey's open date passed."
+  - "Hover a Yes in the Survey column to see the date it was filled out. A dash means the survey isn't open to them yet."
   - "Combine it with the Funder filter to chase surveys a funder needs."

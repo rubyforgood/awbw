@@ -1069,6 +1069,37 @@ RSpec.describe EventRegistration, type: :model do
     end
   end
 
+  describe ".scholarship_status survey options" do
+    let(:event) do
+      create(:event, cost_cents: 50_000).tap do |event|
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
+      end
+    end
+
+    def recipient(status: "accepted", survey_completed_at: nil)
+      reg = create(:event_registration, event: event, post_survey_completed_at: survey_completed_at)
+      scholarship = create(:scholarship, recipient: reg.registrant, amount_cents: 1_000)
+      scholarship.update_columns(agreement_response_status: status)
+      create(:allocation, source: scholarship, allocatable: reg, amount: 1_000)
+      reg
+    end
+
+    let!(:filled) { recipient(survey_completed_at: 1.day.ago) }
+    let!(:outstanding) { recipient }
+    let!(:unsigned) { recipient(status: "pending") }
+    let!(:declined) { recipient(status: "declined") }
+    let!(:no_scholarship) { create(:event_registration, event: event, post_survey_completed_at: 1.day.ago) }
+
+    it "survey_done matches recipients who filled out the survey" do
+      expect(EventRegistration.scholarship_status("survey_done")).to contain_exactly(filled)
+    end
+
+    it "survey_not_done matches only recipients whose survey is open to them" do
+      expect(EventRegistration.scholarship_status("survey_not_done")).to contain_exactly(outstanding)
+    end
+  end
+
   describe "#over_allocated? / #over_allocation_cents" do
     let(:event) { create(:event, cost_cents: 1_000) }
     let(:reg) { create(:event_registration, event: event) }

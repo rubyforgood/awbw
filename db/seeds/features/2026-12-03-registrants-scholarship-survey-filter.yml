@@ -1,0 +1,12 @@
+name: "Filter registrants and bulk emails by scholarship survey"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-03
+pr_number: 3141
+summary: >-
+  The Scholarship filter on an event's registrants list and bulk email picker
+  now has "Survey filled out" and "Survey not filled out", so you can email
+  recipients who still owe the survey.
+pro_tips:
+  - "Survey not filled out lists only recipients whose survey is open to them."
+  - "Pick it in the bulk email picker to send a survey reminder to just those recipients."
