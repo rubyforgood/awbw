@@ -18,7 +18,7 @@
 <% body_admin_only = notification.channel != "autoemail" %>
 <% show_body = admin || !body_admin_only %>
 <% subject = notification.email_subject.presence || notification.kind.to_s.humanize %>
-<% body = notification.email_body_text.to_s if show_body %>
+<% body = decorated.body_text.to_s if show_body %>
 <% expandable = local_assigns.fetch(:expandable, false) && (truncate_body || body.present?) %>
 <% from_name = decorated.from_name %>
 <% from_first = from_name.to_s.split.first.presence || from_name %>

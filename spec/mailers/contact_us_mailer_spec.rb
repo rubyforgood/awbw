@@ -72,4 +72,24 @@ RSpec.describe ContactUsMailer do
       expect(mail.body.encoded).to include('This is a test message from logged in user')
     end
   end
+
+  describe "plain-text parts" do
+    let(:contact_params) do
+      { subject: "Test Subject", from: "test@example.com", first_name: "John", last_name: "Doe", organization: "Test Agency", message: "Hello there" }
+    end
+
+    it "sends the confirmation with a plain-text part" do
+      text = described_class.confirmation(contact_params).text_part.body.decoded
+
+      expect(text).to include("Hello John,", "Subject: Test Subject", "Hello there")
+      expect(text).not_to include("<")
+    end
+
+    it "sends the FYI with a plain-text part" do
+      text = described_class.hello(contact_params).text_part.body.decoded
+
+      expect(text).to include("John Doe has submitted", "Organization: Test Agency", "Hello there")
+      expect(text).not_to include("<")
+    end
+  end
 end

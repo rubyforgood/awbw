@@ -8,7 +8,7 @@ From: <%= @submitter %>
 ------------------------------------------------------------
 
 <% @answers.each do |answer| %>
-<%= strip_tags(answer.question_name_when_answered.presence || answer.form_field&.name) %>
+<%= plain_text_from_html(answer.question_name_when_answered.presence || answer.form_field&.name) %>
 <%= resolve_answer_text(answer.form_field, answer.submitted_answer).presence || "—" %>
 
 <% end %>

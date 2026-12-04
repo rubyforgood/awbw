@@ -1,6 +1,6 @@
 Event reminder Hello <%= @person.first_name %>,
 <% if @custom_message.present? %>
-  <%= strip_tags(@custom_message).strip %>
+  <%= plain_text_from_html(@custom_message) %>
 <% end %>
 <% if @callout_link_url %>
   Open <%= @callout_link_label %>:
