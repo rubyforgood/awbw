@@ -288,7 +288,7 @@ class EventRegistration < ApplicationRecord
     candidates = with_undeclined_scholarship.where(post_survey_completed_at: nil).preload(RECIPIENT_SURVEY_PRELOADS)
     where(id: candidates.select(&:recipient_survey_available?).map(&:id))
   }
-  scope :without_scholarship, -> { where("NOT #{holds_scholarship_sql}") }
+  scope :without_scholarship, -> { where.not(holds_scholarship_sql) }
 
   # An award on the registration, or on the one it transferred from — the SQL side
   # of #effective_scholarships, one hop deep.
