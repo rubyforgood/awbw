@@ -17,8 +17,8 @@ class UserPolicy < ApplicationPolicy
   def send_invite? = admin?
   def revoke_access? = admin? && record.basic_access? && !record.higher_access?
   def search? = admin?
-  def change_password? = authenticated?
-  def update_password? = authenticated?
+  def change_password? = basic?
+  def update_password? = basic?
   def own_account? = user == record
 
   relation_scope do |relation|

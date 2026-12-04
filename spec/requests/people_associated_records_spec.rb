@@ -73,7 +73,7 @@ RSpec.describe "Person edit associated records", type: :request do
   end
 
   describe "GET /people/:id/edit as the person themself" do
-    let(:owner_user) { create(:user, :with_person) }
+    let(:owner_user) { create(:user, :invited, :with_person) }
 
     before { sign_in owner_user }
 

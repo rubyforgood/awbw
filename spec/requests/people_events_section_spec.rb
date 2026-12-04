@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Person profile events section", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:owner_user) { create(:user, :with_person) }
+  let(:owner_user) { create(:user, :invited, :with_person) }
   let(:person) { owner_user.person }
 
   before { sign_in admin }

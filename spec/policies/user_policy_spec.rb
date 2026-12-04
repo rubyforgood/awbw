@@ -66,4 +66,21 @@ RSpec.describe UserPolicy, type: :policy do
       expect(policy_for(record: target, user: create(:user))).not_to be_allowed_to(:revoke_access?)
     end
   end
+
+  describe "#change_password? / #update_password?" do
+    it "allows an account with basic access" do
+      user = create(:user)
+      AccountRoles.grant!(user, :basic)
+
+      expect(policy_for(record: user, user: user)).to be_allowed_to(:change_password?)
+      expect(policy_for(record: user, user: user)).to be_allowed_to(:update_password?)
+    end
+
+    it "denies an account without basic access" do
+      user = create(:user)
+
+      expect(policy_for(record: user, user: user)).not_to be_allowed_to(:change_password?)
+      expect(policy_for(record: user, user: user)).not_to be_allowed_to(:update_password?)
+    end
+  end
 end

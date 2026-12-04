@@ -11,7 +11,7 @@ module UserServices
 
     def groups
       shared_person_ids = @scope.where.not(person_id: nil).group(:person_id).having("COUNT(*) > 1").select(:person_id)
-      @scope.where(person_id: shared_person_ids).includes(:person)
+      @scope.where(person_id: shared_person_ids).includes(:person, :roles)
         .order(updated_at: :desc, id: :desc)
         .group_by(&:person_id)
         .map do |person_id, records|

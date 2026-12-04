@@ -11,10 +11,10 @@ class MembershipPolicy < ApplicationPolicy
 
   def remove_next_year? = record.persisted? && manage? && !record.locked?
 
-  def enable_autopay? = Membership.enabled? && owner? && !record.locked? && record.renewal_on?
-  def disable_autopay? = Membership.enabled? && (manage? || owner?)
+  def enable_autopay? = Membership.enabled? && owner? && basic? && !record.locked? && record.renewal_on?
+  def disable_autopay? = Membership.enabled? && (manage? || (owner? && basic?))
 
-  def manage_membership? = Membership.enabled? && owner?
+  def manage_membership? = Membership.enabled? && owner? && basic?
 
   private
 
