@@ -25,7 +25,7 @@ class OrganizationsController < ApplicationController
         { affiliations: { person: Organization::PEOPLE_TAGGINGS } },
         logo_attachment: :blob
       ))
-      filtered = base_scope.search_by_params(params).order(:name)
+      filtered = base_scope.search_by_params(params).order(:name).matches_first(:name, params[:query])
       @organizations_count = filtered.count
       @active_people_count = Affiliation.active.where(organization_id: filtered.select(:id)).count("DISTINCT person_id, organization_id")
       @organizations = filtered.paginate(page: params[:page], per_page: per_page)

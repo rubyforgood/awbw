@@ -8,7 +8,7 @@
 
     <%# Radios inside the search form, so a change auto-submits via the collection controller %>
     <div class="ml-auto">
-      <%= render "shared/sort_strip", options: WorkshopSearchService::SORT_OPTIONS, selected: @sort, domain: :workshops %>
+      <%= render "shared/sort_strip", options: WorkshopSearchService::SORT_OPTIONS, selected: @sort, domain: :workshops, default: "title" %>
     </div>
   </div>
 </div>

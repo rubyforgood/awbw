@@ -149,7 +149,7 @@ class StorySharesController < ApplicationController
   def load_search_results(filtered, per_page)
     @lead_stories = []
     @grid_stories = []
-    @stories = preloaded(filtered).title_matches_first(params[:query]).order(publicly_featured: :desc, created_at: :desc)
+    @stories = preloaded(filtered).order(publicly_featured: :desc, created_at: :desc).matches_first(:title, params[:query])
                                   .paginate(page: page, per_page: per_page)
                                   .decorate
     visible_ids = portal_scope.select(:id)

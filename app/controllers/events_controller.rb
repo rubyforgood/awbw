@@ -19,7 +19,7 @@ class EventsController < ApplicationController
   def index
     authorize!
     base_scope = authorized_scope(Event.all)
-    events = base_scope.search_by_params(params).order(start_date: :desc)
+    events = base_scope.search_by_params(params).order(start_date: :desc).matches_first(:title, params[:query])
     # Admins see every event, including unpublished drafts and long-past ones;
     # collapse those into a compact archive list so the cards grid stays focused
     # on current events. Non-admins never receive those events, so they keep

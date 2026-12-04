@@ -36,6 +36,7 @@ module RemoteSearchable
         end
         where(conditions.join(" AND "), bindings)
           .order(remote_search_columns.index_with { :asc })
+          .matches_first(remote_search_columns.first, query)
       end
     end
   end
