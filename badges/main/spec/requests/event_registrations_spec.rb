@@ -662,6 +662,21 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(card.text).not_to include("Add another scholarship")
       end
 
+      it "stops offering another scholarship once the transfer destination covers the cost" do
+        existing_registration.event.update!(cost_cents: 10_000)
+        scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 4_000)
+        create(:allocation, source: scholarship, allocatable: existing_registration, amount: 4_000)
+        existing_registration.update!(status: "transferred_out")
+        destination = create(:event_registration, registrant: existing_registration.registrant,
+          transferred_from_registration: existing_registration)
+        create(:allocation, allocatable: destination, amount: 6_000,
+          source: create(:payment, amount_cents: 6_000, amount_cents_remaining: 6_000))
+
+        get edit_event_registration_path(existing_registration)
+
+        expect(Nokogiri::HTML5(response.body).at_css("#scholarship-card").text).to include("Paid in full — no room for another scholarship")
+      end
+
       it "offers another scholarship while some of the cost is still owed" do
         existing_registration.event.update!(cost_cents: 10_000)
         scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 4_000)

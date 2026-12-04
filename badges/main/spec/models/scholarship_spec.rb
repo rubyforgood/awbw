@@ -139,6 +139,17 @@ RSpec.describe Scholarship, type: :model do
         expect(over.update(amount_cents: 8_000)).to be(true)
         expect(over.reload.allocation.amount).to eq(8_000)
       end
+
+      it "counts the money on the registration it transferred into" do
+        second = award(3_000)
+        registration.update!(status: "transferred_out")
+        destination = create(:event_registration, registrant: person, transferred_from_registration: registration)
+        create(:allocation, allocatable: destination, amount: 6_000,
+          source: create(:payment, amount_cents: 6_000, amount_cents_remaining: 6_000))
+
+        expect(second.reload.update(amount_cents: 6_000)).to be(false)
+        expect(second.errors[:base]).to include(a_string_matching(/Remaining: \$40/))
+      end
     end
 
     describe "within_grant_budget" do

@@ -69,9 +69,9 @@
     <% end %>
 
     <div class="<%= "mt-auto " if scholarships.empty? %>border-t border-gray-100 pt-3">
-      <%# Awards together can't exceed what's owed, so once it's covered there's
-          nothing left for another one. %>
-      <% if scholarships.any? && event_registration.remaining_cost.zero? %>
+      <%# Awards together can't exceed what's owed (across a transfer), so once
+          it's covered there's nothing left for another one. %>
+      <% if scholarships.any? && event_registration.billing_registration.remaining_cost.zero? %>
         <p class="px-2 py-1 text-xs text-gray-400">Paid in full — no room for another scholarship</p>
       <% else %>
         <%= link_to new_scholarship_path(allocatable_sgid: event_registration.to_sgid.to_s, return_to: "registration"),

@@ -303,6 +303,15 @@ RSpec.describe EventRegistration, type: :model do
         expect(incoming.billing_registration).to eq(incoming)
       end
 
+      it "follows a chained transfer to the registration the registrant holds now" do
+        source.update!(status: "transferred_out")
+        incoming.update!(status: "transferred_out")
+        last = create(:event_registration, transferred_from_registration: incoming)
+
+        expect(source.reload.billing_registration).to eq(last)
+        expect(incoming.reload.billing_registration).to eq(last)
+      end
+
       it "keeps its own balance while the transfer has no destination" do
         pending_out = create(:event_registration, status: "transferred_out")
 
@@ -1066,6 +1075,52 @@ RSpec.describe EventRegistration, type: :model do
       results = EventRegistration.scholarship_status("not_agreed")
       expect(results).to include(pending_reg, support_reg)
       expect(results).not_to include(agreed_reg, declined_reg, no_scholarship_reg)
+    end
+  end
+
+  describe ".scholarship_status survey options" do
+    def event_with_open_survey
+      create(:event, cost_cents: 50_000).tap do |event|
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
+      end
+    end
+
+    let(:event) { event_with_open_survey }
+
+    def recipient(status: "accepted", survey_completed_at: nil)
+      reg = create(:event_registration, event: event, post_survey_completed_at: survey_completed_at)
+      scholarship = create(:scholarship, recipient: reg.registrant, amount_cents: 1_000)
+      scholarship.update_columns(agreement_response_status: status)
+      create(:allocation, source: scholarship, allocatable: reg, amount: 1_000)
+      reg
+    end
+
+    let!(:filled) { recipient(survey_completed_at: 1.day.ago) }
+    let!(:outstanding) { recipient }
+    let!(:unsigned) { recipient(status: "pending") }
+    let!(:declined) { recipient(status: "declined") }
+    let!(:no_scholarship) { create(:event_registration, event: event, post_survey_completed_at: 1.day.ago) }
+
+    it "survey_done matches recipients who filled out the survey" do
+      expect(EventRegistration.scholarship_status("survey_done")).to contain_exactly(filled)
+    end
+
+    it "survey_not_done matches only recipients whose survey is open to them" do
+      expect(EventRegistration.scholarship_status("survey_not_done")).to contain_exactly(outstanding)
+    end
+
+    it "matches a registration through the award anywhere earlier in its transfer chain" do
+      middle = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: outstanding)
+      moved_in = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: middle)
+      outstanding.update_columns(status: "transferred")
+      middle.update_columns(status: "transferred")
+
+      expect(EventRegistration.scholarship_status("survey_not_done")).to include(moved_in)
+      moved_in.mark_post_survey_completed!
+      expect(EventRegistration.scholarship_status("survey_done")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("agreed")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("no")).not_to include(moved_in)
     end
   end
 
