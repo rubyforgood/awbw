@@ -587,12 +587,14 @@ RSpec.describe "GET /scholarships (index)", type: :request do
         expect(response.body).not_to include("Filled Recipient", "Pending Recipient", "Declined Recipient")
       end
 
-      it "reads the survey off the registration a transferred award counts toward" do
+      it "reads the survey off the last registration in a transfer chain" do
         award = award_for("Moved")
         origin = award.reload.allocation.allocatable
+        middle = create(:event_registration, registrant: award.recipient, event: training, transferred_from_registration: origin)
         create(:event_registration, registrant: award.recipient, event: training,
-               transferred_from_registration: origin, post_survey_completed_at: Time.current)
+               transferred_from_registration: middle, post_survey_completed_at: Time.current)
         origin.update_columns(status: "transferred")
+        middle.update_columns(status: "transferred")
 
         get scholarships_path(scholarship: "survey_done")
 

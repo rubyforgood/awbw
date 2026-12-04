@@ -44,8 +44,8 @@ class Scholarship < ApplicationRecord
   scope :not_declined, -> { where.not(agreement_response_status: "declined") }
 
   # The training this award paid for: the event behind the registration its
-  # allocation funds, or the one that registration transferred into (where its
-  # dollars count — see ScholarshipDollarRegistrations). Nil for a grant-first
+  # allocation funds, or the last one in its chain of transfers that still holds
+  # money. Nil for a grant-first
   # award (no allocation yet) or one funding a CE registration / membership invoice.
   # Resolved through the recipient's own registrations (a transfer keeps the
   # registrant) so a list page that preloads event_registrations → event pays no
@@ -59,8 +59,13 @@ class Scholarship < ApplicationRecord
     return nil unless allocation&.allocatable_type == "EventRegistration"
 
     registrations = recipient&.event_registrations.to_a
-    transferred_into = registrations.find { |registration| registration.transferred_from_registration_id == allocation.allocatable_id && registration.holding_money? }
-    transferred_into || registrations.find { |registration| registration.id == allocation.allocatable_id }
+    chain = [ registrations.find { |registration| registration.id == allocation.allocatable_id } ]
+    current_id = allocation.allocatable_id
+    while (moved = registrations.find { |registration| registration.transferred_from_registration_id == current_id })
+      chain << moved
+      current_id = moved.id
+    end
+    chain.drop(1).reverse.find(&:holding_money?) || chain.first
   end
 
   # The recipient survey stamps the registration the award counts toward.

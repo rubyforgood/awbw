@@ -1101,9 +1101,11 @@ RSpec.describe EventRegistration, type: :model do
       expect(EventRegistration.scholarship_status("survey_not_done")).to contain_exactly(outstanding)
     end
 
-    it "matches a registration through the award on the one it transferred from" do
-      moved_in = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: outstanding)
+    it "matches a registration through the award anywhere earlier in its transfer chain" do
+      middle = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: outstanding)
+      moved_in = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: middle)
       outstanding.update_columns(status: "transferred")
+      middle.update_columns(status: "transferred")
 
       expect(EventRegistration.scholarship_status("survey_not_done")).to include(moved_in)
       moved_in.mark_post_survey_completed!

@@ -272,37 +272,36 @@ class EventRegistration < ApplicationRecord
   scope :registrant_topic_subscription, ->(type_id) {
     where(registrant_id: TopicSubscription.active.where(topic_subscription_type_id: type_id).select(:person_id)).distinct
   }
-  scope :with_scholarship, -> { where(holds_scholarship_sql) }
+  scope :with_scholarship, -> { where(id: holding_scholarship_ids) }
   scope :scholarship_tasks_completed, -> { with_scholarship_where_tasks(true) }
   scope :scholarship_tasks_incomplete, -> { with_scholarship_where_tasks(false) }
-  scope :with_scholarship_where_tasks, ->(completed) { where(holds_scholarship_sql("scholarships.tasks_completed = ?"), completed) }
-  scope :with_agreed_scholarship, -> { where(holds_scholarship_sql("scholarships.agreement_response_status = 'accepted'")) }
+  scope :with_scholarship_where_tasks, ->(completed) { where(id: holding_scholarship_ids(Scholarship.where(tasks_completed: completed))) }
+  scope :with_agreed_scholarship, -> { where(id: holding_scholarship_ids(Scholarship.agreement_signed)) }
   # Awarded but not yet agreed to: still pending or asking for support. Declined
   # awards are left out — those recipients already answered.
   scope :with_unagreed_scholarship, -> {
-    where(holds_scholarship_sql("scholarships.agreement_response_status IN ('pending', 'support_requested')"))
+    where(id: holding_scholarship_ids(Scholarship.where(agreement_response_status: %w[pending support_requested])))
   }
-  scope :with_undeclined_scholarship, -> { where(holds_scholarship_sql("scholarships.agreement_response_status <> 'declined'")) }
+  scope :with_undeclined_scholarship, -> { where(id: holding_scholarship_ids(Scholarship.not_declined)) }
   # Recipients whose survey is open to them but not filled out — the ones staff can chase.
   scope :scholarship_survey_outstanding, -> {
     candidates = with_undeclined_scholarship.where(post_survey_completed_at: nil).preload(RECIPIENT_SURVEY_PRELOADS)
     where(id: candidates.select(&:recipient_survey_available?).map(&:id))
   }
-  scope :without_scholarship, -> { where.not(holds_scholarship_sql) }
+  scope :without_scholarship, -> { where.not(id: holding_scholarship_ids) }
 
-  # An award on the registration, or on the one it transferred from — the SQL side
-  # of #effective_scholarships, one hop deep.
-  def self.holds_scholarship_sql(condition = nil)
-    <<~SQL.squish
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.source_type = 'Scholarship'
-          AND allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
-          #{"AND #{condition}" if condition}
-      )
-    SQL
+  # Registrations holding one of these awards, directly or through any registration
+  # earlier in their transfer chain (the SQL side of #effective_scholarships).
+  # Unscoped so a filtered relation still walks transfers across events.
+  def self.holding_scholarship_ids(scholarships = Scholarship.all)
+    ids = Allocation.where(allocatable_type: "EventRegistration", source_type: "Scholarship", source_id: scholarships.select(:id))
+      .distinct.pluck(:allocatable_id)
+    frontier = ids
+    while frontier.any?
+      frontier = unscoped.where(transferred_from_registration_id: frontier).where.not(id: ids).pluck(:id)
+      ids += frontier
+    end
+    ids
   end
 
   scope :scholarship_status, ->(value) {
