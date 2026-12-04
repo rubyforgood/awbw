@@ -1,0 +1,15 @@
+New contact form submission
+
+<%= @user.present? ? @user.full_name : "#{@contact_us[:first_name]} #{@contact_us[:last_name]}" %> has submitted a message through the contact form.
+<% if @contact_us[:organization].present? %>
+
+Organization: <%= @contact_us[:organization] %>
+<% end %>
+
+Email: <%= @contact_us[:from] %>
+
+Subject: <%= @contact_us[:subject] %>
+
+<%= @contact_us[:message] %>
+
+Submitted on <%= Time.current.in_time_zone("Pacific Time (US & Canada)").strftime("%B %-d, %Y at %-l:%M %p %Z") %>
