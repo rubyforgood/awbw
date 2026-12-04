@@ -1,0 +1,10 @@
+name: "Merging people leaves one login"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+action_path: "/people/dedupe_index"
+summary: >-
+  When both people in a merge have a login, the merge folds the other login into the one
+  used most recently, so the kept person ends with a single login and its history.
+pro_tips:
+  - "The preview flags the login that stops signing in before you merge."

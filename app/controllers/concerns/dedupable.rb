@@ -154,7 +154,7 @@ module Dedupable
     record = mc.find(params[:id])
     keep_param_key = "#{mn}_to_keep"
 
-    record.update!(params.require(keep_param_key).permit(dedupe_editable_columns(config))) if params[keep_param_key].present?
+    record.update!(params.require(keep_param_key).permit(dedupe_editable_columns(config, record))) if params[keep_param_key].present?
 
     head :ok
   rescue ActionPolicy::Unauthorized
@@ -187,7 +187,7 @@ module Dedupable
 
     keep_param_key = "#{mn}_to_keep"
     if params[keep_param_key].present?
-      record_to_keep.assign_attributes(params.require(keep_param_key).permit(dedupe_editable_columns(config)))
+      record_to_keep.assign_attributes(params.require(keep_param_key).permit(dedupe_editable_columns(config, record_to_keep)))
     end
 
     Dedupable.fill_empty_links(record_to_keep, record_to_delete, dedupe_linked_associations(config))
@@ -207,7 +207,8 @@ module Dedupable
         resource_id: record_to_keep.id,
         deleted_record: dedupe_parameter_filter.filter(record_to_delete.attributes),
         kept_record: { id: record_to_keep.id, name: dedupe_record_label(config, record_to_keep) },
-        associations_moved: deduper.reassignment_counts(record_to_delete).values.sum
+        associations_moved: deduper.reassignment_counts(record_to_delete).values.sum,
+        **config[:event_details]&.call(record_to_keep, record_to_delete).to_h
       })
     end
 
@@ -271,8 +272,9 @@ module Dedupable
   end
 
   # The preview only renders editable_columns when a config lists them, so only those are accepted.
-  def dedupe_editable_columns(config)
-    config[:editable_columns].presence || (config[:model_class].column_names - %w[id legacy_id] - AUDIT_COLUMNS)
+  def dedupe_editable_columns(config, record = nil)
+    columns = config[:editable_columns].presence || (config[:model_class].column_names - %w[id legacy_id] - AUDIT_COLUMNS)
+    record ? columns - Hash(config[:locked_columns]&.call(record)).keys : columns
   end
 
   def dedupe_audit_columns(config)
@@ -305,6 +307,8 @@ module Dedupable
   #                       that column, e.g. a person's profile settings (optional)
   #   field_logins:       Lambda(record) returning { column_name => User } for fields holding a login's
   #                       email, so the preview flags them with the login's status (optional)
+  #   locked_columns:     Lambda(keep) returning { column_name => reason } for editable columns shown
+  #                       read-only on this keeper and never accepted on save (optional)
   #   deprecated_columns: Array of column names to render muted with a "Deprecated" badge (optional)
   #   editable_columns:   Array of column names the preview shows and lets an admin edit on the keeper;
   #                       only these are accepted on save (optional, defaults to every column)
@@ -353,6 +357,8 @@ module Dedupable
   #                       opened from an event's registrants page, not the model index) (optional)
   #   back_label:         Label for that eyebrow link, without the "← " prefix (optional)
   #   subtitle:           Extra line under the index header, e.g. naming the scope being deduped (optional)
+  #   event_details:      Lambda(keep, delete) returning extra properties for the merge's Ahoy event, e.g.
+  #                       the logins a people merge folds away, so one event holds the undo data (optional)
   #   after_merge:        Lambda(keep) run inside the merge transaction AFTER the duplicate's records
   #                       have moved onto the keeper — to reconcile anything the move leaves inconsistent
   #                       (e.g. re-credit a moved scholarship to the keeper's registrant). Raise to roll back (optional)
@@ -407,6 +413,7 @@ module Dedupable
       field_notes: config[:field_notes] || {},
       column_sections: config[:column_sections] || {},
       field_logins: config[:field_logins],
+      locked_columns: config[:locked_columns],
       deprecated_columns: Array(config[:deprecated_columns]).map(&:to_s),
       preview_images: config[:preview_images],
       record_extras: config[:record_extras],

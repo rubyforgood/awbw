@@ -179,8 +179,8 @@ class Affiliation < ApplicationRecord
 
   scope :created_by_personnel_import, -> {
     where(id: Ahoy::Event.where(name: AffiliationServices::PersonnelImportNote::CREATE_EVENT, resource_type: name)
-                         .where("JSON_UNQUOTE(JSON_EXTRACT(ahoy_events.properties, '$.source')) = ?",
-                                AffiliationServices::PersonnelImportNote::SOURCE)
+                         .where("JSON_UNQUOTE(JSON_EXTRACT(ahoy_events.properties, '$.source')) IN (?)",
+                                AffiliationServices::PersonnelImportNote::SOURCES)
                          .select(:resource_id))
   }
 

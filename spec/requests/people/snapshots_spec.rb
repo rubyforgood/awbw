@@ -59,6 +59,14 @@ RSpec.describe "Person snapshots", type: :request do
       expect(response.body).to include(user_path(person.user))
     end
 
+    it "shows when the person record was last updated and created" do
+      person.update_columns(created_at: Time.zone.local(2024, 3, 5, 9), updated_at: Time.zone.local(2026, 11, 2, 14))
+
+      get person_snapshot_path(person)
+
+      expect(response.body).to include("Updated Nov 2, 2026", "Created Mar 5, 2024")
+    end
+
     it "shows a locked, never-invited account as two rows" do
       person.user.update_columns(locked_at: Time.current, confirmed_at: nil, welcome_instructions_sent_at: nil)
 

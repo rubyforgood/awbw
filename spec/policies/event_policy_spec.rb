@@ -100,6 +100,18 @@ RSpec.describe EventPolicy, type: :policy do
         it { is_expected.not_to be_allowed_to(:show?) }
       end
 
+      context "with a facilitator who didn't register" do
+        let(:facilitator) { create(:user, :facilitator) }
+
+        it "allows a published event" do
+          expect(policy_for(record: create(:event, :published, :ended), user: facilitator)).to be_allowed_to(:show?)
+        end
+
+        it "denies an unpublished one" do
+          expect(policy_for(record: create(:event, :ended, published: false), user: facilitator)).not_to be_allowed_to(:show?)
+        end
+      end
+
       context "with no user" do
         subject { policy_for(record: ended_event, user: nil) }
 

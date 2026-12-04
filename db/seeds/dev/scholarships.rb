@@ -2,13 +2,13 @@
 # or as part of `rake db:seed:dev`.
 #
 # Seeds scholarships on the paid dev events created in
-# db/seeds/dev/events_management.rb, covering both states the dashboard needs to
-# show:
-#   * completed (tasks_completed: true) — Scholarship#sync_allocation_amount funds
-#     the allocation, so the dollars are applied to the registration and count
-#     toward the grand total ("Completed & allocated").
-#   * pending (tasks_completed: false) — the allocation stays $0, so the award is
-#     visible as "potentially awarded" but the registrant still owes the cost.
+# db/seeds/dev/events_management.rb, in both task states:
+#   * completed (tasks_completed: true) — an admin has confirmed the funder's tasks,
+#     so the certificate unlocks.
+#   * pending (tasks_completed: false) — tasks still open, so the certificate stays
+#     locked.
+# Either way Scholarship#sync_allocation_amount funds the allocation (only a declined
+# award is $0), so the dollars count toward what the registrant owes.
 #
 # Most of these event-allocated scholarships are drawn from a parent grant, so the
 # recipients page (events/recipients) shows the funding funder's name — a mix of
@@ -117,8 +117,8 @@ pick_grant_for = ->(amount_cents) do
 end
 
 # Mirrors ScholarshipsController: build the scholarship with a $0 allocation, then
-# set amount + tasks_completed so sync_allocation_amount funds the allocation only
-# when the recipient's tasks are complete (completed → allocated; pending → $0).
+# set amount + tasks_completed; sync_allocation_amount funds the allocation to the
+# amount whatever the tasks say.
 # When grant_funded, draws the award from a parent grant so the recipients page
 # can name the funding funder.
 award_scholarship = ->(registration, amount_cents:, tasks_completed:, grant_funded: false) do

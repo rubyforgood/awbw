@@ -991,6 +991,35 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(keep.reload.member_since).to eq(Date.new(2020, 5, 1))
       end
 
+      describe "a keeper with a login" do
+        let!(:login) { create(:user, person: keep, email: "keeper.login@example.com") }
+
+        it "locks the keeper's primary email on the preview" do
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          html = Nokogiri::HTML(response.body)
+          expect(html.at_css("input[name$='person_to_keep][email]']")).to be_nil
+          expect(html.at_css("[data-locked-field='email']").text).to include(keep.reload.email, "user account")
+          expect(html.at_css("input[name$='person_to_keep][email_2]']")).to be_present
+        end
+
+        it "ignores an inline edit to the keeper's primary email" do
+          patch dedupe_update_keep_people_path, params: { id: keep.id, person_to_keep: { email: "picked@example.com" } }
+
+          expect(keep.reload.email).to eq("keeper.login@example.com")
+        end
+
+        it "ignores the keeper's primary email on merge" do
+          post dedupe_perform_people_path, params: {
+            person_to_delete_id: delete_rec.id,
+            person_to_keep_id: keep.id,
+            person_to_keep: { email: "picked@example.com" }
+          }
+
+          expect(keep.reload.email).to eq("keeper.login@example.com")
+        end
+      end
+
       describe "emails" do
         before do
           keep.update!(email: "keeper@example.com", email_2: nil)
@@ -1355,34 +1384,65 @@ RSpec.describe "Dedupable concern", type: :request do
           person_to_delete_id: delete_rec.id
         )
 
-        expect(response.body).to include("Both people have a login")
-        expect(response.body).to include("shows whichever login was used most recently")
+        expect(response.body).to include("Both people have a login, so the merge folds #{delete_rec.user.email} into #{keep.user.email}")
+        expect(response.body).to include("On merge: folds into #{keep.user.email}")
         expect(response.body).not_to include("Merge blocked")
       end
 
-      it "merges and points both logins at the kept person" do
+      it "folds the other login into the kept person's when it was used most recently" do
         keep_user = keep.user
         delete_user = delete_rec.user
+        keep_user.update_columns(last_sign_in_at: 1.day.ago)
+        delete_user.update_columns(last_sign_in_at: 1.week.ago)
+        bookmark = create(:bookmark, user: delete_user)
 
         expect {
           post dedupe_perform_people_path, params: {
             person_to_delete_id: delete_rec.id,
             person_to_keep_id: keep.id
           }
-        }.to change(Person, :count).by(-1)
+        }.to change(Person, :count).by(-1).and change(User, :count).by(-1)
 
         expect(Person.exists?(delete_rec.id)).to be false
-        expect(keep_user.reload.person_id).to eq(keep.id)
-        expect(delete_user.reload.person_id).to eq(keep.id)
+        expect(User.exists?(delete_user.id)).to be false
+        expect(User.where(person_id: keep.id)).to contain_exactly(keep_user)
+        expect(bookmark.reload.user_id).to eq(keep_user.id)
       end
 
-      it "shows the most recently updated of the two logins on the kept person" do
-        keep.user.update_columns(updated_at: 1.week.ago)
-        delete_rec.user.update_columns(email: "recent.login@example.com", updated_at: 1.hour.ago)
+      it "records the folded login on the person merge's event, with no separate login merge event" do
+        keep.user.update_columns(last_sign_in_at: 1.day.ago)
+        folded_email = delete_rec.user.email
+        allow(Analytics::AhoyTracker).to receive(:track_event).and_call_original
+        expect(Analytics::AhoyTracker).to receive(:track_event).with(anything, "dedupe.person", hash_including(
+          folded_logins: [ hash_including("email" => folded_email, "encrypted_password" => "[FILTERED]") ]
+        )).and_call_original
+        expect(Analytics::AhoyTracker).not_to receive(:track_event).with(anything, "dedupe.user", anything)
+
+        post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
+      end
+
+      it "moves the deleted person's login over when it was used most recently" do
+        keep_user = keep.user
+        delete_user = delete_rec.user
+        keep_user.update_columns(last_sign_in_at: 1.week.ago)
+        delete_user.update_columns(last_sign_in_at: 1.day.ago)
 
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
 
-        expect(keep.reload.user.email).to eq("recent.login@example.com")
+        expect(User.exists?(keep_user.id)).to be false
+        expect(User.where(person_id: keep.id)).to contain_exactly(delete_user)
+      end
+
+      it "blocks the merge when it would fold away the signed-in admin's login" do
+        admin.update!(person: delete_rec)
+        # Signing in moves the previous sign-in into last_sign_in_at, so this keeps it older than the keeper's.
+        admin.update_columns(current_sign_in_at: 3.weeks.ago)
+        delete_rec.user.update_columns(last_sign_in_at: 2.weeks.ago)
+        keep.user.update_columns(last_sign_in_at: 1.day.ago)
+
+        get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+        expect(response.body).to include("You&#39;re signed in as #{admin.email}, which this merge folds into")
       end
 
       it "defaults to the kept person's login when nothing else decides" do
@@ -1392,7 +1452,7 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:affiliation, person: delete_rec)
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
-        expect(response.body).to include("primary email becomes #{keep_login_email}, the kept person&#39;s login")
+        expect(response.body).to include("into #{keep_login_email} (the kept person&#39;s login)", "primary email becomes #{keep_login_email}")
 
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
 
@@ -1418,7 +1478,7 @@ RSpec.describe "Dedupable concern", type: :request do
         delete_rec.user.update_columns(email: "recent.login@example.com", last_sign_in_at: 1.day.ago)
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
-        expect(response.body).to include("primary email becomes recent.login@example.com, the login used most recently")
+        expect(response.body).to include("into recent.login@example.com (the login used most recently)", "primary email becomes recent.login@example.com")
 
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
 
@@ -1446,7 +1506,7 @@ RSpec.describe "Dedupable concern", type: :request do
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
 
-        expect(response.body).not_to include("On merge:")
+        expect(response.body).not_to include("On merge: becomes", "On merge: its email becomes")
       end
 
       it "falls back to the login of the only person with affiliations or event registrations" do

@@ -14,6 +14,16 @@ RSpec.describe AgeGroupTaggable do
   let(:person) { create(:person) }
 
   describe "#tag_age_groups" do
+    it "keeps one row when a concurrent submission tags the same age group first" do
+      person.categorizable_items.create!(category: young, is_primary: false)
+      allow(person.categorizable_items).to receive(:find_or_initialize_by) { |attrs| person.categorizable_items.build(attrs) }
+      allow_any_instance_of(ActiveRecord::Validations::UniquenessValidator).to receive(:validate_each)
+
+      person.tag_age_groups(primary_ids: [ young.id ], additional_ids: [])
+
+      expect(person.categorizable_items.where(category: young).pluck(:is_primary)).to eq([ true ])
+    end
+
     it "tags primary and additional age groups with the right is_primary flag" do
       person.tag_age_groups(primary_ids: [ young.id ], additional_ids: [ teen.id, adult.id ])
 

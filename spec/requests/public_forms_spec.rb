@@ -29,6 +29,12 @@ RSpec.describe "PublicForms", type: :request do
       expect(response.body).to include("First name")
     end
 
+    it "guards the form against double-submit" do
+      get public_form_path(form.slug)
+
+      expect(response.body).to include('data-controller="submit-once"')
+    end
+
     it "404s an unpublished form" do
       form.update_column(:published, false)
       get public_form_path(form.slug)

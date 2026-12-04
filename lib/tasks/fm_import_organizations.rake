@@ -54,22 +54,21 @@ namespace :fm do
       started = Time.current
       imports = {}
 
-      run_steps = lambda do
-        steps.each do |title, build|
-          say.("\n#{title}…")
-          progress = ->(read) { puts "  #{read} rows read — #{(Time.current - started).round}s" }
-          imports[title] = build.call(fm_ids:, progress:, run:).call
+      # A real run lets each batch commit as it goes. A dry run rolls back as a whole, or batch
+      # by batch for a step whose batches stand alone (rolls_back_each_batch?).
+      steps.each do |title, build|
+        say.("\n#{title}…")
+        progress = ->(read) { puts "  #{read} rows read — #{(Time.current - started).round}s" }
+        import = build.call(fm_ids:, progress:, run:, dry_run:)
+        if dry_run && !import.try(:rolls_back_each_batch?)
+          ActiveRecord::Base.transaction do
+            import.call
+            raise ActiveRecord::Rollback
+          end
+        else
+          import.call
         end
-      end
-
-      # A dry run rolls back as a whole; a real one lets each batch commit as it goes.
-      if dry_run
-        ActiveRecord::Base.transaction do
-          run_steps.call
-          raise ActiveRecord::Rollback
-        end
-      else
-        run_steps.call
+        imports[title] = import
       end
 
       imports.each do |title, import|
@@ -105,6 +104,11 @@ namespace :fm do
         if import.try(:unplaced).present?
           say.("\nProjects whose place couldn't be saved, missing a city or state (#{import.unplaced.size}):")
           import.unplaced.each { |line| say.("  #{line}") }
+        end
+
+        if import.try(:dropped_addresses).present?
+          say.("\nAddresses missing a city or state, not imported — for AWBW to review (#{import.dropped_addresses.size}):")
+          import.dropped_addresses.each { |line| say.("  #{line}") }
         end
 
         tallies = {

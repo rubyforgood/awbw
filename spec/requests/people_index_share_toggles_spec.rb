@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "People index share toggles", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:viewer) { create(:user, :with_person) }
+  let(:viewer) { create(:user, :facilitator) }
   let(:turbo_headers) { { "Turbo-Frame" => "people_results", "Accept" => "text/html" } }
   let(:person) { create(:person, first_name: "Shared", linked_in_url: "https://linkedin.com/in/shared-person", profile_show_social_media: true) }
   let(:organization) { create(:organization, name: "Visible Org") }

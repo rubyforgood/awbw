@@ -297,7 +297,14 @@ RSpec.describe FormSubmission do
       submission = create(:form_submission, form: create(:form), role: "day_1_survey", event: training)
 
       expect(submission.link_scenario).to be_nil
-      expect(submission.link_training_date).to eq(submission.created_at.to_date)
+      expect(submission.link_training_date).to eq(submission.created_at.in_time_zone(Event::PROGRAM_ZONE).to_date)
+    end
+
+    it "dates an agreement submitted on a Pacific evening to that Pacific day, not the UTC date" do
+      evening = Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 30, 21)
+      submission = create(:form_submission, form: create(:form, role: "reinstatement"), created_at: evening)
+
+      expect(submission.link_training_date).to eq(Date.new(2026, 11, 30))
     end
   end
 

@@ -22,6 +22,10 @@
     <% if @allocatable.respond_to?(:event) %>
       <% owed_cents = [ @allocatable.cost_cents.to_i - @allocatable.allocations_sum.to_i, 0 ].max %>
       <% allocated_cents = f.object.amount_cents.to_i %>
+      <%# Every award on the registration together can't exceed what it owes: this
+          one may cover what's still owed plus what it already holds. Never below
+          the saved amount, so a legacy overage doesn't block unrelated edits. %>
+      <% max_cents = [ owed_cents + f.object.allocation&.amount_was.to_i, f.object.amount_cents_was.to_i ].max %>
       <% paid = owed_cents <= 0 %>
       <div class="space-y-4">
         <%# Three equal-height stat cards (grid stretches them to match) so every
@@ -39,7 +43,7 @@
             <%= f.label :amount_dollars, "Scholarship amount", class: "block text-xs font-medium uppercase tracking-wide text-gray-400" %>
             <div class="relative mt-1">
               <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-gray-500">$</span>
-              <%= f.number_field :amount_dollars, step: 0.01, min: 0, autocomplete: "off", class: "w-full rounded-lg border border-gray-300 bg-white pl-7 pr-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none", data: { "scholarship-preview-target": "amount", action: "input->scholarship-preview#update", lpignore: "true", "1p-ignore": "true", bwignore: "true", "form-type": "other" } %>
+              <%= f.number_field :amount_dollars, step: 0.01, min: 0, max: max_cents.to_d / 100, autocomplete: "off", class: "w-full rounded-lg border border-gray-300 bg-white pl-7 pr-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none", data: { "scholarship-preview-target": "amount", action: "input->scholarship-preview#update", lpignore: "true", "1p-ignore": "true", bwignore: "true", "form-type": "other" } %>
             </div>
           </div>
           <div data-scholarship-preview-target="owed" class="rounded-lg border px-4 py-3 <%= paid ? "border-gray-300 bg-gray-50" : "border-amber-300 bg-amber-50" %>">

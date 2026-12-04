@@ -82,6 +82,7 @@ namespace :fm do
     warnings = []
     multi_code = []
     failures = []
+    completion_sources = Hash.new(0)
 
     say.("FileMaker #{fm_event.fm_id} — #{fm_event.data["Title"]}")
     say.("→ portal event ##{event.id} #{event.title} (#{event.start_date.to_date} – #{event.end_date.to_date})")
@@ -158,8 +159,14 @@ namespace :fm do
             updated_at: parse_time.call(data["DateTimeModified"]) || parse_time.call(data["DateEntered"]) || Time.current,
             **stamps.call(data)
           )
+          completion_source = nil
+          if registration.attended?
+            registration.marked_attended_on, completion_source =
+              EventRegistrationServices::FilemakerCompletionDay.call(data, registered_on: registration.registered_on)
+          end
 
           if dry_run
+            completion_sources[completion_source] += 1 if completion_source
             created << [ row, person, registration, discount_for.call(data) ]
             next
           end
@@ -182,13 +189,25 @@ namespace :fm do
             end
           end
 
+          completion_sources[completion_source] += 1 if completion_source
           created << [ row, person, registration, cents ]
-          say.("  #{row.fm_id} #{name.ljust(28)} #{status.ljust(9)} #{"discount #{MoneyFormatter.dollars_from_cents(cents)}" if cents.positive?}".rstrip) if verbose
+          if verbose
+            details = [
+              ("completed #{registration.marked_attended_on} (#{completion_source})" if completion_source),
+              ("discount #{MoneyFormatter.dollars_from_cents(cents)}" if cents.positive?)
+            ].compact
+            say.("  #{row.fm_id} #{name.ljust(28)} #{status.ljust(9)} #{details.join(" ")}".rstrip)
+          end
         end
 
         say.("Created: #{created.size}, adopted: #{adopted.size}, payer rows skipped: #{skipped.size}, failed: #{failures.size}")
         say.("Discounts: #{created.count { |_r, _p, _reg, cents| cents.positive? }} totalling " \
              "#{MoneyFormatter.dollars_from_cents(created.sum { |_row, _person, _reg, cents| cents })}")
+        say.("Completion days for new attended registrations:")
+        say.("  (none)") if completion_sources.empty?
+        EventRegistrationServices::FilemakerCompletionDay::SOURCES.each do |source, label|
+          say.("  #{completion_sources[source]} from #{label}") if completion_sources[source].positive?
+        end
 
         say.()
         say.("--- Adopted (code written; everything else left alone) ---")
@@ -215,6 +234,13 @@ namespace :fm do
           registered_on = parse_time.call(data["DateEntered"])&.to_date
           if registered_on && existing.registered_on != registered_on
             differences << "registered: archive #{registered_on}, portal #{existing.registered_on}"
+          end
+          if status == "attended" && existing.attended?
+            completed_on, source = EventRegistrationServices::FilemakerCompletionDay.call(data, registered_on: existing.registered_on)
+            if completed_on && completed_on != existing.day_marked_attended
+              differences << "completed: archive #{completed_on} (from #{EventRegistrationServices::FilemakerCompletionDay::SOURCES[source]}), " \
+                             "portal #{existing.day_marked_attended}"
+            end
           end
           archive_money =
             if waived.call(data)

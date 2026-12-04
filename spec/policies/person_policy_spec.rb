@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe PersonPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
+  let(:facilitator_user) { create(:user, :facilitator) }
   let(:owner_user) { build_stubbed(:user) }
 
   let(:searchable_person) { build_stubbed(:person, profile_is_searchable: true, user: build_stubbed(:user)) }
@@ -24,8 +25,8 @@ RSpec.describe PersonPolicy, type: :policy do
       it { is_expected.to be_allowed_to(:index?) }
     end
 
-    context "with regular user" do
-      subject { policy_for(user: regular_user) }
+    context "with a facilitator" do
+      subject { policy_for(user: facilitator_user) }
 
       it { is_expected.to be_allowed_to(:index?) }
 
@@ -33,6 +34,12 @@ RSpec.describe PersonPolicy, type: :policy do
         in_production
         is_expected.not_to be_allowed_to(:index?)
       end
+    end
+
+    context "with a signed-in user who isn't a facilitator" do
+      subject { policy_for(user: regular_user) }
+
+      it { is_expected.not_to be_allowed_to(:index?) }
     end
 
     context "with no user" do
@@ -55,8 +62,16 @@ RSpec.describe PersonPolicy, type: :policy do
       it { is_expected.to be_allowed_to(:show?) }
     end
 
-    context "with regular user and a published person" do
+    context "with a signed-in user who isn't a facilitator and a published person" do
       subject { policy_for(record: searchable_person, user: regular_user) }
+
+      before { allow(searchable_person).to receive(:published?).and_return(true) }
+
+      it { is_expected.not_to be_allowed_to(:show?) }
+    end
+
+    context "with a facilitator and a published person" do
+      subject { policy_for(record: searchable_person, user: facilitator_user) }
 
       before { allow(searchable_person).to receive(:published?).and_return(true) }
 
@@ -541,6 +556,43 @@ RSpec.describe PersonPolicy, type: :policy do
 
     it "retains the permitted fields for an admin" do
       expect(write_params_for(admin_user).keys).to match_array(submitted_attributes.keys)
+    end
+  end
+
+  describe "params_filter on CE-tied licenses" do
+    let(:owner) { create(:user, :with_person) }
+    let(:person) { owner.person }
+    let(:locked) { create(:professional_license, person: person, kind: "LMFT") }
+    let(:unlocked) { create(:professional_license, person: person, kind: "LCSW") }
+
+    before do
+      registration = create(:event_registration, registrant: person)
+      create(:continuing_education_registration, event_registration: registration, professional_license: locked)
+    end
+
+    def licenses_for(user, licenses)
+      submitted = ActionController::Parameters.new(professional_licenses_attributes: licenses)
+      policy_for(record: person, user: user)
+        .apply_scope(submitted, type: :action_controller_params)[:professional_licenses_attributes].to_h
+    end
+
+    it "drops an owner's edit to a CE-tied license and keeps the rest" do
+      filtered = licenses_for(owner, {
+        "0" => { id: locked.id.to_s, kind: "HACKED" },
+        "1" => { id: unlocked.id.to_s, kind: "LPCC" },
+        "2" => { kind: "LCSW", number: "NEW-1" }
+      })
+
+      expect(filtered.keys).to contain_exactly("1", "2")
+    end
+
+    it "drops an admin's removal of a CE-tied license but keeps the edit" do
+      filtered = licenses_for(create(:user, :admin), {
+        "0" => { id: locked.id.to_s, _destroy: "1" },
+        "1" => { id: locked.id.to_s, kind: "LPCC" }
+      })
+
+      expect(filtered.keys).to contain_exactly("1")
     end
   end
 end

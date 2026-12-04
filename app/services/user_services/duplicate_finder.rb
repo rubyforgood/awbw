@@ -1,5 +1,5 @@
 module UserServices
-  # Logins that share one person — typically left behind when a person merge keeps
+  # Logins that share one person — typically left behind by older person merges, which kept
   # both people's logins. A login that can sign in leads each group, most recently
   # updated first, so the deduper suggests keeping the one the person uses.
   class DuplicateFinder

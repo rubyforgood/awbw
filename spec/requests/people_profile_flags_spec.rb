@@ -4,7 +4,7 @@ RSpec.describe "Person profile flag visibility", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
-  let(:other_user) { create(:user) }
+  let(:other_user) { create(:user, :facilitator) }
 
   before do
     person.update!(
@@ -270,6 +270,17 @@ RSpec.describe "Person profile flag visibility", type: :request do
       end
     end
 
+    context "when the person's email differs from the login" do
+      it "shows the person's own email" do
+        person.update_columns(email: "record@example.com")
+        sign_in admin
+        get person_path(person)
+        emails = Capybara.string(response.body).find("#profile_emails")
+        expect(emails).to have_text("record@example.com")
+        expect(emails).to have_no_text(owner_user.email)
+      end
+    end
+
     context "with a pending email change" do
       before do
         person.update!(profile_show_email: true)
@@ -350,7 +361,7 @@ RSpec.describe "Person profile flag visibility", type: :request do
     end
 
     it "never shows to other users" do
-      sign_in create(:user)
+      sign_in create(:user, :facilitator)
       get person_path(person)
       expect(response).to have_http_status(:ok)
       expect(section_titles & submitted_titles).to be_empty

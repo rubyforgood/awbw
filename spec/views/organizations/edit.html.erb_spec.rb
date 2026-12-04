@@ -121,6 +121,23 @@ RSpec.describe "organizations/edit", type: :view do
     end
   end
 
+  describe "a job affiliation's blank start" do
+    it "leaves a blank start blank and shows the day the row was added in it" do
+      create(:affiliation, organization: organization, person: create(:person), title: "Counselor",
+                           start_date: nil, created_at: Time.zone.local(2023, 12, 23, 10))
+      render
+      expect(rendered).to have_css("input[type=date][name$='[start_date]']:not([value])")
+      expect(rendered).to have_css("[data-inactive-toggle-target='startPlaceholder']:not(.hidden)", text: "Added 12/23/23")
+    end
+
+    it "hides the added date when the start is recorded" do
+      create(:affiliation, organization: organization, person: create(:person), title: "Counselor",
+                           start_date: Date.new(2024, 1, 5))
+      render
+      expect(rendered).to have_css("[data-inactive-toggle-target='startPlaceholder'].hidden", visible: :all)
+    end
+  end
+
   describe "internal notes" do
     it "hides the internal notes field without the admin param" do
       render
@@ -267,11 +284,11 @@ RSpec.describe "organizations/edit", type: :view do
   end
 
   describe "new affiliation defaults" do
-    it "defaults the start date to today and leaves primary contact unchecked" do
+    it "leaves the start date blank, showing today as added, and primary contact unchecked" do
       organization.affiliations.build
       render
-      assert_select "input[name*='start_date'][value=?]",
-                    Date.current.strftime("%Y-%m-%d")
+      assert_select "input[name*='start_date'][value]", false
+      assert_select "[data-inactive-toggle-target='startPlaceholder']", text: "Added #{Date.current.strftime("%-m/%-d/%y")}"
       assert_select "input[type=checkbox][name*='primary_contact']"
       assert_select "input[type=checkbox][name*='primary_contact'][checked]", false
     end

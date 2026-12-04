@@ -28,6 +28,17 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
     end
   end
 
+  describe "the connected-since date" do
+    it "dates a new organization from the archive, not the import day" do
+      fm_organization("ORG00070", CreationDate: "2016-01-27 00:00:00")
+      project("P0070", "ORG00070", DateEntered: "2004-08-09 00:00:00")
+
+      import
+
+      expect(Organization.sole.connected_on).to eq(Date.new(2004, 8, 9))
+    end
+  end
+
   describe "a project Locality the portal doesn't offer" do
     it "works the locality out from the address instead of storing the archive's word" do
       fm_organization("ORG00050", OrgName: "Shelter")
@@ -121,6 +132,22 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
 
     expect(Organization.sole.addresses.order(:filemaker_code).pluck(:street_address, :city, :address_type, :invoice_address))
       .to eq([ [ "", "Fresno", "work", false ], [ "PO Box 9", "Reno", "work", true ] ])
+  end
+
+  it "lists an archive address missing a city or state, and skips a blank one" do
+    fm_organization("ORG00001")
+    FmAddress.create!(fm_id: "1", data: { "OrgID" => "ORG00001", "StreetNo" => "12", "AddrsLine1" => "Oak Ave",
+                                          "AddrsState" => "CA", "AddrsPostalCode" => "91101" })
+    FmAddress.create!(fm_id: "2", data: { "OrgID" => "ORG00001", "AddrsCity" => "Reno" })
+    FmAddress.create!(fm_id: "3", data: { "OrgID" => "ORG00001", "AddrsCity" => " " })
+
+    result = import
+
+    expect(Organization.sole.addresses).to be_empty
+    expect(result.dropped_addresses).to contain_exactly(
+      "1 (Harbor House): 12 Oak Ave, CA, 91101",
+      "2 (Harbor House): Reno"
+    )
   end
 
   it "doesn't add a street-less address in a city the organization already has an address in" do
@@ -218,6 +245,15 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
 
       expect(Organization.sole.addresses.sole).to have_attributes(city: "Pasadena", state: "CA", country: "United States",
                                                                   locality: "LA County", la_service_planning_area: 3)
+    end
+
+    it "tags the address it builds for a project's city with the project's code" do
+      fm_organization("ORG00001")
+      project("P0001", "ORG00001", City: "Pasadena", State: "CA")
+
+      import
+
+      expect(Organization.sole.addresses.sole).to have_attributes(city: "Pasadena", filemaker_code: "P0001")
     end
 
     it "fills a project with no city onto the organization's primary address" do
@@ -373,12 +409,21 @@ RSpec.describe OrganizationServices::ImportFromFilemaker do
       expect(Organization.sole.contact_methods.order(:filemaker_code).pluck(:contact_type)).to eq(%w[work personal])
     end
 
-    it "lists the phone types it can't read" do
+    it "types a fax number as fax" do
       fm_organization("ORG00001")
       phone("10", "555-0101", PhoneType: "Fax")
-      phone("11", "555-0102", PhoneType: "Fax")
 
-      expect(import.unmatched_phone_types).to eq("Fax" => 2)
+      import
+
+      expect(Organization.sole.contact_methods.sole.contact_type).to eq("fax")
+    end
+
+    it "lists the phone types it can't read" do
+      fm_organization("ORG00001")
+      phone("10", "555-0101", PhoneType: "Hotline")
+      phone("11", "555-0102", PhoneType: "Hotline")
+
+      expect(import.unmatched_phone_types).to eq("Hotline" => 2)
     end
 
     it "adds the code to a phone the organization already has, keeping its primary" do

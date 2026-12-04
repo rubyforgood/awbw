@@ -1,6 +1,8 @@
 Rails.application.routes.draw do
   get "up/jobs", to: "health_checks#jobs", as: :jobs_health_check
 
+  mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
+
   resources :primary_assets
   resources :rich_text_assets
   resources :invoices

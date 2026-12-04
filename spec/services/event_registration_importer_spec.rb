@@ -757,10 +757,10 @@ RSpec.describe EventRegistrationImporter do
           registration_of(Person.find_by(email: email)).scholarships.sole
         end
 
-        it "funds the scholarship from the grant picked for its row and completes a past training's tasks" do
+        it "funds the scholarship from the grant picked for its row and leaves a past training's tasks open" do
           import_rows(header, pat, grants: { 1 => grant })
 
-          expect(scholarship_of("pat@example.org")).to have_attributes(grant: grant, amount_cents: 500, tasks_completed: true)
+          expect(scholarship_of("pat@example.org")).to have_attributes(grant: grant, amount_cents: 500, tasks_completed: false)
         end
 
         it "lets rows from one sheet go to different grants" do
@@ -768,13 +768,6 @@ RSpec.describe EventRegistrationImporter do
           import_rows(header, pat, sam, grants: { 1 => grant, 2 => other })
 
           expect([ scholarship_of("pat@example.org").grant, scholarship_of("sam@example.org").grant ]).to eq([ grant, other ])
-        end
-
-        it "leaves the tasks open for a training that isn't over" do
-          event.update!(start_date: 1.day.from_now, end_date: 2.days.from_now)
-          import_rows(header, pat, grants: { 1 => grant })
-
-          expect(scholarship_of("pat@example.org").tasks_completed).to be(false)
         end
 
         it "picks the grant a cell names exactly" do

@@ -166,8 +166,11 @@ module OrganizationServices
     def groups
       by_id = @scope.where(id: candidate_groups.flat_map { |group| group.records.map(&:id) })
                     .includes(:addresses).index_by(&:id)
-      candidate_groups.map do |group|
-        group.dup.tap { |copy| copy.records = group.records.map { |candidate| by_id[candidate.id] } }
+      candidate_groups.filter_map do |group|
+        records = group.records.filter_map { |candidate| by_id[candidate.id] }
+        next if records.size < 2
+
+        group.dup.tap { |copy| copy.records = records }
       end
     end
 

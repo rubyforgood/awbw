@@ -1,0 +1,12 @@
+name: "Scholarships on a registration can't add up to more than it owes"
+area: registration
+display_status: admin_facing
+released_on: 2026-11-30
+pr_number: 3109
+summary: >-
+  Raising a scholarship, or re-offering a declined one, now shows a clear error
+  when all the registration's scholarships together would exceed what it owes.
+  The amount field caps at what's still owed.
+pro_tips:
+  - "Once a registration is paid in full, its scholarship card stops offering another scholarship."
+  - "An award that's already over can still be lowered to fix it."

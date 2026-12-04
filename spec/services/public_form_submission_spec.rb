@@ -189,6 +189,22 @@ RSpec.describe PublicFormSubmission do
     expect(FormSubmission.last.person).to eq(existing)
   end
 
+  # Two submissions at once each took a shared lock on the person (inserting rows
+  # that reference them) and then waited on the other's to update them: a deadlock.
+  it "row-locks a matched person before inserting anything that references them" do
+    existing = create(:person, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
+    statements = []
+    callback = ->(*, payload) { statements << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      described_class.call(form: form, form_params: params_for)
+    end
+
+    lock = statements.index { |sql| sql.match?(/FROM `people`.*`people`.`id` = #{existing.id}.*FOR UPDATE/m) }
+    first_insert = statements.index { |sql| sql.start_with?("INSERT") }
+    expect(lock).to be < first_insert
+  end
+
   it "creates a new person when the email and last name match but the first name doesn't" do
     existing = create(:person, first_name: "Alex", last_name: "Rivera", email: "sam@example.com")
 
@@ -441,12 +457,36 @@ RSpec.describe PublicFormSubmission do
         old_affiliation = create(:affiliation, person: person, organization: other_org, type: "facilitator")
 
         result = described_class.call(form: form, form_params: org_params)
-        submission_date = result.form_submission.created_at.to_date
+        submission_date = result.form_submission.submitted_on
 
         affiliations = person.reload.affiliations.where(organization: org)
         expect(affiliations.map { |a| [ a.display_title, a.start_date ] })
           .to contain_exactly([ "Counselor", nil ], [ "Facilitator", submission_date ])
         expect(old_affiliation.reload.end_date).to be_nil
+      end
+
+      it "adds a new Facilitator affiliation beside an ended one at the same org, leaving the ended one as history" do
+        form.update!(role: "reinstatement")
+        person = create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
+        ended = create(:affiliation, person: person, organization: org, type: "facilitator",
+                                     start_date: Date.new(2020, 1, 1), end_date: Date.new(2023, 6, 30))
+
+        result = described_class.call(form: form, form_params: org_params)
+
+        expect(ended.reload.end_date).to eq(Date.new(2023, 6, 30))
+        expect(person.affiliations.facilitators.where(organization: org).pluck(:start_date))
+          .to contain_exactly(Date.new(2020, 1, 1), result.form_submission.submitted_on)
+      end
+
+      it "dates a reinstatement submitted on a Pacific evening to that Pacific day" do
+        form.update!(role: "reinstatement")
+        person = create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com")
+
+        travel_to Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 30, 21) do
+          described_class.call(form: form, form_params: org_params)
+        end
+
+        expect(person.reload.affiliations.facilitators.find_by(organization: org).start_date).to eq(Date.new(2026, 11, 30))
       end
 
       it "confers the facilitator affiliation on an on-demand agreement" do
