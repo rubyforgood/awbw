@@ -15,6 +15,18 @@ RSpec.describe PersonNameMatcher do
     expect(described_class.call(first_name: "Samuel", last_name: "Sample").person).to eq(person)
   end
 
+  it "matches a compound last name written with a space or a hyphen" do
+    person = create(:person, first_name: "Sam", last_name: "Sample-Jones")
+
+    expect(described_class.call(first_name: "Sam", last_name: "Sample Jones").person).to eq(person)
+  end
+
+  it "does not match one part of a compound last name" do
+    create(:person, first_name: "Sam", last_name: "Sample-Jones")
+
+    expect(described_class.call(first_name: "Sam", last_name: "Sample").person).to be_nil
+  end
+
   it "breaks a tie with the organization the person is affiliated with" do
     create(:person, first_name: "Sam", last_name: "Sample")
     affiliated = create(:person, first_name: "Sam", last_name: "Sample")
