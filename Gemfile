@@ -73,6 +73,7 @@ gem "stripe", "~> 19.0"
 gem "paper_trail", "~> 17.0"
 
 group :development do
+  gem "letter_opener_web", "~> 3.0"
   gem "rubocop-rails-omakase", require: false
 end
 
