@@ -282,6 +282,16 @@ RSpec.describe AuthorCreditDivergenceQuery do
       expect(story.author_credit).to eq(story.missing_author_label)
     end
 
+    it "lists an author-less video and offers to credit its creator" do
+      unattributed = create(:video_recording, title: "Unattributed video", created_by: personless_user)
+      entered = create(:video_recording, title: "Entered video", created_by: author_user)
+
+      result = described_class.new(type: "VideoRecording").call
+
+      expect(result.unattributed).to include(unattributed)
+      expect(result.creator.flat_map(&:records)).to include(entered)
+    end
+
     it "drops a record once an author is credited" do
       story = create(:story, created_by: personless_user, author: nil)
       story.update!(author: person)
