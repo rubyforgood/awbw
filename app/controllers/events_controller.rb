@@ -448,13 +448,13 @@ class EventsController < ApplicationController
     @not_auto_comped = []
     if @invite_mode
       @event_registrations = @event_registrations.select do |registration|
-        registration.registrant.user.nil? || registration.registrant.user.confirmed_at.nil?
+        registration.registrant.user.nil? || !registration.registrant.user.basic_access?
       end
 
       if @comp_membership_on_invite
         @not_auto_comped = all_registrations.select do |registration|
           registration.status.in?(EventRegistration::ACTIVE_STATUSES) &&
-            (registration.registrant.user&.confirmed_at.present? || registration.registrant.preferred_email.blank?) &&
+            (registration.registrant.user&.basic_access? || registration.registrant.preferred_email.blank?) &&
             registration.registrant.memberships.empty?
         end
       end
@@ -1363,8 +1363,8 @@ class EventsController < ApplicationController
       row << (registration.checklist_step_completed?(step) ? "Yes" : "No")
     end
     account_status = registration.account_status
-    row << { "none" => "No account", "has_access" => "Has access", "invited" => "Invited", "no_access" => "No access" }.fetch(account_status, account_status.to_s.humanize)
-    row << (account_status == "has_access" ? "Yes" : "No")
+    row << { "none" => "No account", "not_invited" => "Not invited", "invited" => "Invited", "confirmed" => "Confirmed" }.fetch(account_status, account_status.to_s.humanize)
+    row << (account_status.in?(%w[invited confirmed]) ? "Yes" : "No")
     (1..day_count).each do |day|
       row << (registration.public_send("completed_day_#{day}") ? "Yes" : "No")
     end

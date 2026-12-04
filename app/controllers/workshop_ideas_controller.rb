@@ -92,7 +92,7 @@ class WorkshopIdeasController < ApplicationController
     @sectors = Sector.published
     @windows_types = WindowsType.all
     @organizations = authorized_scope(Organization.all, as: :currently_affiliated).order(:name).includes(:windows_type)
-    @users = User.has_access.includes(:person).references(:person).order(Arel.sql("LOWER(people.first_name), LOWER(people.last_name), LOWER(users.email), LOWER(people.email_2), LOWER(people.email)"))
+    @users = User.invited.includes(:person).references(:person).order(Arel.sql("LOWER(people.first_name), LOWER(people.last_name), LOWER(users.email), LOWER(people.email_2), LOWER(people.email)"))
     @categories_grouped =
       Category
         .includes(:category_type)

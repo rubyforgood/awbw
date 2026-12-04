@@ -224,16 +224,16 @@ RSpec.describe "/workshop_logs", type: :request do
         expect(response.body).not_to include("Stranger Dangerface")
       end
 
-      it "shows all people with access for admin users" do
+      it "shows all invited people for admin users" do
         admin = create(:user, :admin)
         sign_in admin
 
         org_a = create(:organization)
-        person_a = create(:person, user: create(:user), first_name: "Alpha", last_name: "Userton")
+        person_a = create(:person, user: create(:user, :invited), first_name: "Alpha", last_name: "Userton")
         create(:affiliation, person: person_a, organization: org_a)
 
         org_b = create(:organization)
-        person_b = create(:person, user: create(:user), first_name: "Beta", last_name: "Userton")
+        person_b = create(:person, user: create(:user, :invited), first_name: "Beta", last_name: "Userton")
         create(:affiliation, person: person_b, organization: org_b)
 
         get workshop_logs_path

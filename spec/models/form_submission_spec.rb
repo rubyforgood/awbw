@@ -231,17 +231,20 @@ RSpec.describe FormSubmission do
     end
 
     describe ".account_status" do
-      it "separates no-account, invited, and has-access people" do
+      it "separates no-account, not-invited, invited, and confirmed people" do
         no_account = create(:form_submission, person: create(:person, user: nil))
         invited = create(:form_submission)
         invited.person.user.update_columns(confirmed_at: nil)
         AccountRoles.grant!(invited.person.user, :basic)
         confirmed = create(:form_submission)
+        AccountRoles.grant!(confirmed.person.user, :basic)
         confirmed.person.user.update_columns(confirmed_at: Time.current, locked_at: nil, inactive: false)
+        not_invited = create(:form_submission)
 
         expect(described_class.account_status("none")).to contain_exactly(no_account)
         expect(described_class.account_status("invited")).to contain_exactly(invited)
-        expect(described_class.account_status("has_access")).to include(confirmed)
+        expect(described_class.account_status("confirmed")).to contain_exactly(confirmed)
+        expect(described_class.account_status("not_invited")).to include(not_invited, no_account)
       end
     end
   end

@@ -9,7 +9,7 @@
       <!-- Small screens: one card per user -->
       <div class="rounded border border-gray-200 bg-white lg:hidden">
         <div class="border-b border-gray-200 bg-gray-100 px-4 py-2">
-          <%= render "shared/sort_strip", options: { "Email" => "email", "Person" => "person", "Access" => "invite", "Status" => "access", "Admin" => "admin" },
+          <%= render "shared/sort_strip", options: { "Email" => "email", "Person" => "person", "Access" => "invite", "Status" => "confirmed", "Admin" => "admin" },
                      selected: @sort, domain: :admin_only, link_data: { turbo_frame: "users_results" },
                      href: ->(column) { users_path(sort_base.merge(sort: column, direction: (@sort == column && @sort_direction == "desc") ? "asc" : "desc", page: nil)) },
                      active_icon: (@sort_direction == "asc" ? "fa-arrow-up" : "fa-arrow-down") %>
@@ -50,7 +50,7 @@
             <th class="w-1/3 px-4 py-2 text-left text-sm font-semibold text-gray-700"><%= sort_link.call("email", "Email") %></th>
             <th class="w-1/6 px-4 py-2 text-left text-sm font-semibold text-gray-700"><%= sort_link.call("person", "Person") %></th>
             <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("invite", "Access") %></th>
-            <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("access", "Status") %></th>
+            <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("confirmed", "Status") %></th>
             <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700"><%= sort_link.call("admin", "Admin") %></th>
           </tr>
           </thead>

@@ -89,18 +89,16 @@ class User < ApplicationRecord
     attributes user: "organizations.name"
   end
 
-  SORTS = %w[email person invite confirmed access admin].freeze
+  SORTS = %w[email person invite confirmed admin].freeze
   CONFIRMATION_FILTER_OPTIONS = [
     [ "Not confirmed", "false" ],
     [ "Confirmed", "true" ]
   ].freeze
   ACCESS_FILTER_OPTIONS = [
-    [ "Has access", "true" ],
-    [ "No access", "false" ]
+    [ "Invited", "true" ],
+    [ "Not invited", "false" ]
   ].freeze
-  HAS_ACCESS_SQL = "users.locked_at IS NULL AND COALESCE(users.inactive, FALSE) = FALSE AND users.confirmed_at IS NOT NULL".freeze
 
-  scope :has_access, -> { where(locked_at: nil, inactive: [ false, nil ]).where.not(confirmed_at: nil) }
   # All invited users get the basic role.
   scope :invited, -> { where(id: Role.active.where(role: "basic").select(:user_id)) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
@@ -131,7 +129,6 @@ class User < ApplicationRecord
     when "person" then left_joins(:person).reorder("people.first_name" => direction, "people.last_name" => direction)
     when "invite" then reorder(Arel.sql("(SELECT MAX(roles.granted_at) FROM roles WHERE roles.user_id = users.id AND roles.role = 'basic' AND roles.ended_at IS NULL) #{direction}"))
     when "confirmed" then reorder(confirmed_at: direction)
-    when "access" then reorder(Arel.sql(HAS_ACCESS_SQL).public_send(direction))
     when "admin" then reorder(super_user: direction)
     else return reorder(:first_name, :last_name)
     end
@@ -144,7 +141,7 @@ class User < ApplicationRecord
     return none if query.blank?
 
     pattern = "%#{query}%"
-    has_access
+    invited
       .left_joins(:person)
       .where(
         "users.email LIKE :pattern OR people.first_name LIKE :pattern OR people.last_name LIKE :pattern",
@@ -156,7 +153,7 @@ class User < ApplicationRecord
     { id: id, label: full_name_with_email }
   end
 
-  # Not limited to has_access (unlike remote_search) — the activity log spans deactivated and historical accounts.
+  # Not limited to invited (unlike remote_search) — the activity log spans deactivated and historical accounts.
   def self.activity_search(query)
     return none if query.blank?
 
@@ -178,12 +175,6 @@ class User < ApplicationRecord
 
   def valid_password?(password)
     super && basic_access?
-  end
-
-  # Instance-level mirror of the `has_access` scope: the account can sign in —
-  # confirmed, not locked, not deactivated.
-  def has_access?
-    locked_at.nil? && !inactive? && confirmed_at.present?
   end
 
   def has_role?(role, on: nil)

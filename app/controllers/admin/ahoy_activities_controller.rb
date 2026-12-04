@@ -609,7 +609,6 @@ module Admin
       # Filtered counts
       @filtered_user_count = user_scope.count
       @invited_users = user_scope.invited.count
-      @has_access_users = user_scope.has_access.count
       @confirmed_users = user_scope.where.not(confirmed_at: nil).count
       @authenticated_users = user_scope.where("sign_in_count > 0").count
 
