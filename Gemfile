@@ -27,7 +27,8 @@ gem "search_cop"
 gem "httparty"
 gem "will_paginate", "~> 3.1.7"
 # gem "ckeditor", "~> 4.3.0" # removed given gh security scan results. still need a replacement.
-gem "image_processing"
+gem "image_processing", ">= 2.0.3"
+gem "ruby-vips", require: false # image_processing 2.x no longer pulls it in; Active Storage loads it lazily
 
 # Visit and event tracking
 gem "ahoy_matey"
