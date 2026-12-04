@@ -25,6 +25,10 @@
           <%= title_with_badges(@video_recording, font_size: "text-3xl", display: true) %>
         </div>
 
+        <% if @video_recording.author %>
+          <p class="text-sm text-gray-600"><strong>By:</strong> <%= credited_author_link(@video_recording) %></p>
+        <% end %>
+
         <!-- Embedded Video -->
         <% if @video_recording.youtube_url.present? %>
           <div class="mb-6">

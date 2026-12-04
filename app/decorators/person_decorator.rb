@@ -311,6 +311,7 @@ class PersonDecorator < ApplicationDecorator
     badges << badge("Story Author", :stories) if stories_as_author.exists? || stories_as_co_author.exists?
     badges << badge("Community News Author", :community_news) if community_news_as_author.exists?
     badges << badge("Resource Author", :resources) if resources_as_author.exists?
+    badges << badge("Video Author", :video_recordings) if video_recordings_as_author.exists?
     badges << badge("Story Idea Author", :story_ideas) if story_ideas_as_author.exists? || story_ideas_as_co_author.exists?
     badges << badge("Workshop Idea Author", :workshop_ideas) if workshop_ideas_as_author.exists?
     badges << badge("Workshop Variation Idea Author", :workshop_variation_ideas) if workshop_variation_ideas_as_author.exists?

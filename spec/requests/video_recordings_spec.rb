@@ -45,6 +45,19 @@ RSpec.describe "/video_recordings", type: :request do
       expect(response).to be_successful
     end
 
+    it "filters the results frame to an author and shows the filter banner" do
+      author = create(:person, first_name: "Rosa", last_name: "Vega")
+      VideoRecording.create!(valid_attributes.merge(author: author))
+      VideoRecording.create!(valid_attributes.merge(title: "Someone else's video"))
+
+      get video_recordings_url(author_id: author.id, video_type: "all")
+      expect(response.body).to include("Filtered to")
+
+      get video_recordings_url(author_id: author.id, video_type: "all"), headers: { "Turbo-Frame" => "video_recordings_results" }
+      expect(response.body).to include(valid_attributes[:title], "By")
+      expect(response.body).not_to include("Someone else&#39;s video")
+    end
+
     it "renders the lazy results frame without erroring" do
       VideoRecording.create! valid_attributes
 
@@ -61,12 +74,32 @@ RSpec.describe "/video_recordings", type: :request do
       get video_recording_url(video_recording)
       expect(response).to be_successful
     end
+
+    it "shows the author byline" do
+      author = create(:person, first_name: "Rosa", last_name: "Vega")
+      video_recording = VideoRecording.create!(valid_attributes.merge(author: author))
+
+      get video_recording_url(video_recording)
+
+      expect(response.body).to include("By:", "Rosa Vega")
+    end
   end
 
   describe "GET /new" do
     it "renders a successful response" do
       get new_video_recording_url
       expect(response).to be_successful
+    end
+
+    it "leaves the author picker blank rather than crediting the admin" do
+      admin_with_person = create(:user, :admin, :with_person)
+      admin_with_person.person.update!(first_name: "Entering", last_name: "Admin")
+      sign_in admin_with_person
+
+      get new_video_recording_url
+
+      expect(response.body).to include('name="video_recording[author_id]"')
+      expect(response.body).not_to include("Entering Admin")
     end
   end
 
@@ -98,6 +131,14 @@ RSpec.describe "/video_recordings", type: :request do
       it "redirects to the created video_recording" do
         post video_recordings_url, params: { video_recording: valid_attributes }
         expect(response).to redirect_to(video_recording_url(VideoRecording.last))
+      end
+
+      it "saves the author" do
+        author = create(:person)
+
+        post video_recordings_url, params: { video_recording: valid_attributes.merge(author_id: author.id) }
+
+        expect(VideoRecording.last.author).to eq(author)
       end
 
       it "redirects with 303 See Other so Turbo advances past the form" do
