@@ -1,0 +1,13 @@
+name: "Filter scholarship recipients by whether they filled out the survey"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-12-03
+action_path: /scholarships?survey=not_completed
+pr_number: 3141
+summary: >-
+  The scholarships list has a new Survey filter and column, so you can see who
+  has and hasn't filled out the scholarship recipient survey and follow up.
+pro_tips:
+  - "Not filled out skips declined awards and awards with no training behind them."
+  - "Hover a Yes in the Survey column to see the date it was filled out."
+  - "Combine it with the Funder filter to chase surveys a funder needs."

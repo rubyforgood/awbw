@@ -67,6 +67,11 @@ class ScholarshipDecorator < ApplicationDecorator
     object.tasks_completed?
   end
 
+  def survey_completed_title
+    completed_at = object.award_registration&.post_survey_completed_at
+    "Filled out #{completed_at.in_time_zone(Event::PROGRAM_ZONE).strftime("%B %-d, %Y")}" if completed_at
+  end
+
   def agreement_signed?
     object.agreement_signed?
   end

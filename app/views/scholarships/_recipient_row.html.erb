@@ -32,4 +32,17 @@
       <span class="text-gray-400">No</span>
     <% end %>
   </td>
+  <td class="px-4 py-2 text-center text-sm whitespace-nowrap">
+    <% if scholarship.survey_completed? %>
+      <%= render "shared/badge",
+                 label: "Yes",
+                 classes: "bg-green-50 text-green-700 border-green-200",
+                 icon: "fa-solid fa-check text-xs",
+                 title: scholarship.survey_completed_title %>
+    <% elsif scholarship.survey_expected? %>
+      <span class="text-gray-400">No</span>
+    <% else %>
+      <span class="text-gray-400">—</span>
+    <% end %>
+  </td>
 </tr>

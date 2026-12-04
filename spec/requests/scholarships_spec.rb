@@ -532,6 +532,56 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       expect(response.body).not_to include("Dropped Two")
     end
 
+    describe "survey filter" do
+      def award_for(first_name, survey_completed_at: nil, agreement_response_status: "accepted")
+        recipient = create(:person, first_name: first_name, last_name: "Recipient")
+        registration = create(:event_registration, registrant: recipient, event: create(:event, facilitator_training: true, cost_cents: 50_000),
+                              post_survey_completed_at: survey_completed_at)
+        award = create(:scholarship, recipient: recipient, amount_cents: 4_000, grant: create(:grant), agreement_response_status: agreement_response_status)
+        create(:allocation, source: award, allocatable: registration, amount: 4_000)
+        award
+      end
+
+      before do
+        award_for("Filled", survey_completed_at: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 2, 12))
+        award_for("Pending")
+        award_for("Declined", agreement_response_status: "declined")
+        create(:scholarship, grant: create(:grant), recipient: create(:person, first_name: "Grantonly", last_name: "Recipient"))
+      end
+
+      it "shows each award's survey status" do
+        get scholarships_path
+
+        expect(response.body).to include("Survey", "Filled out November 2, 2026")
+      end
+
+      it "lists only recipients who filled out the survey" do
+        get scholarships_path(survey: "completed")
+
+        expect(response.body).to include("Filled Recipient")
+        expect(response.body).not_to include("Pending Recipient", "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "lists only live training awards whose survey is still outstanding" do
+        get scholarships_path(survey: "not_completed")
+
+        expect(response.body).to include("Pending Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "reads the survey off the registration a transferred award counts toward" do
+        award = award_for("Moved")
+        origin = award.reload.allocation.allocatable
+        create(:event_registration, registrant: award.recipient, event: create(:event, facilitator_training: true, cost_cents: 50_000),
+               transferred_from_registration: origin, post_survey_completed_at: Time.current)
+        origin.update_columns(status: "transferred")
+
+        get scholarships_path(survey: "completed")
+
+        expect(response.body).to include("Moved Recipient")
+      end
+    end
+
     it "links a grant group's grant back to the scholarship index via from_scholarships" do
       grant = create(:grant, name: "Marisla")
       create(:scholarship, grant: grant)

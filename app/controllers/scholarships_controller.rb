@@ -2,10 +2,12 @@ class ScholarshipsController < ApplicationController
   before_action :set_scholarship, only: [ :show, :edit, :update, :destroy, :toggle_tasks, :reoffer ]
   before_action :set_grant, only: [ :new, :create ]
 
+  SURVEY_FILTERS = %w[completed not_completed].freeze
+
   def index
     authorize! Scholarship
     set_report_filter_state
-    grouping = ScholarshipsGrouping.new(filtered_scholarships)
+    grouping = ScholarshipsGrouping.new(survey_filtered(filtered_scholarships))
     @funder_groups = grouping.funder_groups
     @scholarships_count = grouping.total_count
     @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder)
@@ -156,6 +158,16 @@ class ScholarshipsController < ApplicationController
     event_ids = filter_event_ids
     scope = scope.for_events(event_ids) if event_ids
     scope
+  end
+
+  # Narrows by the recipient survey, read off each award's registration (already preloaded).
+  def survey_filtered(scholarships)
+    @survey_filter = params[:survey].presence_in(SURVEY_FILTERS)
+    case @survey_filter
+    when "completed" then scholarships.select(&:survey_completed?)
+    when "not_completed" then scholarships.select { |scholarship| scholarship.survey_expected? && !scholarship.survey_completed? }
+    else scholarships
+    end
   end
 
   # Event ids matching the year / specific-event / search filters, or nil

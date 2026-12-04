@@ -49,11 +49,25 @@ class Scholarship < ApplicationRecord
   # per-row query; walking allocatable.event would, since a polymorphic preload
   # can't reach the event.
   def event
+    award_registration&.event
+  end
+
+  def award_registration
     return nil unless allocation&.allocatable_type == "EventRegistration"
 
     registrations = recipient&.event_registrations.to_a
     transferred_into = registrations.find { |registration| registration.transferred_from_registration_id == allocation.allocatable_id && registration.holding_money? }
-    (transferred_into || registrations.find { |registration| registration.id == allocation.allocatable_id })&.event
+    transferred_into || registrations.find { |registration| registration.id == allocation.allocatable_id }
+  end
+
+  # The recipient survey stamps the registration the award counts toward.
+  def survey_completed?
+    award_registration&.post_survey_completed? || false
+  end
+
+  # Declined awards and ones funding no training have no survey to fill out.
+  def survey_expected?
+    !agreement_declined? && award_registration.present?
   end
 
   # Funding split (the app-wide convention, mirrored by EventDashboard and
