@@ -567,8 +567,8 @@ module ApplicationHelper
     safe_content_array = @banners.map { |banner|
       sanitize(
         banner.content,
-        tags: %w[a],
-        attributes: %w[href]
+        tags: %w[a b br],
+        attributes: %w[href style]
       )
     }
 
