@@ -674,24 +674,6 @@ Also in ADR-0008's pass, left out on purpose until a round decides them:
     org is close enough: for a job affiliation the exact program matters little, and it's
     usually the org already holding the affiliations. Rows whose own clues point at several
     orgs, or with no clue, go to staff.
-- **Round one: reconcile vs history** (open since ADR-0008). **Moot since #3099** removed the
-  Reconcile affiliations page; attendance now owns only the FA a registration holds (#3074),
-  so an untied imported FA is never touched. Imported Facilitator rows have no
-  registration, so the event reconcile page (which includes hand-entered rows) can end them
-  when no attended training backs them. Exempt rows carrying a `PS…` code?
-  - **How big it is** (production, 2026-11-13). Reconciling a training only ends an open
-    Facilitator row with no training link when the person registered for a facilitator
-    training linked to that org, didn't attend it, and never attended one for that org.
-    - **Today:** 1,899 such rows are open. 1,776 have no training for their org, so
-      reconciliation never sees them; 86 are backed by an attended training; **37 are at
-      risk**, 5 of them carrying an older project code. No training has been reconciled yet.
-    - **By training:** July 2026 has 12 that would end now (all no-shows), November 2026 has
-      2 (cancelled). Thirteen more wait on attendance being recorded, and 14 sit on the
-      On-Demand 2026 training, which hasn't ended. Eleven of those 14 were then tied to their
-      On-Demand registration by a one-off console fix (2026-11-13), so reconciling that
-      training treats them as rows it made; the three left are AWBW staff or older rows.
-    - **After the Personnel import:** 12 more Active Personnel rows land at risk; 6 would end
-      now (July 5, November 1).
-  - **Leaning:** no blanket exemption. The reconcile page already previews each row and lets
-    an admin keep it, and the numbers are small enough to review there. Showing an imported
-    row's FileMaker code on that preview would make the choice easier.
+- **Round one: reconcile vs history** (open since ADR-0008). **Moot since #3099**, which removed
+  the Reconcile affiliations page. Attendance now changes only the FA a registration holds
+  (#3074), and imported FAs hold none, so nothing ends them automatically.

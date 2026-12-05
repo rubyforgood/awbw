@@ -1,12 +1,29 @@
 # ADR-0008 — Importing FileMaker organizations, projects and personnel
 
-- **Status:** Proposed
+- **Status:** Superseded in part — affiliations by ADR-0011; organizations came in through
+  `fm:import_orgs` (#2957)
 - **Date:** 2026-10-17
-- **Updated:** 2026-10-25
+- **Updated:** 2026-12-05
 
 ## TL;DR
 
-Two runs after `fm:import_people` (#2630), each reversible on its own: `fm:import_organizations`
+- **Where this stands (2026-12-05):**
+  - **Organizations** came in through `fm:import_orgs` (`OrganizationServices::ImportOrgs`,
+    #2957), one org per FileMaker organization, rather than this ADR's
+    `fm:import_organizations`. Projects weren't imported as nested orgs; that's the orgs
+    import's round two.
+  - **Org data** (addresses, phones, email, project localities) comes from
+    `fm:import_fm_org_data` (`OrganizationServices::ImportFmOrgData`). It fills only orgs that
+    already carry a code, using this ADR's address and phone rules. It is layer 0 of the
+    affiliations import.
+  - **Affiliations** follow ADR-0011, in layers. `fm:import_affiliations` and
+    `AffiliationServices::ImportFromFilemaker` were deleted (2026-11-14).
+  - **Still current here:** the archive mapping table below, the address and phone rules, and
+    the same-name merge (`fm:merge_same_named_organizations`).
+  - **Replaced by ADR-0011:** everything below about affiliations, the AWBW Placeholder, and
+    Personnel rows with no project.
+
+The original plan: two runs after `fm:import_people` (#2630), each reversible on its own: `fm:import_organizations`
 makes every organization and nothing else (`OrganizationServices::ImportFromFilemaker`), so its
 count is the organization count; then `fm:import_affiliations` brings in the contact people
 agency cards name and makes affiliations and work addresses
@@ -53,8 +70,8 @@ Constraints already decided elsewhere:
   and affiliations already carry `P…` / `ORG…` codes from earlier migrations.
 - **FileMaker is not the blanket source of truth** — staff edited both systems, so truth is
   per field.
-- **Facilitator affiliations are minted from facilitator trainings** going forward; the
-  reconcile page can end affiliations a training no longer backs.
+- **Facilitator affiliations are minted from facilitator trainings** going forward
+  (ADR-0001, ADR-0003).
 
 ## Decision (proposed)
 
@@ -245,15 +262,14 @@ Constraints already decided elsewhere:
 
 ## Open questions
 
-The first draft of the import (#2788) answers these provisionally; confirm or change before
-the real run.
+The first draft of the import (#2788) answered these provisionally. The affiliation questions
+are settled in ADR-0011, which the layers follow where the two differ.
 
 - **Which org does a job affiliation attach to** — the one carrying the `OrgID` code. For an
   organization with one project that's the program's own org, so the question only remains
   for organizations with several projects, where it's the umbrella.
-- **Reconcile vs. history.** Still open. The reconcile page ends facilitator affiliations no
-  attended training backs, hand-entered ones included, and imported personnel rows are
-  hand-entered by that test. Exempt rows carrying a `PS…` code, or let reconcile end them?
+- **Reconcile vs. history.** Moot since #3099 removed the Reconcile affiliations page
+  (ADR-0011).
 - **Which `Status` values mean active** — only "Active", from the production values profiled
   2026-10-24 (see Personnel above). A closed project's `CloseDate` (else `EndDate`) ends every
   affiliation under it. `AgreementStatus` isn't read: 8,376 of 8,907 rows leave it blank.
