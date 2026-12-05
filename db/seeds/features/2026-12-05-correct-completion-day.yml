@@ -1,0 +1,12 @@
+name: "Correct a registration's completion day"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-05
+pr_number: 3157
+summary: >-
+  Fix the day an attended registration was completed, which is the date printed
+  on its certificate. Open the registration's edit page with ?admin=true added
+  to the address to see the "Completed on" field.
+pro_tips:
+  - "Leave it blank to use the day they signed up."
+  - "The tied facilitator affiliation's start date doesn't change with it, so update that by hand."
