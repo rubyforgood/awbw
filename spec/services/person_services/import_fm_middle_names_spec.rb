@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe PersonServices::ImportFmMiddleNames do
+  def rolodex(fm_id, middle_name)
+    FmRolodex.create!(fm_id:, data: { "FirstName" => "Ada", "MiddleName" => middle_name, "LastName" => "Lovelace" })
+  end
+
+  let!(:blank) { create(:person, filemaker_code: "00001") }
+
+  before do
+    rolodex("00001", " Augusta ")
+    rolodex("00002", "Byron")
+    rolodex("00003", "Mae")
+    rolodex("00004", "")
+  end
+
+  it "reports without writing on a dry run" do
+    results = described_class.new.call.results
+
+    expect(results[:filled][:count]).to eq(1)
+    expect(blank.reload.middle_name).to be_nil
+  end
+
+  it "fills a blank middle name on a real run" do
+    described_class.new(dry_run: false).call
+
+    expect(blank.reload.middle_name).to eq("Augusta")
+  end
+
+  it "reports, without applying, rows that disagree and middle names already held" do
+    conflicting = create(:person, filemaker_code: "00002, 00003")
+    held = create(:person, filemaker_code: "00002", middle_name: "Gordon")
+
+    results = described_class.new(dry_run: false).call.results
+
+    expect(results[:conflicting][:count]).to eq(1)
+    expect(results[:kept][:count]).to eq(1)
+    expect(conflicting.reload.middle_name).to be_nil
+    expect(held.reload.middle_name).to eq("Gordon")
+  end
+
+  it "skips people whose rows hold no middle name" do
+    no_middle = create(:person, filemaker_code: "00004")
+
+    results = described_class.new(dry_run: false).call.results
+
+    expect(results.values.sum { |outcome| outcome[:count] }).to eq(1)
+    expect(no_middle.reload.middle_name).to be_nil
+  end
+end
