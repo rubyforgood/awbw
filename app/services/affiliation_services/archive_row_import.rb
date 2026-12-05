@@ -8,6 +8,8 @@ module AffiliationServices
   # per new affiliation, dated when FileMaker entered the row, credited to who entered it, and
   # tagged with the run so UndoImportPersonnel can take one run back.
   module ArchiveRowImport
+    include BatchTransaction
+
     OUTCOMES = %i[created merged already_imported skipped failed].freeze
     BATCH_SIZE = 500
 
@@ -15,8 +17,9 @@ module AffiliationServices
 
     def unmatched_staff = @staff.unmatched
 
-    def initialize(run: nil, progress: nil)
+    def initialize(run: nil, progress: nil, dry_run: false)
       @run = run
+      @dry_run = dry_run
       @progress = progress
       @results = OUTCOMES.index_with { [] }
       @skip_reasons = Hash.new(0)
@@ -29,10 +32,10 @@ module AffiliationServices
       read = 0
       Current.set(source: nil, user: nil) do
         archive.order(:fm_id).find_in_batches(batch_size: BATCH_SIZE) do |rows|
-          ActiveRecord::Base.transaction(requires_new: true) do
+          in_batch_transaction do
             ActiveRecord::Base.no_touching { rows.each { |row| import_row(row) } }
+            log_creations
           end
-          log_creations
           read += rows.size
           @progress&.call(read)
         end

@@ -58,6 +58,17 @@ RSpec.describe "ADR-0011 layer 4 tasks" do
     expect(output).to include("Turned on")
   end
 
+  it "writes nothing on a dry run of any layer 4 task" do
+    ENV["DRY_RUN"] = "true"
+    job = create(:affiliation, person:, organization:)
+    FmRolodex.create!(fm_id: "00500", data: { "isAgency__c" => "1", "OrgID" => "ORG00001", "PrimaryContactID" => "00200" })
+
+    %w[fm:title_jobs_from_rolodex fm:primary_contacts_from_agency_cards fm:link_work_addresses].each { |task| run_task(task) }
+
+    expect(job.reload).to have_attributes(title: nil, primary_contact: false, organization_address_id: nil)
+    expect(organization.addresses).to be_empty
+  end
+
   it "takes one titling run's new jobs back" do
     run = run_task("fm:title_jobs_from_rolodex")[/RUN=(\S+)/, 1]
     ENV["RUN"] = run

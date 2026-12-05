@@ -13,6 +13,7 @@ module AffiliationServices
   # Activity: its saves log nothing; the task logs one summary event.
   class LinkWorkAddresses
     include FilemakerValues
+    include BatchTransaction
 
     OUTCOMES = %i[linked unchanged skipped failed].freeze
 
@@ -20,8 +21,9 @@ module AffiliationServices
 
     def unmatched_addresses = @address_attributes.unmatched
 
-    def initialize(progress: nil)
+    def initialize(progress: nil, dry_run: false)
       @progress = progress
+      @dry_run = dry_run
       @results = OUTCOMES.index_with { [] }
       @skip_reasons = Hash.new(0)
       @address_attributes = FmAddressAttributes.new
@@ -32,7 +34,7 @@ module AffiliationServices
       read = 0
       Current.set(source: nil, user: nil) do
         cards.find_in_batches(batch_size: ImportPersonnel::BATCH_SIZE) do |batch|
-          ActiveRecord::Base.transaction(requires_new: true) do
+          in_batch_transaction do
             ActiveRecord::Base.no_touching { batch.each { |card| link_card(card.preload_contacts(addresses: @addresses, phone_numbers: @no_phones)) } }
           end
           read += batch.size

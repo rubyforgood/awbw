@@ -7,13 +7,15 @@ module AffiliationServices
   # Activity: its saves log nothing; the task logs one summary event.
   class PrimaryContactsFromAgencyCards
     include FilemakerValues
+    include BatchTransaction
 
     OUTCOMES = %i[turned_on unchanged skipped failed].freeze
 
     attr_reader :results, :skip_reasons
 
-    def initialize(progress: nil)
+    def initialize(progress: nil, dry_run: false)
       @progress = progress
+      @dry_run = dry_run
       @results = OUTCOMES.index_with { [] }
       @skip_reasons = Hash.new(0)
     end
@@ -24,7 +26,7 @@ module AffiliationServices
       read = 0
       Current.set(source: nil, user: nil) do
         cards.find_in_batches(batch_size: ImportPersonnel::BATCH_SIZE) do |batch|
-          ActiveRecord::Base.transaction(requires_new: true) do
+          in_batch_transaction do
             ActiveRecord::Base.no_touching { batch.select(&:agency?).each { |card| link_contact(card) } }
           end
           read += batch.size

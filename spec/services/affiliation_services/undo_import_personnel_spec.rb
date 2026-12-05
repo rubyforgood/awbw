@@ -24,6 +24,11 @@ RSpec.describe AffiliationServices::UndoImportPersonnel do
     expect(Comment.where(commentable_type: "Affiliation")).to be_empty
   end
 
+  it "writes nothing on a dry run" do
+    expect(described_class.new(run: "run-a", dry_run: true).call.results[:deleted].size).to eq(2)
+    expect(Affiliation.count).to eq(2)
+  end
+
   it "keeps one tied to a registration since, and lists it" do
     kept = Affiliation.find_by!(filemaker_code: "PS0001")
     kept.update_columns(event_registration_id: create(:event_registration, registrant: person).id)
