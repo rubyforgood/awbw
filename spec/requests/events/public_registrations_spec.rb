@@ -270,12 +270,14 @@ RSpec.describe "Events::PublicRegistrations", type: :request do
     end
 
     # A double-click used to fire two POSTs and create duplicate people and
-    # registrations — worst on paid events, which opt out of Turbo (turbo: false)
-    # and so lose even Turbo's own submitter disabling.
-    it "guards the form against double-submit on a free event" do
+    # registrations. Turbo disables the submitter itself; a paid event leaves Turbo
+    # for the Stripe redirect, so it needs the submit-once guard.
+    it "leaves a free event's form to Turbo's own double-submit guard" do
       get new_event_public_registration_path(event)
 
-      expect(response.body).to include('data-controller="submit-once"')
+      expect(response.body).to include('data-turbo-submits-with="Registering…"')
+      expect(response.body).not_to include('data-turbo="false"')
+      expect(response.body).not_to include('data-controller="submit-once"')
     end
 
     it "guards the form against double-submit on a paid event that opts out of Turbo" do

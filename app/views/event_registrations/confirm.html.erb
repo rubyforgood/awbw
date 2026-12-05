@@ -33,7 +33,6 @@
 
     <%= form_with url: process_confirm_event_registration_path(@event_registration),
                   method: :post,
-                  data: { turbo: false },
                   class: "space-y-3" do %>
       <%= hidden_field_tag :return_to, @return_to %>
 

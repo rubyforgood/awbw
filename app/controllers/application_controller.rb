@@ -17,6 +17,7 @@ class ApplicationController < ActionController::Base
   verify_authorized unless: :devise_controller?
 
   after_action :flush_lifecycle_events
+  after_action :keep_redirect_anchor_for_turbo
   rescue_from ActionPolicy::Unauthorized do |exception|
     flash[:alert] = "You are not authorized to perform this action.<br>#{ exception.message if Rails.env.test? }"
     redirect_to root_path
@@ -75,6 +76,19 @@ class ApplicationController < ActionController::Base
 
   def track_user_with_ahoy
     ahoy.authenticate(current_user) if user_signed_in?
+  end
+
+  # fetch strips the #fragment from a redirect it follows, so a Turbo form would land
+  # at the top of the page; hand Turbo the full URL to visit instead.
+  def keep_redirect_anchor_for_turbo
+    return unless response.redirect? && request.accepts.include?(Mime[:turbo_stream]) && !turbo_frame_request?
+    location = response.location
+    return unless location&.include?("#")
+
+    response.status = :ok
+    response.delete_header("Location")
+    response.content_type = Mime[:turbo_stream]
+    self.response_body = helpers.turbo_stream_action_tag(:visit, location: location)
   end
 
   def flush_lifecycle_events

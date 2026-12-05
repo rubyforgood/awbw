@@ -33,7 +33,7 @@
       <h1 class="text-primary mb-1 font-display text-lg font-semibold">Generate Stripe Checkout Link</h1>
       <p class="mb-4 text-sm text-gray-500">Create a custom Stripe checkout link with a specified amount.</p>
 
-      <%= form_tag create_checkout_link_payments_path, data: { turbo: false } do %>
+      <%= form_tag create_checkout_link_payments_path do %>
         <div class="mb-6">
           <%= label_tag :description, "Description", class: "block text-sm font-medium text-gray-700 mb-1" %>
           <p class="mb-1 text-xs text-gray-400">Displays in checkout</p>

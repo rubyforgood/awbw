@@ -410,9 +410,18 @@ Rules from past PR reviews:
   in the controller — the template keeps markup in views and out of actions.
 - **Don't set `turbo: false` to make something work — find the root cause.**
   Links that leave a frame use `data: { turbo_frame: "_top" }` (or a `target: "_top"`
-  frame); keep `turbo: false` for downloads, new tabs, and pages that truly need a
-  full load. Turbo already disables a form's submitter while it submits, so a Turbo
-  form needs no double-submit guard (`submit_once` is for forms that stay non-Turbo).
+  frame); keep `turbo: false` for downloads, new tabs, and a POST that redirects
+  off-site to Stripe (fetch can't follow it). Turbo already disables a form's submitter
+  while it submits, so a Turbo form needs no double-submit guard — `submit_once` is
+  only for those Stripe forms.
+  - **Usual root causes:** a failed render needs `status: :unprocessable_content`; a
+    PATCH/DELETE redirect needs `status: :see_other`; a POST that renders a 200 page
+    needs to redirect instead; a form inside a frame that should leave it needs
+    `turbo_frame: "_top"`; a form posting to an action that also answers inline
+    turbo_stream toggles passes `format: :html`.
+  - **Anchored redirects work under Turbo.** fetch strips a redirect's `#fragment`, so
+    `ApplicationController#keep_redirect_anchor_for_turbo` answers a Turbo submission's
+    anchored redirect with a `visit` stream action (`turbo-stream-actions.js`).
 
 ## Features & tips page (`/features`)
 

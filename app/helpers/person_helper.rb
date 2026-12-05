@@ -87,8 +87,8 @@ module PersonHelper
                         overflow-hidden")
   end
 
-  # TODO: drop `turbo: true` once the event registration edit page is refactored
-  # away from one full-page form into sections with their own live updates.
+  # `turbo: true` keeps the snapshot streaming inside a data-turbo="false" container
+  # (e.g. the notification show card).
   def person_snapshot_link(person, link_class: nil, data: {}, compact: false)
     return unless allowed_to?(:snapshot?, person)
 

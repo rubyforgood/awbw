@@ -29,25 +29,25 @@
           <%= button_to "Pay now", membership_invoice_checkout_path(@membership_invoice),
                 class: button_classes(:primary),
                 title: "Pays this invoice once. The card is not saved for automatic payments.",
-                data: { turbo: false } %>
+                data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
         <% when :pay_now %>
           <% if can_subscribe %>
             <%= button_to "Pay and Subscribe", subscribe_membership_invoice_path(@membership_invoice),
                   class: button_classes(:primary),
                   title: "Pays this invoice and saves your card for automatic payments.",
-                  data: { turbo: false } %>
+                  data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
           <% else %>
             <%= button_to "Pay now", membership_invoice_checkout_path(@membership_invoice),
                   class: button_classes(:primary),
                   title: "Pays this invoice once. The card is not saved for automatic payments.",
-                  data: { turbo: false } %>
+                  data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
           <% end %>
         <% when :none %>
           <p class="text-sm text-gray-600">Automatic payment scheduled.</p>
           <%= button_to "Pay now", membership_invoice_checkout_path(@membership_invoice),
                 class: button_classes(:primary),
                 title: "Pays this invoice once. The card is not saved for automatic payments.",
-                data: { turbo: false } %>
+                data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
         <% end %>
       </div>
     <% end %>

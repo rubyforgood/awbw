@@ -323,7 +323,7 @@ RSpec.describe "/workshops", type: :request do
           }
         }.not_to change(Workshop, :count)
 
-        expect(response).to have_http_status(:ok)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("Unable to save the workshop")
       end
     end
@@ -340,7 +340,7 @@ RSpec.describe "/workshops", type: :request do
           workshop: { title: "Updated Title", category_ids: [ "" ] }
         }
 
-        expect(response).to have_http_status(:ok)
+        expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("Unable to update the workshop")
       end
     end

@@ -24,8 +24,7 @@
 
     <%= simple_form_for @staff_tagging,
           url: staff_tagging_path(@staff_tagging, return_to: params[:return_to].presence, origin_id: params[:origin_id].presence, admin: params[:admin].presence),
-          method: :patch,
-          html: { data: { turbo: false } } do |f| %>
+          method: :patch do |f| %>
       <div class="border-primary/10 mb-6 rounded-2xl border bg-gray-50 p-4">
         <div class="flex flex-col gap-4 md:flex-row md:items-start">
           <div class="md:w-72">

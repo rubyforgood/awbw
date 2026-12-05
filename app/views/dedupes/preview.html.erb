@@ -78,8 +78,7 @@
     <% end %>
 
     <%= form_with url: url_for(action: :dedupe_perform), method: :post,
-                  data: { turbo: false,
-                          turbo_confirm: "Merge these #{@dedupe[:model_label_plural].downcase}? This can't be undone." } do |f| %>
+                  data: { turbo_confirm: "Merge these #{@dedupe[:model_label_plural].downcase}? This can't be undone." } do |f| %>
       <%= f.hidden_field @dedupe[:delete_id_param].to_sym, value: @record_to_delete.id %>
       <%= f.hidden_field @dedupe[:keep_id_param].to_sym, value: @record_to_keep.id %>
       <% dedupe_return&.dig(:params)&.each do |name, value| %>
