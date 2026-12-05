@@ -1,33 +1,25 @@
 # ADR-0011 — Importing FileMaker affiliations, one table at a time
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-13
 - **Affiliation research:** 2026-11-24, into Personnel and people-to-organizations
 - **Revised:** 2026-12-02 — import first, enrich next, dedupe after, in layers (below; supersedes round one's linking rules)
 
 ## TL;DR
 
-- **Superseded in part (2026-12-02):** the layered plan below replaces round one's linking and
-  skip-on-disagreement rules. Rows are imported first and folded by a separate dedupe pass.
-
-- **Facilitator affiliations come first.** Round one reads Personnel (`fm_personnels`), and
-  every row becomes a Facilitator affiliation (FA).
-- **Only rows with no open question are imported.** The rest are skipped with their reason
-  and listed for staff in a saved Blazer query, so nothing is guessed.
-- **Round one is one task,** `fm:import_personnel` (built). It brings each row in with the dates
-  FileMaker holds, and gives an Inactive row with no recorded end an inferred one, so program
-  status (which reads only dates) sees it as ended.
-- **Jobs come second.** Round two reads `fm_people_to_organizations` (1,128 rows in
-  production). The rules below make every row a job affiliation (JA), titled or not, but
-  **that's reopened** (2026-11-24): 92% of rows name someone already facilitating at that
-  organization. It's settled in Open questions before round two is built.
-- **Each round is its own task, shaped like `fm:import_orgs`** (#2957): `fm:import_personnel`
-  (`AffiliationServices::ImportPersonnel`), then `fm:import_people_to_orgs`
-  (`AffiliationServices::ImportPeopleToOrgs`). Each writes, commits in batches, skips finished
-  rows on a rerun, and prints and saves a report.
-- **Layer 4 (decided 2026-12-02):** Rolodex titles, agency contacts, then work addresses; see "Layer 4" below.
-- **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14). It did
-  everything in one run; each thing it did that's still wanted becomes its own task here.
+- **The import runs in layers: import first, enrich next, dedupe after** (2026-12-02, below).
+  All six layers are built; the steps to run them are in
+  [Running the FileMaker affiliations import](../running-the-filemaker-affiliations-import.md).
+- **Personnel rows become Facilitator affiliations (FAs)** (layers 1–2), and
+  **people-to-organizations rows become job affiliations (JAs)**, never FAs (layer 3).
+- **Rolodex cards enrich them** (layer 4): job titles, work addresses, agency contacts.
+- **A separate dedupe folds each imported row into the portal one** for the same stretch
+  (layer 5). Different stretches stay apart.
+- **Each layer is its own task:** a dry run by default, a rerun skips finished rows, and every
+  run saves a report. A row a layer can't place is skipped with its reason, for staff.
+- **ADR-0008's `fm:import_affiliations` is retired and deleted** (decided 2026-11-14).
+- Round one and round two below record the research and rules the layers were built from.
+  Where they disagree with the revised plan, the revised plan wins.
 
 ## Revised plan — import first, enrich next, dedupe after, in layers (2026-12-02)
 
@@ -43,7 +35,7 @@ report. Each one is mostly code round one already has, split out.
 | 1 | Import | Create an FA for every Personnel row that names one person and one org | Built: `fm:import_personnel` |
 | 2 | Enrich | End each imported Inactive FA that has no end date | Built: `fm:end_imported_personnel` (`PersonnelEnd`) |
 | 3 | Import, enrich | Create a JA for every people-to-organizations row, then end the "No longer with" ones | Built: `fm:import_people_to_orgs`, `fm:end_imported_people_to_orgs` |
-| 4 | Enrich | Title jobs from each Rolodex card, mark each agency card's contact as primary, then land work addresses on the org and point affiliations at them | Built: `fm:title_jobs_from_rolodex`, `fm:primary_contacts_from_agency_cards`, `fm:link_work_addresses` |
+| 4 | Enrich | Title jobs from each Rolodex card, land work addresses on the org and point affiliations at them, then mark each agency card's contact as primary | Built: `fm:title_jobs_from_rolodex`, `fm:primary_contacts_from_agency_cards`, `fm:link_work_addresses` |
 | 5 | Dedupe | Merge each imported FA and JA into the portal one it duplicates | Built: `fm:dedupe_imported_personnel` (FAs), `fm:dedupe_imported_people_to_orgs` (JAs) |
 
 - **0 — addresses first.** Affiliations point at an org address; layer 4 needs them there.
@@ -89,10 +81,16 @@ report. Each one is mostly code round one already has, split out.
     other portal start stays.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
-- **Undo:** layer 1 tags its run, the way `fm:import_people` does, and
-  `fm:undo_import_personnel RUN=…` removes one run before later layers touch it.
+- **Undo:** layers 1 and 3 and layer 4's titles tag their runs, the way `fm:import_people`
+  does. `fm:undo_import_personnel`, `fm:undo_import_people_to_orgs` and
+  `fm:undo_title_jobs_from_rolodex` (`RUN=…`) each take one run's new rows back before the next
+  step touches them. The other steps have no undo; their report and summary event record what
+  changed.
+- **Dry runs see only real runs.** A dry run rolls back, so a layer's dry run reads what earlier
+  layers' real runs left. Each step runs for real before the next one's dry run.
 - **Review before running:** two Blazer queries preview layers 1–2 row by row (outcome, start and
-  end dates and where each came from) and in counts, for admins to check first.
+  end dates and where each came from) and in counts, for admins to check first. They're on the
+  tracking issue (#3134).
 
 ## Context
 
