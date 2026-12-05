@@ -15,13 +15,13 @@ RSpec.describe PersonServices::ImportFromRolodex do
     FmAddress.create!(fm_id: "A1", data: { "AddrsLine1" => "1 Main St", "AddrsLine2" => "Apt 2", "AddrsCity" => "Los Angeles",
                                            "AddrsState" => "CA", "AddrsPostalCode" => "90001", "AddrsType" => "Home" })
     FmPhoneNumber.create!(fm_id: "P1", data: { "PhoneNumber" => "555-0100", "PhoneType" => "Work" })
-    rolodex("00006", EMail: "ada@example.com", Pronouns: "she/her", DateOfBirth: "12/10/1815",
+    rolodex("00006", EMail: "ada@example.com", MiddleName: "Augusta", Pronouns: "she/her", DateOfBirth: "12/10/1815",
                      Comments: "Met at training", PrimaryAddrsID: "A1", PrimaryPhoneID: "P1")
 
     expect(results[:created].size).to eq(1)
 
     person = Person.find_by!(filemaker_code: "00006")
-    expect(person).to have_attributes(first_name: "Ada", last_name: "Lovelace", email: "ada@example.com",
+    expect(person).to have_attributes(first_name: "Ada", middle_name: "Augusta", last_name: "Lovelace", email: "ada@example.com",
                                       pronouns: "she/her", date_of_birth: Date.new(1815, 12, 10), notes: nil)
     expect(person.comments).to be_empty
     expect(person.addresses.sole).to have_attributes(street_address: "1 Main St, Apt 2", city: "Los Angeles", state: "CA",

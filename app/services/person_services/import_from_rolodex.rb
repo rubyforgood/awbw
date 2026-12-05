@@ -224,6 +224,7 @@ module PersonServices
 
     def profile_attributes(data)
       {
+        middle_name: clip(Person.normalize_name(data["MiddleName"])),
         pronouns: clip(data["Pronouns"]),
         best_time_to_call: clip(data["BestTimeToCall"]),
         racial_ethnic_identity: clip(data["Ethnicity"]),
