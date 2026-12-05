@@ -2382,6 +2382,39 @@ RSpec.describe "Events", type: :request do
       end
     end
 
+    context "transfers in the CSV export" do
+      let(:old_event) { create(:event, cost_cents: 10_000) }
+      let(:event) { create(:event, cost_cents: 10_000) }
+      let(:registrant) { create(:person, first_name: "Movedover", last_name: "Registrant") }
+      let(:source) { create(:event_registration, event: old_event, registrant: registrant, status: "transferred_out") }
+      let!(:transferred_in) { create(:event_registration, event: event, registrant: registrant, transferred_from_registration: source) }
+
+      def csv_row(for_event, **params)
+        get registrants_event_path(for_event, format: :csv, **params)
+        CSV.parse(response.body, headers: true).find { |r| r["First name"] == "Movedover" }
+      end
+
+      it "books each payment at the event of the registration it sits on, so the shared balance isn't counted twice" do
+        create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+        create(:allocation, source: create(:payment, amount_cents: 4_000, amount_cents_remaining: nil), allocatable: transferred_in, amount: 4_000)
+
+        new_row = csv_row(event)
+        old_row = csv_row(old_event, status_filter: "inactive")
+
+        expect(new_row.to_h.values_at("Payment status", "Payment total", "Paid amount")).to eq([ "Paid", "$40", "$40" ])
+        expect(old_row.to_h.values_at("Payment status", "Payment total", "Paid amount")).to eq([ "Paid", "$60", "$60" ])
+      end
+
+      it "marks a transferred-in registrant as the recipient of the scholarship awarded on the original registration" do
+        scholarship = create(:scholarship, recipient: registrant, amount_cents: 10_000, tasks_completed: true)
+        create(:allocation, source: scholarship, allocatable: source, amount: 10_000)
+
+        row = csv_row(event)
+
+        expect(row.to_h.values_at("Scholarship recipient", "Scholarship tasks completed", "Scholarship amount")).to eq([ "Yes", "Yes", "" ])
+      end
+    end
+
     context "funder filter" do
       it "narrows the roster to org-subsidized (unfunded) scholarship recipients" do
         subsidized = create(:event_registration, event: event, registrant: create(:person, first_name: "Orgsubsidized", last_name: "Recipient"))

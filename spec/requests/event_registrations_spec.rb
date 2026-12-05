@@ -295,6 +295,24 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(status_cells).to include("Attended (transferred in)")
       end
 
+      it "shows a transfer's money once, on the registration it sits on, with the award on the transferred-in row" do
+        old_event = create(:event, title: "Spring training", cost_cents: 10_000)
+        new_event.update!(title: "Fall training")
+        registrant = create(:person, first_name: "Movedover")
+        source = create(:event_registration, event: old_event, registrant: registrant, status: "transferred_out")
+        incoming = create(:event_registration, event: new_event, registrant: registrant, transferred_from_registration: source)
+        create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+        create(:allocation, source: create(:scholarship, recipient: registrant, amount_cents: 3_000), allocatable: source, amount: 3_000)
+        create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: incoming, amount: 1_000)
+
+        get event_registrations_path, params: { format: :csv, registrant_id: registrant.id }
+
+        rows = CSV.parse(response.body, headers: true).index_by { |row| row["Event"] }
+        money = ->(row) { row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount") }
+        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30" ])
+        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "" ])
+      end
+
       context "registration form icon" do
         let(:reg_form) { create(:form, :standalone, name: "Registration Form") }
         let(:person) { existing_registration.registrant }

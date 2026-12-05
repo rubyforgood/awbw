@@ -1262,8 +1262,7 @@ class EventsController < ApplicationController
       .select(&:active?)
       .map(&:organization).compact.uniq
     org_names = orgs.map(&:name).join("; ")
-    total_cents = registration.allocations_sum
-    payment_total = csv_dollars(total_cents)
+    scholarships = registration.effective_scholarships
     payment_status = cost_required ? registration.payment_status_label : ""
     row = [
       person.first_name,
@@ -1271,16 +1270,13 @@ class EventsController < ApplicationController
       person.preferred_email.presence || "",
       person.phone_number.presence || "",
       org_names.presence || "",
-      registration.scholarships.any? ? "Yes" : "No",
-      registration.scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
+      scholarships.any? ? "Yes" : "No",
+      scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
       payment_status,
       cost_required ? registration.expected_payment_method.presence || "" : "",
       registration.intends_to_pay? ? "Yes" : "No",
       cost_required ? (registration.someone_else_will_pay? ? "Yes" : "No") : "",
-      payment_total,
-      csv_dollars(registration.payments_sum),
-      csv_dollars(registration.scholarship_sum),
-      csv_dollars(registration.discount_sum)
+      *csv_own_money(registration)
     ]
     if include_ce
       row << registration.ce_status_label.to_s
