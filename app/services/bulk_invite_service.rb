@@ -21,7 +21,7 @@ class BulkInviteService
   end
 
   def call
-    users = User.where(id: ids)
+    users = User.where(id: ids).includes(:roles)
     @results[:missing_ids] = ids - users.pluck(:id)
 
     log "Warning: IDs not found: #{results[:missing_ids].join(", ")}" if results[:missing_ids].any?

@@ -1,5 +1,5 @@
 <%= turbo_frame_tag :users_results do %>
-  <% sort_base = params.permit(:search, :access, :confirmed, :inactive, :locked, :super_user, :invited, :authenticated, :number_of_items_per_page).to_h.symbolize_keys %>
+  <% sort_base = params.permit(:search, :access, :confirmed, :inactive, :locked, :super_user, :authenticated, :number_of_items_per_page).to_h.symbolize_keys %>
   <% sort_link = sort_header_link(frame: "users_results", path: ->(p) { users_path(p) }, base: sort_base) %>
   <% invite_params = params.permit(:search, :super_user, :access, :confirmed, :inactive, :locked, :sort, :direction, :page, :number_of_items_per_page).to_h.symbolize_keys %>
   <%= turbo_stream.replace("users_count", partial: "users_count") %>
