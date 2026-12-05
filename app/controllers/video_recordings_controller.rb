@@ -6,10 +6,11 @@ class VideoRecordingsController < ApplicationController
   def index
     authorize!
     @video_type = params[:video_type].presence || "other"
+    @author = Person.find_by(id: params[:author_id]) if params[:author_id].present?
 
     if turbo_frame_request?
       per_page = params[:number_of_items_per_page].presence || 6
-      base_scope = filter_by_video_type(authorized_scope(VideoRecording.all))
+      base_scope = filter_by_video_type(authorized_scope(VideoRecording.with_author_credit))
       filtered = base_scope.search_by_params(params)
 
       @count_display = count_display(filtered.count, base_scope.count)
@@ -133,7 +134,7 @@ class VideoRecordingsController < ApplicationController
   def video_recording_params
     params.require(:video_recording).permit(
       :title, :body, :rhino_body, :position, :youtube_url, :is_instructional, :is_podcast,
-      :featured, :published, :publicly_visible, :publicly_featured,
+      :featured, :published, :publicly_visible, :publicly_featured, :author_id, :author_credit_preference,
       category_ids: [],
       sector_ids: [],
       primary_asset_attributes: [ :id, :file, :_destroy ],

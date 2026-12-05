@@ -37,6 +37,22 @@
       </div>
     </div>
 
+    <div class="mb-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+      <%# Blank by default — the admin entering a video is rarely the person in it. %>
+      <%= f.input :author_id,
+                  as: :select,
+                  label: "Author",
+                  collection: f.object.author ? [ [ f.object.author.remote_search_label[:label], f.object.author_id ] ] : [],
+                  selected: f.object.author_id,
+                  include_blank: "Select an author",
+                  input_html: { data: { controller: "remote-select",
+                                        remote_select_model_value: "person" } } %>
+      <%= render "shared/author_credit_note", record: f.object, person: f.object.author %>
+
+      <%= render "shared/author_credit_field", f: f %>
+      <%= render "shared/author_credit_warning", record: f.object %>
+    </div>
+
     <%= render "shared/form_image_fields", f: f, include_primary_asset: true %>
 
     <div class="form-group <%= 'has-error' if f.object.errors[:rhino_body].present? %>">
