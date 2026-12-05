@@ -3397,6 +3397,21 @@ RSpec.describe "Events", type: :request do
       expect(scholarship_amount).to eq("$15")
     end
 
+    it "shows a transferred-in recipient's grant and tasks from the original registration's award, with its dollars left there" do
+      old_event = create(:event, cost_cents: 10_000)
+      new_event = create(:event, cost_cents: 10_000)
+      source = create(:event_registration, event: old_event, registrant: person, status: "transferred_out")
+      create(:event_registration, event: new_event, registrant: person, transferred_from_registration: source)
+      scholarship = create(:scholarship, recipient: person, grant: create(:grant, name: "Helping Fund"), amount_cents: 4_000, tasks_completed: true)
+      create(:allocation, source: scholarship, allocatable: source, amount: 4_000)
+
+      get onboarding_event_path(new_event, format: :csv)
+
+      row = CSV.parse(response.body, headers: true).find { |r| r["Last name"] == person.last_name }
+      columns = [ "Scholarship amount", "Scholarship grant", "Scholarship tasks completed", "Other transfer registration scholarship" ]
+      expect(row.to_h.values_at(*columns)).to eq([ "", "Helping Fund", "Yes", "$40" ])
+    end
+
     it "shows a transferred-in registration's own payments and discounts, with fees due across the transfer" do
       old_event = create(:event, cost_cents: 10_000)
       new_event = create(:event, cost_cents: 10_000)

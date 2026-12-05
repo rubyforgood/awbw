@@ -1324,7 +1324,7 @@ class EventsController < ApplicationController
 
   def onboarding_csv_row(registration, cost_required, day_count, include_ce = false)
     person = registration.registrant
-    scholarship = registration.scholarships.first
+    scholarship = registration.effective_scholarship
     statuses = registration.program_statuses.map(&:label).join(", ")
 
     row = [
@@ -1343,7 +1343,7 @@ class EventsController < ApplicationController
     end
     row << registration.fee_note.to_s
     row << csv_dollars(registration.own_allocations_sum(Discount.polymorphic_name))
-    row << (scholarship ? helpers.dollars_from_cents(scholarship.amount_cents) : "")
+    row << (scholarship&.in?(registration.scholarships) ? helpers.dollars_from_cents(scholarship.amount_cents) : "")
     row << (scholarship ? (scholarship.grant&.name.presence || "Unfunded") : "")
     row << onboarding_scholarship_tasks_csv(registration)
     if include_ce
@@ -1373,7 +1373,7 @@ class EventsController < ApplicationController
   end
 
   def onboarding_scholarship_tasks_csv(registration)
-    scholarships = registration.scholarships
+    scholarships = registration.effective_scholarships
     return "" if scholarships.none?
     scholarships.all?(&:tasks_completed?) ? "Yes" : "No"
   end
