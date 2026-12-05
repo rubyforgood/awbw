@@ -8,6 +8,7 @@ class FaqsController < ApplicationController
     faqs = authorized_scope(Faq.all)
     @faqs = faqs.search_by_params(params.to_unsafe_h.slice("query", "published"))
               .by_position
+              .matches_first(:question, params[:query])
               .page(params[:page])
     track_index_intent(Faq, @faqs, params)
   end

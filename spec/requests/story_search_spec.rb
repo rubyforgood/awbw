@@ -20,6 +20,14 @@ RSpec.describe "Story search", type: :request do
         expect(json.first["label"]).to include("Annual Summit")
       end
 
+      it "lists the exact title ahead of alphabetically earlier partial matches" do
+        exact = create(:story, :published, title: "Summit")
+
+        get "/search/story", params: { q: "Summit" }
+
+        expect(response.parsed_body.map { |r| r["id"] }).to eq([ exact.id, summit.id ])
+      end
+
       it "returns an empty array for a blank query" do
         get "/search/story", params: { q: "" }
 

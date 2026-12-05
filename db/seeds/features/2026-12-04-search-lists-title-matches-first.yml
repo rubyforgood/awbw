@@ -1,0 +1,11 @@
+name: "Searches list title matches first"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-04
+action_path: /workshops?query=art
+summary: >-
+  Keyword searches now list the record whose title or name is exactly what you
+  typed first, then other title matches, then everything else that matched.
+pro_tips:
+  - "Works on workshops, variations, resources, stories, story ideas, community news, events, organizations, videos, FAQs, features, and search-as-you-type pickers."
+  - "Clicking a column header or picking a sort still sorts strictly by that choice."
