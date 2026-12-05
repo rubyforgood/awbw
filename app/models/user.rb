@@ -188,6 +188,10 @@ class User < ApplicationRecord
     super && !inactive?
   end
 
+  # Deliberately not following Devise's guidance to use active_for_authentication?:
+  # that hook runs on every request, which would end an existing session when
+  # `basic` is revoked. The surfaces that require `basic` enforce it through
+  # their ActionPolicy rules, so a login-time gate is enough.
   def valid_for_authentication?
     super && basic_access?
   end
