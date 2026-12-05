@@ -254,6 +254,17 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(data_rows).to include(expected_row)
       end
 
+      it "exports every filtered registration, not just the page on screen, in the page's sort order" do
+        firsts = %w[Csvalpha Csvbravo Csvcharlie].map do |first_name|
+          create(:event_registration, event: event, registrant: create(:person, first_name: first_name)).registrant.first_name
+        end
+
+        get event_registrations_path, params: { format: :csv, event_id: event.id, number_of_items_per_page: 1, sort: "created_at", direction: "asc" }
+
+        exported = CSV.parse(response.body, headers: true).map { |row| row["First name"] }
+        expect(exported & firsts).to eq(firsts)
+      end
+
       # The CE, scholarship, payment and phone cells each used to query per row;
       # they're preloaded for the CSV only, so the export stays flat.
       it "exports without querying per registration" do

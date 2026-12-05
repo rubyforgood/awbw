@@ -29,7 +29,8 @@ class EventRegistrationsController < ApplicationController
     registrant_includes << :contact_methods if request.format.csv?
     includes = [ { registrant: registrant_includes }, { event: :event_forms } ]
     includes += [ :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] } ] if request.format.csv?
-    @event_registrations = filtered.includes(includes).paginate(page: params[:page], per_page: per_page)
+    filtered = filtered.includes(includes)
+    @event_registrations = filtered.paginate(page: params[:page], per_page: per_page)
     @events = Event.order(start_date: :desc)
     @event_years = Event.where.not(start_date: nil).distinct.pluck(Arel.sql("YEAR(start_date)")).sort.reverse
     @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
@@ -40,7 +41,7 @@ class EventRegistrationsController < ApplicationController
     respond_to do |format|
       format.html
       format.csv do
-        send_data csv_export(@event_registrations),
+        send_data csv_export(filtered),
                   filename: "event_registrations_#{Time.current.to_fs(:number)}.csv",
                   type: "text/csv",
                   disposition: "attachment"
@@ -735,7 +736,7 @@ class EventRegistrationsController < ApplicationController
   def csv_export(registrations)
     CSV.generate(headers: true) do |csv|
       csv << [ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted", "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ]
-      registrations.find_each do |er|
+      registrations.each do |er|
         r = er.registrant
         e = er.event
         scholarships = er.effective_scholarships
