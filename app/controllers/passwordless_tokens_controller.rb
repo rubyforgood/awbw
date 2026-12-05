@@ -1,9 +1,8 @@
 class PasswordlessTokensController < ApplicationController
   skip_before_action :authenticate_user!
+  skip_verify_authorized
   rate_limit to: 10, within: 1.minute, only: :create
   rate_limit to: 20, within: 1.minute, only: :update
-
-  def verify_authorized; end
 
   def create
     @email = params[:email].to_s.strip.downcase
