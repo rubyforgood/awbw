@@ -30,7 +30,7 @@ class GrantsController < ApplicationController
 
   def show
     authorize! @grant
-    set_scholarships
+    ActiveRecord::Associations::Preloader.new(records: [ @grant ], associations: { grant_periods: { scholarships: [ :recipient, :agreement_responses ] } }).call
     track_view(@grant)
   end
 

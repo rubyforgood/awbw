@@ -1,0 +1,34 @@
+<%# One scholarship row in a grant's scholarship tables. Locals: scholarship, return_to, show_period. %>
+<tr class="hover:bg-gray-50">
+  <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-900">
+    <div class="flex items-center gap-2">
+      <% if scholarship.recipient %>
+        <%= person_edit_button(scholarship.recipient, compact: true, width_class: "w-fit", data: { turbo_frame: "_top" }) %>
+      <% else %>
+        <span class="text-gray-500">Unknown recipient</span>
+      <% end %>
+      <%= scholarship.decorate.agreement_status_badge %>
+    </div>
+  </td>
+  <% if show_period %>
+    <td class="px-4 py-2 whitespace-nowrap text-sm text-gray-700"><%= scholarship.grant_period&.label || "—" %></td>
+  <% end %>
+  <%# Declined awards don't draw down the grant, so the amount is struck through. %>
+  <td class="px-4 py-2 whitespace-nowrap text-sm text-right <%= scholarship.agreement_declined? ? "text-gray-400 line-through" : "text-gray-900" %>">
+    <%= dollars_from_cents(scholarship.amount_cents) %>
+  </td>
+  <td class="px-4 py-2 whitespace-nowrap text-sm text-center">
+    <% if scholarship.tasks_completed? %>
+      <%= render "shared/badge",
+                 label: "Yes",
+                 classes: "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
+                 icon: "fa-solid fa-graduation-cap text-xs" %>
+    <% else %>
+      <span class="text-gray-400">No</span>
+    <% end %>
+  </td>
+  <td class="px-4 py-2 whitespace-nowrap text-sm text-right">
+    <%= link_to "Edit", edit_scholarship_path(scholarship, return_to: return_to),
+                class: "#{eyebrow_link_class} underline" %>
+  </td>
+</tr>

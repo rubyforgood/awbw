@@ -6,9 +6,6 @@
   <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name.to_s.downcase %>">
     <%= link_to grant_path(grant), class: "inline-flex flex-col items-start gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-gray-400 hover:bg-gray-50", data: { turbo_frame: "_top" } do %>
       <span class="text-sm font-medium text-gray-900"><%= grant.name %></span>
-      <% if (summary = grant.periods_summary).present? %>
-        <span class="text-xs text-gray-500"><%= summary %></span>
-      <% end %>
       <% if grant.object.planned_giving? %>
         <span class="flex flex-wrap items-center gap-1.5">
           <%= grant.legacy_scholarship_badge %>
@@ -18,6 +15,13 @@
     <% end %>
   </td>
   <td class="px-4 py-3.5 align-middle text-sm text-gray-700" data-sort-value="<%= grant.object.funder_name.to_s.downcase %>"><%= grant_funder_badge(grant) %></td>
+  <td class="px-4 py-3.5 align-middle text-sm" data-sort-value="<%= grant.object.grant_periods.size %>">
+    <% if (summary = grant.periods_summary).present? %>
+      <%= link_to summary, grant_periods_path(grant_id: grant.id), class: "whitespace-nowrap text-gray-700 hover:underline", data: { turbo_frame: "_top" } %>
+    <% else %>
+      <span class="text-gray-400">—</span>
+    <% end %>
+  </td>
   <td class="px-4 py-3.5 align-middle text-sm font-medium text-gray-900 text-right tabular-nums" data-sort-value="<%= grant.object.amount_cents.to_i %>"><%= grant.amount %></td>
   <td class="px-4 py-3.5 align-middle text-sm text-gray-700" data-sort-value="<%= grant.object.remaining_cents.to_i %>">
     <%# Bar tracks funds left: green shrinks as the grant is awarded, fully grey

@@ -210,6 +210,24 @@ RSpec.describe "/grants", type: :request do
       end
     end
 
+    describe "GET /show scholarships by period" do
+      it "lists each period's scholarships under it" do
+        grant = create(:grant, funds_received_on: Date.new(2025, 1, 5))
+        older = grant.grant_periods.sole
+        newer = create(:grant_period, grant:, funds_received_on: Date.new(2026, 1, 5))
+        create(:scholarship, grant_period: newer, recipient: create(:person, first_name: "Newer", last_name: "Recipient"))
+        create(:scholarship, grant_period: older, recipient: create(:person, first_name: "Older", last_name: "Recipient"))
+
+        get grant_url(grant)
+
+        body = response.body
+        older_section = body.index(%(id="grant_period_#{older.id}"))
+        expect(body.index("Newer Recipient")).to be < older_section
+        expect(body.index("Older Recipient")).to be > older_section
+        expect(body).to include(new_scholarship_path(grant_period_id: newer.id, return_to: "grant_show").gsub("&", "&amp;"))
+      end
+    end
+
     describe "GET /show grant periods" do
       it "lists the grant's periods and links to add the next one" do
         grant = create(:grant, funds_received_on: Date.new(2026, 1, 10))
@@ -219,6 +237,12 @@ RSpec.describe "/grants", type: :request do
     end
 
     describe "GET /edit" do
+      it "links to the grant's periods list" do
+        grant = create(:grant)
+        get edit_grant_url(grant)
+        expect(response.body).to include(ERB::Util.html_escape(grant_periods_path(grant_id: grant.id, return_to: "grant_edit")))
+      end
+
       it "renders a successful response" do
         get edit_grant_url(create(:grant))
         expect(response).to be_successful

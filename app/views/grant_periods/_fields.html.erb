@@ -16,15 +16,15 @@
                  input_html: { type: "date", value: period.funds_received_on&.iso8601, class: input_class } %>
   </div>
   <div>
-    <%= pf.input :starts_on, label: "Period starts", as: :string, hint: "Leave blank for a calendar year.",
+    <%= pf.input :starts_on, label: "Period starts", as: :string, required: true,
                  input_html: { type: "date", value: period.starts_on&.iso8601, class: input_class } %>
   </div>
   <div>
-    <%= pf.input :ends_on, label: "Period ends", as: :string,
+    <%= pf.input :ends_on, label: "Period ends", as: :string, required: true,
                  input_html: { type: "date", value: period.ends_on&.iso8601, class: input_class } %>
   </div>
   <div>
-    <%= pf.input :funds_allocation_deadline, label: "Funds allocation deadline", as: :string,
+    <%= pf.input :funds_allocation_deadline, label: "Funds allocation deadline", as: :string, required: true,
                  hint: "Award this period's full amount in scholarships by this date.",
                  input_html: { type: "date", value: period.funds_allocation_deadline&.iso8601, class: input_class } %>
   </div>

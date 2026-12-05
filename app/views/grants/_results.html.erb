@@ -12,11 +12,12 @@
           <% columns = [
                { label: "Name", index: 0, align: "text-left" },
                { label: "Funder", index: 1, align: "text-left" },
-               { label: "Amount", index: 2, align: "text-right" },
-               { label: "Remaining", index: 3, align: "text-left" },
-               { label: "Allocated", index: 4, align: "text-right" },
-               { label: "Tasks completed", index: 5, align: "text-center" },
-               { label: "Deadline", index: 6, align: "text-left" }
+               { label: "Periods", index: 2, align: "text-left" },
+               { label: "Amount", index: 3, align: "text-right" },
+               { label: "Remaining", index: 4, align: "text-left" },
+               { label: "Allocated", index: 5, align: "text-right" },
+               { label: "Tasks completed", index: 6, align: "text-center" },
+               { label: "Deadline", index: 7, align: "text-left" }
              ] %>
           <% columns.each do |col| %>
             <th class="px-4 py-3 <%= col[:align] %>" aria-sort="none">

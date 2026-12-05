@@ -3,7 +3,7 @@
   <%= link_to grant_path(@grant_period.grant), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>
     <i class="fa-solid fa-arrow-left text-xs"></i> <%= @grant_period.grant.name %>
   <% end %>
-  <h1 class="text-primary mb-3 font-display text-2xl font-semibold">Add a grant period</h1>
+  <h1 class="text-primary mb-3 font-display text-2xl font-semibold">Add a grant period: <%= @grant_period.grant.name %></h1>
 
   <div class="rounded bg-white p-6">
     <%= render "form" %>

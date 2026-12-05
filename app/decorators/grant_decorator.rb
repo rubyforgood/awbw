@@ -39,10 +39,12 @@ class GrantDecorator < ApplicationDecorator
   # "2026", or "3 periods · latest 2026" once a grant has recurred.
   def periods_summary
     periods = object.grant_periods.to_a
-    latest = periods.first&.label
-    return latest if periods.size <= 1
+    return if periods.empty?
 
-    [ "#{periods.size} periods", latest && "latest #{latest}" ].compact.join(" · ")
+    latest = periods.first.label || "No dates"
+    return latest if periods.one?
+
+    "#{periods.size} periods · latest #{latest}"
   end
 
   def fully_allocated?
