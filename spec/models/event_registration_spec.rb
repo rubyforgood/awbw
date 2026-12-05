@@ -253,6 +253,18 @@ RSpec.describe EventRegistration, type: :model do
           expect(incoming.payment_status_label).to eq("Paid")
         end
 
+        it "reads the transferred-out registration as paid once the shared balance is" do
+          allocate(source, 4_000)
+          expect(source.reload.payment_status_label).to eq("Due")
+          expect(EventRegistration.payment_status("unpaid")).to include(source)
+
+          allocate(incoming, 6_000)
+          expect(source.reload).to be_paid_in_full
+          expect(source.payment_status_label).to eq("Paid")
+          expect(EventRegistration.payment_status("paid")).to include(source)
+          expect(EventRegistration.payment_status("unpaid")).not_to include(source)
+        end
+
         it "still owes what neither registration has covered" do
           allocate(source, 4_000)
           allocate(incoming, 1_000)

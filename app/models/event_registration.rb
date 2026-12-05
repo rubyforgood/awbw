@@ -372,13 +372,20 @@ class EventRegistration < ApplicationRecord
     SQL
   }
   # Payment-status filters mirror #cost_cents and #allocations_sum: a transferred-in
-  # reg is priced at its source's event and settled by money on both regs. (#1944)
+  # reg is priced at its source's event and settled by money on both regs, which a
+  # transferred-out reg reads too once its destination is recorded. (#1944)
   BILLING_REGISTRATION_ID_SQL = "COALESCE(event_registrations.transferred_from_registration_id, event_registrations.id)".freeze
   BILLING_ALLOCATIONS_SUM_SQL = <<~SQL.squish.freeze
     COALESCE((
       SELECT SUM(allocations.amount) FROM allocations
       WHERE allocations.allocatable_type = 'EventRegistration'
-        AND allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
+        AND (
+          allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
+          OR (event_registrations.status = 'transferred_out' AND allocations.allocatable_id IN (
+            SELECT destination.id FROM event_registrations destination
+            WHERE destination.transferred_from_registration_id = event_registrations.id
+          ))
+        )
     ), 0)
   SQL
   BILLING_COST_CENTS_SQL = <<~SQL.squish.freeze
@@ -998,6 +1005,12 @@ class EventRegistration < ApplicationRecord
   # The reg the registrant holds now: a transfer's new reg once one is recorded.
   def current_registration
     (transferred_out? && transferred_to_registration) || self
+  end
+
+  # A transferred-out reg's balance moved on with the registrant, so it reads paid once the shared balance is.
+  def paid_in_full?
+    billing = billing_registration
+    billing == self ? super : billing.paid_in_full?
   end
 
   # The balance follows the registrant to the reg they hold now, to the end of a chained transfer.
