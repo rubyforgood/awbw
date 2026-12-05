@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -1744,6 +1744,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.string "legal_first_name"
     t.string "linked_in_url"
     t.date "member_since"
+    t.string "middle_name"
     t.text "notes"
     t.boolean "profile_is_searchable", default: true, null: false
     t.boolean "profile_show_affiliations", default: true, null: false
