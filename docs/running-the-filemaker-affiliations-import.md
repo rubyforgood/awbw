@@ -18,7 +18,7 @@ real before dry-running the next.
 
 ## Before step 0
 
-- [ ] An import user is chosen on the app settings page. Every step stops without one, and new
+- [ ] An import user is chosen on the app settings page. Steps 1–9 stop without one, and new
       rows are credited to it.
 - [ ] Admins have checked the Personnel preview in Blazer (the query is on the tracking issue).
 - [ ] The database has a recent backup.
