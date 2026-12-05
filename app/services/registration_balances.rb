@@ -28,12 +28,13 @@ class RegistrationBalances
     chain
   end
 
-  # One query per transfer hop, so the count doesn't grow with the number of regs.
+  # One query per transfer hop, so the count doesn't grow with the number of regs. Unscoped so a
+  # filtered relation calling this (the payment-status scopes) still reaches every stop.
   def registrations_by_id
     @registrations_by_id ||= {}.tap do |map|
       ids = @registration_ids
       while ids.any?
-        rows = EventRegistration.joins(:event).where(id: ids)
+        rows = EventRegistration.unscoped.joins(:event).where(id: ids)
           .pluck(:id, :transferred_from_registration_id, "events.cost_cents")
         rows.each { |id, source_id, cost| map[id] = Registration.new(source_id: source_id, cost_cents: cost.to_i) }
         ids = rows.filter_map { |_id, source_id, _cost| source_id } - map.keys
