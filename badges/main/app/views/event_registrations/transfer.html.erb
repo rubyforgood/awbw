@@ -131,7 +131,7 @@
         <% if pending %>
           Put <%= source.registrant.first_name %> back to <span class="font-medium"><%= restore_label %></span> on <%= source.event.title %> and clear the transfer.
         <% else %>
-          This puts <%= source.registrant.first_name %> back to <span class="font-medium"><%= restore_label %></span> on <%= source.event.title %>, turns their <%= destination.event.title %> registration into a normal standalone registration (nothing deleted), and moves their continuing-education hours and facilitator affiliation back here.
+          This puts <%= source.registrant.first_name %> back to <span class="font-medium"><%= restore_label %></span> on <%= source.event.title %>, turns their <%= destination.event.title %> registration into a normal standalone registration (nothing deleted), and moves their payments, scholarship awards, continuing-education hours, and facilitator affiliation back here.
         <% end %>
       </p>
       <%= link_to revert_transfer_event_registration_path(source, return_to: @return_to.presence),

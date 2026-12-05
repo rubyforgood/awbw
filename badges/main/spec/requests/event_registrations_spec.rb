@@ -1376,6 +1376,31 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(existing.reload.transferred_from_registration).to eq(source)
         end
 
+        it "refuses to link an existing registration on the destination event that holds its own money" do
+          existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+          create(:allocation, allocatable: existing, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(existing.reload.transferred_from_registration).to be_nil
+          expect(response).to redirect_to(transfer_event_registration_path(source))
+          expect(flash[:alert]).to include("already has a registration")
+        end
+
+        it "refuses to link an existing registration that another transfer already points at" do
+          other_source = create(:event_registration, registrant: source.registrant, status: "transferred_out")
+          existing = create(:event_registration, registrant: source.registrant, event: destination_event,
+            transferred_from_registration: other_source)
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(existing.reload.transferred_from_registration).to eq(other_source)
+          expect(flash[:alert]).to include("already has a registration")
+        end
+
         it "copies the source registration's linked organizations onto the new reg" do
           org = create(:organization)
           source.event_registration_organizations.create!(organization: org)
@@ -1605,6 +1630,20 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(new_destination.transferred_from_registration).to eq(source)
         end
 
+        it "moves money paid on the old destination back to the source when re-pointing" do
+          old_destination = create(:event_registration, registrant: source.registrant,
+            event: create(:event, published: true), transferred_from_registration: source)
+          allocation = create(:allocation, allocatable: old_destination, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: create(:event, published: true).id }
+
+          new_destination = EventRegistration.find_by(transferred_from_registration: source)
+          expect(allocation.reload.allocatable).to eq(source)
+          expect(new_destination.allocations_sum).to eq(500)
+        end
+
         describe "the facilitator affiliation (ADR-0003 D6d)" do
           let(:org) { create(:organization) }
           let(:training) { create(:event, published: true, facilitator_training: true) }
@@ -1704,15 +1743,28 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(source.reload).to be_scholarship_requested
         end
 
-        it "keeps the destination's request once a scholarship was awarded there" do
-          source.update!(scholarship_requested: true)
+        it "moves money paid on the destination back to the source" do
           destination = create(:event_registration, registrant: source.registrant, event: create(:event, published: true),
-            transferred_from_registration: source, scholarship_requested: true)
-          create(:allocation, source: create(:scholarship, recipient: source.registrant), allocatable: destination, amount: 1)
+            transferred_from_registration: source)
+          payment = create(:allocation, allocatable: destination, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
 
           patch revert_transfer_event_registration_path(source)
 
-          expect(destination.reload).to be_scholarship_requested
+          expect(payment.reload.allocatable).to eq(source)
+          expect(destination.reload.allocations_sum).to eq(0)
+        end
+
+        it "moves a scholarship awarded on the destination back to the source, with the request" do
+          source.update!(scholarship_requested: true)
+          destination = create(:event_registration, registrant: source.registrant, event: create(:event, published: true),
+            transferred_from_registration: source, scholarship_requested: true)
+          award = create(:allocation, source: create(:scholarship, recipient: source.registrant), allocatable: destination, amount: 1)
+
+          patch revert_transfer_event_registration_path(source)
+
+          expect(award.reload.allocatable).to eq(source)
+          expect(destination.reload).not_to be_scholarship_requested
         end
 
         it "undoes a collapsed chain, re-merging the relocated CE back onto the origin" do

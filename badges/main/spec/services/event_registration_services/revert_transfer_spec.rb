@@ -50,6 +50,16 @@ RSpec.describe EventRegistrationServices::RevertTransfer do
       expect(source.status_before_transfer).to be_nil
     end
 
+    it "moves money paid on the destination back, so the source stays paid" do
+      create(:allocation, allocatable: destination, amount: 10_000,
+        source: create(:payment, person: person, amount_cents: 10_000, amount_cents_remaining: 10_000))
+
+      described_class.call(registration: source)
+
+      expect(source.reload.allocations_sum).to eq(10_000)
+      expect(destination.reload.allocations_sum).to eq(0)
+    end
+
     it "re-merges the split CE back onto the source, restoring its hours, cost, and payments" do
       license = create(:professional_license, person: person)
       # Post-split state: source keeps a paid $40 stub; the destination carries the

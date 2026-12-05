@@ -372,13 +372,20 @@ class EventRegistration < ApplicationRecord
     SQL
   }
   # Payment-status filters mirror #cost_cents and #allocations_sum: a transferred-in
-  # reg is priced at its source's event and settled by money on both regs. (#1944)
+  # reg is priced at its source's event and settled by money on both regs, which a
+  # transferred-out reg reads too once its destination is recorded. (#1944)
   BILLING_REGISTRATION_ID_SQL = "COALESCE(event_registrations.transferred_from_registration_id, event_registrations.id)".freeze
   BILLING_ALLOCATIONS_SUM_SQL = <<~SQL.squish.freeze
     COALESCE((
       SELECT SUM(allocations.amount) FROM allocations
       WHERE allocations.allocatable_type = 'EventRegistration'
-        AND allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
+        AND (
+          allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
+          OR (event_registrations.status = 'transferred_out' AND allocations.allocatable_id IN (
+            SELECT destination.id FROM event_registrations destination
+            WHERE destination.transferred_from_registration_id = event_registrations.id
+          ))
+        )
     ), 0)
   SQL
   BILLING_COST_CENTS_SQL = <<~SQL.squish.freeze
@@ -712,11 +719,23 @@ class EventRegistration < ApplicationRecord
     transferred_from_registration_id.present?
   end
 
-  # Unlinks a transfer's destination into a standalone registration. A scholarship request moved in by
-  # the transfer goes back with it, unless an award was already made here.
+  # Unlinks a transfer's destination into a standalone registration. Money paid here settled the
+  # source's shared balance, so it goes back to the source, along with a scholarship request the transfer moved in.
   def detach_from_transfer!
-    request_moved_in = transferred_from_registration&.scholarship_requested? && scholarships.none?
-    update!(transferred_from_registration: nil, scholarship_requested: scholarship_requested? && !request_moved_in)
+    source = transferred_from_registration
+    return unless source
+
+    # update_columns so the move isn't re-judged as a new allocation against the balance.
+    allocations.each { |allocation| allocation.update_columns(allocatable_id: source.id) }
+    update!(transferred_from_registration: nil, scholarship_requested: scholarship_requested? && !source.scholarship_requested?)
+  end
+
+  # An existing registration that can't take a transfer from source: linking it would fold its own
+  # money, or another transfer's balance, into source's shared balance.
+  def stands_apart_from_transfer?(source)
+    return false if new_record? || self == source || transferred_from_registration_id == source.id
+
+    transferred_in? || allocations.exists?
   end
 
   # A transferred-out registration whose destination hasn't been recorded yet.
@@ -986,6 +1005,12 @@ class EventRegistration < ApplicationRecord
   # The reg the registrant holds now: a transfer's new reg once one is recorded.
   def current_registration
     (transferred_out? && transferred_to_registration) || self
+  end
+
+  # A transferred-out reg's balance moved on with the registrant, so it reads paid once the shared balance is.
+  def paid_in_full?
+    billing = billing_registration
+    billing == self ? super : billing.paid_in_full?
   end
 
   # The balance follows the registrant to the reg they hold now, to the end of a chained transfer.
