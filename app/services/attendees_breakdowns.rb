@@ -377,10 +377,12 @@ class AttendeesBreakdowns
       .pluck(:recipient_id)
   end
 
-  # A transfer's award stays on the registration it came from, matching
+  # A transfer's award stays on the registration it was given on, at any earlier stop, matching
   # EventDashboard#recognized_scholarships.
   def transferred_from_registration_ids
-    scoped_registrations.transferred_in.pluck(:transferred_from_registration_id)
+    transferred_in_ids = scoped_registrations.transferred_in.ids
+    chains = TransferChains.new(transferred_in_ids)
+    transferred_in_ids.flat_map { |id| chains.earlier_stop_ids(id) }.uniq
   end
 
   def other_sector_responses

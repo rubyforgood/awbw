@@ -38,6 +38,9 @@ class EventRegistration < ApplicationRecord
   belongs_to :transferred_from_registration, class_name: "EventRegistration", optional: true
   has_one :transferred_to_registration, class_name: "EventRegistration",
     foreign_key: :transferred_from_registration_id, inverse_of: :transferred_from_registration, dependent: :nullify
+  # Set when someone is sent back to the stop they came from: that earlier registration can't
+  # link here as a transfer without a loop, so this one records where they went instead.
+  belongs_to :returned_to_registration, class_name: "EventRegistration", optional: true
   accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
   # Staff correct/add attendance times on the CE edit form; a row with no sign-in
   # time is an untouched blank and dropped.
@@ -290,6 +293,14 @@ class EventRegistration < ApplicationRecord
   }
   scope :without_scholarship, -> { where.not(id: holding_scholarship_ids) }
 
+  # { id => cents owed on the balance it settles }: a transferred-out reg reads the reg it moved on to.
+  def self.billing_due_cents_by_id(ids)
+    chains = TransferChains.new(ids)
+    billing_ids = ids.index_with { |id| chains.billing_id(id) }
+    due = RegistrationBalances.new(billing_ids.values.uniq).due_cents_by_id
+    billing_ids.transform_values { |billing_id| due[billing_id] }
+  end
+
   # Registrations holding one of these awards, directly or through any registration
   # earlier in their transfer chain (the SQL side of #effective_scholarships).
   # Unscoped so a filtered relation still walks transfers across events.
@@ -372,48 +383,15 @@ class EventRegistration < ApplicationRecord
       )
     SQL
   }
-  # Payment-status filters mirror #cost_cents and #allocations_sum: a transferred-in
-  # reg is priced at its source's event and settled by money on both regs, which a
-  # transferred-out reg reads too once its destination is recorded. (#1944)
-  BILLING_REGISTRATION_ID_SQL = "COALESCE(event_registrations.transferred_from_registration_id, event_registrations.id)".freeze
-  BILLING_ALLOCATIONS_SUM_SQL = <<~SQL.squish.freeze
-    COALESCE((
-      SELECT SUM(allocations.amount) FROM allocations
-      WHERE allocations.allocatable_type = 'EventRegistration'
-        AND (
-          allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
-          OR (event_registrations.status = 'transferred_out' AND allocations.allocatable_id IN (
-            SELECT destination.id FROM event_registrations destination
-            WHERE destination.transferred_from_registration_id = event_registrations.id
-          ))
-        )
-    ), 0)
-  SQL
-  BILLING_COST_CENTS_SQL = <<~SQL.squish.freeze
-    COALESCE((
-      SELECT events.cost_cents FROM events
-      INNER JOIN event_registrations billing_reg ON billing_reg.id = #{BILLING_REGISTRATION_ID_SQL}
-      WHERE events.id = billing_reg.event_id
-    ), 0)
-  SQL
-  scope :paid_in_full, -> {
-    where("#{BILLING_ALLOCATIONS_SUM_SQL} >= #{BILLING_COST_CENTS_SQL}")
-  }
-  scope :not_paid_in_full, -> {
-    where("#{BILLING_COST_CENTS_SQL} > 0 AND #{BILLING_ALLOCATIONS_SUM_SQL} < #{BILLING_COST_CENTS_SQL}")
-  }
+  # Payment-status filters mirror #paid_in_full? across every stop of a transfer.
+  scope :paid_in_full, -> { where(id: billing_due_cents_by_id(ids).select { |_id, due| due.zero? }.keys) }
+  scope :not_paid_in_full, -> { where(id: billing_due_cents_by_id(ids).select { |_id, due| due.positive? }.keys) }
   scope :payment_status, ->(value) {
     case value
     when "paid" then paid_in_full
     when "unpaid" then not_paid_in_full
     when "intends_to_pay"
-      where(<<~SQL.squish)
-        event_registrations.intends_to_pay = TRUE
-        OR event_registrations.transferred_from_registration_id IN (
-          SELECT intending_source.id FROM event_registrations intending_source
-          WHERE intending_source.intends_to_pay = TRUE
-        )
-      SQL
+      where(intends_to_pay: true).or(where(id: transferred_in.select(&:intends_to_pay?).map(&:id)))
     else all
     end
   }
@@ -742,8 +720,15 @@ class EventRegistration < ApplicationRecord
   # A transferred-out registration whose destination hasn't been recorded yet.
   # Drives the follow-up prompt to create/link the incoming registration.
   def transfer_destination_pending?
-    transferred_out? && transferred_to_registration.nil?
+    transferred_out? && moved_to_registration.nil?
   end
+
+  # Where a transferred-out registrant went next: the registration they transferred to, or the one they were sent back to.
+  def moved_to_registration
+    transferred_to_registration || returned_to_registration
+  end
+
+  def sent_back? = returned_to_registration_id.present?
 
   # A transferred-out reg is frozen: its status, attendance, financials, orgs, and
   # shout-out are historical and shouldn't be edited here — only comments and
@@ -1000,12 +985,29 @@ class EventRegistration < ApplicationRecord
   def form_answers_registration
     return self if !transferred_in? || registration_form_submitted?
 
-    transferred_from_registration
+    transferred_from_registration.form_answers_registration
   end
 
-  # The reg the registrant holds now: a transfer's new reg once one is recorded.
+  # The reg the registrant holds now: the latest stop of their transfers once each is recorded.
   def current_registration
-    (transferred_out? && transferred_to_registration) || self
+    return self unless transferred_out? && moved_to_registration
+
+    moved_to_registration.current_registration
+  end
+
+  # The first stop of a transfer chain, whose event prices the shared balance.
+  def transfer_origin = transferred_from_registration&.transfer_origin || self
+
+  # The registrations this one was transferred from, nearest first.
+  def earlier_stops
+    return [] unless transferred_from_registration
+
+    [ transferred_from_registration, *transferred_from_registration.earlier_stops ]
+  end
+
+  # The next stop has itself transferred on, so this transfer can only be changed once that one is undone.
+  def onward_transfer_recorded?
+    transferred_to_registration&.transferred_to_registration.present?
   end
 
   # A transferred-out reg's balance moved on with the registrant, so it reads paid once the shared balance is.
@@ -1015,10 +1017,7 @@ class EventRegistration < ApplicationRecord
   end
 
   # The balance follows the registrant to the reg they hold now, to the end of a chained transfer.
-  def billing_registration
-    current = current_registration
-    current == self ? self : current.billing_registration
-  end
+  def billing_registration = current_registration
 
   # Money settling this reg's shared balance that sits on the transfer's other registrations.
   def other_transfer_allocations_sum(source_type = nil)

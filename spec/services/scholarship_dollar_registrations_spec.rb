@@ -55,6 +55,27 @@ RSpec.describe ScholarshipDollarRegistrations do
     expect(described_class.new([ origin.id ]).award_registration_ids).to eq([ origin.id ])
   end
 
+  context "across a chain that keeps every stop" do
+    let(:january) { training(Time.zone.local(2027, 1, 14, 9)) }
+    let!(:origin) { create(:event_registration, event: march, registrant: person, status: "transferred_out") }
+    let!(:middle) { create(:event_registration, event: november, registrant: person, status: "transferred_out", transferred_from_registration: origin) }
+    let!(:latest) { create(:event_registration, event: january, registrant: person, status: "registered", transferred_from_registration: middle) }
+
+    it "counts every stop's awards at the latest stop" do
+      dollars = described_class.new([ latest.id ])
+
+      expect(dollars.award_registration_ids).to contain_exactly(origin.id, middle.id, latest.id)
+      expect(dollars.counting_registration_id(origin.id)).to eq(latest.id)
+      expect(dollars.counting_registration_id(middle.id)).to eq(latest.id)
+    end
+
+    it "falls back to the middle stop when the latest was cancelled" do
+      latest.update_columns(status: "cancelled")
+
+      expect(described_class.new([ middle.id ]).award_registration_ids).to contain_exactly(origin.id, middle.id)
+    end
+  end
+
   it "leaves registrations without a transfer alone" do
     registration = create(:event_registration, event: march, registrant: person, status: "attended")
 

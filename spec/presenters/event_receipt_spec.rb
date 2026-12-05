@@ -108,6 +108,23 @@ RSpec.describe EventReceipt do
         expect(receipt.balance_cents).to eq(0)
       end
 
+      it "documents the first event's charge two transfers along, with money from every stop" do
+        create(:allocation, source: create(:payment, type: "CashPayment", amount_cents: 50_000),
+          allocatable: registration, amount: 50_000)
+        middle = create(:event_registration, registrant: registrant, status: "transferred_out",
+          transferred_from_registration: registration)
+        create(:allocation, source: create(:payment, type: "CashPayment", amount_cents: 100_000),
+          allocatable: middle, amount: 100_000)
+        latest = create(:event_registration, event: new_event, registrant: registrant,
+          transferred_from_registration: middle)
+
+        receipt = described_class.from_registration(latest)
+
+        expect(receipt.line_items.first.description).to eq("AWBW 2-Day Art Facilitator Training")
+        expect(receipt.amount_paid_cents).to eq(150_000)
+        expect(receipt.balance_cents).to eq(0)
+      end
+
       it "reconciles to zero when the balance was finished on the new registration" do
         create(:allocation, source: create(:payment, type: "CashPayment", amount_cents: 50_000),
           allocatable: registration, amount: 50_000)

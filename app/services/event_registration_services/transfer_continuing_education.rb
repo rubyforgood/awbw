@@ -5,12 +5,9 @@ module EventRegistrationServices
   #     event, and it still surfaces in that event's CE searches;
   #   * the destination gets a live record carrying the hours and the outstanding
   #     balance, where new payments are received and the certificate is earned.
-  # When the reg being transferred out is itself a transfer-in (a collapsing double
-  # transfer, or a transfer back to the origin), its live record is relocated
-  # forward instead of split again, so no third record ever appears.
+  # Every stop of a chain splits the same way, so each keeps the CE money paid there.
   #
-  # Runs inside the transfer transaction, after the destination is saved and before
-  # a collapsing middle reg is destroyed (so its CE moves rather than cascades away).
+  # Runs inside the transfer transaction, after the destination is saved.
   class TransferContinuingEducation
     def initialize(transferred_out:, destination:)
       @transferred_out = transferred_out
@@ -18,15 +15,7 @@ module EventRegistrationServices
     end
 
     def call
-      # Query the records directly rather than through the association: a collapsing
-      # middle reg is destroyed right after this, and a loaded has_many cache would
-      # make its dependent: :destroy sweep away the record we just moved forward.
-      records = ContinuingEducationRegistration.where(event_registration_id: @transferred_out.id).to_a
-      if @transferred_out.transferred_in?
-        records.each { |ce| relocate(ce) }
-      else
-        records.each { |ce| split(ce) }
-      end
+      ContinuingEducationRegistration.where(event_registration_id: @transferred_out.id).each { |ce| split(ce) }
     end
 
     # Inverse of a split: fold each destination live record back into the source
@@ -42,14 +31,6 @@ module EventRegistrationServices
     end
 
     private
-
-    # Collapse / back-to-origin: the reg being dropped already holds the live
-    # record, so move it to the destination — merging into the destination's stub
-    # for that license when one exists (transferring back to the origin restores it).
-    def relocate(ce)
-      existing = destination_ce_for(ce.professional_license_id)
-      existing ? merge_into(existing, ce) : ce.update!(event_registration: @destination)
-    end
 
     # Split one source CE into a paid stub here (hours zeroed, cost = the amount
     # already paid) plus a live record on the destination carrying the hours and
@@ -67,9 +48,8 @@ module EventRegistrationServices
       ce.update!(hours: 0, cost_cents: ce.allocations_sum)
     end
 
-    # Fold a relocated live record's hours, cost, and payments back into an existing
-    # stub, then drop the now-empty relocated record. Restores the original single
-    # record when transferring back to the origin.
+    # Fold a carried live record's hours, cost, and payments back into the stub it
+    # was split from, then drop the now-empty carried record.
     def merge_into(stub, ce)
       ce.allocations.each { |allocation| allocation.update!(allocatable: stub) }
       stub.update!(hours: ce.hours, cost_cents: stub.cost_cents.to_i + ce.cost_cents.to_i)
