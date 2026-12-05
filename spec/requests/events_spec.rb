@@ -2382,6 +2382,40 @@ RSpec.describe "Events", type: :request do
       end
     end
 
+    context "transfers in the CSV export" do
+      let(:old_event) { create(:event, cost_cents: 10_000) }
+      let(:event) { create(:event, cost_cents: 10_000) }
+      let(:registrant) { create(:person, first_name: "Movedover", last_name: "Registrant") }
+      let(:source) { create(:event_registration, event: old_event, registrant: registrant, status: "transferred_out") }
+      let!(:transferred_in) { create(:event_registration, event: event, registrant: registrant, transferred_from_registration: source) }
+
+      def csv_row(for_event, **params)
+        get registrants_event_path(for_event, format: :csv, **params)
+        CSV.parse(response.body, headers: true).find { |r| r["First name"] == "Movedover" }
+      end
+
+      it "books each payment at the event of the registration it sits on, so the shared balance isn't counted twice" do
+        create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+        create(:allocation, source: create(:payment, amount_cents: 4_000, amount_cents_remaining: nil), allocatable: transferred_in, amount: 4_000)
+
+        new_row = csv_row(event)
+        old_row = csv_row(old_event, status_filter: "inactive")
+
+        columns = [ "Payment status", "Payment total", "Paid amount", "Other transfer registration total", "Other transfer registration paid" ]
+        expect(new_row.to_h.values_at(*columns)).to eq([ "Paid", "$40", "$40", "$60", "$60" ])
+        expect(old_row.to_h.values_at(*columns)).to eq([ "Paid", "$60", "$60", "$40", "$40" ])
+      end
+
+      it "marks a transferred-in registrant as the recipient of the scholarship awarded on the original registration" do
+        scholarship = create(:scholarship, recipient: registrant, amount_cents: 10_000, tasks_completed: true)
+        create(:allocation, source: scholarship, allocatable: source, amount: 10_000)
+
+        row = csv_row(event)
+
+        expect(row.to_h.values_at("Scholarship recipient", "Scholarship tasks completed", "Scholarship amount")).to eq([ "Yes", "Yes", "" ])
+      end
+    end
+
     context "funder filter" do
       it "narrows the roster to org-subsidized (unfunded) scholarship recipients" do
         subsidized = create(:event_registration, event: event, registrant: create(:person, first_name: "Orgsubsidized", last_name: "Recipient"))
@@ -3278,7 +3312,7 @@ RSpec.describe "Events", type: :request do
       expect(response.media_type).to eq("text/csv")
       expect(response.body).to include("First name,Last name,Email")
       expect(response.body).to include("Mailchimp")
-      expect(response.body).to include("CE requested,CE hours,CE amount,CE paid,CE due,CE license")
+      expect(response.body).to include("CE requested,CE hours,CE amount,CE paid,Other transfer registration CE paid,CE due,CE license")
       expect(response.body).to include("Portal user status,Portal access")
       expect(response.body).to include("Comments,Flagged comments")
       expect(response.body).to include("Ready")
@@ -3361,6 +3395,37 @@ RSpec.describe "Events", type: :request do
 
       expect(paid_amount).to eq("$5")        # the $5 payment, NOT the $15 scholarship
       expect(scholarship_amount).to eq("$15")
+    end
+
+    it "shows a transferred-in recipient's grant and tasks from the original registration's award, with its dollars left there" do
+      old_event = create(:event, cost_cents: 10_000)
+      new_event = create(:event, cost_cents: 10_000)
+      source = create(:event_registration, event: old_event, registrant: person, status: "transferred_out")
+      create(:event_registration, event: new_event, registrant: person, transferred_from_registration: source)
+      scholarship = create(:scholarship, recipient: person, grant: create(:grant, name: "Helping Fund"), amount_cents: 4_000, tasks_completed: true)
+      create(:allocation, source: scholarship, allocatable: source, amount: 4_000)
+
+      get onboarding_event_path(new_event, format: :csv)
+
+      row = CSV.parse(response.body, headers: true).find { |r| r["Last name"] == person.last_name }
+      columns = [ "Scholarship amount", "Scholarship grant", "Scholarship tasks completed", "Other transfer registration scholarship" ]
+      expect(row.to_h.values_at(*columns)).to eq([ "", "Helping Fund", "Yes", "$40" ])
+    end
+
+    it "shows a transferred-in registration's own payments and discounts, with fees due across the transfer" do
+      old_event = create(:event, cost_cents: 10_000)
+      new_event = create(:event, cost_cents: 10_000)
+      source = create(:event_registration, event: old_event, registrant: person, status: "transferred_out")
+      incoming = create(:event_registration, event: new_event, registrant: person, transferred_from_registration: source)
+      create(:allocation, source: create(:payment, amount_cents: 5_000, amount_cents_remaining: nil), allocatable: source, amount: 5_000)
+      create(:allocation, source: create(:discount, amount_cents: 2_000), allocatable: source, amount: 2_000)
+      create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: incoming, amount: 1_000)
+
+      get onboarding_event_path(new_event, format: :csv)
+
+      row = CSV.parse(response.body, headers: true).find { |r| r["Last name"] == person.last_name }
+      other = [ "Other transfer registration total", "Other transfer registration paid", "Other transfer registration discounted" ]
+      expect(row.to_h.values_at("Fees due", "Paid amount", "Discounted amount", *other)).to eq([ "$20", "$10", "", "$70", "$50", "$20" ])
     end
 
     it "reports CE paid and CE due from CE payments" do

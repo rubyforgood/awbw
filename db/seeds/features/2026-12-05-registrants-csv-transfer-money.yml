@@ -1,0 +1,13 @@
+name: "Registrants CSV counts a transfer's money once"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-05
+action_path: "/transfer_guide"
+pr_number: 3155
+summary: >-
+  In the registrants and onboarding CSVs, each registration in a transfer shows
+  only the money paid on it, matching the event reports. New columns show the
+  paid, scholarship, discounted, and CE money on the transfer's other registration.
+pro_tips:
+  - "Payment status still reads the shared balance, so add the two totals to see what covered a transferred registrant."
+  - "In every CSV, a transferred-in registrant shows as the recipient of the scholarship from their original registration."

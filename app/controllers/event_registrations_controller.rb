@@ -28,8 +28,9 @@ class EventRegistrationsController < ApplicationController
     # read (per-row queries otherwise) without eager-loading it for the HTML index.
     registrant_includes << :contact_methods if request.format.csv?
     includes = [ { registrant: registrant_includes }, { event: :event_forms } ]
-    includes += [ :allocations, :scholarships, { continuing_education_registrations: [ :professional_license, :allocations ] } ] if request.format.csv?
-    @event_registrations = filtered.includes(includes).paginate(page: params[:page], per_page: per_page)
+    includes += [ :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] } ] if request.format.csv?
+    filtered = filtered.includes(includes)
+    @event_registrations = filtered.paginate(page: params[:page], per_page: per_page)
     @events = Event.order(start_date: :desc)
     @event_years = Event.where.not(start_date: nil).distinct.pluck(Arel.sql("YEAR(start_date)")).sort.reverse
     @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
@@ -40,7 +41,7 @@ class EventRegistrationsController < ApplicationController
     respond_to do |format|
       format.html
       format.csv do
-        send_data csv_export(@event_registrations),
+        send_data csv_export(filtered),
                   filename: "event_registrations_#{Time.current.to_fs(:number)}.csv",
                   type: "text/csv",
                   disposition: "attachment"
@@ -740,11 +741,11 @@ class EventRegistrationsController < ApplicationController
 
   def csv_export(registrations)
     CSV.generate(headers: true) do |csv|
-      csv << [ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "CE status", "CE paid", "CE due" ]
-      registrations.find_each do |er|
+      csv << [ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted", "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ]
+      registrations.each do |er|
         r = er.registrant
         e = er.event
-        total_cents = er.allocations_sum
+        scholarships = er.effective_scholarships
         cost_required = e&.cost_cents.to_i > 0
         csv << [
           r&.first_name.to_s,
@@ -753,16 +754,15 @@ class EventRegistrationsController < ApplicationController
           r&.phone_number.to_s,
           e&.title.to_s,
           er.attendance_status_report_label,
-          er.scholarships.any? ? "Yes" : "No",
-          er.scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
+          scholarships.any? ? "Yes" : "No",
+          scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
           cost_required ? er.payment_status_label : "",
           er.intends_to_pay? ? "Yes" : "No",
-          csv_dollars(total_cents),
-          csv_dollars(er.payments_sum),
-          csv_dollars(er.scholarship_sum),
-          csv_dollars(er.discount_sum),
+          *er.decorate.own_money_csv_cells,
+          *er.decorate.other_transfer_money_csv_cells,
           er.ce_registered? ? er.ce_status_label.to_s : "",
           csv_dollars(er.ce_amount_paid_cents),
+          er.decorate.other_transfer_ce_paid_csv_cell,
           csv_dollars(er.ce_amount_due_cents)
         ]
       end
