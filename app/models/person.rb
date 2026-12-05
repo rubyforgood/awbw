@@ -103,6 +103,7 @@ class Person < ApplicationRecord
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true, length: { maximum: 255 }
   validates :email_2, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true, length: { maximum: 255 }
   validates :legal_first_name, length: { maximum: 255 }
+  validates :middle_name, length: { maximum: 255 }
   validates :pronouns, length: { maximum: 255 }
   validates :pronunciation, length: { maximum: 255 }
   validates :best_time_to_call, length: { maximum: 255 }
@@ -816,6 +817,7 @@ class Person < ApplicationRecord
   def normalize_names
     self.first_name = Person.normalize_name(first_name)
     self.last_name = Person.normalize_name(last_name)
+    self.middle_name = Person.normalize_name(middle_name).presence
     self.legal_first_name = Person.normalize_name(legal_first_name).presence
     self.legal_first_name = nil unless legal_first_name.nil? || legal_first_name_differs?(legal_first_name)
   end
