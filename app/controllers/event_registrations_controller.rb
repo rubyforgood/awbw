@@ -695,10 +695,16 @@ class EventRegistrationsController < ApplicationController
   def event_registration_update_params
     return locked_editable_params if @event_registration.editing_locked?
     if allowed_to?(:manage?, with: EventRegistrationPolicy)
-      event_registration_params
+      event_registration_params.merge(completed_on_params)
     else
       params.require(:event_registration).permit(:status)
     end
+  end
+
+  def completed_on_params
+    return {} unless allowed_to?(:edit_completed_on?, @event_registration)
+
+    params.require(:event_registration).permit(:marked_attended_on)
   end
 
   # A transferred-out reg keeps only comments and communications editable (#1944).
