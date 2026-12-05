@@ -1019,6 +1019,11 @@ class EventRegistration < ApplicationRecord
     current == self ? self : current.billing_registration
   end
 
+  # Money settling this reg's shared balance that sits on the transfer's other registrations.
+  def other_transfer_allocations_sum
+    billing_registration.allocations_sum - own_allocations_sum
+  end
+
   # Every allocation settling this reg's balance, across the transfer.
   def billing_allocations
     Allocation.where(allocatable_type: self.class.polymorphic_name, allocatable_id: billing_registration_ids)

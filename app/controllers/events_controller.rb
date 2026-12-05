@@ -1246,7 +1246,7 @@ class EventsController < ApplicationController
     require "csv"
     cost_required = @event.cost_cents.to_i > 0
     include_ce = @event.ce_eligible?
-    headers = [ "First name", "Last name", "Email", "Phone", "Organization", "Scholarship recipient", "Scholarship tasks completed", "Payment status", "Expected payment method", "Intends to pay", "Someone else will pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount" ]
+    headers = [ "First name", "Last name", "Email", "Phone", "Organization", "Scholarship recipient", "Scholarship tasks completed", "Payment status", "Expected payment method", "Intends to pay", "Someone else will pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Total on other transfer registration" ]
     headers += [ "CE status", "CE paid", "CE due" ] if include_ce
     headers += survey_csv_headers
     CSV.generate(headers: headers, write_headers: true) do |csv_out|
@@ -1276,7 +1276,7 @@ class EventsController < ApplicationController
       cost_required ? registration.expected_payment_method.presence || "" : "",
       registration.intends_to_pay? ? "Yes" : "No",
       cost_required ? (registration.someone_else_will_pay? ? "Yes" : "No") : "",
-      *csv_own_money(registration)
+      *registration.decorate.money_csv_cells
     ]
     if include_ce
       row << registration.ce_status_label.to_s
@@ -1302,7 +1302,7 @@ class EventsController < ApplicationController
     include_ce = @event.ce_eligible?
     day_count = @event.day_count
     headers = [ "First name", "Last name", "Email", "Organization", "Program type" ]
-    headers += [ "Payment status", "Fees due", "Paid amount" ] if cost_required
+    headers += [ "Payment status", "Fees due", "Paid amount", "Total on other transfer registration" ] if cost_required
     headers << "Fee note"
     headers += [ "Discounted amount", "Scholarship amount", "Scholarship grant", "Scholarship tasks completed" ]
     headers += [ "CE requested", "CE hours", "CE amount", "CE paid", "CE due", "CE license" ] if include_ce
@@ -1336,10 +1336,11 @@ class EventsController < ApplicationController
       due_cents = registration.remaining_cost
       row << registration.payment_status_label
       row << helpers.dollars_from_cents(due_cents)
-      row << helpers.dollars_from_cents(registration.payments_sum)
+      row << helpers.dollars_from_cents(registration.own_allocations_sum(Payment.polymorphic_name))
+      row << registration.decorate.other_transfer_money_csv_cell
     end
     row << registration.fee_note.to_s
-    row << csv_dollars(registration.discount_sum)
+    row << csv_dollars(registration.own_allocations_sum(Discount.polymorphic_name))
     row << (scholarship ? helpers.dollars_from_cents(scholarship.amount_cents) : "")
     row << (scholarship ? (scholarship.grant&.name.presence || "Unfunded") : "")
     row << onboarding_scholarship_tasks_csv(registration)

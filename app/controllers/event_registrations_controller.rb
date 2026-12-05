@@ -734,7 +734,7 @@ class EventRegistrationsController < ApplicationController
 
   def csv_export(registrations)
     CSV.generate(headers: true) do |csv|
-      csv << [ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "CE status", "CE paid", "CE due" ]
+      csv << [ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Total on other transfer registration", "CE status", "CE paid", "CE due" ]
       registrations.find_each do |er|
         r = er.registrant
         e = er.event
@@ -751,7 +751,7 @@ class EventRegistrationsController < ApplicationController
           scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
           cost_required ? er.payment_status_label : "",
           er.intends_to_pay? ? "Yes" : "No",
-          *csv_own_money(er),
+          *er.decorate.money_csv_cells,
           er.ce_registered? ? er.ce_status_label.to_s : "",
           csv_dollars(er.ce_amount_paid_cents),
           csv_dollars(er.ce_amount_due_cents)

@@ -42,14 +42,6 @@ class ApplicationController < ActionController::Base
     cents.positive? ? helpers.dollars_from_cents(cents) : ""
   end
 
-  # A registration's total, paid, scholarship, and discounted cells. Each transfer stop shows only its
-  # own money, booked at its event like the reports, so the shared balance isn't counted on every stop.
-  def csv_own_money(registration)
-    [ nil, Payment, Scholarship, Discount ].map do |source|
-      csv_dollars(registration.own_allocations_sum(source&.polymorphic_name))
-    end
-  end
-
   # A failed save's errors as one flash-ready sentence. Errors on a nested association
   # are copied onto the parent keyed "<association>.<attribute>", so their full message
   # pastes the humanized association name in front ("Event attendance time entries

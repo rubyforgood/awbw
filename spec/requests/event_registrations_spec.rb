@@ -233,7 +233,7 @@ RSpec.describe "EventRegistrations", type: :request do
 
         rows = CSV.parse(response.body)
         expect(rows.size).to be >= 1
-        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "CE status", "CE paid", "CE due" ])
+        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Total on other transfer registration", "CE status", "CE paid", "CE due" ])
 
         data_rows = rows.drop(1)
         expect(data_rows).not_to be_empty
@@ -249,6 +249,7 @@ RSpec.describe "EventRegistrations", type: :request do
           "No",
           "Due",
           "No",
+          "",
           "",
           "",
           "",
@@ -308,9 +309,9 @@ RSpec.describe "EventRegistrations", type: :request do
         get event_registrations_path, params: { format: :csv, registrant_id: registrant.id }
 
         rows = CSV.parse(response.body, headers: true).index_by { |row| row["Event"] }
-        money = ->(row) { row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount") }
-        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30" ])
-        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "" ])
+        money = ->(row) { row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount", "Total on other transfer registration") }
+        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30", "$10" ])
+        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "", "$90" ])
       end
 
       context "registration form icon" do

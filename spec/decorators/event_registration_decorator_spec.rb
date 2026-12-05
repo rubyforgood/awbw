@@ -11,6 +11,19 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     end
   end
 
+  describe "#money_csv_cells" do
+    it "shows this registration's own total, paid, scholarship, and discounted money, then the transfer's other money" do
+      source = create(:event_registration, event: create(:event, cost_cents: 10_000), status: "transferred_out")
+      registration = create(:event_registration, registrant: source.registrant, transferred_from_registration: source)
+      create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+      create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: registration, amount: 1_000)
+      create(:allocation, source: create(:discount, amount_cents: 500), allocatable: registration, amount: 500)
+
+      expect(registration.decorate.money_csv_cells).to eq([ "$15", "$10", "", "$5", "$60" ])
+      expect(source.reload.decorate.money_csv_cells).to eq([ "$60", "$60", "", "", "$15" ])
+    end
+  end
+
   describe "#ticket_merge_note" do
     let(:registration) { create(:event_registration) }
 
