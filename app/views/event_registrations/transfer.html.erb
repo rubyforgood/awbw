@@ -103,7 +103,7 @@
         <% end %>
       </div>
 
-      <%= form_with url: process_transfer_event_registration_path(source), method: :post, data: { turbo: false }, class: "space-y-4" do %>
+      <%= form_with url: process_transfer_event_registration_path(source), method: :post, class: "space-y-4" do %>
         <%= hidden_field_tag :return_to, @return_to %>
         <div>
           <label for="destination_event_id" class="mb-1 block text-sm font-medium text-gray-700">Destination event</label>

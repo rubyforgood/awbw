@@ -54,8 +54,7 @@
 
     <div class="mb-6 space-y-4 rounded-lg bg-white p-4">
       <%= form_with url: process_email_manual_user_path(@user),
-                    method: :post,
-                    data: { turbo: false } do %>
+                    method: :post do %>
         <%= hidden_field_tag :confirm_action, "resend" %>
         <button type="submit" class="<%= button_classes(:primary_outline) %>">
           <i class="fa-solid fa-paper-plane"></i>
@@ -65,8 +64,7 @@
       <% end %>
 
       <%= form_with url: process_email_manual_user_path(@user),
-                    method: :post,
-                    data: { turbo: false } do %>
+                    method: :post do %>
         <%= hidden_field_tag :confirm_action, "confirm" %>
         <button type="submit" class="<%= button_classes(:warning_outline) %>">
           <i class="fa-solid fa-check-circle"></i>

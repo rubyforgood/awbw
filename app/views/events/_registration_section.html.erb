@@ -20,6 +20,7 @@
             <%= button_to button_text,
                           event_registrant_registration_path(event_id: event),
                           data: { turbo: !event.object.cost_cents.to_i.positive? },
+                          form: { data: { controller: ("submit-once" if event.object.cost_cents.to_i.positive?) } },
                           class: event.cta_classes(register: true), style: event.cta_style %>
           <% else %>
             <%= link_to button_text,

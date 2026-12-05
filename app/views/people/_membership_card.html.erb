@@ -95,7 +95,7 @@
               <div class="flex flex-wrap items-center gap-2">
                 <%= button_to "Manage card", person_billing_portal_path(person),
                       class: button_classes(:secondary_outline, size: :sm),
-                      title: manage_card_tooltip, data: { turbo: false } %>
+                      title: manage_card_tooltip, data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
                 <%= button_to "Turn off automatic payments", membership_autopayments_path(membership),
                       method: :delete, class: button_classes(:secondary_outline, size: :sm),
                       title: turn_off_tooltip,
@@ -114,7 +114,7 @@
                 <%= render "people/autopay_subscribe", membership: membership, tooltip: subscribe_tooltip %>
                 <%= button_to "Manage card", person_billing_portal_path(person),
                       class: button_classes(:secondary_outline, size: :sm),
-                      title: manage_card_tooltip, data: { turbo: false } %>
+                      title: manage_card_tooltip, data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
               </div>
             <% else %>
               <div class="flex flex-wrap items-center gap-2">

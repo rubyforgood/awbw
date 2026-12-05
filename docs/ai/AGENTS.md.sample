@@ -583,7 +583,7 @@ end
 - `slider` — Syncs a slider form field's range handle to its hidden input, shows the picked number in a bubble above the handle, and fills the track; backs the `:slider` answer type
 - `sortable` — Drag-drop sorting (SortableJS); persists order via a per-row PUT (used by categories index and the registration ticket callouts editor)
 - `specify_option` — Reveals a "please specify" text input for options like "Other" and folds the text into the submitted value as `<option>: <text>`
-- `submit_once` — Disables a form's submit button after submit to block duplicate submissions; re-enables on Back/bfcache/Turbo restore
+- `submit_once` — Disables a non-Turbo (Stripe-redirecting) form's submit button after submit to block duplicate submissions; re-enables on Back/bfcache restore
 - `table_sort` — Client-side sort of a table's rows by clicked header (`data-sort-value`, or a named `data-sort-key` per cell), with Font Awesome sort icons
 - `tabs` — Tab panel navigation
 - `tag_link_loading` — Loading state for tag links

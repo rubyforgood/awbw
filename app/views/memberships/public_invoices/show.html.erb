@@ -8,7 +8,7 @@
       <% if @membership_invoice.remaining_cost.positive? %>
         <% unless @payment_received %>
           <%= button_to "Pay now", checkout_memberships_public_invoice_path(@token),
-                class: button_classes(:primary), data: { turbo: false } %>
+                class: button_classes(:primary), data: { turbo: false }, form: { data: { controller: "submit-once" } } %>
         <% end %>
       <% else %>
         <span class="inline-flex items-center gap-1.5 rounded-full border border-green-600 bg-green-50 px-3 py-1 text-sm font-semibold tracking-wide text-green-700 uppercase">

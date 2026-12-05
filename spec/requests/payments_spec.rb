@@ -201,6 +201,26 @@ RSpec.describe "Payments", type: :request do
     end
   end
 
+  describe "POST /payments/create_checkout_link" do
+    it "redirects to the link page, which shows the generated checkout URL" do
+      allow(Stripe::Checkout::Session).to receive(:create)
+        .and_return(double(url: "https://checkout.stripe.com/c/pay/cs_test_123"))
+
+      post create_checkout_link_payments_path, params: { amount_dollars: "25", description: "Training" }
+
+      expect(response).to redirect_to(new_checkout_link_payments_path)
+      expect(response).to have_http_status(:see_other)
+      follow_redirect!
+      expect(response.body).to include("https://checkout.stripe.com/c/pay/cs_test_123")
+    end
+
+    it "re-renders with an error for a non-positive amount" do
+      post create_checkout_link_payments_path, params: { amount_dollars: "0" }
+
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+  end
+
   describe "POST /payments/allocation_form" do
     let(:event) { create(:event, cost_cents: 10_000) }
     let(:registration) { create(:event_registration, event:) }

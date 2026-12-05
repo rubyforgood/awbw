@@ -111,6 +111,7 @@ class PaymentsController < ApplicationController
 
   def new_checkout_link
     authorize!
+    @checkout_url = flash[:checkout_link]&.dig("url")
   end
 
   def create_checkout_link
@@ -162,8 +163,9 @@ class PaymentsController < ApplicationController
       cancel_url: root_url
     )
 
-    @checkout_url = checkout_session.url
-    render :new_checkout_link
+    # A hash, so the flash toast (which shows only string messages) skips it.
+    flash[:checkout_link] = { "url" => checkout_session.url }
+    redirect_to new_checkout_link_payments_path, status: :see_other
   end
 
   def allocation_form

@@ -72,8 +72,11 @@
         </div>
       <% end %>
 
+      <%# Paying a paid event by card redirects off-site to Stripe, which a Turbo fetch can't follow. %>
+      <% paid = @event.cost_cents.to_i.positive? %>
       <%= form_with url: event_bulk_payment_path(@event), method: :post,
-                     data: { controller: "bulk-payment-attendees", action: "submit->bulk-payment-attendees#serialize", turbo: false },
+                     data: { controller: [ "bulk-payment-attendees", ("submit-once" if paid) ].compact.join(" "),
+                             action: "submit->bulk-payment-attendees#serialize", turbo: !paid },
                      class: "space-y-2" do |f| %>
 
         <%= render "shared/honeypot", scope: "bulk_payment" %>

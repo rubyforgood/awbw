@@ -10,7 +10,7 @@
 <% rows = attendance_editor_rows(entries) %>
 <% input_class = "w-28 rounded-lg border border-gray-300 px-2 py-1 text-xs text-gray-900 shadow-sm tabular-nums focus:border-teal-500 focus:ring focus:ring-teal-200 focus:outline-none" %>
 
-<%= form_with url: url, method: :patch, data: { turbo: false }, class: "space-y-1.5" do %>
+<%= form_with url: url, method: :patch, data: { turbo_frame: "_top" }, class: "space-y-1.5" do %>
   <% rows.each_with_index do |row, index| %>
     <div class="flex flex-wrap items-center gap-2">
       <% if row["id"].present? %>

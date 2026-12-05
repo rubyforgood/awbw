@@ -311,11 +311,11 @@ module Events
     # point is to fix a day after it's over — only by the event's timesheet window.
     # Left unattributed, like the buttons.
     def update_ce_attendance
-      return redirect_to(registration_ce_path(@event_registration.slug)) if sample_preview?
+      return redirect_to(registration_ce_path(@event_registration.slug), status: :see_other) if sample_preview?
       unless attendance_enabled?
-        return redirect_to registration_ce_path(@event_registration.slug), alert: "Editing your times isn't available yet."
+        return redirect_to registration_ce_path(@event_registration.slug), alert: "Editing your times isn't available yet.", status: :see_other
       end
-      return redirect_to(registration_ce_path(@event_registration.slug, anchor: "attendance"), alert: timesheet_locked_alert) unless @event.ce_timesheet_open?
+      return redirect_to(registration_ce_path(@event_registration.slug, anchor: "attendance"), alert: timesheet_locked_alert, status: :see_other) unless @event.ce_timesheet_open?
 
       date = AttendanceDayRows.date_from(params[:date])
       return head :unprocessable_content unless date
@@ -323,7 +323,7 @@ module Events
       rows = AttendanceDayRows.new(params, date)
       EventAttendanceEntriesUpdate.new(@event_registration, rows.entry_attributes, editor: nil).save!
       redirect_to registration_ce_path(@event_registration.slug, anchor: "attendance"),
-        notice: "Your times for #{date.strftime("%a, %b %-d")} were saved."
+        notice: "Your times for #{date.strftime("%a, %b %-d")} were saved.", status: :see_other
     rescue ActiveRecord::RecordInvalid => e
       flash[:alert] = error_sentence(e.record)
       # Hand the typed times back so a rejected save doesn't cost the registrant what
@@ -332,7 +332,7 @@ module Events
       # ce_id names which licence's sheet was open, so the editor reopens on that one
       # rather than on every sheet at once.
       redirect_to registration_ce_path(@event_registration.slug, edit: date.iso8601,
-        ce_id: params[:ce_id].presence, anchor: "attendance")
+        ce_id: params[:ce_id].presence, anchor: "attendance"), status: :see_other
     end
 
     # Handouts page: callout-card links to the training worksheet/handout

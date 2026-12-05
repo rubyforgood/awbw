@@ -41,7 +41,7 @@
     <% end %>
 
     <!-- Selection form -->
-    <%= form_with url: url_for(action: :dedupe_preview), method: :get, data: { turbo: false },
+    <%= form_with url: url_for(action: :dedupe_preview), method: :get,
                   class: "rounded-xl bg-white border border-gray-200 p-6 space-y-4" do |f| %>
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>

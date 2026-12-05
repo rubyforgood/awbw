@@ -66,7 +66,7 @@ class WorkshopsController < ApplicationController
     else
       set_form_variables
       flash.now[:alert] = "Unable to save the workshop."
-      render :new
+      render :new, status: :unprocessable_content
     end
   end
 
@@ -122,11 +122,11 @@ class WorkshopsController < ApplicationController
 
     if success
       flash[:notice] = "Workshop updated successfully."
-      redirect_to @workshop
+      redirect_to @workshop, status: :see_other
     else
       set_form_variables
-      flash[:alert] = "Unable to update the workshop."
-      render :edit
+      flash.now[:alert] = "Unable to update the workshop."
+      render :edit, status: :unprocessable_content
     end
   end
 

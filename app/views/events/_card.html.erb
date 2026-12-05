@@ -87,6 +87,7 @@
                 <%= button_to "Register",
                             event_registrant_registration_path(event_id: event),
                             data: { turbo: !event.object.cost_cents.to_i.positive? },
+                            form: { data: { controller: ("submit-once" if event.object.cost_cents.to_i.positive?) } },
                             class: register_class %>
               <% else %>
                 <%= link_to "Register",

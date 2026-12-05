@@ -665,10 +665,10 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(event_line.text).to include(existing_registration.event.title)
       end
 
-      it "keeps the registrant's snapshot trigger turbo-enabled inside the non-Turbo form" do
+      it "keeps the registrant's snapshot trigger a turbo-stream link inside the form" do
         get edit_event_registration_path(existing_registration)
 
-        form = Nokogiri::HTML(response.body).at_css(%(form[data-turbo="false"]))
+        form = Nokogiri::HTML(response.body).at_css(%(form[data-controller="dirty-form"]))
         link = form.at_css("a[href='#{person_snapshot_path(existing_registration.registrant)}']")
 
         expect(link).to be_present
@@ -1147,6 +1147,17 @@ RSpec.describe "EventRegistrations", type: :request do
           registrants_event_path(new_event, anchor: "registrant-row-#{existing_registration.id}", highlight: existing_registration.id)
         )
         expect(existing_registration.reload.event_id).to eq(new_event.id)
+      end
+
+      it "sends the edit form's Turbo save to the highlighted roster row, not the inline-toggle stream" do
+        patch event_registration_path(existing_registration, format: :html),
+              params: { event_registration: { event_id: new_event.id } },
+              headers: { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" }
+
+        expect(response.body).to include('action="visit"')
+        expect(response.body).to include(
+          CGI.escapeHTML(registrants_event_url(new_event, anchor: "registrant-row-#{existing_registration.id}", highlight: existing_registration.id))
+        )
       end
 
       it "removes a linked organization when the last chip is unchecked" do

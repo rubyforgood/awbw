@@ -1,5 +1,5 @@
 <div class="mx-auto w-full" data-controller="timeframe">
-  <%= simple_form_for @workshop, data: { turbo: false } do |f| %>
+  <%= simple_form_for @workshop do |f| %>
     <!-- Errors -->
     <% if @workshop.errors.any? %>
       <%= render 'shared/errors', resource: @workshop %>

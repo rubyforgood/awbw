@@ -94,7 +94,13 @@
         </div>
       <% end %>
 
-      <%= form_with url: event_public_registration_path(@event), method: :post, local: true, class: "space-y-2", data: { turbo: !@event.cost_cents.to_i.positive?, controller: "submit-once", "submit-once-submitting-text-value": "Registering…" } do |f| %>
+      <%# A paid registration redirects off-site to Stripe, which a Turbo fetch can't follow. %>
+      <% form_data = if @event.cost_cents.to_i.positive?
+           { turbo: false, controller: "submit-once", submit_once_submitting_text_value: "Registering…" }
+         else
+           { turbo_submits_with: "Registering…" }
+         end %>
+      <%= form_with url: event_public_registration_path(@event), method: :post, class: "space-y-2", data: form_data do |f| %>
 
         <% if @scholarship %>
           <input type="hidden" name="scholarship_requested" value="true">

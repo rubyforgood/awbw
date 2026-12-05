@@ -192,6 +192,15 @@ RSpec.describe "Events::Callouts CE attendance", type: :request do
       expect(response.body).to include("Sign in")
     end
 
+    it "submits Sign in through Turbo, out of the CE frame so the flash and anchor land" do
+      pay_ce!
+      get registration_ce_path(registration.slug)
+
+      form = Nokogiri::HTML(response.body).at_css(%(form[action="#{registration_ce_sign_in_path(registration.slug)}"]))
+      expect(form["data-turbo-frame"]).to eq("_top")
+      expect(form.at_css('[data-turbo="false"]')).to be_nil
+    end
+
     it "omits the Signed out chip until something has been logged today" do
       pay_ce!
       get registration_ce_path(registration.slug)
@@ -400,6 +409,20 @@ RSpec.describe "Events::Callouts CE attendance", type: :request do
       expect(entry.created_by).to be_nil
       expect(entry.updated_by).to be_nil
       expect(response).to redirect_to(registration_ce_path(registration.slug, anchor: "attendance"))
+      expect(response).to have_http_status(:see_other)
+    end
+
+    it "hands a Turbo submission the anchored page to visit, since fetch drops a redirect's #fragment" do
+      pay_ce!
+
+      patch registration_ce_attendance_path(registration.slug, date: day.iso8601),
+            params: { attendance: { entries: { "0" => { in: "02:00", out: "09:00" } } } },
+            headers: { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include('action="visit"')
+      expect(response.body).to include(%(location="#{registration_ce_url(registration.slug, anchor: "attendance")}"))
     end
 
     it "corrects an existing time" do

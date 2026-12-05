@@ -22,6 +22,14 @@ RSpec.describe "Comments", type: :request do
 
       expect(person.comments.last).to be_flagged
     end
+
+    it "redirects a Turbo post from the feed's composer back to the freshly rendered feed" do
+      post person_comments_path(person, format: :html),
+           params: { for_person_id: person.id, comment: { body: "Called the family." } },
+           headers: { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" }
+
+      expect(response).to redirect_to(comments_and_communications_path(person_id: person.id))
+    end
   end
 
   describe "PATCH /people/:person_id/comments/:id" do
