@@ -188,7 +188,7 @@ class User < ApplicationRecord
     super && !inactive?
   end
 
-  def valid_password?(password)
+  def valid_for_authentication?
     super && basic_access?
   end
 

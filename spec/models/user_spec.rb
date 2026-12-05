@@ -352,20 +352,41 @@ RSpec.describe User do
     let(:password) { "MyString" }
     let(:user) { create(:user, password: password) }
 
+    it "accepts the right password without basic access" do
+      expect(user.valid_password?(password)).to be(true)
+    end
+
     it "accepts the right password for an account with basic access" do
       AccountRoles.grant!(user, :basic)
 
       expect(user.valid_password?(password)).to be(true)
     end
 
-    it "rejects the right password without basic access" do
-      expect(user.valid_password?(password)).to be(false)
-    end
-
     it "rejects the wrong password even with basic access" do
       AccountRoles.grant!(user, :basic)
 
       expect(user.valid_password?("wrong")).to be(false)
+    end
+  end
+
+  describe "#valid_for_authentication?" do
+    let(:password) { "MyString" }
+    let(:user) { create(:user, password: password) }
+
+    it "accepts an account with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_for_authentication? { user.valid_password?(password) }).to be(true)
+    end
+
+    it "rejects an account without basic access" do
+      expect(user.valid_for_authentication? { user.valid_password?(password) }).to be(false)
+    end
+
+    it "rejects a wrong password with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_for_authentication? { user.valid_password?("wrong") }).to be(false)
     end
   end
 
