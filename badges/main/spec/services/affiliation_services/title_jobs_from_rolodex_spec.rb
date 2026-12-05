@@ -26,6 +26,14 @@ RSpec.describe AffiliationServices::TitleJobsFromRolodex do
     expect(job.comments.sole.body).to eq("Titled Program Manager from their FileMaker Rolodex card 00006, which names ORG00001.")
   end
 
+  it "writes nothing on a dry run" do
+    card
+
+    expect(described_class.new(run: "fm-title-jobs-from-rolodex-test", dry_run: true).call.results[:created].size).to eq(1)
+    expect(Affiliation.count).to eq(0)
+    expect(Ahoy::Event.count).to eq(0)
+  end
+
   it "titles the open untitled job before an ended one" do
     ended = create(:affiliation, person:, organization:, title: nil, inactive: true)
     open = create(:affiliation, person:, organization:, title: nil)
