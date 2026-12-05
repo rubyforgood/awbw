@@ -121,14 +121,17 @@ class EventRegistrationDecorator < ApplicationDecorator
     Badge.new(label: "Check payments", icon: "fa-solid fa-triangle-exclamation", classes: "bg-amber-50 text-amber-700 border-amber-200")
   end
 
-  # The registrants CSVs' total, paid, scholarship, and discounted cells, then the transfer's other money,
-  # blank when zero. Each transfer stop's own money is booked at its event like the reports, so it shows once.
-  def money_csv_cells
-    own = [ nil, Payment, Scholarship, Discount ].map { |source| csv_cents(own_allocations_sum(source&.polymorphic_name)) }
-    [ *own, other_transfer_money_csv_cell ]
+  # Total, paid, scholarship, and discounted CSV cells, blank when zero. Each transfer stop's own money is
+  # booked at its event like the reports, so it shows once; the other stops' money gets its own cells.
+  def own_money_csv_cells
+    csv_money_sources.map { |source| csv_cents(own_allocations_sum(source&.polymorphic_name)) }
   end
 
-  def other_transfer_money_csv_cell = csv_cents(other_transfer_allocations_sum)
+  def other_transfer_money_csv_cells
+    csv_money_sources.map { |source| csv_cents(other_transfer_allocations_sum(source&.polymorphic_name)) }
+  end
+
+  def other_transfer_ce_paid_csv_cell = csv_cents(other_transfer_ce_paid_cents)
 
   # Nil when CE isn't in play (so the index can show a "Create" affordance instead).
   # `simulate_paid:` lets the CE callout's ?admin=true preview the post-payment state
@@ -292,6 +295,8 @@ class EventRegistrationDecorator < ApplicationDecorator
   def ce_badge(label, icon, color)
     CeBadge.new(label: label, icon: icon, classes: CE_BADGE_CLASSES.fetch(color))
   end
+
+  def csv_money_sources = [ nil, Payment, Scholarship, Discount ]
 
   def csv_cents(cents)
     cents.positive? ? h.dollars_from_cents(cents) : ""

@@ -11,16 +11,29 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     end
   end
 
-  describe "#money_csv_cells" do
-    it "shows this registration's own total, paid, scholarship, and discounted money, then the transfer's other money" do
+  describe "transfer money CSV cells" do
+    it "splits a transfer's money into this registration's own cells and the other registration's cells" do
       source = create(:event_registration, event: create(:event, cost_cents: 10_000), status: "transferred_out")
       registration = create(:event_registration, registrant: source.registrant, transferred_from_registration: source)
       create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
       create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: registration, amount: 1_000)
       create(:allocation, source: create(:discount, amount_cents: 500), allocatable: registration, amount: 500)
+      ce = create(:continuing_education_registration, event_registration: source, cost_cents: 3_000)
+      create(:allocation, source: create(:payment, amount_cents: 2_500, amount_cents_remaining: 2_500), allocatable: ce, amount: 2_500)
 
-      expect(registration.decorate.money_csv_cells).to eq([ "$15", "$10", "", "$5", "$60" ])
-      expect(source.reload.decorate.money_csv_cells).to eq([ "$60", "$60", "", "", "$15" ])
+      decorated = registration.decorate
+      expect(decorated.own_money_csv_cells).to eq([ "$15", "$10", "", "$5" ])
+      expect(decorated.other_transfer_money_csv_cells).to eq([ "$60", "$60", "", "" ])
+      expect(decorated.other_transfer_ce_paid_csv_cell).to eq("$25")
+      expect(source.reload.decorate.other_transfer_money_csv_cells).to eq([ "$15", "$10", "", "$5" ])
+    end
+
+    it "leaves the other-registration cells blank without a transfer" do
+      registration = create(:event_registration)
+      create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: registration, amount: 1_000)
+
+      expect(registration.decorate.other_transfer_money_csv_cells).to eq([ "", "", "", "" ])
+      expect(registration.decorate.other_transfer_ce_paid_csv_cell).to eq("")
     end
   end
 

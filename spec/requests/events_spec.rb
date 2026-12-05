@@ -2401,9 +2401,9 @@ RSpec.describe "Events", type: :request do
         new_row = csv_row(event)
         old_row = csv_row(old_event, status_filter: "inactive")
 
-        columns = [ "Payment status", "Payment total", "Paid amount", "Total on other transfer registration" ]
-        expect(new_row.to_h.values_at(*columns)).to eq([ "Paid", "$40", "$40", "$60" ])
-        expect(old_row.to_h.values_at(*columns)).to eq([ "Paid", "$60", "$60", "$40" ])
+        columns = [ "Payment status", "Payment total", "Paid amount", "Other transfer registration total", "Other transfer registration paid" ]
+        expect(new_row.to_h.values_at(*columns)).to eq([ "Paid", "$40", "$40", "$60", "$60" ])
+        expect(old_row.to_h.values_at(*columns)).to eq([ "Paid", "$60", "$60", "$40", "$40" ])
       end
 
       it "marks a transferred-in registrant as the recipient of the scholarship awarded on the original registration" do
@@ -3312,7 +3312,7 @@ RSpec.describe "Events", type: :request do
       expect(response.media_type).to eq("text/csv")
       expect(response.body).to include("First name,Last name,Email")
       expect(response.body).to include("Mailchimp")
-      expect(response.body).to include("CE requested,CE hours,CE amount,CE paid,CE due,CE license")
+      expect(response.body).to include("CE requested,CE hours,CE amount,CE paid,Other transfer registration CE paid,CE due,CE license")
       expect(response.body).to include("Portal user status,Portal access")
       expect(response.body).to include("Comments,Flagged comments")
       expect(response.body).to include("Ready")
@@ -3409,7 +3409,8 @@ RSpec.describe "Events", type: :request do
       get onboarding_event_path(new_event, format: :csv)
 
       row = CSV.parse(response.body, headers: true).find { |r| r["Last name"] == person.last_name }
-      expect(row.to_h.values_at("Fees due", "Paid amount", "Discounted amount", "Total on other transfer registration")).to eq([ "$20", "$10", "", "$70" ])
+      other = [ "Other transfer registration total", "Other transfer registration paid", "Other transfer registration discounted" ]
+      expect(row.to_h.values_at("Fees due", "Paid amount", "Discounted amount", *other)).to eq([ "$20", "$10", "", "$70", "$50", "$20" ])
     end
 
     it "reports CE paid and CE due from CE payments" do

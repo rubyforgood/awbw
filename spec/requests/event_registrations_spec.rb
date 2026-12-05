@@ -233,7 +233,7 @@ RSpec.describe "EventRegistrations", type: :request do
 
         rows = CSV.parse(response.body)
         expect(rows.size).to be >= 1
-        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Total on other transfer registration", "CE status", "CE paid", "CE due" ])
+        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted", "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ])
 
         data_rows = rows.drop(1)
         expect(data_rows).not_to be_empty
@@ -249,14 +249,7 @@ RSpec.describe "EventRegistrations", type: :request do
           "No",
           "Due",
           "No",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
+          *Array.new(12, "")
         ]
         expect(data_rows).to include(expected_row)
       end
@@ -309,9 +302,12 @@ RSpec.describe "EventRegistrations", type: :request do
         get event_registrations_path, params: { format: :csv, registrant_id: registrant.id }
 
         rows = CSV.parse(response.body, headers: true).index_by { |row| row["Event"] }
-        money = ->(row) { row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount", "Total on other transfer registration") }
-        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30", "$10" ])
-        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "", "$90" ])
+        money = lambda do |row|
+          row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount",
+            "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship")
+        end
+        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30", "$10", "$10", "" ])
+        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "", "$90", "$60", "$30" ])
       end
 
       context "registration form icon" do
