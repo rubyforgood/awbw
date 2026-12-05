@@ -443,6 +443,58 @@ RSpec.describe EventRegistration, type: :model do
         end
       end
     end
+
+    describe "#detach_from_transfer!" do
+      it "moves money paid on the destination back to the source and unlinks it" do
+        allocation = create(:allocation, allocatable: incoming, amount: 500,
+          source: create(:payment, person: incoming.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+        incoming.detach_from_transfer!
+
+        expect(allocation.reload.allocatable).to eq(source)
+        expect(incoming.reload.transferred_from_registration).to be_nil
+      end
+
+      it "keeps a request made fresh on the destination" do
+        incoming.update!(scholarship_requested: true)
+
+        incoming.detach_from_transfer!
+
+        expect(incoming.reload).to be_scholarship_requested
+      end
+    end
+
+    describe "#stands_apart_from_transfer?" do
+      let(:destination_event) { create(:event) }
+
+      it "is false for a new registration, the source itself, or the source's own destination" do
+        expect(EventRegistration.new(event: destination_event).stands_apart_from_transfer?(source)).to be(false)
+        expect(source.stands_apart_from_transfer?(source)).to be(false)
+        expect(incoming.stands_apart_from_transfer?(source)).to be(false)
+      end
+
+      it "is false for an existing registration with no money or transfer of its own" do
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(false)
+      end
+
+      it "is true for an existing registration holding its own money" do
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+        create(:allocation, allocatable: existing, amount: 500,
+          source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(true)
+      end
+
+      it "is true for an existing registration another transfer points at" do
+        other_source = create(:event_registration, registrant: source.registrant, status: "transferred_out")
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event,
+          transferred_from_registration: other_source)
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(true)
+      end
+    end
   end
 
   describe "#link_submitted_organization!" do
