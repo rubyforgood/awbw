@@ -1,0 +1,11 @@
+name: "Transferring again keeps every registration along the way"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-04
+action_path: "/transfer_guide"
+pr_number: 3153
+summary: >-
+  When someone transfers a second time, the registration in between stays on
+  record with its payments and history. Balances, filters, tickets,
+  and reports read across every stop. Sending someone back to the event they came
+  from undoes that transfer, and the later registration shows where they went.

@@ -113,6 +113,16 @@ RSpec.describe FormSubmissionSittings do
       expect(placement).to be_from_original
     end
 
+    it "places a registrant two transfers along on the first event's answers" do
+      latest = create(:event_registration, registrant: person, transferred_from_registration: registration)
+      registration.update_columns(status: "transferred_out")
+
+      placement = described_class.placements_for([ latest ])[latest.id]
+
+      expect(placement.event_id).to eq(original_event.id)
+      expect(placement.original_event_title).to eq("Origin training")
+    end
+
     it "keeps answers given at the new event there" do
       new_form = create(:form)
       create(:event_form, :registration, event: registration.event, form: new_form)

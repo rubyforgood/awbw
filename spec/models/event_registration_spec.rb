@@ -1911,6 +1911,94 @@ RSpec.describe EventRegistration, type: :model do
     end
   end
 
+  describe "a transfer chain that keeps every stop (A → B → C)" do
+    let(:person) { create(:person) }
+    let(:a) { create(:event_registration, registrant: person, event: create(:event, cost_cents: 10_000), status: "transferred_out") }
+    let(:b) { create(:event_registration, registrant: person, status: "transferred_out", transferred_from_registration: a) }
+    let!(:c) { create(:event_registration, registrant: person, transferred_from_registration: b) }
+
+    def pay(registration, cents)
+      create(:allocation, allocatable: registration, amount: cents,
+        source: create(:payment, person: person, amount_cents: cents, amount_cents_remaining: cents))
+    end
+
+    it "prices the latest stop at the first event and settles it with money on every stop" do
+      pay(a, 3_000)
+      pay(b, 3_000)
+
+      expect(c.cost_cents).to eq(10_000)
+      expect(c.allocations_sum).to eq(6_000)
+    end
+
+    it "points every earlier stop at the latest one" do
+      expect(a.current_registration).to eq(c)
+      expect(b.current_registration).to eq(c)
+    end
+
+    it "names the first stop as the origin" do
+      expect(c.transfer_origin).to eq(a)
+      expect(a.transfer_origin).to eq(a)
+    end
+
+    it "knows when a later transfer is recorded past the next stop" do
+      expect(a).to be_onward_transfer_recorded
+      expect(b).not_to be_onward_transfer_recorded
+    end
+
+    it "treats a stop sent back to an earlier one as settled, pointing at where they went" do
+      sent_back = create(:event_registration, registrant: person, status: "transferred_out", returned_to_registration: c)
+
+      expect(sent_back).not_to be_transfer_destination_pending
+      expect(sent_back.current_registration).to eq(c)
+      expect(sent_back.moved_to_registration).to eq(c)
+    end
+
+    it "filters the latest stop as paid or unpaid by money on every stop" do
+      at_c = EventRegistration.where(event: c.event)
+      pay(b, 4_000)
+      expect(at_c.payment_status("unpaid")).to include(c)
+      expect(at_c.payment_status("paid")).not_to include(c)
+
+      pay(a, 6_000)
+      expect(at_c.payment_status("paid")).to include(c)
+      expect(at_c.payment_status("unpaid")).not_to include(c)
+    end
+
+    it "reads every earlier stop as paid once the latest stop settles the shared balance" do
+      pay(a, 4_000)
+      expect(EventRegistration.payment_status("unpaid")).to include(a, b)
+
+      pay(c, 6_000)
+      expect(b.reload).to be_paid_in_full
+      expect(EventRegistration.payment_status("paid")).to include(a, b, c)
+      expect(EventRegistration.payment_status("unpaid")).not_to include(a, b, c)
+    end
+
+    it "reads a stop sent back to an earlier registration by that registration's balance" do
+      origin = create(:event_registration, registrant: create(:person), event: create(:event, cost_cents: 5_000))
+      sent_back = create(:event_registration, registrant: origin.registrant, status: "transferred_out",
+        returned_to_registration: origin)
+      pay(origin, 5_000)
+
+      expect(sent_back.reload).to be_paid_in_full
+      expect(EventRegistration.payment_status("paid")).to include(sent_back)
+    end
+
+    it "filters the latest stop as intending to pay when the first stop said so" do
+      a.update_columns(intends_to_pay: true)
+
+      expect(EventRegistration.payment_status("intends_to_pay")).to include(c)
+    end
+
+    it "finds registration-form answers given at the first stop" do
+      form = create(:form)
+      create(:event_form, :registration, event: a.event, form: form)
+      create(:form_submission, person: person, form: form, event: a.event)
+
+      expect(c.form_answers_registration).to eq(a)
+    end
+  end
+
   describe ".payment_status scope" do
     let(:event) { create(:event, cost_cents: 1099) }
     let(:user) { create(:user, :with_person) }

@@ -344,9 +344,8 @@ The rules:
   reconcile page for an admin to handle by hand.
 - **No destination recorded yet** (`transfer_destination_pending?`) — nothing moves
   until one is; reported meanwhile.
-- **Chained transfers.** A→B→C collapses when the second transfer is made (C points
-  straight at A and B is dropped), so B's row moves on to C before B is destroyed. A
-  row A still holds also moves.
+- **Chained transfers.** A→B→C keeps every stop, so the row moves on stop by stop:
+  B's row moves to C when the second transfer is made.
 - **Re-pointing or undoing** a transfer gives back only rows a transfer moved — found
   by the system comment (topic "Transfer") the move leaves, so a destination
   registration that existed beforehand keeps the row it created for itself. Undoing
@@ -455,7 +454,7 @@ than inferred from the single-affiliation cases
    both the plan's reason and that the row survives.
 8. **A transfer moves the row rather than ending it** — D6d: recording the transfer
    re-dates and re-points the row the registration created, older and ended rows stay
-   put, a collapsing chain carries the row on, undoing moves it back, and reconcile
+   put, a chain carries the row on stop by stop, undoing moves it back, and reconcile
    reports a pending, non-training, or differently-linked destination.
 9. **A return after a real lapse adds a row and leaves the lapse intact** — D6a,
    asserted on both the row count and the mid-gap verdict.
