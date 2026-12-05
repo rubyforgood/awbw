@@ -1,0 +1,48 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+
+<div class="mx-auto max-w-7xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <% if params[:return_to] == "grant_edit" && @grant %>
+    <%= link_to edit_grant_path(@grant), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-4" do %>
+      <i class="fa-solid fa-arrow-left text-xs"></i> Edit <%= @grant.name %>
+    <% end %>
+  <% else %>
+    <%= link_to grants_path, class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-4" do %>
+      <i class="fa-solid fa-arrow-left text-xs"></i> Grants
+    <% end %>
+  <% end %>
+
+  <div class="mb-6 flex items-start justify-between gap-6">
+    <div>
+      <h2 class="text-2xl font-semibold text-gray-900">Grant periods</h2>
+      <p class="mt-1 text-gray-600">Each round of money a grant has given, newest first.</p>
+    </div>
+    <% if @grant && allowed_to?(:new?, GrantPeriod) %>
+      <%= link_to new_grant_grant_period_path(@grant), class: button_classes(:primary_outline) do %>
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add grant period
+      <% end %>
+    <% end %>
+  </div>
+
+  <% field_class = "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm
+                    focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
+  <%= form_with url: grant_periods_path, method: :get,
+        data: { controller: "collection", turbo_frame: "grant_periods_results" }, autocomplete: "off" do %>
+    <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+    <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end">
+      <%= render "shared/filter_select", param: :grant_id, label: "Grant",
+            options: @grant_options.map { |grant| [ grant.name_with_funder, grant.id ] },
+            selected: params[:grant_id], blank: "All grants", field_class: field_class, wrapper_class: "w-full md:w-96" %>
+      <%= render "shared/filter_select", param: :funds, label: "Funds remaining",
+            options: [ [ "Available", "available" ], [ "None left", "none" ] ],
+            selected: params[:funds], blank: "All", field_class: field_class, wrapper_class: "w-full md:w-40" %>
+      <div>
+        <span class="invisible mb-1 block text-sm" aria-hidden="true">Clear</span>
+        <%= render "shared/search_clear", url: grant_periods_path(return_to: params[:return_to].presence) %>
+      </div>
+    </div>
+  <% end %>
+
+  <%= turbo_frame_tag :grant_periods_results, src: grant_periods_path(request.query_parameters), data: { turbo: "temporary" } do %>
+    <div class="h-40 animate-pulse rounded-xl border border-gray-200 bg-white shadow-sm"></div>
+  <% end %>
+</div>

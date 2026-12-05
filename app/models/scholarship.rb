@@ -1,7 +1,11 @@
 class Scholarship < ApplicationRecord
+  # Replaced by grant_period_id; stays until scripts/grant_periods has run in production.
+  self.ignored_columns += %w[grant_id]
+
   include Communicable
   belongs_to :recipient, class_name: "Person"
-  belongs_to :grant, optional: true
+  belongs_to :grant_period, optional: true
+  has_one :grant, through: :grant_period
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
   has_one :allocation, as: :source, dependent: :destroy
@@ -23,7 +27,7 @@ class Scholarship < ApplicationRecord
   validate :recipient_must_match_allocation_registrant
   validate :allocation_must_be_valid
   validate :allocation_amount_change_must_fit
-  validate :within_grant_budget, if: -> { grant && !agreement_declined? }
+  validate :within_grant_period_budget, if: -> { grant_period && !agreement_declined? }
 
   # A support request is really "please revisit my amount," so an admin changing
   # the amount IS the response: reactivate the offer (back to pending) so the
@@ -97,12 +101,17 @@ class Scholarship < ApplicationRecord
   # Callers rendering both sides can pass an already-loaded self_funded set to
   # avoid re-running Grant.self_funded_ids (a Setting.app_organization + pluck) per scope.
   # Declined awards are excluded (a decline funds nothing).
-  scope :externally_funded, ->(self_funded = Grant.self_funded_ids) { not_declined.where.not(grant_id: [ nil, *self_funded ]) }
-  scope :org_subsidized, ->(self_funded = Grant.self_funded_ids) { not_declined.where(grant_id: [ nil, *self_funded ]) }
+  scope :externally_funded, ->(self_funded = Grant.self_funded_ids) {
+    not_declined.where(grant_period_id: GrantPeriod.where.not(grant_id: self_funded).select(:id))
+  }
+  scope :org_subsidized, ->(self_funded = Grant.self_funded_ids) {
+    not_declined.where(grant_period_id: nil).or(not_declined.where(grant_period_id: GrantPeriod.where(grant_id: self_funded).select(:id)))
+  }
 
   # Scholarships from grants a given funder (Person/Organization) gave — the
   # "funder" filter. A blank funder matches nothing.
-  scope :from_funder, ->(funder) { where(grant_id: Grant.where(funder: funder).select(:id)) }
+  scope :from_funder, ->(funder) { from_grants(Grant.where(funder: funder)) }
+  scope :from_grants, ->(grants) { where(grant_period_id: GrantPeriod.where(grant_id: grants.select(:id)).select(:id)) }
 
   # Scholarships whose dollars count toward the given events (see
   # ScholarshipDollarRegistrations), matching the scholarship report's totals.
@@ -192,11 +201,11 @@ class Scholarship < ApplicationRecord
 
   private
 
-  def within_grant_budget
+  def within_grant_period_budget
     return unless amount_cents
 
-    others_total = grant.scholarships.not_declined.where.not(id: id).sum(:amount_cents)
-    if others_total + amount_cents > grant.amount_cents
+    others_total = grant_period.scholarships.not_declined.where.not(id: id).sum(:amount_cents)
+    if others_total + amount_cents > grant_period.amount_cents
       errors.add(:amount_cents, "would exceed the grant's available funds")
     end
   end

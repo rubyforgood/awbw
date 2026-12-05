@@ -7,16 +7,15 @@ RSpec.describe "/grants", type: :request do
   let(:valid_attributes) do
     {
       name: "Healing Arts Grant",
-      amount_dollars: "5000",
       funder_sgid: organization.to_signed_global_id.to_s,
-      funds_allocation_deadline: "2026-12-31",
       eligibility_criteria: "Must be a facilitator",
-      tasks: "Submit application"
+      tasks: "Submit application",
+      grant_periods_attributes: { "0" => { amount_dollars: "5000", funds_allocation_deadline: "2026-12-31" } }
     }
   end
 
   let(:invalid_attributes) do
-    { name: "", amount_dollars: "1000", funder_sgid: "" }
+    { name: "", funder_sgid: "", grant_periods_attributes: { "0" => { amount_dollars: "1000" } } }
   end
 
   describe "authorization" do
@@ -211,7 +210,39 @@ RSpec.describe "/grants", type: :request do
       end
     end
 
+    describe "GET /show scholarships by period" do
+      it "lists each period's scholarships under it" do
+        grant = create(:grant, funds_received_on: Date.new(2025, 1, 5))
+        older = grant.grant_periods.sole
+        newer = create(:grant_period, grant:, funds_received_on: Date.new(2026, 1, 5))
+        create(:scholarship, grant_period: newer, recipient: create(:person, first_name: "Newer", last_name: "Recipient"))
+        create(:scholarship, grant_period: older, recipient: create(:person, first_name: "Older", last_name: "Recipient"))
+
+        get grant_url(grant)
+
+        body = response.body
+        older_section = body.index(%(id="grant_period_#{older.id}"))
+        expect(body.index("Newer Recipient")).to be < older_section
+        expect(body.index("Older Recipient")).to be > older_section
+        expect(body).to include(new_scholarship_path(grant_period_id: newer.id, return_to: "grant_show").gsub("&", "&amp;"))
+      end
+    end
+
+    describe "GET /show grant periods" do
+      it "lists the grant's periods and links to add the next one" do
+        grant = create(:grant, funds_received_on: Date.new(2026, 1, 10))
+        get grant_url(grant)
+        expect(response.body).to include("Grant periods", "2026", new_grant_grant_period_path(grant))
+      end
+    end
+
     describe "GET /edit" do
+      it "links to the grant's periods list" do
+        grant = create(:grant)
+        get edit_grant_url(grant)
+        expect(response.body).to include(ERB::Util.html_escape(grant_periods_path(grant_id: grant.id, return_to: "grant_edit")))
+      end
+
       it "renders a successful response" do
         get edit_grant_url(create(:grant))
         expect(response).to be_successful
@@ -236,6 +267,9 @@ RSpec.describe "/grants", type: :request do
           expect(grant.funder).to eq(organization)
           expect(grant.amount_cents).to eq(500_000)
           expect(grant.created_by).to eq(admin)
+          period = grant.grant_periods.sole
+          expect(period.funds_allocation_deadline).to eq(Date.new(2026, 12, 31))
+          expect(period.eligibility_criteria).to eq("Must be a facilitator")
         end
 
         it "redirects to the created grant" do
@@ -378,7 +412,7 @@ RSpec.describe "/grants", type: :request do
           delete grant_url(grant)
         }.not_to change(Grant, :count)
         expect(response).to redirect_to(grant_url(grant))
-        expect(flash[:alert]).to include("associated scholarships")
+        expect(flash[:alert]).to include("scholarships")
       end
     end
   end

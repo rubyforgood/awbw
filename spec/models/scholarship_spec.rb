@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe Scholarship, type: :model do
   describe "associations" do
     it { is_expected.to belong_to(:recipient).class_name("Person") }
-    it { is_expected.to belong_to(:grant).optional }
+    it { is_expected.to belong_to(:grant_period).optional }
+    it { is_expected.to have_one(:grant).through(:grant_period) }
     it { is_expected.to have_one(:allocation).dependent(:destroy) }
   end
 
@@ -444,7 +445,7 @@ RSpec.describe Scholarship, type: :model do
       let!(:transferred) do
         origin = create(:event_registration, event: march, registrant: recipient, status: "transferred_out")
         create(:event_registration, event: november, registrant: recipient, status: "attended", transferred_from_registration: origin)
-        create(:scholarship, recipient: recipient, grant: create(:grant, funder: funder), amount_cents: 50_000).tap do |award|
+        create(:scholarship, recipient: recipient, grant: create(:grant, name: "Transfer Fund", funder: funder), amount_cents: 50_000).tap do |award|
           create(:allocation, source: award, allocatable: origin, amount: 50_000)
         end
       end

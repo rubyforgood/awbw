@@ -18,7 +18,7 @@ class GrantsController < ApplicationController
     # the frame's src request (turbo_frame_request?) loads the filtered rows.
     if turbo_frame_request?
       @grants = filter_grants(authorized_scope(Grant.all))
-                  .includes(:funder, scholarships: { allocation: :allocatable })
+                  .includes(:funder, grant_periods: { scholarships: { allocation: :allocatable } })
                   .by_deadline
                   .page(params[:page])
       track_index_intent(Grant, @grants, params)
@@ -30,7 +30,7 @@ class GrantsController < ApplicationController
 
   def show
     authorize! @grant
-    set_scholarships
+    ActiveRecord::Associations::Preloader.new(records: [ @grant ], associations: { grant_periods: { scholarships: [ :recipient, :agreement_responses ] } }).call
     track_view(@grant)
   end
 
@@ -61,7 +61,8 @@ class GrantsController < ApplicationController
   def update
     authorize! @grant
 
-    if @grant.update(grant_params)
+    # Periods are edited on their own pages; only a new grant takes its first one inline.
+    if @grant.update(grant_params.except(:grant_periods_attributes))
       redirect_to @grant, notice: "Grant was successfully updated.", status: :see_other
     else
       set_scholarships
@@ -132,7 +133,7 @@ class GrantsController < ApplicationController
 
   def set_scholarships
     @scholarships = @grant.scholarships
-                          .includes(:recipient)
+                          .includes(:recipient, :grant_period)
                           .order(created_at: :desc)
                           .paginate(page: params[:page], per_page: 10)
   end
@@ -156,9 +157,9 @@ class GrantsController < ApplicationController
 
   def grant_params
     params.require(:grant).permit(
-      :name, :description, :amount_dollars, :amount_cents, :funder_sgid, :funder_display_name,
-      :funds_allocation_deadline, :funds_received_on, :eligibility_criteria, :tasks,
+      :name, :description, :funder_sgid, :funder_display_name, :eligibility_criteria, :tasks,
       :planned_giving, :in_memoriam,
+      grant_periods_attributes: GrantPeriod::FORM_ATTRIBUTES,
       sector_ids: [], category_ids: [],
       primary_asset_attributes: [ :id, :file, :_destroy ],
       gallery_assets_attributes: [ :id, :file, :_destroy ],

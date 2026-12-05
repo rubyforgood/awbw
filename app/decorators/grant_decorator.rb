@@ -21,22 +21,30 @@ class GrantDecorator < ApplicationDecorator
     h.dollars_from_cents(object.remaining_cents)
   end
 
-  def funds_allocation_deadline
-    object.funds_allocation_deadline&.strftime("%B %-d, %Y") || "—"
+  # The current period's deadline (see Grant#current_period).
+  def funds_allocation_deadline_date
+    object.current_period&.funds_allocation_deadline
   end
 
   # Compact deadline for the index — abbreviated month and day (e.g. "Aug 17"),
   # with the full date (year included) on hover. Dropping the year from the cell
   # keeps the column narrow so the grant-name column gets more width.
   def funds_allocation_deadline_compact
-    date = object.funds_allocation_deadline
+    date = funds_allocation_deadline_date
     return "—" unless date
 
     h.tag.span(date.strftime("%b %-d"), title: date.strftime("%B %-d, %Y"), class: "cursor-help")
   end
 
-  def funds_received_on
-    object.funds_received_on&.strftime("%B %-d, %Y") || "—"
+  # "2026", or "3 periods · latest 2026" once a grant has recurred.
+  def periods_summary
+    periods = object.grant_periods.to_a
+    return if periods.empty?
+
+    latest = periods.first.label || "No dates"
+    return latest if periods.one?
+
+    "#{periods.size} periods · latest #{latest}"
   end
 
   def fully_allocated?
@@ -78,15 +86,21 @@ class GrantDecorator < ApplicationDecorator
     100 - allocation_percentage
   end
 
+  # Every period's scholarships, read from the preloaded periods (the index
+  # eager-loads grant_periods → scholarships), so the counts add no queries.
+  def all_scholarships
+    object.grant_periods.flat_map(&:scholarships)
+  end
+
   # Scholarship counts for the index "Scholarships" column, shown as
   # completed/total. .size / Enumerable count use the preloaded association
   # (index eager-loads :scholarships) so these add no per-row queries.
   def scholarships_count
-    object.scholarships.reject(&:agreement_declined?).size
+    all_scholarships.reject(&:agreement_declined?).size
   end
 
   def completed_scholarships_count
-    object.scholarships.reject(&:agreement_declined?).count(&:tasks_completed?)
+    all_scholarships.reject(&:agreement_declined?).count(&:tasks_completed?)
   end
 
   # Where the index "Scholarships" count links. When every event-funded
@@ -94,28 +108,11 @@ class GrantDecorator < ApplicationDecorator
   # filtered to these recipients. A grant can span events (or be grant-funded
   # with no event), so fall back to the grant page, which lists them all.
   def scholarships_link
-    registrations = object.scholarships.filter_map(&:allocation).map(&:allocatable).grep(EventRegistration)
+    registrations = all_scholarships.filter_map(&:allocation).map(&:allocatable).grep(EventRegistration)
     events = registrations.map(&:event).uniq
     return h.grant_path(object) unless events.one?
 
     recipient_ids = registrations.map(&:registrant_id).uniq.join("-")
     h.registrants_event_path(events.first, registrant_ids: recipient_ids)
-  end
-
-  # Short human-readable remaining balance for the grant picker, e.g. "$750" or
-  # "$12.5k". The picker bolds this as the figure that matters most.
-  def remaining_compact
-    MoneyFormatter.compact_from_cents(object.remaining_cents)
-  end
-
-  # Short human-readable total funding amount for the grant picker, e.g. "$10k".
-  def amount_compact
-    MoneyFormatter.compact_from_cents(object.amount_cents)
-  end
-
-  # Plain-text remaining-of-total summary (e.g. "$750 of $12.5k available"),
-  # used as the picker pill's accessible title/tooltip.
-  def funds_remaining_summary
-    "#{remaining_compact} of #{amount_compact} available"
   end
 end

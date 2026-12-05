@@ -1258,6 +1258,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.index ["updated_by_id"], name: "index_forms_on_updated_by_id"
   end
 
+  create_table "grant_periods", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "grant_id", null: false
+    t.integer "amount_cents", default: 0, null: false
+    t.date "starts_on"
+    t.date "ends_on"
+    t.date "funds_received_on"
+    t.date "funds_allocation_deadline"
+    t.text "eligibility_criteria"
+    t.text "tasks"
+    t.integer "created_by_id"
+    t.integer "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_grant_periods_on_created_by_id"
+    t.index ["grant_id"], name: "index_grant_periods_on_grant_id"
+    t.index ["updated_by_id"], name: "index_grant_periods_on_updated_by_id"
+  end
+
   create_table "grants", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
@@ -2076,8 +2094,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.boolean "tasks_completed", default: false, null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
+    t.bigint "grant_period_id"
     t.index ["created_by_id"], name: "index_scholarships_on_created_by_id"
     t.index ["grant_id"], name: "index_scholarships_on_grant_id"
+    t.index ["grant_period_id"], name: "index_scholarships_on_grant_period_id"
     t.index ["recipient_id"], name: "index_scholarships_on_recipient_id"
     t.index ["updated_by_id"], name: "index_scholarships_on_updated_by_id"
   end
@@ -2896,6 +2916,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
   add_foreign_key "forms", "form_builders"
   add_foreign_key "forms", "users", column: "created_by_id"
   add_foreign_key "forms", "users", column: "updated_by_id"
+  add_foreign_key "grant_periods", "grants"
+  add_foreign_key "grant_periods", "users", column: "created_by_id"
+  add_foreign_key "grant_periods", "users", column: "updated_by_id"
   add_foreign_key "invoice_line_items", "invoices"
   add_foreign_key "invoices", "addresses", column: "bill_to_address_id"
   add_foreign_key "invoices", "people", column: "attention_person_id"
@@ -2994,6 +3017,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
   add_foreign_key "scholarship_agreement_responses", "users", column: "created_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "responded_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "updated_by_id"
+  add_foreign_key "scholarships", "grant_periods"
   add_foreign_key "scholarships", "grants"
   add_foreign_key "scholarships", "people", column: "recipient_id"
   add_foreign_key "scholarships", "users", column: "created_by_id"

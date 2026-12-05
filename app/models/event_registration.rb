@@ -356,7 +356,8 @@ class EventRegistration < ApplicationRecord
       EXISTS (
         SELECT 1 FROM allocations
         INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        INNER JOIN grants ON grants.id = scholarships.grant_id
+        INNER JOIN grant_periods ON grant_periods.id = scholarships.grant_period_id
+        INNER JOIN grants ON grants.id = grant_periods.grant_id
         LEFT JOIN people funder_people
           ON grants.funder_type = 'Person' AND funder_people.id = grants.funder_id
         LEFT JOIN organizations funder_orgs

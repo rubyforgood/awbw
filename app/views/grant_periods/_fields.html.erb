@@ -1,0 +1,31 @@
+<%# A grant period's money and dates. Shared by the grant form (its first
+    period) and the grant period form. Locals: pf (the period's form builder). %>
+<% period = pf.object %>
+<% input_class = "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" %>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  <div>
+    <%= pf.label :amount_dollars, "Funding amount", class: "block text-sm font-medium text-gray-700 mb-1" %>
+    <div class="relative">
+      <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-gray-500">$</span>
+      <%= pf.number_field :amount_dollars, step: 0.01, value: period.amount_dollars, class: "pl-7 #{input_class}" %>
+    </div>
+    <p class="mt-1 text-xs text-gray-500">Scholarships awarded from this period can't add up to more.</p>
+  </div>
+  <div>
+    <%= pf.input :funds_received_on, label: "Funds received on", as: :string,
+                 input_html: { type: "date", value: period.funds_received_on&.iso8601, class: input_class } %>
+  </div>
+  <div>
+    <%= pf.input :starts_on, label: "Period starts", as: :string, required: true,
+                 input_html: { type: "date", value: period.starts_on&.iso8601, class: input_class } %>
+  </div>
+  <div>
+    <%= pf.input :ends_on, label: "Period ends", as: :string, required: true,
+                 input_html: { type: "date", value: period.ends_on&.iso8601, class: input_class } %>
+  </div>
+  <div>
+    <%= pf.input :funds_allocation_deadline, label: "Funds allocation deadline", as: :string, required: true,
+                 hint: "Award this period's full amount in scholarships by this date.",
+                 input_html: { type: "date", value: period.funds_allocation_deadline&.iso8601, class: input_class } %>
+  </div>
+</div>

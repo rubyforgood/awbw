@@ -211,11 +211,9 @@ puts "Creating legacy scholarship Grants…"
   "Babs Mayer Legacy Scholarship" => [ "Babs", "Mayer" ]
 }.each do |grant_name, (first, last)|
   funder = Person.find_or_create_by!(first_name: first, last_name: last)
-  grant = Grant.find_or_create_by!(name: grant_name) do |g|
-    g.funder = funder
-    g.amount_cents = 0
-  end
+  grant = Grant.find_or_create_by!(name: grant_name) { |g| g.funder = funder }
   grant.update!(funder: funder) unless grant.funder == funder
+  grant.grant_periods.first || grant.grant_periods.create!(amount_cents: 0)
 end
 
 puts "Creating Sectors…"
