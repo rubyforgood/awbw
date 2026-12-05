@@ -29,7 +29,7 @@ class EventRegistrationPolicy < ApplicationPolicy
   # Correcting attendance times inline on the event's sign-in report — same reach as
   # reading that report (EventPolicy#attendance?).
   def update_attendance? = admin? || event_owner?
-
+  def edit_completed_on? = admin?
 
   relation_scope do |relation|
     return relation if admin?
