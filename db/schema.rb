@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_235957) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -590,6 +590,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.integer "updated_by_id"
     t.boolean "w9_requested", default: false, null: false
     t.date "marked_attended_on"
+    t.bigint "returned_to_registration_id"
     t.index ["checkout_session_id"], name: "index_event_registrations_on_checkout_session_id"
     t.index ["created_by_id"], name: "index_event_registrations_on_created_by_id"
     t.index ["event_id"], name: "index_event_registrations_on_event_id"
@@ -597,6 +598,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
     t.index ["payment_unresolved"], name: "index_event_registrations_on_payment_unresolved"
     t.index ["registrant_id", "event_id"], name: "index_event_registrations_on_registrant_id_and_event_id", unique: true
     t.index ["registrant_id"], name: "index_event_registrations_on_registrant_id"
+    t.index ["returned_to_registration_id"], name: "index_event_registrations_on_returned_to_registration_id"
     t.index ["slug"], name: "index_event_registrations_on_slug", unique: true
     t.index ["transferred_from_registration_id"], name: "index_event_registrations_on_transferred_from_registration_id"
     t.index ["updated_by_id"], name: "index_event_registrations_on_updated_by_id"
@@ -2853,6 +2855,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_161923) do
   add_foreign_key "event_registration_organizations", "organizations"
   add_foreign_key "event_registration_organizations", "users", column: "created_by_id"
   add_foreign_key "event_registration_organizations", "users", column: "updated_by_id"
+  add_foreign_key "event_registrations", "event_registrations", column: "returned_to_registration_id", on_delete: :nullify
   add_foreign_key "event_registrations", "event_registrations", column: "transferred_from_registration_id", on_delete: :nullify
   add_foreign_key "event_registrations", "events"
   add_foreign_key "event_registrations", "people", column: "registrant_id"

@@ -1,9 +1,9 @@
 <% deco = registration.decorate %>
 <% badge_return_to = local_assigns.fetch(:return_to, nil) %>
 <% if registration.transferred_out? %>
-  <% destination = registration.transferred_to_registration %>
+  <% destination = registration.moved_to_registration %>
   <% pending = destination.nil? %>
-  <% badge_title = pending ? "Transferred out — no destination event recorded yet" : "Transferred to #{[ destination.event.abbreviation.presence, destination.event.decorate.title_with_month_year ].compact.join(" · ")}" %>
+  <% badge_title = pending ? "Transferred out — no destination event recorded yet" : "#{registration.sent_back? ? "Sent back to" : "Transferred to"} #{[ destination.event.abbreviation.presence, destination.event.decorate.title_with_month_year ].compact.join(" · ")}" %>
 <% end %>
 <div id="<%= dom_id(registration, :attendance_status) %>" class="inline-flex flex-col items-center gap-1 scroll-mt-24">
   <%# A transferred-out reg links to the manage-transfer screen — amber with a

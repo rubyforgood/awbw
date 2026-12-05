@@ -1507,6 +1507,15 @@ RSpec.describe EventDashboard do
       expect(dashboard.scholarship_total_cents).to eq(4_000)
       expect(described_class.new(source_event).scholarship_total_cents).to eq(0)
     end
+
+    it "recognizes an award two transfers back" do
+      first = create(:event_registration, registrant: recipient, status: "transferred_out")
+      source.update_columns(transferred_from_registration_id: first.id)
+      scholarship.reload.allocation.update_columns(allocatable_id: first.id)
+
+      expect(dashboard.scholarship_by_recipient[recipient.id]).to eq(scholarship)
+      expect(dashboard.scholarship_total_cents).to eq(4_000)
+    end
   end
 
   describe "scholarship dollars on a transfer" do
