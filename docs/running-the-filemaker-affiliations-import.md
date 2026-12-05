@@ -29,6 +29,9 @@ real before dry-running the next.
   facilitators count as running.
 - **Real runs before the next dry run.** A dry run rolls back, so the next step's dry run sees
   only what earlier real runs wrote.
+- **A dry run's counts can differ a little from the real run's.** Dry runs roll back batch by
+  batch, so two identical rows in different batches show as "created" in the dry run and
+  "merged" in the real one.
 - **5 before 6.** A job that step 5 creates gets its work address in step 6.
 - **Dedupe last.** Steps 8–9 compare rows that already carry everything FileMaker holds. Step 9
   matches jobs on title, so it waits for step 5.
