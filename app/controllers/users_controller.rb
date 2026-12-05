@@ -104,7 +104,7 @@ class UsersController < ApplicationController
     @user.person = Person.find(person_id) if person_id
 
     if @user.save
-      grant_basic_access_for_admin
+      ensure_basic_access_for_super_admin
 
       if params[:event_registration_id].present?
         redirect_to edit_event_registration_path(params[:event_registration_id]), notice: "User was successfully created."
@@ -135,7 +135,7 @@ class UsersController < ApplicationController
     @user.skip_confirmation_notification!
 
     if @user.save
-      grant_basic_access_for_admin
+      ensure_basic_access_for_super_admin
 
       # Session identity check, so it stays out of policies: re-signing in keeps you logged in after editing your own login.
       bypass_sign_in(@user) if @user == current_user
@@ -379,7 +379,7 @@ class UsersController < ApplicationController
     @user = User.find(params[:id])
   end
 
-  def grant_basic_access_for_admin
+  def ensure_basic_access_for_super_admin
     return unless @user.super_user?
 
     AccountRoles.grant!(@user, :basic, by: current_user)
