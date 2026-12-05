@@ -252,6 +252,13 @@ class EventRegistrationsController < ApplicationController
     # transferred out is itself a transfer-in, its predecessor is the real origin,
     # so the new reg points straight there and the middle stop is dropped. (#1944)
     source = @event_registration.transferred_from_registration || @event_registration
+    if destination.stands_apart_from_transfer?(source)
+      redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
+        alert: "#{source.registrant.full_name} already has a registration for #{destination_event.title} with its own " \
+               "payments or transfer. Sort that registration out first, then transfer.",
+        status: :see_other
+      return
+    end
     destination.intends_to_pay ||= @event_registration.intends_to_pay?
     destination.scholarship_requested ||= @event_registration.scholarship_requested?
 
