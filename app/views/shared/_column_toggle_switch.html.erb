@@ -4,7 +4,7 @@
     stacked (default false) — moves a multi-word label's last word onto a second line. %>
 <% on = local_assigns.fetch(:on, false) %>
 <% label_lines = local_assigns.fetch(:stacked, false) ? label.rpartition(" ").values_at(0, 2).compact_blank : [ label ] %>
-<label class="inline-flex shrink-0 cursor-pointer items-center gap-2 select-none"
+<label class="relative inline-flex shrink-0 cursor-pointer items-center gap-2 select-none"
        data-controller="column-toggle" data-column-toggle-group-value="<%= group %>">
   <span class="text-sm leading-tight whitespace-nowrap text-gray-500"><%= safe_join(label_lines, tag.br) %></span>
   <%= check_box_tag "column_toggle_#{group}", "1", on,
