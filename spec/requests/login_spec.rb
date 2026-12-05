@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "User login", type: :request do
   let(:password) { "MyString" }
-  let(:generic_error) { "Invalid email or password. Please email us or fill out our Contact Us form for assistance." }
+  let(:generic_error) { "We couldn't sign you in. Please email us or fill out our Contact Us form for assistance." }
 
   def log_in(email, password)
     post user_session_path, params: { user: { email: email, password: password } }
