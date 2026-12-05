@@ -5,6 +5,7 @@
 For each step: dry run, read the report, then rerun with `DRY_RUN=false`. Finish a step for
 real before dry-running the next.
 
+0. Org addresses: `bin/rails fm:import_fm_org_data`
 1. Facilitators: `bin/rails fm:import_personnel`
 2. Their end dates, right after 1: `bin/rails fm:end_imported_personnel`
 3. Jobs: `bin/rails fm:import_people_to_orgs`
@@ -15,9 +16,8 @@ real before dry-running the next.
 8. Fold duplicate facilitators: `bin/rails fm:dedupe_imported_personnel`
 9. Fold duplicate jobs: `bin/rails fm:dedupe_imported_people_to_orgs`
 
-## Before step 1
+## Before step 0
 
-- [ ] The organization data import has run for real: `fm:import_fm_org_data` (org addresses).
 - [ ] An import user is chosen on the app settings page. Every step stops without one, and new
       rows are credited to it.
 - [ ] Admins have checked the Personnel preview in Blazer (the query is on the tracking issue).
@@ -25,6 +25,8 @@ real before dry-running the next.
 
 ## Why this order
 
+- **0 first.** Affiliations point at an org address, and step 6 matches work addresses to the
+  ones step 0 brings in.
 - **2 right after 1.** Program status reads only dates. Until step 2 runs, imported Inactive
   facilitators count as running.
 - **Real runs before the next dry run.** A dry run rolls back, so the next step's dry run sees
@@ -38,11 +40,13 @@ real before dry-running the next.
 
 ## Each step
 
-All the tasks are in `lib/tasks/fm_import_personnel.rake`. The plan and its rules are in ADR-0011
+Step 0 is in `lib/tasks/fm_import_organizations.rake`; the rest are in
+`lib/tasks/fm_import_personnel.rake`. The plan and its rules are in ADR-0011
 ("Revised plan" and "Layer 4").
 
 | Step | Layer | Task | What it does | Code |
 |---|---|---|---|---|
+| 0 | 0 | `fm:import_fm_org_data` | Fills FileMaker addresses, phones and email onto orgs that already carry a code. Creates no orgs. | `OrganizationServices::ImportFmOrgData` |
 | 1 | 1 | `fm:import_personnel` | Turns Personnel rows into facilitator affiliations. Skips any row it can't place, with the reason. | `AffiliationServices::ImportPersonnel` |
 | 2 | 2 | `fm:end_imported_personnel` | Gives imported Inactive rows an end date. A comment names where the date came from. | `EndImportedPersonnel`, `PersonnelEnd` |
 | 3 | 3 | `fm:import_people_to_orgs` | Turns people-to-organizations rows into job affiliations. No start date. Lists rows for staff to check. | `ImportPeopleToOrgs` |
