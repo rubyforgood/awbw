@@ -11,8 +11,7 @@
 #   5. fm:dedupe_imported_personnel, fm:dedupe_imported_people_to_orgs — folds each imported row
 #      into the portal one for the same stretch, run last
 #   fm:undo_import_personnel / fm:undo_import_people_to_orgs / fm:undo_title_jobs_from_rolodex RUN=…
-#   takes one run's new affiliations back,
-#   before the layers after it touch it.
+#   takes one run's new affiliations back, before the layers after it touch it.
 #
 # Each is a dry run by default: it does everything, prints the report, and rolls each batch back.
 # Set DRY_RUN=false to write. A real run commits in batches, so a rerun skips what it finished. The
