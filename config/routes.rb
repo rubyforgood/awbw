@@ -96,6 +96,7 @@ Rails.application.routes.draw do
   end
   resources :category_types
   resources :staff_tags
+  resources :staff_aliases, only: :index
   resources :staff_taggings, only: [ :index, :new, :create, :edit, :update, :destroy ] do
     member do
       patch :toggle_marked
