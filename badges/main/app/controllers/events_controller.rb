@@ -239,7 +239,7 @@ class EventsController < ApplicationController
     registrant_includes = [ :user, { avatar_attachment: :blob } ]
     registrant_includes += [ :contact_methods, { affiliations: :organization } ] if request.format.csv?
     scope = @event.event_registrations
-      .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
+      .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
       .joins(:registrant)
     scope = scope.keyword(params[:keyword]) if params[:keyword].present?
     scope = scope.payment_status(params[:payment_status]) if params[:payment_status].present?
@@ -320,7 +320,7 @@ class EventsController < ApplicationController
       # Preload each org's affiliations: the row's program-status badge classifies
       # them via Organization#facilitator_status_on, which filters the loaded
       # association — unloaded, that's a per-org query pulling every affiliation row.
-      .includes(:checklist_completions, { organizations: :affiliations }, :allocations, :scholarships, :comments, { transferred_from_registration: [ :event, :allocations, :scholarships ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: [ :user, { affiliations: :organization } ])
+      .includes(:checklist_completions, { organizations: :affiliations }, :allocations, :scholarships, :comments, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: [ :user, { affiliations: :organization } ])
       .joins(:registrant)
     scope = scope.keyword(params[:keyword]) if params[:keyword].present?
 
@@ -1246,8 +1246,8 @@ class EventsController < ApplicationController
     require "csv"
     cost_required = @event.cost_cents.to_i > 0
     include_ce = @event.ce_eligible?
-    headers = [ "First name", "Last name", "Email", "Phone", "Organization", "Scholarship recipient", "Scholarship tasks completed", "Payment status", "Expected payment method", "Intends to pay", "Someone else will pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount" ]
-    headers += [ "CE status", "CE paid", "CE due" ] if include_ce
+    headers = [ "First name", "Last name", "Email", "Phone", "Organization", "Scholarship recipient", "Scholarship tasks completed", "Payment status", "Expected payment method", "Intends to pay", "Someone else will pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted" ]
+    headers += [ "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ] if include_ce
     headers += survey_csv_headers
     CSV.generate(headers: headers, write_headers: true) do |csv_out|
       @event_registrations.each do |registration|
@@ -1262,8 +1262,7 @@ class EventsController < ApplicationController
       .select(&:active?)
       .map(&:organization).compact.uniq
     org_names = orgs.map(&:name).join("; ")
-    total_cents = registration.allocations_sum
-    payment_total = csv_dollars(total_cents)
+    scholarships = registration.effective_scholarships
     payment_status = cost_required ? registration.payment_status_label : ""
     row = [
       person.first_name,
@@ -1271,20 +1270,19 @@ class EventsController < ApplicationController
       person.preferred_email.presence || "",
       person.phone_number.presence || "",
       org_names.presence || "",
-      registration.scholarships.any? ? "Yes" : "No",
-      registration.scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
+      scholarships.any? ? "Yes" : "No",
+      scholarships.any?(&:tasks_completed?) ? "Yes" : "No",
       payment_status,
       cost_required ? registration.expected_payment_method.presence || "" : "",
       registration.intends_to_pay? ? "Yes" : "No",
       cost_required ? (registration.someone_else_will_pay? ? "Yes" : "No") : "",
-      payment_total,
-      csv_dollars(registration.payments_sum),
-      csv_dollars(registration.scholarship_sum),
-      csv_dollars(registration.discount_sum)
+      *registration.decorate.own_money_csv_cells,
+      *registration.decorate.other_transfer_money_csv_cells
     ]
     if include_ce
       row << registration.ce_status_label.to_s
       row << csv_dollars(registration.ce_amount_paid_cents)
+      row << registration.decorate.other_transfer_ce_paid_csv_cell
       row << csv_dollars(registration.ce_amount_due_cents)
     end
     row + survey_csv_dates(registration)
@@ -1306,10 +1304,10 @@ class EventsController < ApplicationController
     include_ce = @event.ce_eligible?
     day_count = @event.day_count
     headers = [ "First name", "Last name", "Email", "Organization", "Program type" ]
-    headers += [ "Payment status", "Fees due", "Paid amount" ] if cost_required
+    headers += [ "Payment status", "Fees due", "Paid amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted" ] if cost_required
     headers << "Fee note"
     headers += [ "Discounted amount", "Scholarship amount", "Scholarship grant", "Scholarship tasks completed" ]
-    headers += [ "CE requested", "CE hours", "CE amount", "CE paid", "CE due", "CE license" ] if include_ce
+    headers += [ "CE requested", "CE hours", "CE amount", "CE paid", "Other transfer registration CE paid", "CE due", "CE license" ] if include_ce
     headers += EventRegistration::CHECKLIST_STEPS.values
     headers += [ "Portal user status", "Portal access" ]
     headers += (1..day_count).map { |day| "Day #{day}" }
@@ -1326,7 +1324,7 @@ class EventsController < ApplicationController
 
   def onboarding_csv_row(registration, cost_required, day_count, include_ce = false)
     person = registration.registrant
-    scholarship = registration.scholarships.first
+    scholarship = registration.effective_scholarship
     statuses = registration.program_statuses.map(&:label).join(", ")
 
     row = [
@@ -1340,11 +1338,12 @@ class EventsController < ApplicationController
       due_cents = registration.remaining_cost
       row << registration.payment_status_label
       row << helpers.dollars_from_cents(due_cents)
-      row << helpers.dollars_from_cents(registration.payments_sum)
+      row << helpers.dollars_from_cents(registration.own_allocations_sum(Payment.polymorphic_name))
+      row.concat(registration.decorate.other_transfer_money_csv_cells)
     end
     row << registration.fee_note.to_s
-    row << csv_dollars(registration.discount_sum)
-    row << (scholarship ? helpers.dollars_from_cents(scholarship.amount_cents) : "")
+    row << csv_dollars(registration.own_allocations_sum(Discount.polymorphic_name))
+    row << (scholarship&.in?(registration.scholarships) ? helpers.dollars_from_cents(scholarship.amount_cents) : "")
     row << (scholarship ? (scholarship.grant&.name.presence || "Unfunded") : "")
     row << onboarding_scholarship_tasks_csv(registration)
     if include_ce
@@ -1353,6 +1352,7 @@ class EventsController < ApplicationController
       row << (ce_hours.positive? ? helpers.plain_number(ce_hours) : "")
       row << csv_dollars(registration.ce_amount_owed_cents)
       row << csv_dollars(registration.ce_amount_paid_cents)
+      row << registration.decorate.other_transfer_ce_paid_csv_cell
       row << csv_dollars(registration.ce_amount_due_cents)
       row << registration.ce_license_numbers.join("; ")
     end
@@ -1373,7 +1373,7 @@ class EventsController < ApplicationController
   end
 
   def onboarding_scholarship_tasks_csv(registration)
-    scholarships = registration.scholarships
+    scholarships = registration.effective_scholarships
     return "" if scholarships.none?
     scholarships.all?(&:tasks_completed?) ? "Yes" : "No"
   end

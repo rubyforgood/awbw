@@ -233,7 +233,7 @@ RSpec.describe "EventRegistrations", type: :request do
 
         rows = CSV.parse(response.body)
         expect(rows.size).to be >= 1
-        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "CE status", "CE paid", "CE due" ])
+        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted", "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ])
 
         data_rows = rows.drop(1)
         expect(data_rows).not_to be_empty
@@ -249,15 +249,20 @@ RSpec.describe "EventRegistrations", type: :request do
           "No",
           "Due",
           "No",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
+          *Array.new(12, "")
         ]
         expect(data_rows).to include(expected_row)
+      end
+
+      it "exports every filtered registration, not just the page on screen, in the page's sort order" do
+        firsts = %w[Csvalpha Csvbravo Csvcharlie].map do |first_name|
+          create(:event_registration, event: event, registrant: create(:person, first_name: first_name)).registrant.first_name
+        end
+
+        get event_registrations_path, params: { format: :csv, event_id: event.id, number_of_items_per_page: 1, sort: "created_at", direction: "asc" }
+
+        exported = CSV.parse(response.body, headers: true).map { |row| row["First name"] }
+        expect(exported & firsts).to eq(firsts)
       end
 
       # The CE, scholarship, payment and phone cells each used to query per row;
@@ -293,6 +298,27 @@ RSpec.describe "EventRegistrations", type: :request do
 
         status_cells = CSV.parse(response.body).drop(1).map { |row| row[5] }
         expect(status_cells).to include("Attended (transferred in)")
+      end
+
+      it "shows a transfer's money once, on the registration it sits on, with the award on the transferred-in row" do
+        old_event = create(:event, title: "Spring training", cost_cents: 10_000)
+        new_event.update!(title: "Fall training")
+        registrant = create(:person, first_name: "Movedover")
+        source = create(:event_registration, event: old_event, registrant: registrant, status: "transferred_out")
+        incoming = create(:event_registration, event: new_event, registrant: registrant, transferred_from_registration: source)
+        create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+        create(:allocation, source: create(:scholarship, recipient: registrant, amount_cents: 3_000), allocatable: source, amount: 3_000)
+        create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: incoming, amount: 1_000)
+
+        get event_registrations_path, params: { format: :csv, registrant_id: registrant.id }
+
+        rows = CSV.parse(response.body, headers: true).index_by { |row| row["Event"] }
+        money = lambda do |row|
+          row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount",
+            "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship")
+        end
+        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30", "$10", "$10", "" ])
+        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "", "$90", "$60", "$30" ])
       end
 
       context "registration form icon" do

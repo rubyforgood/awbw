@@ -229,7 +229,7 @@ RSpec.describe "Event registration edit page", type: :system do
         check "Feature on the recipients page", allow_label_click: true
       end
 
-      click_on "Save changes"
+      click_on "Save"
 
       expect(page).to have_current_path(registrants_event_path(event, highlight: registration.id))
       expect(registration.reload.shoutout).to be(true)
@@ -266,7 +266,7 @@ RSpec.describe "Event registration edit page", type: :system do
       expect(page).to have_no_field("Day 4")
 
       check "Day 2", allow_label_click: true
-      click_on "Save changes"
+      click_on "Save"
 
       expect(page).to have_current_path(registrants_event_path(event, highlight: registration.id))
       expect(registration.reload.completed_day_1).to be(true)
@@ -288,7 +288,7 @@ RSpec.describe "Event registration edit page", type: :system do
       expect(page).to have_css(badge, visible: true, text: "Unsaved")
       expect(page).to have_select("event_registration[status]", selected: "Attended")
 
-      click_on "Save changes"
+      click_on "Save"
 
       # Wait for the save round-trip to land before reading the database.
       expect(page).to have_current_path(registrants_event_path(event, highlight: registration.id))
@@ -345,7 +345,7 @@ RSpec.describe "Event registration edit page", type: :system do
       # Confirm the inline field registered its value before submitting, then wait
       # for the save round-trip to finish before checking the database.
       expect(page).to have_field("Subject", with: "Called about parking")
-      click_on "Save changes"
+      click_on "Save"
       expect(page).to have_text("successfully updated")
 
       notification = registration.notifications.find_by(email_subject: "Called about parking")
