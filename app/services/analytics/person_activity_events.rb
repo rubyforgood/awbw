@@ -5,7 +5,8 @@ module Analytics
   # "Associated records" panel — plus the records that only reach a person
   # through a parent (registration children, the money ledger, form answers and
   # their uploads, agreement responses). Powers the person edit "History" card
-  # and the `person_id` filter on the admin Ahoy activities index.
+  # and the `person_id` filter on the admin Ahoy activities index; #change_log
+  # narrows it to the person and their affiliations for the edit page.
   class PersonActivityEvents
     # A lifecycle event records the STI subclass it was fired on ("CashPayment"),
     # never the base class, so each subclass needs its own key against the same ids.
@@ -64,6 +65,12 @@ module Analytics
 
     def count
       relation.count
+    end
+
+    def change_log
+      Ahoy::Event.where(resource_type: "Person", resource_id: @person.id)
+        .or(Ahoy::Event.where(resource_type: "Affiliation", resource_id: @person.affiliations.select(:id)))
+        .or(Ahoy::Event.where(resource_type: "Affiliation", resource_id: deleted_affiliation_ids))
     end
 
     # destroy.comment events for comments deleted while on the person's records,
@@ -157,6 +164,12 @@ module Analytics
         [ "(ahoy_events.resource_type = ? AND CAST(JSON_EXTRACT(ahoy_events.properties, ?) AS UNSIGNED) IN (?))",
           type, "$.attributes.#{column}", ids.to_a ]
       )
+    end
+
+    def deleted_affiliation_ids
+      Ahoy::Event.where(name: "destroy.affiliation")
+        .where(owner_condition("Affiliation", "person_id", [ @person.id ]))
+        .distinct.pluck(:resource_id)
     end
 
     def comment_aggregator

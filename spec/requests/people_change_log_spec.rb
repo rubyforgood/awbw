@@ -10,6 +10,26 @@ RSpec.describe "People change log", type: :request do
       let(:record) { person }
       let(:page_path) { edit_person_path(person) }
     end
+
+    it "lists an affiliation created by linking an organization, labeled as an affiliation" do
+      affiliation = create(:affiliation, person: person, title: "Children's counselor")
+      create(
+        :ahoy_event,
+        name: "create.affiliation",
+        resource_type: "Affiliation",
+        resource_id: affiliation.id,
+        properties: {
+          resource_type: "Affiliation", resource_id: affiliation.id, source: "Organization linking",
+          attributes: { person_id: person.id, title: "Children's counselor" }
+        }
+      )
+
+      get edit_person_path(person)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Children&#39;s counselor")
+      expect(response.body).to match(/>\s*Affiliation\s*</)
+    end
   end
 
   # The profile is admin-or-owner, but the change log is admin data — the owner
