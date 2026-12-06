@@ -15,8 +15,9 @@ env_ids = ->(name) { ENV[name]&.split(",")&.map(&:strip)&.reject(&:empty?) }
 dry_run = ENV["DRY_RUN"] != "false"
 # The login the changes are credited to; required to write.
 actor_email = ENV["ACTOR_EMAIL"]
-# FileMaker Rolodex IDs to leave as is: a value that isn't a name, and an honorific.
-skip_ids = env_ids["SKIP"] || %w[07714 43432]
+# FileMaker Rolodex IDs to leave as is: a value that isn't a name, an honorific, and three
+# bracketed values that may be a formal name or a pronunciation rather than a nickname.
+skip_ids = env_ids["SKIP"] || %w[07714 43432 18313 13454 23042]
 # FileMaker Rolodex IDs whose bracketed value is how to say the first name.
 pronunciation_ids = env_ids["PRONUNCIATION"] || %w[27275]
 # FileMaker Rolodex IDs whose bracketed value is the formal name; the first name stays.
