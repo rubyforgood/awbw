@@ -29,10 +29,11 @@ RSpec.describe "PublicForms", type: :request do
       expect(response.body).to include("First name")
     end
 
-    it "guards the form against double-submit" do
+    it "leaves the form to Turbo's own double-submit guard" do
       get public_form_path(form.slug)
 
-      expect(response.body).to include('data-controller="submit-once"')
+      expect(response.body).to include('data-turbo-submits-with="Submitting…"')
+      expect(response.body).not_to include('data-turbo="false"')
     end
 
     it "404s an unpublished form" do
