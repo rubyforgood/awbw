@@ -26,6 +26,7 @@
                      title: instructional ? "Instructional videos" : "Videos",
                      subtitle: subtitle, actions: actions,
                      surface: DomainTheme.bg_class_for(:video_recordings, intensity: instructional ? 100 : 50) } do %>
+  <%= render "shared/filtered_to", record: @author, clear_path: video_recordings_path(video_type: @video_type) %>
   <%= render "search_boxes" %>
 
   <% result_src = video_recordings_path + "?" + request.query_string %>
