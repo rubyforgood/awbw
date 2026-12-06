@@ -1070,7 +1070,7 @@ class EventRegistrationImporter
   def save_scholarship!(scholarship)
     scholarship.save!
   rescue ActiveRecord::RecordInvalid
-    raise unless scholarship.grant_period && scholarship.errors.include?(:amount_cents)
+    raise unless scholarship.errors.of_kind?(:base, :over_grant_period_budget)
 
     raise ScholarshipFundingError, "“#{scholarship.grant_period.name_with_label}” doesn't have room for every scholarship picked for it."
   end

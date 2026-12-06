@@ -204,10 +204,11 @@ class Scholarship < ApplicationRecord
   def within_grant_period_budget
     return unless amount_cents
 
-    others_total = grant_period.scholarships.not_declined.where.not(id: id).sum(:amount_cents)
-    if others_total + amount_cents > grant_period.amount_cents
-      errors.add(:amount_cents, "would exceed the grant's available funds")
-    end
+    available = [ grant_period.amount_cents.to_i - grant_period.scholarships.not_declined.where.not(id: id).sum(:amount_cents), 0 ].max
+    return if amount_cents <= available
+
+    errors.add(:base, :over_grant_period_budget, message: "Amount (#{MoneyFormatter.dollars_from_cents(amount_cents)}) is more than the " \
+                                                          "#{MoneyFormatter.dollars_from_cents(available)} left in #{grant_period.name_with_label}.")
   end
 
   # A newly built allocation is only persisted by has_one autosave *after* the

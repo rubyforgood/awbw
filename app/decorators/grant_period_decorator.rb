@@ -24,7 +24,7 @@ class GrantPeriodDecorator < ApplicationDecorator
     else
       "border-red-200 bg-red-50 text-red-700"
     end
-    label = cents.zero? ? "None" : "#{h.dollars_from_cents(cents, always_cents: true)} left"
+    label = cents.zero? ? "None left" : "#{h.dollars_from_cents(cents, always_cents: true)} left"
     h.tag.span(label, class: "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums #{tone}")
   end
 end

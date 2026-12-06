@@ -719,7 +719,7 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("prevented this scholarship from being saved")
-      expect(response.body).to include("would exceed the grant")
+      expect(response.body).to include("is more than the", "left in")
     end
   end
 
