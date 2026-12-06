@@ -504,6 +504,10 @@ class EventDecorator < ApplicationDecorator
     h.button_classes(register ? :accent : :success, size: nil, extra: "px-10 py-2 text-2xl uppercase")
   end
 
+  def registration_close_visible?
+    autoshow_registration_close && registration_close_date.present? && !ended?
+  end
+
   # The hero's text column is left-aligned, so its actions line up with the title.
   def cta_align_class
     display_template == "hero" ? "items-start" : "items-center"

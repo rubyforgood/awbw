@@ -444,13 +444,12 @@ RSpec.describe EventPolicy, type: :policy do
     context "with regular user" do
       let(:policy) { policy_for(record: Event, user: regular_user) }
 
-      it "returns only visible events with open registration, recently ended, or active registrations" do
+      it "returns published events not long ended, or with active registrations" do
         scope = policy.apply_scope(Event.all, type: :active_record_relation)
         sql = scope.to_sql
         expect(sql).to include('`events`.`published` = TRUE')
-        expect(sql).to include("events.end_date BETWEEN")
         expect(sql).to include("events.end_date >=")
-        expect(sql).to include("events.registration_close_date IS NULL OR events.registration_close_date >=")
+        expect(sql).not_to include("registration_close_date")
         expect(sql).to include("LEFT OUTER JOIN event_registrations")
         expect(sql).to include("event_registrations.status IN")
       end
@@ -459,13 +458,12 @@ RSpec.describe EventPolicy, type: :policy do
     context "with no user" do
       let(:policy) { policy_for(record: Event, user: nil) }
 
-      it "excludes long-ended events and events with closed registration" do
+      it "excludes long-ended events" do
         scope = policy.apply_scope(Event.all, type: :active_record_relation)
         sql = scope.to_sql
         expect(sql).to include('`events`.`published` = TRUE')
-        expect(sql).to include("events.end_date BETWEEN")
-        expect(sql).to include("events.end_date >=")
-        expect(sql).to include("events.registration_close_date IS NULL OR events.registration_close_date >=")
+        expect(sql).to include("`events`.`end_date` >=")
+        expect(sql).not_to include("registration_close_date")
         expect(sql).not_to include("LEFT OUTER JOIN")
       end
     end

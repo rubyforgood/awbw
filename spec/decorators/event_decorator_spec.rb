@@ -22,6 +22,19 @@ RSpec.describe EventDecorator do
     end
   end
 
+  describe "#registration_close_visible?" do
+    it "is true for an upcoming event with a close date shown" do
+      event = build(:event, autoshow_registration_close: true, registration_close_date: 1.day.from_now,
+        start_date: 2.days.from_now, end_date: 3.days.from_now).decorate
+      expect(event.registration_close_visible?).to be true
+    end
+
+    it "is false once the event has ended" do
+      event = build(:event, :ended, autoshow_registration_close: true).decorate
+      expect(event.registration_close_visible?).to be false
+    end
+  end
+
   describe "#cta_align_class" do
     it "left-aligns actions on the hero" do
       expect(build(:event, template: "hero").decorate.cta_align_class).to eq("items-start")

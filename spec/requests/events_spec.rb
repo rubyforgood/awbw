@@ -144,6 +144,15 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include(ActionView::RecordIdentifier.dom_id(ended_event, :card))
       end
 
+      it "shows upcoming events whose registration has closed, marked closed" do
+        closed_event = create(:event, :published, start_date: 3.days.from_now, end_date: 4.days.from_now,
+          registration_close_date: 1.day.ago)
+        sign_in user
+        get events_path
+        expect(response.body).to include(ActionView::RecordIdentifier.dom_id(closed_event, :card))
+        expect(response.body).to include("Registration closed")
+      end
+
       it "hides events that ended over 12 months ago" do
         old_event = create(:event, :published, :publicly_visible,
           start_date: 14.months.ago, end_date: 14.months.ago + 1.day, registration_close_date: 14.months.ago)
@@ -229,6 +238,15 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("Event ended")
         expect(response.body).not_to include(event_registrant_registration_path(event_id: ended_event.id))
         expect(response.body).not_to include(new_event_public_registration_path(ended_event))
+      end
+
+      [ "none", "centered" ].each do |template|
+        it "hides the past registration close date on the #{template} template" do
+          ended_event.update!(template: template, autoshow_registration_close: true)
+          sign_in user
+          get event_path(ended_event)
+          expect(response.body).not_to include("Registration closes")
+        end
       end
 
       it "shows a guest a publicly visible ended event" do
