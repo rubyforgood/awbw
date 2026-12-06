@@ -60,6 +60,16 @@ RSpec.describe PersonServices::ImportFmMiddleNames do
     expect(blank.reload.middle_name).to eq("Augusta")
   end
 
+  it "reports, without applying, a middle name already used as their other first name" do
+    rolodex("00005", "Patricia")
+    patty = create(:person, first_name: "Patty", legal_first_name: "Patricia", filemaker_code: "00005")
+
+    results = described_class.new(dry_run: false).call.results
+
+    expect(results[:other_name_field][:count]).to eq(1)
+    expect(patty.reload.middle_name).to be_nil
+  end
+
   it "skips people whose rows hold no middle name" do
     no_middle = create(:person, filemaker_code: "00004")
 

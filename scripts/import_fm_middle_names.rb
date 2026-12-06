@@ -13,7 +13,8 @@ results = PersonServices::ImportFmMiddleNames.new(dry_run:).call.results
   already_set: "Already set",
   kept: "Not applied — person already has a different middle name",
   conflicting: "Not applied — FileMaker rows disagree",
-  nickname: "Not applied — FileMaker holds a nickname, not a middle name"
+  nickname: "Not applied — FileMaker holds a nickname, not a middle name",
+  other_name_field: "Not applied — already their first name, other first name, or pronunciation"
 }.each do |outcome, heading|
   puts "#{heading}: #{results[outcome][:count]}"
   results[outcome][:sample].each { |line| puts "  #{line}" } unless outcome == :already_set

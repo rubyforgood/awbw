@@ -1,10 +1,11 @@
 module PersonServices
   # Fills a blank middle name from the FileMaker Rolodex rows a person's codes point to.
   # A person whose rows name different middle names, who already holds a different one,
-  # or whose row holds a nickname (FmRolodex.nickname?) is reported and left as is.
+  # whose row holds a nickname (FmRolodex.nickname?), or whose FileMaker middle name is
+  # already their first name, other first name, or pronunciation is reported and left as is.
   # A dry run reports what it would write.
   class ImportFmMiddleNames
-    OUTCOMES = %i[filled already_set kept conflicting nickname].freeze
+    OUTCOMES = %i[filled already_set kept conflicting nickname other_name_field].freeze
     SAMPLE_SIZE = 20
 
     attr_reader :results
@@ -37,6 +38,9 @@ module PersonServices
       label = "##{person.id} #{person.full_name} (#{person.filemaker_code})"
       nicknames, names = names.partition { |name| FmRolodex.nickname?(name) }
       return record(:nickname, "#{label}: FileMaker has #{quoted(nicknames)}") if names.empty?
+
+      held, names = names.partition { |name| held_elsewhere?(person, name) }
+      return record(:other_name_field, "#{label}: FileMaker's #{quoted(held)} is already their first name, other first name, or pronunciation") if names.empty?
       return record(:conflicting, "#{label}: FileMaker has #{quoted(names)}") if names.many?
 
       name = names.sole
@@ -45,6 +49,10 @@ module PersonServices
 
       person.update_columns(middle_name: name.truncate(255)) unless @dry_run
       record(:filled, "#{label} → “#{name}”")
+    end
+
+    def held_elsewhere?(person, name)
+      [ person.first_name, person.legal_first_name, person.pronunciation ].any? { |held| held.to_s.squish.casecmp?(name) }
     end
 
     def quoted(names)
