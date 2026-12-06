@@ -1,10 +1,11 @@
-<%# Who an everyone-feed row is about: their one-line edit card with the
+<%# Who a feed row is about: their one-line edit card with the
     snapshot icon, or a plain email chip when no person is on file.
-    Locals: person (may be nil), email. %>
+    Locals: person (may be nil), email. Optional: feed_person (whose feed the
+    row is on, for the edit page's way back). %>
 <% if person %>
   <%= person_edit_button(person, layout: :plain, compact: true, new_tab: true, show_title: false,
                                  width_class: "inline-block w-fit max-w-56 align-middle",
-                                 path_params: { return_to: CommentsHelper::FEED_RETURN_TO }) %>
+                                 path_params: { return_to: CommentsHelper::FEED_RETURN_TO, feed_person_id: local_assigns[:feed_person]&.id }.compact) %>
 <% else %>
   <span class="inline-flex max-w-48 shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium <%= DomainTheme.border_class_for(:people, intensity: 200) %> <%= DomainTheme.bg_class_for(:people, intensity: 50) %> <%= DomainTheme.text_class_for(:people) %>" title="No person on file for this email">
     <i class="fa-solid fa-envelope text-2xs" aria-hidden="true"></i>

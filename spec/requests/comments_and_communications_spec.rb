@@ -480,13 +480,15 @@ RSpec.describe "Comments and communications", type: :request do
       expect(row.at_css("a[href='#{person_snapshot_path(person)}']")).to be_present
     end
 
-    it "leaves the who-it's-about chip off a person's own feed" do
-      create(:comment, commentable: person, body: "Profile note", created_by: admin)
+    it "names the person on each row of their own feed, returning to that feed" do
+      comment = create(:comment, commentable: person, body: "Profile note", created_by: admin)
 
       get comments_and_communications_path(person_id: person.id), headers: { "Turbo-Frame" => "comments_and_communications_results" }
 
-      feed_link = "a[href='#{edit_person_path(person, return_to: 'comments_and_communications')}']"
-      expect(Nokogiri::HTML(response.body).at_css(feed_link)).to be_nil
+      row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(comment)}")
+      edit_path = edit_person_path(person, return_to: "comments_and_communications", feed_person_id: person.id)
+      expect(row.at_css("a[href='#{edit_path}']").text).to include(person.full_name)
+      expect(row.at_css("a[href='#{person_snapshot_path(person)}']")).to be_present
     end
 
     it "loads a picked person's composers into the frame with their filing targets" do

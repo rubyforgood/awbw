@@ -7,8 +7,7 @@
     person feed's records the comment can be moved to). %>
 <% person = local_assigns[:person] %>
 <% source_chip = feed_source_chip(entry.commentable, icon: content_tag(:i, "", class: "fa-solid fa-comment text-gray-500", "aria-hidden": "true", title: "Comment")) %>
-<%# Only the everyone feed names who each row is about. %>
-<% leading = local_assigns[:person] ? source_chip : safe_join([ feed_person_chip(entry), source_chip || entry.decorate.type_chip ].compact, " ") %>
+<% leading = safe_join([ feed_person_chip(entry, feed_person: local_assigns[:person]), source_chip || entry.decorate.type_chip ].compact, " ") %>
 <% edit_button = content_tag(:button, safe_join([ content_tag(:i, "", class: "fa-solid fa-pen text-2xs"), " Edit" ]),
                               type: "button",
                               class: "ml-auto shrink-0 text-xs #{eyebrow_link_class}",
