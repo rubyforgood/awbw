@@ -395,7 +395,7 @@ class PeopleController < ApplicationController
       # otherwise it's purged with the deleted person (has_one_attached dependent: :purge).
       movable_attachments: %w[avatar],
       editable_columns: %w[
-        first_name legal_first_name last_name pronunciation pronouns
+        first_name middle_name last_name legal_first_name pronunciation pronouns
         email email_type email_2 email_2_type
         date_of_birth racial_ethnic_identity best_time_to_call filemaker_code member_since
         blog_contributor notes bio shoutout_text
@@ -406,7 +406,10 @@ class PeopleController < ApplicationController
         "first_name" => "Name & Email", "date_of_birth" => "Details", "bio" => "About",
         "facebook_url" => "Social media", "display_name_preference" => "Profile settings"
       },
-      column_labels: Person::PROFILE_VISIBILITY_LABELS.merge("display_name_preference" => "Display name"),
+      column_labels: Person::PROFILE_VISIBILITY_LABELS.merge(
+        "first_name" => "First/preferred name", "legal_first_name" => "Other first name",
+        "pronunciation" => "First/preferred pronunciation", "display_name_preference" => "Display name"
+      ),
       choice_options: ->(_keep, _delete) {
         { "display_name_preference" => Person::DISPLAY_NAME_PREFERENCE_LABELS.map { |value, label| [ label, value ] } }
       },
@@ -415,7 +418,7 @@ class PeopleController < ApplicationController
       union_columns: %w[filemaker_code],
       # Filled from the deleted person when the keeper's is blank or a "no" flag.
       fill_blank_columns: %w[
-        legal_first_name pronouns pronunciation date_of_birth racial_ethnic_identity
+        legal_first_name middle_name pronouns pronunciation date_of_birth racial_ethnic_identity
         member_since best_time_to_call bio shoutout_text
         facebook_url instagram_url linked_in_url twitter_url youtube_url
         anonymous_contributions blog_contributor

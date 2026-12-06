@@ -18,7 +18,8 @@ RSpec.describe "people/edit", type: :view do
   end
 
   it "has a form with the person fields" do
-    expect(rendered).to have_field('First name', with: person.first_name)
+    expect(rendered).to have_field('First/preferred name', with: person.first_name)
+    expect(rendered).to have_field('Middle name')
     expect(rendered).to have_field('Last name', with: person.last_name)
     expect(rendered).to have_field('Pronouns', with: person.pronouns)
     expect(rendered).to have_checked_field('person_profile_show_pronouns') if person.profile_show_pronouns
