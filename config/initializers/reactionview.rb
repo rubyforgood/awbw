@@ -7,7 +7,7 @@ ReActionView.configure do |config|
   # Enable debug mode in development (adds debug attributes to HTML)
   config.debug_mode = Rails.env.development?
 
-  config.slots = Rails.env.development?
+  config.slots = false
 
   # Path used for editor "open in editor" links (optional, defaults to Rails.root)
   # config.project_path = ENV.fetch('PROJECT_PATH', Rails.root.to_s)
@@ -30,4 +30,15 @@ ReActionView.configure do |config|
 
   # Parser options for every compile, merged over the ones in .herb.yml
   # config.engine.parser_options = { strict_locals: true }
+end
+
+# Remove once slots is enabled: slots starts the dev server automatically.
+Rails.application.server do
+  next unless Rails.env.development?
+
+  require "herb/dev"
+
+  ReActionView::Railtie.boot_dev_server(
+    view_paths: Rails.application.config.paths["app/views"].existent
+  )
 end
