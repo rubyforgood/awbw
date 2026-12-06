@@ -68,6 +68,33 @@ RSpec.describe "Events::Registrations", type: :request do
         expect(response.body).to include(registration_ticket_path(source.slug))
       end
 
+      it "shows a middle stop as transferred out, pointing at the latest registration" do
+        source = create(:event_registration, event: create(:event), registrant: user.person, status: "transferred_out")
+        registration.update!(transferred_from_registration: source, status: "transferred_out")
+        latest = create(:event_registration, event: create(:event), registrant: user.person,
+          transferred_from_registration: registration)
+
+        get registration_ticket_path(registration.slug)
+
+        expect(response.body).to include("You transferred out of")
+        expect(response.body).not_to include("You transferred into")
+        expect(response.body).to include(registration_ticket_path(latest.slug))
+
+        get registration_ticket_path(source.slug)
+
+        expect(response.body).to include(registration_ticket_path(latest.slug))
+      end
+
+      it "tells a registrant sent back to an earlier registration where they went" do
+        origin = create(:event_registration, event: create(:event), registrant: user.person)
+        registration.update_columns(status: "transferred_out", returned_to_registration_id: origin.id)
+
+        get registration_ticket_path(registration.slug)
+
+        expect(response.body).to include("You went back to")
+        expect(response.body).to include(registration_ticket_path(origin.slug))
+      end
+
       context "with registration form answers on the original registration" do
         let(:source_event) { create(:event) }
         let(:source) { create(:event_registration, event: source_event, registrant: user.person, status: "transferred_out") }

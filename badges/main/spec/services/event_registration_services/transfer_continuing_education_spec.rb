@@ -45,29 +45,27 @@ RSpec.describe EventRegistrationServices::TransferContinuingEducation do
     end
   end
 
-  describe "#call relocating a transfer-in reg's CE (collapse forward)" do
+  describe "#call splitting a transfer-in reg's CE again (every stop kept)" do
     let(:final) do
       create(:event_registration, event: create(:event, ce_hours_offered: 6), registrant: person,
-        transferred_from_registration: source)
+        transferred_from_registration: destination)
     end
     let!(:middle_ce) do
       create(:continuing_education_registration, event_registration: destination,
         professional_license: license, hours: 6, cost_cents: 6_000, skip_event_defaults: true)
     end
 
-    it "moves the record to the final destination instead of splitting again" do
+    it "leaves the middle stop's payments in a stub there and carries the rest forward" do
       pay(middle_ce, 2_000)
 
       described_class.new(transferred_out: destination, destination: final).call
 
-      expect(middle_ce.reload.event_registration).to eq(final)
-      expect(middle_ce.hours).to eq(6)
-      expect(middle_ce.payments_sum).to eq(2_000)
-      expect(final.continuing_education_registrations.reload).to eq([ middle_ce ])
+      expect(middle_ce.reload).to have_attributes(event_registration_id: destination.id, hours: 0, cost_cents: 2_000)
+      expect(final.continuing_education_registrations.sole).to have_attributes(hours: 6, cost_cents: 4_000)
     end
   end
 
-  describe "#call transferring back to the origin (merge into the stub)" do
+  describe "#revert (undoing a transfer)" do
     let!(:stub) do
       create(:continuing_education_registration, event_registration: source,
         professional_license: license, hours: 0, cost_cents: 4_000, skip_event_defaults: true)
@@ -81,7 +79,7 @@ RSpec.describe EventRegistrationServices::TransferContinuingEducation do
       pay(stub, 4_000)   # what was paid at the origin
       pay(moved, 1_000)  # a partial payment made after transferring
 
-      described_class.new(transferred_out: destination, destination: source).call
+      described_class.new(transferred_out: source, destination: destination).revert
 
       expect(ContinuingEducationRegistration.exists?(moved.id)).to be(false)
       stub.reload

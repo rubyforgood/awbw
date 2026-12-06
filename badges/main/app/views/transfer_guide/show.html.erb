@@ -48,7 +48,7 @@
         in_mock: %(#{pill.("border-teal-200 bg-teal-50 text-teal-700", "fa-file-lines", "Registration form · from Origin Training")}) },
       { title: "Manage transfer",
         desc: "The one screen for correcting a transfer.",
-        out_text: "Change the destination event or undo the transfer entirely (which restores the status, re-merges CE, and moves money paid on the new registration back here). A registration already at the destination with its own payments can't be linked; sort it out first.",
+        out_text: "Change the destination event or undo the transfer entirely (which restores the status, re-merges CE, and moves money paid on the new registration back here). Once they've transferred again, undo the later transfer first. A registration already at the destination with its own payments can't be linked; sort it out first.",
         out_mock: %(<div class="flex flex-wrap gap-1.5">#{pill.("border-gray-300 bg-white text-gray-700", "fa-pen", "Change destination")} #{pill.("border-red-300 bg-red-50 text-red-700", "fa-rotate-left", "Undo transfer")}</div>),
         in_text: "Reached from the original via the “Manage transfer” link.",
         in_mock: nil }

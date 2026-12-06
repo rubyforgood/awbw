@@ -3,8 +3,9 @@
   source = @event_registration
   destination = source.transferred_to_registration
   pending = destination.nil?
-  chained = source.transferred_in?
-  origin_reg = source.transferred_from_registration
+  previous_stop = source.transferred_from_registration
+  onward = source.onward_transfer_recorded?
+  returned_to = source.returned_to_registration
   restore_status = source.status_before_transfer.presence || "registered"
   restore_label = EventRegistration.new(status: restore_status).attendance_status_label.downcase
   roster_path = registrants_event_path(source.event)
@@ -35,6 +36,8 @@
         <dd>
           <% if destination %>
             <%= link_to destination.event.title, edit_event_registration_path(destination), class: "font-medium text-gray-900 underline" %>
+          <% elsif returned_to %>
+            Sent back to <%= link_to returned_to.event.title, edit_event_registration_path(returned_to), class: "font-medium text-gray-900 underline" %>
           <% else %>
             <span class="text-amber-700"><i class="fa-solid fa-triangle-exclamation"></i> Not recorded yet</span>
           <% end %>
@@ -42,16 +45,34 @@
       </dl>
     </div>
 
+    <% if returned_to %>
+      <section class="rounded-lg border border-purple-200 bg-purple-50 p-4">
+        <p class="text-xs text-purple-800">
+          <i class="fa-solid fa-rotate-left"></i>
+          <%= source.registrant.first_name %> was sent back to <%= returned_to.event.title %>, undoing that transfer.
+          To move them again, manage it from
+          <%= link_to "that registration", edit_event_registration_path(returned_to, return_to: @return_to.presence), class: "font-medium underline" %>.
+        </p>
+      </section>
+    <% elsif onward %>
+      <section class="rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <p class="text-xs text-amber-800">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <%= source.registrant.first_name %> transferred again from <%= destination.event.title %>.
+          To change or undo this transfer, first undo that one from
+          <%= link_to "its Manage transfer page", transfer_event_registration_path(destination, return_to: @return_to.presence), class: "font-medium underline" %>.
+        </p>
+      </section>
+    <% else %>
     <%# ---- Record / change destination ---- %>
     <section class="rounded-lg bg-white p-4">
       <h2 class="mb-1 text-sm font-semibold text-gray-800"><%= pending ? "Record the destination event" : "Change the destination event" %></h2>
       <p class="mb-3 text-xs text-gray-500">
-        <%= pending ? "Create the registration where you'll track their attendance from here on." : "Move this transfer to a different event. The current destination becomes a normal standalone registration and its hours move back before re-splitting to the new event." %>
+        <%= pending ? "Create the registration where you'll track their attendance from here on." : "Move this transfer to a different event. The current destination becomes a normal standalone registration, and its payments and hours move back before re-splitting to the new event." %>
       </p>
 
       <%# Plain-language "here's what happens to their data" block so an admin
-          knowingly consents. The chain-collapse warning shows only when the reg
-          being transferred is itself a transfer-in. (#1944) %>
+          knowingly consents. (#1944) %>
       <div class="border-primary/10 mb-4 rounded-2xl border bg-gray-50 p-3">
         <p class="mb-2 text-xs font-semibold text-gray-700">What recording this transfer will do:</p>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -86,19 +107,15 @@
           </div>
         </div>
 
-        <% if chained %>
-          <div class="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <p class="text-xs text-amber-800">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-              <span class="font-semibold">Heads up — <%= source.registrant.first_name %> was already transferred in from <%= origin_reg.event.title %>.</span>
-              Recording this transfer will:
+        <% if previous_stop %>
+          <div class="mt-3 rounded-lg border border-teal-200 bg-teal-50 p-3">
+            <p class="text-xs text-teal-900">
+              <i class="fa-solid fa-right-to-bracket"></i>
+              <%= source.registrant.first_name %> came here from <%= previous_stop.event.title %>.
+              This registration stays on record as a stop, and the new one links here.
+              Their balance is still priced at <%= source.transfer_origin.event.title %>.
+              Picking <%= previous_stop.event.title %> undoes that transfer instead.
             </p>
-            <ul class="mt-1.5 list-disc space-y-1 pl-5 text-xs text-amber-800">
-              <li>Link the new registration <span class="font-medium">straight back to <%= origin_reg.event.title %></span>, not to this one.</li>
-              <li><span class="font-medium">Remove this in-between registration for <%= source.event.title %></span> — its continuing-education record moves forward to the new event first, so nothing is lost.</li>
-              <li>Their money and history still trace back to <span class="font-medium"><%= origin_reg.event.title %></span>.</li>
-              <li>Any payment on this in-between registration moves to the new one.</li>
-            </ul>
           </div>
         <% end %>
       </div>
@@ -141,5 +158,6 @@
         <%= pending ? "They didn't transfer out — undo" : "Undo transfer" %>
       <% end %>
     </section>
+    <% end %>
   </div>
 </div>

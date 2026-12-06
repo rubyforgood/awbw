@@ -201,7 +201,7 @@
       </summary>
       <ul class="divide-y divide-gray-100">
         <% transferred_out.each do |registration| %>
-          <% destination = registration.transferred_to_registration&.event %>
+          <% destination = registration.moved_to_registration&.event %>
           <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
             <%= link_to person_name(registration.registrant), edit_event_registration_path(registration),
                         class: "font-medium text-gray-900 hover:underline" %>
