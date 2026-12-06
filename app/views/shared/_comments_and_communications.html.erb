@@ -38,7 +38,7 @@
          data-expandable-cards-collapsed-label-value="<%= t("communications.expand_all") %>"
          data-paginated-fields-per-page-value="10"
          data-paginated-fields-no-subject-label-value="<%= t("communications.no_subject") %>">
-  <div class="flex items-center gap-3 border-b border-gray-100 px-4 py-3">
+  <div class="flex flex-wrap items-center gap-3 border-b border-gray-100 px-4 py-3 sm:flex-nowrap">
     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg <%= DomainTheme.bg_class_for(:notifications, intensity: 100) %> <%= DomainTheme.text_class_for(:notifications, intensity: 600) %>">
       <i class="fa-solid fa-comments"></i>
     </span>
@@ -48,7 +48,7 @@
         <%= render "comments_and_communications/expand_all_button", expanded: false %>
       </span>
     <% end %>
-    <div class="ml-auto flex items-center gap-3">
+    <div class="ml-auto flex flex-wrap items-center gap-3 sm:flex-nowrap">
       <% if comments.any? && notifications.any? %>
         <%= render "comments_and_communications/kind_select", name: "#{list_id}-kind", selected: nil,
                    options: { data: { paginated_fields_target: "kindSelect", action: "paginated-fields#filterKind" } } %>

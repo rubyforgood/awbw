@@ -329,20 +329,41 @@ RSpec.describe "Event registration edit page", type: :system do
       end
     end
 
-    it "keeps subjects readable beside the event chip on a narrow screen" do
-      create(:notification,
-             noticeable: registration,
-             recipient_email: registration.registrant.preferred_email,
-             email_subject: "Event registration confirmed")
-      create(:comment, commentable: registration, topic: "Parking", body: "Asked about the lot")
+    describe "on a narrow screen" do
+      before do
+        @window_size = page.current_window.size
+        page.current_window.resize_to(566, 900)
+      end
 
-      page.current_window.resize_to(566, 900)
-      sign_in(admin)
-      visit edit_event_registration_path(registration)
+      # The browser outlives this spec, so hand the next one back the window it had.
+      after { page.current_window.resize_to(*@window_size) }
 
-      within("#comments-section") do
-        expect(page).to have_text("Event registration confirmed")
-        expect(page).to have_text("Asked about the lot")
+      it "keeps the header controls and row subjects in view" do
+        create(:notification,
+               noticeable: registration,
+               recipient_email: registration.registrant.preferred_email,
+               email_subject: "Event registration confirmed")
+        create(:comment, commentable: registration, topic: "Parking", body: "Asked about the lot")
+
+        sign_in(admin)
+        visit edit_event_registration_path(registration)
+
+        within("#comments-section") do
+          expect(page).to have_text("Event registration confirmed")
+          expect(page).to have_text("Asked about the lot")
+        end
+
+        clipped = page.evaluate_script(<<~JS)
+          (() => {
+            const section = document.querySelector("#comments-section");
+            const right = section.getBoundingClientRect().right;
+            return [ ...section.querySelectorAll(":scope > div:first-child *") ]
+              .filter(el => el.getBoundingClientRect().right > right)
+              .map(el => el.textContent.trim());
+          })()
+        JS
+
+        expect(clipped).to be_empty
       end
     end
 
