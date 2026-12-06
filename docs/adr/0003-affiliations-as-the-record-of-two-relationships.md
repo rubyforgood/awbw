@@ -388,15 +388,18 @@ linked after attendance gets its row from the linking (`CreateFromRegistration`)
     kept and untied, for the same reason. The import marks it (topic "Already a
     facilitator", with its old start date), since tying it re-dated it to this training.
 - **Transferred out** — keeps the row; D6d moves it.
-- **A typed job title of exactly "Facilitator"** isn't created as a job affiliation —
-  the facilitator affiliation is its own type, conferred by attendance.
+- **A typed job title of exactly "Facilitator"** counts as no title: the job affiliation
+  is untitled — the facilitator affiliation is its own type, conferred by attendance.
+- **A form that names the org without a position** still creates an untitled job
+  affiliation; a later position titles it rather than adding a second job.
 - **Rows created at registration before this rule** — none remain. Every FA tied to a
   training registration not marked attended was checked on 2026-11-29 and, as this
   shipped, deleted (test data, no-shows, unfinished on-demand) or its registration marked
   attended (on-demand completers, from Talent LMS). Scenario F covers one turning up anyway.
 
-Creating or moving a row leaves a system comment (topic "Attendance"). Standalone agreement
-submissions with no registration (`reinstatement`) still confer it on linking.
+Creating or moving a row leaves a system comment (topic "Attendance"). Only attendance and a
+`reinstatement` submission confer it: a reinstatement confers on arrival and on linking, and an
+on-demand agreement with no registration to attend confers nothing.
 
 #### Scenarios
 

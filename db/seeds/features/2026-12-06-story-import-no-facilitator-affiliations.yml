@@ -1,0 +1,11 @@
+name: "The story import no longer makes authors facilitators"
+area: stories
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3029
+summary: >-
+  Importing stories gives each author a job affiliation at the story's
+  organization — untitled when the Job title column is blank — but never a
+  Facilitator one. Those come only from attendance or a reinstatement form.
+pro_tips:
+  - "The Facilitator affiliation? columns are ignored if a sheet still has them."

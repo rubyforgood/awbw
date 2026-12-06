@@ -499,13 +499,12 @@ RSpec.describe PublicFormSubmission do
         expect(person.reload.affiliations.facilitators.find_by(organization: org).start_date).to eq(Date.new(2026, 11, 30))
       end
 
-      it "confers the facilitator affiliation on an on-demand agreement" do
+      it "confers no facilitator affiliation on an on-demand agreement, since only attendance does" do
         form.update!(role: "registration")
 
         result = described_class.call(form: form, form_params: org_params)
 
-        expect(result.person.affiliations.where(organization: org).map(&:display_title))
-          .to include("Facilitator")
+        expect(result.person.affiliations.where(organization: org).map(&:type)).to all(eq("job"))
       end
 
       it "overwrites the organization's saved profile with the latest answer" do

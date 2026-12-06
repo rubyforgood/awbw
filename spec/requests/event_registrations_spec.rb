@@ -1159,6 +1159,63 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(existing_registration.reload.organizations).to be_empty
       end
 
+      context "when connecting an organization on a facilitator training" do
+        let(:event) { create(:event, title: "On-demand training", facilitator_training: true, on_demand: true) }
+        let(:organization) { create(:organization) }
+
+        def connect_organization
+          patch event_registration_path(existing_registration),
+                params: { event_registration: { organization_ids: [ "", organization.id.to_s ] } }
+        end
+
+        def affiliation_rows
+          regular_user.person.affiliations.where(organization: organization).map { |a| [ a.type, a.title ] }
+        end
+
+        def submit_position(answer)
+          reg_form = create(:form)
+          create(:event_form, :registration, event: event, form: reg_form)
+          submission = create(:form_submission, person: regular_user.person, form: reg_form, event: event)
+          field = create(:form_field, form: reg_form, field_identifier: FormField::ORGANIZATION_POSITION_FIELD_IDENTIFIER)
+          create(:form_answer, form_submission: submission, form_field: field, submitted_answer: answer)
+        end
+
+        it "records the submitted position as a job, with no facilitator affiliation before Attended" do
+          submit_position("Counselor")
+
+          connect_organization
+
+          expect(existing_registration.reload.organizations).to contain_exactly(organization)
+          expect(affiliation_rows).to contain_exactly([ "job", "Counselor" ])
+        end
+
+        it "records an untitled job when the form gave no position" do
+          submit_position("")
+
+          connect_organization
+
+          expect(affiliation_rows).to contain_exactly([ "job", nil ])
+        end
+
+        it "makes an Attended registrant a facilitator there, like the linking editor" do
+          existing_registration.update_columns(status: "attended")
+          submit_position("Counselor")
+
+          connect_organization
+
+          expect(affiliation_rows).to contain_exactly([ "job", "Counselor" ], [ "facilitator", nil ])
+        end
+
+        it "leaves orgs that were already connected alone" do
+          existing_registration.organizations << organization
+
+          expect {
+            patch event_registration_path(existing_registration),
+                  params: { event_registration: { organization_ids: [ "", organization.id.to_s ], expected_payment_method: "Check" } }
+          }.not_to change { regular_user.person.affiliations.count }
+        end
+      end
+
       it "returns to the attendance report after saving when opened from it" do
         patch event_registration_path(existing_registration, return_to: "attendance"),
               params: { event_registration: { expected_payment_method: "Check" } }

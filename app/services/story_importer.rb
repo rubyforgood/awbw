@@ -25,8 +25,8 @@ class StoryImporter
   TEMPLATE_HEADERS = %w[
     row_source row_number title status wp_id content published published_date
     organization_name organization_status facilitator_name facilitator_last_name
-    facilitator_email facilitator_job_title facilitator_affiliation author_note name_display anonymous
-    co_facilitator_name co_facilitator_last_name co_facilitator_email co_facilitator_job_title co_facilitator_affiliation
+    facilitator_email facilitator_job_title author_note name_display anonymous
+    co_facilitator_name co_facilitator_last_name co_facilitator_email co_facilitator_job_title
     co_name_display co_anonymous
     workshop sectors primary_sector window_type categories primary_story_population grants
     professional_licenses image_count image_urls image_alt_titles youtube_url featured
@@ -49,7 +49,6 @@ class StoryImporter
     "last name" => "facilitator_last_name",
     "author email" => "facilitator_email",
     "job title" => "facilitator_job_title",
-    "facilitator affiliation?" => "facilitator_affiliation",
     "author note" => "author_note",
     "name display" => "name_display",
     "anonymous credit?" => "anonymous",
@@ -57,7 +56,6 @@ class StoryImporter
     "coauthor last name" => "co_facilitator_last_name",
     "coauthor email" => "co_facilitator_email",
     "coauthor job title" => "co_facilitator_job_title",
-    "coauthor facilitator affiliation?" => "co_facilitator_affiliation",
     "coauthor name display" => "co_name_display",
     "coauthor anonymous credit?" => "co_anonymous",
     "workshop" => "workshop",
@@ -84,12 +82,12 @@ class StoryImporter
   # author and an optional second (co-author), each with its own name/credit.
   AUTHOR_COLUMNS = {
     name: "facilitator_name", last: "facilitator_last_name", email: "facilitator_email",
-    job_title: "facilitator_job_title", facilitator_affiliation: "facilitator_affiliation",
+    job_title: "facilitator_job_title",
     display: "name_display", anonymous: "anonymous"
   }.freeze
   CO_AUTHOR_COLUMNS = {
     name: "co_facilitator_name", last: "co_facilitator_last_name", email: "co_facilitator_email",
-    job_title: "co_facilitator_job_title", facilitator_affiliation: "co_facilitator_affiliation",
+    job_title: "co_facilitator_job_title",
     display: "co_name_display", anonymous: "co_anonymous"
   }.freeze
 
@@ -345,8 +343,6 @@ class StoryImporter
     comment_missing_tags(story, tags)
     apply_grants(row, story, author)
     apply_professional_licenses(row, story, author)
-    create_facilitator_affiliation(author, organization) unless falsy?(row[AUTHOR_COLUMNS[:facilitator_affiliation]])
-    create_facilitator_affiliation(co_author, organization) unless falsy?(row[CO_AUTHOR_COLUMNS[:facilitator_affiliation]])
     create_job_affiliation(author, organization, row, AUTHOR_COLUMNS)
     create_job_affiliation(co_author, organization, row, CO_AUTHOR_COLUMNS)
   end
@@ -595,23 +591,18 @@ class StoryImporter
     Comment.create_as_system!(commentable: record, body: body)
   end
 
-  # Facilitator affiliations connect a non-AWBW author to their organization. An old-app
-  # role title (Leader, Liaison, …) already is one.
-  def create_facilitator_affiliation(author, organization)
-    return unless from_non_awbw?(author) && author.persisted? && organization
-    held = Affiliation.where(person: author, organization: organization)
-    return if held.facilitators.exists? || held.any? { |affiliation| DataHealth::LegacyRoleAffiliations.legacy_title?(affiliation.title) }
-
-    Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_FACILITATOR)
-  end
-
-  # The author's job at their organization, when the row names a job title.
+  # The author's job at their organization, untitled when the row names none, so the author stays tied to it.
   def create_job_affiliation(author, organization, row, cols)
+    return unless from_non_awbw?(author) && author.persisted? && organization
+
     title = clean(row[cols[:job_title]]).squish.presence
-    return unless title && from_non_awbw?(author) && author.persisted? && organization
-    return if title == Affiliation::FACILITATOR_LABEL
-    return if Affiliation.where(person: author, organization: organization, type: Affiliation::TYPE_JOB)
-                       .where("LOWER(title) = ?", title.downcase).exists?
+    title = nil if title == Affiliation::FACILITATOR_LABEL
+    jobs = Affiliation.where(person: author, organization: organization, type: Affiliation::TYPE_JOB)
+    return if title.nil? && jobs.exists?
+    return if title && jobs.where("LOWER(title) = ?", title.downcase).exists?
+
+    untitled = jobs.find_by(title: nil) if title
+    return untitled.update!(title: title) if untitled
 
     Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_JOB, title: title)
   end
@@ -951,10 +942,6 @@ class StoryImporter
 
   def truthy?(value)
     %w[1 true yes].include?(clean(value).to_s.downcase)
-  end
-
-  def falsy?(value)
-    %w[0 false no].include?(clean(value).to_s.downcase)
   end
 
   # Values may carry HTML entities (e.g. &amp;) even in plain-text columns.
