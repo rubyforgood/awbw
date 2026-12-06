@@ -32,8 +32,9 @@ RSpec.describe "PublicForms", type: :request do
     it "leaves the form to Turbo's own double-submit guard" do
       get public_form_path(form.slug)
 
-      expect(response.body).to include('data-turbo-submits-with="Submitting…"')
-      expect(response.body).not_to include('data-turbo="false"')
+      form_tag = Nokogiri::HTML(response.body).at_css(%(form[action^="#{public_form_path(form.slug)}"]))
+      expect(form_tag["data-turbo"]).to be_nil
+      expect(form_tag.at_css('button[type="submit"]')["data-turbo-submits-with"]).to eq("Submitting…")
     end
 
     it "404s an unpublished form" do
