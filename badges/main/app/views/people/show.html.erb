@@ -87,13 +87,10 @@
         <% end %>
         <%# Admin-only identity extras managed on the edit form. %>
         <% if allowed_to?(:manage?, Person) &&
-              (@person.legal_first_name.present? || @person.middle_name.present? || @person.pronunciation.present? || @person.date_of_birth.present? || @person.user&.time_zone.present?) %>
+              (@person.legal_first_name.present? || @person.pronunciation.present? || @person.date_of_birth.present? || @person.user&.time_zone.present?) %>
           <div class="admin-only mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
             <% if @person.legal_first_name.present? && @person.legal_first_name != @person.first_name %>
               <span class="<%= admin_only_chip_class %> text-sm" title="Other first name (admin only)"><i class="fa-solid fa-signature text-2xs text-blue-700"></i> Other first name: <%= @person.legal_first_name %> <i class="fa-solid fa-lock text-2xs text-blue-700"></i></span>
-            <% end %>
-            <% if @person.middle_name.present? %>
-              <span class="<%= admin_only_chip_class %> text-sm" title="Middle name (admin only)"><i class="fa-solid fa-signature text-2xs text-blue-700"></i> Middle name: <%= @person.middle_name %> <i class="fa-solid fa-lock text-2xs text-blue-700"></i></span>
             <% end %>
             <% if @person.pronunciation.present? %>
               <span class="<%= admin_only_chip_class %> text-sm" title="Name pronunciation (admin only)"><i class="fa-solid fa-volume-high text-2xs text-blue-700"></i> Pronunciation: <%= @person.pronunciation %> <i class="fa-solid fa-lock text-2xs text-blue-700"></i></span>

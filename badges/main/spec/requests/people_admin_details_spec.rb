@@ -9,7 +9,6 @@ RSpec.describe "Person profile admin-only details", type: :request do
     person.update!(
       first_name: "Realfirst",
       legal_first_name: "Legalname",
-      middle_name: "Midname",
       pronunciation: "SAY-it",
       date_of_birth: Date.new(1990, 3, 14),
       email_2: "secondary@example.com",
@@ -33,7 +32,6 @@ RSpec.describe "Person profile admin-only details", type: :request do
     "Admin details",
     "Admin only",
     "Other first name: Legalname",
-    "Middle name: Midname",
     "SAY-it",
     "Mar 14",
     "secondary@example.com",

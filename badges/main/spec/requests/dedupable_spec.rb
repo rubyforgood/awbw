@@ -745,18 +745,6 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Name &amp; Email", "Details", "About")
       end
 
-      it "labels and orders the name fields like the person form" do
-        delete_rec.update!(middle_name: "Quinn", legal_first_name: "Robert")
-
-        get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
-
-        labels = [ "First/preferred name", "Middle name", "Last name", "Other first name", "First/preferred pronunciation" ]
-        expect(labels.map { |label| left_row_for(label) }).to all(be_present)
-        expect(labels.map { |label| response.body.index(">#{label}<") }).to eq(labels.map { |label| response.body.index(">#{label}<") }.sort)
-        expect(left_row_for("Middle name").text).to include("Quinn")
-        expect(left_row_for("Other first name").text).to include("Robert")
-      end
-
       it "lists each person's activity, which moves to the keeper" do
         create_list(:ahoy_event, 2, name: "view.person", resource_type: "Person", resource_id: delete_rec.id)
 

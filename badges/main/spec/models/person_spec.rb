@@ -64,11 +64,6 @@ RSpec.describe Person, type: :model do
       expect(person.legal_first_name).to eq("Samantha")
     end
 
-    it "strips a middle name and stores a blank one as nil" do
-      expect(create(:person, middle_name: "  Ann ").middle_name).to eq("Ann")
-      expect(create(:person, middle_name: "  ").middle_name).to be_nil
-    end
-
     it "handles nil values" do
       person = create(:person, user: nil, first_name: "Jane", last_name: "Doe",
                        email: nil, email_2: nil,

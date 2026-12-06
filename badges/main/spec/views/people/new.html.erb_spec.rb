@@ -17,7 +17,7 @@ RSpec.describe "people/new", type: :view do
   end
 
   it "has a form with the person fields" do
-    expect(rendered).to have_field('First/preferred name')
+    expect(rendered).to have_field('First name')
     expect(rendered).to have_field('Last name')
     expect(rendered).to have_field('Pronouns')
   end
