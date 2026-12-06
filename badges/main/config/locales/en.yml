@@ -91,6 +91,8 @@ en:
         registration_ticket_callout_forms: "Linked forms"
       grant:
         funder_sgid: "Funder"
+      person:
+        legal_first_name: "Other first name"
       workshop_variation:
         rhino_body: "Details"
       workshop_variation_idea:

@@ -116,7 +116,7 @@ class PersonPolicy < ApplicationPolicy
   params_filter do |params|
     permitted = params.permit(
       :avatar,
-      :first_name, :legal_first_name, :last_name,
+      :first_name, :legal_first_name, :middle_name, :last_name,
       :email, :email_type,
       :email_2, :email_2_type,
       :street_address, :city, :state, :zip, :country, :mailing_address_type,

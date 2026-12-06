@@ -1,0 +1,12 @@
+name: "Merge keeps the duplicate's first name as an other first name"
+area: people
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3165
+summary: >-
+  When merging two people, a different first name on the duplicate is saved to the
+  keeper's empty other first name, so they can still be found by it. The preview
+  says so, and marks names the keeper already has as matching.
+pro_tips:
+  - "If the keeper already has an other first name, the duplicate's first name is dropped; type it in on the preview to keep it instead."
+  - "Keeper edits on the merge preview save as you type, so you can fix the keeper's names right there before merging."
