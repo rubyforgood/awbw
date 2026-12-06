@@ -16,6 +16,6 @@ pro_tips:
   - Reporting totals stay on the original event; the new event still counts the
     person in headcount and attendance but leaves them out of its financial
     totals.
-  - Transferring someone a second time collapses the chain — the new
-    registration points straight at the original source and the middle stop is
-    removed.
+  - Transferring someone a second time keeps every stop — each registration
+    links to the one before it, and the balance is still priced at the first
+    event.

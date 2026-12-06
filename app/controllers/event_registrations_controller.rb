@@ -236,10 +236,7 @@ class EventRegistrationsController < ApplicationController
     # Enforce the same-format rule server-side, not just in the picker: an event
     # only transfers to another of its own format (on-demand ↔ on-demand). (#1944)
     unless transfer_destination_events.exists?(destination_event.id)
-      redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
-        alert: "You can only transfer to another #{@event_registration.event.on_demand? ? "on-demand" : "scheduled"} event.",
-        status: :see_other
-      return
+      return redirect_to_transfer(alert: "You can only transfer to another #{@event_registration.event.on_demand? ? "on-demand" : "scheduled"} event.")
     end
 
     # The registrant may already be registered for the destination event, which
@@ -249,41 +246,33 @@ class EventRegistrationsController < ApplicationController
       registrant_id: @event_registration.registrant_id,
       event_id: destination_event.id
     )
-    # Collapse a double transfer (A→B→C) to two live regs: when the reg being
-    # transferred out is itself a transfer-in, its predecessor is the real origin,
-    # so the new reg points straight there and the middle stop is dropped. (#1944)
-    source = @event_registration.transferred_from_registration || @event_registration
-    if destination.stands_apart_from_transfer?(source)
-      redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
-        alert: "#{source.registrant.full_name} already has a registration for #{destination_event.title} with its own " \
-               "payments or transfer. Sort that registration out first, then transfer.",
-        status: :see_other
-      return
+    previous_stop = @event_registration.transferred_from_registration
+    if (alert = transfer_block_reason(destination, previous_stop))
+      return redirect_to_transfer(alert: alert)
+    end
+    return send_back_to_previous_stop(previous_stop) if destination == previous_stop
+
+    # Every stop stays on record: the new reg links to this one, which keeps its own money and history.
+    destination.transferred_from_registration = @event_registration
+    if destination.sent_back?
+      # Transferring to the event they were sent back from picks that registration up again.
+      destination.assign_attributes(returned_to_registration: nil, status: destination.status_before_transfer.presence || "registered",
+        status_before_transfer: nil)
     end
     destination.intends_to_pay ||= @event_registration.intends_to_pay?
     destination.scholarship_requested ||= @event_registration.scholarship_requested?
-
-    if destination == source
-      # Transferring back to the origin event undoes the whole chain: restore the
-      # origin to the status it held before it was transferred out, instead of
-      # linking it to itself.
-      destination.status = destination.status_before_transfer.presence || "registered"
-      destination.status_before_transfer = nil
-    else
-      destination.transferred_from_registration = source
-      # Copy the registrant's progress/profile state forward so the new reg reflects
-      # where they left off (money & CE resolve separately). Days attended, expected
-      # payment method, buddy-pay, and the recipients-page feature/shout-out flag. (#1944)
-      # Days attended carry per-day, compressing when the source had more days than
-      # the destination so no completion is lost off the end.
-      copied = {
+    # Copy the registrant's progress/profile state forward so the new reg reflects
+    # where they left off (money & CE resolve separately). Days attended, expected
+    # payment method, buddy-pay, and the recipients-page feature/shout-out flag. (#1944)
+    # Days attended carry per-day, compressing when the source had more days than
+    # the destination so no completion is lost off the end.
+    destination.assign_attributes(
+      @event_registration.day_completion_carried_to(destination_event.day_count).merge(
         expected_payment_method: @event_registration.expected_payment_method,
         someone_else_will_pay: @event_registration.someone_else_will_pay,
         shoutout: @event_registration.shoutout
-      }
-      copied.merge!(@event_registration.day_completion_carried_to(destination_event.day_count))
-      destination.assign_attributes(copied)
-    end
+      )
+    )
 
     saved = ActiveRecord::Base.transaction do
       # Re-pointing a completed transfer to a different event: unlink the previously
@@ -299,7 +288,7 @@ class EventRegistrationsController < ApplicationController
       next false unless destination.save
       # Carry the transferring reg's org links onto the destination so the new reg
       # shares the same linked organizations — copied, not moved, so the source
-      # keeps its own. Read before the middle reg is dropped below. (#1944)
+      # keeps its own. (#1944)
       # The pinned submission and the "filled from the form" note travel with the
       # link, so the linking page keeps pairing each org with the answers that named it.
       @event_registration.event_registration_organizations.each do |source_link|
@@ -308,28 +297,20 @@ class EventRegistrationsController < ApplicationController
           link.form_autofill_changes = source_link.read_attribute(:form_autofill_changes)
         end
       end
-      # The facilitator affiliation the transferring reg created follows it, before a
-      # collapsing middle reg is dropped (ADR-0003 D6d). A re-pointed destination
-      # gives back only the row an earlier transfer moved onto it.
+      # The facilitator affiliation the transferring reg created follows it (ADR-0003 D6d).
+      # A re-pointed destination gives back only the row an earlier transfer moved onto it.
       AffiliationServices::FollowTransfer.call(
-        to: destination, from: [ @event_registration, source ], moved_only_from: [ previous ]
+        to: destination, from: [ @event_registration ], moved_only_from: [ previous ]
       )
-      # Split/relocate CE before dropping a collapsing middle reg, so its record
-      # moves forward instead of being cascade-destroyed with the reg. (#1944)
       EventRegistrationServices::TransferContinuingEducation.new(
         transferred_out: @event_registration, destination: destination
       ).call
-      if @event_registration.transferred_in?
-        # update_columns so the move isn't re-judged as a new allocation against the balance.
-        @event_registration.allocations.each { |allocation| allocation.update_columns(allocatable_id: destination.id) }
-        @event_registration.destroy!
-      end
       true
     end
 
     if saved
       redirect_to edit_event_registration_path(destination, return_to: params[:return_to].presence),
-        notice: "Transfer recorded — #{source.registrant.full_name} is now registered for #{destination_event.title}.",
+        notice: "Transfer recorded — #{@event_registration.registrant.full_name} is now registered for #{destination_event.title}.",
         status: :see_other
     else
       @return_to = params[:return_to]
@@ -338,8 +319,7 @@ class EventRegistrationsController < ApplicationController
       render :transfer, status: :unprocessable_content
     end
   rescue ActiveRecord::RecordNotFound
-    redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
-      alert: "Select a destination event to transfer to.", status: :see_other
+    redirect_to_transfer(alert: "Select a destination event to transfer to.")
   end
 
   # Undo a transfer-out: restore the reg to its pre-transfer status, and (when a
@@ -347,6 +327,11 @@ class EventRegistrationsController < ApplicationController
   # back to the source. (#1944)
   def revert_transfer
     authorize! @event_registration, to: :transfer?
+    return redirect_to_transfer(alert: sent_back_alert) if @event_registration.sent_back?
+    if @event_registration.onward_transfer_recorded?
+      return redirect_to_transfer(alert: "#{@event_registration.registrant.full_name} has transferred again since. Undo the later transfer first.")
+    end
+
     unless EventRegistrationServices::RevertTransfer.call(registration: @event_registration)
       redirect_to edit_event_registration_path(@event_registration, return_to: params[:return_to].presence),
         alert: "This registration isn't transferred out.", status: :see_other
@@ -658,6 +643,45 @@ class EventRegistrationsController < ApplicationController
   # on-demand event, and a scheduled (non-on-demand) event only to another
   # scheduled event — whether or not they're published, excluding the source
   # event, most recent first.
+  def redirect_to_transfer(alert:)
+    redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
+      alert: alert, status: :see_other
+  end
+
+  # Why this transfer can't be recorded as asked, or nil when it can.
+  def transfer_block_reason(destination, previous_stop)
+    name = @event_registration.registrant.full_name
+    if @event_registration.sent_back?
+      sent_back_alert
+    elsif @event_registration.onward_transfer_recorded?
+      "#{name} has transferred again since. Undo the later transfer first."
+    elsif destination == previous_stop && (later = @event_registration.transferred_to_registration)
+      "Undo the transfer to #{later.event.title} first, then send #{name} back to #{previous_stop.event.title}."
+    elsif destination != previous_stop && @event_registration.earlier_stops.include?(destination)
+      "#{name} came here through #{previous_stop.event.title}. Send them back one stop at a time."
+    elsif destination != previous_stop && destination.stands_apart_from_transfer?(@event_registration)
+      "#{name} already has a registration for #{destination.event.title} with its own " \
+        "payments or transfer. Sort that registration out first, then transfer."
+    end
+  end
+
+  def sent_back_alert
+    "#{@event_registration.registrant.full_name} was sent back to #{@event_registration.returned_to_registration.event.title}. " \
+      "Manage their transfer from that registration."
+  end
+
+  # Sending someone back to the stop they came from undoes that transfer. This registration
+  # stays on record as transferred out, notes where they went, and its money goes back with them.
+  def send_back_to_previous_stop(previous_stop)
+    ActiveRecord::Base.transaction do
+      EventRegistrationServices::RevertTransfer.call(registration: previous_stop)
+      @event_registration.update!(returned_to_registration: previous_stop)
+    end
+    redirect_to edit_event_registration_path(previous_stop, return_to: params[:return_to].presence),
+      notice: "Transfer undone — #{previous_stop.registrant.full_name} is back to #{previous_stop.attendance_status_label.downcase} on #{previous_stop.event.title}.",
+      status: :see_other
+  end
+
   def transfer_destination_events
     Event.where(on_demand: @event_registration.event.on_demand)
          .where.not(id: @event_registration.event_id)
