@@ -116,3 +116,5 @@ gem "opentelemetry-instrumentation-all"
 
 # Error monitoring (production-only via initializer guard)
 gem "honeybadger", "~> 6.4"
+
+gem "herb", "~> 0.11.3"
