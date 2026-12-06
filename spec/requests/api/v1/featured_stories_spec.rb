@@ -41,13 +41,15 @@ RSpec.describe "/api/v1/featured_stories", type: :request do
       expect(payload.first).to include(
         "id" => story.id,
         "title" => story.title,
-        "windows_type" => story.windows_type.name,
-        "sectors" => [],
-        "audiences" => [],
-        "categories" => {},
+        "tags" => {
+          "primary_sector" => nil,
+          "primary_audience" => nil,
+          "categories" => []
+        },
         "photo" => nil,
         "link" => story_share_url(story)
       )
+      expect(payload.first).not_to have_key("windows_type")
     end
 
     describe "tags" do
@@ -58,7 +60,7 @@ RSpec.describe "/api/v1/featured_stories", type: :request do
       let(:theme_type) { create(:category_type, name: "EmotionalTheme", published: true, display_text: "Emotional theme") }
       let(:focus_type) { create(:category_type, name: "Focus", published: true) }
 
-      it "returns published sectors, primary first" do
+      it "returns the published primary sector" do
         story = featured_story
         primary_sector = create(:sector, :published, name: "Zulu sector")
         secondary_sector = create(:sector, :published, name: "Alpha sector")
@@ -69,13 +71,14 @@ RSpec.describe "/api/v1/featured_stories", type: :request do
 
         get api_v1_featured_stories_path
 
-        expect(payload.first["sectors"]).to eq([
-          { "name" => "Zulu sector", "primary" => true },
-          { "name" => "Alpha sector", "primary" => false }
-        ])
+        expect(payload.first["tags"]).to eq(
+          "primary_sector" => "Zulu sector",
+          "primary_audience" => nil,
+          "categories" => []
+        )
       end
 
-      it "returns published audiences (age ranges and story populations), primary first" do
+      it "returns the published primary audience (age range or story population)" do
         story = featured_story
         adults = create(:category, :published, name: "Adults", category_type: age_type)
         self_category = create(:category, :published, name: "Self", category_type: population_type)
@@ -86,14 +89,16 @@ RSpec.describe "/api/v1/featured_stories", type: :request do
 
         get api_v1_featured_stories_path
 
-        expect(payload.first["audiences"]).to eq([
-          { "name" => "Adults", "primary" => true },
-          { "name" => "Self", "primary" => false }
-        ])
+        expect(payload.first["tags"]).to eq(
+          "primary_sector" => nil,
+          "primary_audience" => "Adults",
+          "categories" => []
+        )
       end
 
-      it "groups other published categories by stable type name with the display label" do
+      it "returns other published categories as a flat list, excluding audiences" do
         story = featured_story
+        adults = create(:category, :published, name: "Adults", category_type: age_type)
         self_care = create(:category, :published, name: "Self-Care", category_type: theme_type)
         grief = create(:category, :published, name: "Grief", category_type: theme_type)
         cultural = create(:category, :published, name: "Cultural Issues", category_type: focus_type)
@@ -101,15 +106,17 @@ RSpec.describe "/api/v1/featured_stories", type: :request do
         hidden_type = create(:category_type, name: "ArtType", published: false)
         hidden_type_category = create(:category, :published, name: "Hidden type tag", category_type: hidden_type)
 
+        create(:categorizable_item, category: adults, categorizable: story, is_primary: true)
         [ self_care, grief, cultural, hidden, hidden_type_category ].each do |category|
           create(:categorizable_item, category: category, categorizable: story)
         end
 
         get api_v1_featured_stories_path
 
-        expect(payload.first["categories"]).to eq(
-          "EmotionalTheme" => { "label" => "Emotional theme", "tags" => [ "Grief", "Self-Care" ] },
-          "Focus" => { "label" => "Focus", "tags" => [ "Cultural Issues" ] }
+        expect(payload.first["tags"]).to eq(
+          "primary_sector" => nil,
+          "primary_audience" => "Adults",
+          "categories" => [ "Cultural Issues", "Grief", "Self-Care" ]
         )
       end
     end

@@ -7,11 +7,10 @@ module Api
       #   {
       #     "id": 298,
       #     "title": "Art Encouraging Connection",
-      #     "windows_type": "Adult",
-      #     "sectors": [{ "name": "Domestic Violence", "primary": true }],
-      #     "audiences": [{ "name": "Adults", "primary": true }],
-      #     "categories": {
-      #       "EmotionalTheme": { "label": "Emotional theme", "tags": ["Self-Care"] }
+      #     "tags": {
+      #       "primary_sector": "Domestic Violence",
+      #       "primary_audience": "Adults",
+      #       "categories": ["Self-Care"]
       #     },
       #     "photo": "https://host/rails/active_storage/representations/.../card.webp",
       #     "link": "https://host/story_share/298-art-encouraging-connection"
@@ -19,9 +18,10 @@ module Api
       # ]
       #
       # Published tags only; empty lists and nulls are kept.
-      # `primary` marks the starred sector/audience - the only starrable tags.
-      # `categories` keys on the type's stable name; `label` is the admin's
-      # editable wording, so clients don't depend on the key.
+      # A story has at most one primary sector and one primary audience (the
+      # only starrable tags), so each is a name or null. `categories` is the
+      # flat list of the story's other published category names - audiences
+      # are reported separately and never repeated here.
       def index
         render json: stories.map { |story| serialize(story) }
       end
@@ -31,8 +31,7 @@ module Api
       def stories
         Story.publicly_featured
              .not_funder_only
-             .includes(:windows_type,
-                       primary_asset: { file_attachment: :blob },
+             .includes(primary_asset: { file_attachment: :blob },
                        sectorable_items: :sector,
                        categorizable_items: { category: :category_type })
              .order(created_at: :desc, id: :desc)
@@ -42,42 +41,31 @@ module Api
         {
           id: story.id,
           title: story.title,
-          windows_type: story.windows_type&.name,
-          sectors: sector_tags(story),
-          audiences: audience_tags(story),
-          categories: category_tags(story),
+          tags: {
+            primary_sector: primary_sector(story),
+            primary_audience: primary_audience(story),
+            categories: category_names(story)
+          },
           photo: photo_url(story),
           link: story_share_url(story)
         }
       end
 
-      def sector_tags(story)
-        story.sectorable_items
-             .select { |item| item.sector&.published? }
-             .sort_by { |item| [ item.is_primary? ? 0 : 1, item.sector.name.downcase ] }
-             .map { |item| { name: item.sector.name, primary: item.is_primary? } }
+      def primary_sector(story)
+        item = story.sectorable_items.find { |i| i.is_primary? && i.sector&.published? }
+        item&.sector&.name
       end
 
-      def audience_tags(story)
-        story.categorizable_items
-             .select { |item| audience_category?(item.category) }
-             .sort_by { |item| [ item.is_primary? ? 0 : 1, category_name(item.category).downcase ] }
-             .map { |item| { name: category_name(item.category), primary: item.is_primary? } }
+      def primary_audience(story)
+        item = story.categorizable_items.find { |i| i.is_primary? && audience_category?(i.category) }
+        item && category_name(item.category)
       end
 
-      def category_tags(story)
+      def category_names(story)
         story.categorizable_items
              .select { |item| other_category?(item.category) }
-             .group_by { |item| item.category.category_type.name }
-             .sort_by { |name, _items| name }
-             .to_h
-             .transform_values do |items|
-               type = items.first.category.category_type
-               {
-                 label: type.display_label,
-                 tags: items.map { |item| category_name(item.category) }.sort_by(&:downcase)
-               }
-             end
+             .map { |item| category_name(item.category) }
+             .sort_by(&:downcase)
       end
 
       def audience_category?(category)
