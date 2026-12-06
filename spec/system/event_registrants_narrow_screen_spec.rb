@@ -7,11 +7,15 @@ RSpec.describe "Event registrants page on a narrow screen", type: :system do
   before do
     create(:event_registration, event: event, registrant: admin.person)
     driven_by(:selenium_chrome_headless)
-    page.driver.browser.manage.window.resize_to(566, 900)
+    @window_size = page.current_window.size
+    page.current_window.resize_to(566, 900)
     sign_in(admin)
     visit registrants_event_path(event)
     expect(page).to have_css("table")
   end
+
+  # The browser outlives this spec, so hand the next one back the window it had.
+  after { page.current_window.resize_to(*@window_size) }
 
   it "keeps the page as wide as the window" do
     widths = page.evaluate_script("[ document.documentElement.scrollWidth, document.documentElement.clientWidth ]")

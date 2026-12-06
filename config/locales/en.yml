@@ -47,6 +47,8 @@ en:
     section_title: "Comments & communications"
     section_loading: "Loading comments & communications…"
     section_edit: "Edit"
+    view_all: "View all"
+    view_all_title: "Open the full Comments & communications feed"
     group_by_subject: "Group by subject"
     show_label: "Show"
     show_all: "All"
