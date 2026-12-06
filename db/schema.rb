@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -590,6 +590,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.integer "updated_by_id"
     t.boolean "w9_requested", default: false, null: false
     t.date "marked_attended_on"
+    t.bigint "returned_to_registration_id"
     t.index ["checkout_session_id"], name: "index_event_registrations_on_checkout_session_id"
     t.index ["created_by_id"], name: "index_event_registrations_on_created_by_id"
     t.index ["event_id"], name: "index_event_registrations_on_event_id"
@@ -597,6 +598,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.index ["payment_unresolved"], name: "index_event_registrations_on_payment_unresolved"
     t.index ["registrant_id", "event_id"], name: "index_event_registrations_on_registrant_id_and_event_id", unique: true
     t.index ["registrant_id"], name: "index_event_registrations_on_registrant_id"
+    t.index ["returned_to_registration_id"], name: "index_event_registrations_on_returned_to_registration_id"
     t.index ["slug"], name: "index_event_registrations_on_slug", unique: true
     t.index ["transferred_from_registration_id"], name: "index_event_registrations_on_transferred_from_registration_id"
     t.index ["updated_by_id"], name: "index_event_registrations_on_updated_by_id"
@@ -1258,6 +1260,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.index ["updated_by_id"], name: "index_forms_on_updated_by_id"
   end
 
+  create_table "grant_periods", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "grant_id", null: false
+    t.integer "amount_cents", default: 0, null: false
+    t.date "starts_on"
+    t.date "ends_on"
+    t.date "funds_received_on"
+    t.date "funds_allocation_deadline"
+    t.text "eligibility_criteria"
+    t.text "tasks"
+    t.integer "created_by_id"
+    t.integer "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_grant_periods_on_created_by_id"
+    t.index ["grant_id"], name: "index_grant_periods_on_grant_id"
+    t.index ["updated_by_id"], name: "index_grant_periods_on_updated_by_id"
+  end
+
   create_table "grants", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
@@ -1769,6 +1789,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.string "youtube_url"
+    t.string "middle_name"
     t.index ["created_by_id"], name: "index_people_on_created_by_id"
     t.index ["first_name", "last_name", "email"], name: "index_people_on_name_and_email", unique: true
     t.index ["updated_by_id"], name: "index_people_on_updated_by_id"
@@ -2097,8 +2118,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.boolean "tasks_completed", default: false, null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
+    t.bigint "grant_period_id"
     t.index ["created_by_id"], name: "index_scholarships_on_created_by_id"
     t.index ["grant_id"], name: "index_scholarships_on_grant_id"
+    t.index ["grant_period_id"], name: "index_scholarships_on_grant_period_id"
     t.index ["recipient_id"], name: "index_scholarships_on_recipient_id"
     t.index ["updated_by_id"], name: "index_scholarships_on_updated_by_id"
   end
@@ -2509,6 +2532,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.string "youtube_url"
+    t.bigint "author_id"
+    t.string "author_credit_preference"
+    t.index ["author_id"], name: "index_video_recordings_on_author_id"
     t.index ["created_by_id"], name: "index_video_recordings_on_created_by_id"
     t.index ["featured"], name: "index_video_recordings_on_featured"
     t.index ["is_instructional"], name: "index_video_recordings_on_is_instructional"
@@ -2874,6 +2900,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
   add_foreign_key "event_registration_organizations", "organizations"
   add_foreign_key "event_registration_organizations", "users", column: "created_by_id"
   add_foreign_key "event_registration_organizations", "users", column: "updated_by_id"
+  add_foreign_key "event_registrations", "event_registrations", column: "returned_to_registration_id", on_delete: :nullify
   add_foreign_key "event_registrations", "event_registrations", column: "transferred_from_registration_id", on_delete: :nullify
   add_foreign_key "event_registrations", "events"
   add_foreign_key "event_registrations", "people", column: "registrant_id"
@@ -2917,6 +2944,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
   add_foreign_key "forms", "form_builders"
   add_foreign_key "forms", "users", column: "created_by_id"
   add_foreign_key "forms", "users", column: "updated_by_id"
+  add_foreign_key "grant_periods", "grants"
+  add_foreign_key "grant_periods", "users", column: "created_by_id"
+  add_foreign_key "grant_periods", "users", column: "updated_by_id"
   add_foreign_key "invoice_line_items", "invoices"
   add_foreign_key "invoices", "addresses", column: "bill_to_address_id"
   add_foreign_key "invoices", "people", column: "attention_person_id"
@@ -3017,6 +3047,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
   add_foreign_key "scholarship_agreement_responses", "users", column: "created_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "responded_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "updated_by_id"
+  add_foreign_key "scholarships", "grant_periods"
   add_foreign_key "scholarships", "grants"
   add_foreign_key "scholarships", "people", column: "recipient_id"
   add_foreign_key "scholarships", "users", column: "created_by_id"
@@ -3078,6 +3109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_120100) do
   add_foreign_key "users", "people"
   add_foreign_key "users", "users", column: "created_by_id"
   add_foreign_key "users", "users", column: "updated_by_id"
+  add_foreign_key "video_recordings", "people", column: "author_id"
   add_foreign_key "video_recordings", "users", column: "created_by_id"
   add_foreign_key "video_recordings", "users", column: "updated_by_id"
   add_foreign_key "windows_types", "users", column: "created_by_id"
