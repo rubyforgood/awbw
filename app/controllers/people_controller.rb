@@ -570,7 +570,7 @@ class PeopleController < ApplicationController
   # the duplicate's own other first name, so returning-person matching still finds them.
   def other_first_name_fallback(keep, delete)
     name = delete.first_name.presence
-    return unless name && keep.legal_first_name_differs?(name) && keep.other_first_name_open?
+    return unless name && keep.legal_first_name_differs?(name) && keep.other_first_name_blank_or_same?
     return if delete.legal_first_name.present? && keep.legal_first_name_differs?(delete.legal_first_name)
 
     name

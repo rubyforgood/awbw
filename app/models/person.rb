@@ -151,7 +151,7 @@ class Person < ApplicationRecord
     !Person.same_name?(name, first_name)
   end
 
-  def other_first_name_open?
+  def other_first_name_blank_or_same?
     legal_first_name.blank? || !legal_first_name_differs?(legal_first_name)
   end
 

@@ -78,11 +78,11 @@ RSpec.describe Person, type: :model do
     end
   end
 
-  describe "#other_first_name_open?" do
+  describe "#other_first_name_blank_or_same?" do
     it "is open when blank or holding the first name, and closed when it holds a different name" do
-      expect(build(:person, first_name: "Jenny", legal_first_name: nil)).to be_other_first_name_open
-      expect(build(:person, first_name: "Jenny", legal_first_name: "jenny")).to be_other_first_name_open
-      expect(build(:person, first_name: "Jenny", legal_first_name: "Jennifer")).not_to be_other_first_name_open
+      expect(build(:person, first_name: "Jenny", legal_first_name: nil)).to be_other_first_name_blank_or_same
+      expect(build(:person, first_name: "Jenny", legal_first_name: "jenny")).to be_other_first_name_blank_or_same
+      expect(build(:person, first_name: "Jenny", legal_first_name: "Jennifer")).not_to be_other_first_name_blank_or_same
     end
   end
 
