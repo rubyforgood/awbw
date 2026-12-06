@@ -208,27 +208,6 @@ class FmRolodex < ApplicationRecord
     fm_join("FirstName", "LastName") || (agency && "#{agency} (agency)") || fm_id
   end
 
-  # Staff often typed a nickname into MiddleName — "(Liz)", "\"JC\"" — which is no middle name.
-  NICKNAME_MARKS = /[()"“”]/
-  # Single quotes or backticks mark one only as a pair around the whole value ('Liz');
-  # a lone one is an okina or apostrophe that belongs to the name (Ka`iulani, O'Neil).
-  WRAPPED_NICKNAME = /\A\s*[`'‘].+[`'’]\s*\z/
-
-  def self.nickname?(middle_name)
-    middle_name.to_s.match?(NICKNAME_MARKS) || middle_name.to_s.match?(WRAPPED_NICKNAME)
-  end
-
-  def self.middle_name(value)
-    name = tidy_middle_name(value)
-    name if name&.match?(/\p{L}/) && !nickname?(name)
-  end
-
-  # A bare initial ("A") reads as one with its period ("A."), as most of the archive writes it.
-  def self.tidy_middle_name(value)
-    name = Person.normalize_name(value)
-    name&.match?(/\A\p{L}\z/) ? "#{name}." : name
-  end
-
   # Every record of `model` keyed by fm_id and grouped by the RolodexID it names, for a bulk
   # reader to hand to #preload_contacts so each row reads from memory.
   def self.contact_index(model)
