@@ -1,10 +1,10 @@
-name: "Merge preview warns when an other first name won't carry over"
+name: "Merge preview warns when a first name won't carry over"
 area: people
 display_status: admin_facing
 released_on: 2026-12-06
 pr_number: 3165
 summary: >-
-  When merging two people, the preview now flags a duplicate's other first name
-  that matches the keeper's first name, since the merge won't keep it.
+  When merging two people, the preview now says when the duplicate's first name
+  or other first name won't be kept, and what to change on the keeper to keep it.
 pro_tips:
-  - "To keep both, change the keeper's first name to the nickname on the merge preview before merging."
+  - "Keeper edits on the merge preview save as you type, so you can fix the keeper's names right there before merging."

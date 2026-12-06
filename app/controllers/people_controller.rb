@@ -539,6 +539,7 @@ class PeopleController < ApplicationController
   def person_merge_outcomes(keep, delete)
     outcomes = email_merge_outcomes(keep, delete).deep_merge(login_fold_outcomes(keep, delete))
     outcomes = outcomes.deep_merge(fields: legal_first_name_merge_outcome(keep, delete))
+    outcomes = outcomes.deep_merge(fields: first_name_merge_outcome(keep, delete))
     return outcomes unless combined_notes(keep, delete)
 
     outcomes.deep_merge(fields: { "notes" => { delete: "added to the keeper's notes" } })
@@ -549,6 +550,13 @@ class PeopleController < ApplicationController
     return {} if keep.legal_first_name_differs?(delete.legal_first_name)
 
     { "legal_first_name" => { delete: { text: "matches the keeper's first name, so it won't be kept. To keep both, change the keeper's first name.", loss: true } } }
+  end
+
+  def first_name_merge_outcome(keep, delete)
+    return {} if keep.legal_first_name.present? || delete.legal_first_name.present?
+    return {} if delete.first_name.blank? || Person.same_name?(keep.first_name, delete.first_name)
+
+    { "first_name" => { delete: { text: "won't be kept. To keep it, type it into the keeper's other first name.", loss: true } } }
   end
 
   # The deleted person's email column (primary first, then Email 2) whose address, with
