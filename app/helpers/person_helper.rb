@@ -107,11 +107,11 @@ module PersonHelper
   # A person card that links to the person's edit page instead of their profile,
   # for admin-facing contexts. No avatar — an uppercase "Edit" tag reads before
   # the name (layout: :prefix, "EDIT Jane Doe" on one line) or stacked above it
-  # (layout: :eyebrow). An optional subtitle (e.g. the person's email) renders on
+  # (layout: :eyebrow), or left off (layout: :plain). An optional subtitle (e.g. the person's email) renders on
   # its own line below, mirroring person_profile_button. Admin-facing, so it shows
   # the full name — the person's display-name preference (first-name-only, etc.)
   # governs public credits, not what an admin sees here.
-  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, show_title: true)
+  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, show_title: true, new_tab: false)
     padding = compact ? "px-2 py-1" : "px-4 py-2"
     name_text_size = compact ? "text-xs" : "text-sm"
 
@@ -131,6 +131,7 @@ module PersonHelper
     card = link_to edit_person_path(person, **path_params),
                   data: { turbo_prefetch: false }.merge(data),
                   title: (hover_title if show_title),
+                  target: ("_blank" if new_tab), rel: ("noopener" if new_tab),
                   class: "group flex items-center gap-2
                           #{padding} #{snapshot_link ? (compact ? "pr-7" : "pr-8") : ""} #{palette[:hover_bg]}
                           transition-colors duration-200
@@ -139,7 +140,9 @@ module PersonHelper
       name = content_tag(:span, full_name, class: "truncate font-semibold #{name_text_size} #{palette[:text]}")
       subtitle_tag = person_button_subtitle(subtitle)
 
-      if layout == :eyebrow
+      if layout == :plain
+        content_tag(:div, safe_join([ name, subtitle_tag ]), class: "flex flex-col leading-tight text-left min-w-0")
+      elsif layout == :eyebrow
         content_tag(:div, safe_join([ eyebrow, name, subtitle_tag ]), class: "flex flex-col leading-tight text-left min-w-0")
       else
         # Eyebrow to the left of a name/email column so the email reads parallel

@@ -468,6 +468,18 @@ RSpec.describe "Comments and communications", type: :request do
       expect(doc.at_css("##{ActionView::RecordIdentifier.dom_id(unknown)}").text).to include("stranger@example.com")
     end
 
+    it "makes each row's person a one-line card with the snapshot icon, not an Edit tag" do
+      comment = create(:comment, commentable: person, body: "Profile note", created_by: admin)
+
+      get comments_and_communications_path, headers: { "Turbo-Frame" => "comments_and_communications_results" }
+
+      row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(comment)}")
+      card = row.at_css("a[href='#{edit_person_path(person, return_to: 'comments_and_communications')}']")
+      expect(card["target"]).to eq("_blank")
+      expect(card.text).not_to match(/\bEdit\b/)
+      expect(row.at_css("a[href='#{person_snapshot_path(person)}']")).to be_present
+    end
+
     it "leaves the who-it's-about chip off a person's own feed" do
       create(:comment, commentable: person, body: "Profile note", created_by: admin)
 
