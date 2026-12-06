@@ -4,9 +4,12 @@ display_status: admin_facing
 released_on: 2026-12-06
 pr_number: 3166
 summary: >-
-  When someone already on file answers a form with a new preferred first name and
-  puts their name on file in Other first name, the form swaps them. Patricia
-  answering "Patty" / "Patricia" becomes Patty, with Patricia kept as Other first name.
+  When a returning person's email and last name match someone on file, and their
+  Other first name answer is the first name on file, a new preferred first name
+  replaces it. Patricia answering "Patty" / "Patricia" becomes Patty, with Patricia
+  kept as Other first name.
 pro_tips:
+  - "The email and last name must still match. A new email creates a new person, and nothing is swapped."
+  - "If Other first name already holds a different name, nothing is swapped."
   - "Every other answer still leaves an existing person's first and last name alone."
   - "The swap shows on the submission's What this submission changed page."
