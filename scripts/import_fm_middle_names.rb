@@ -1,22 +1,29 @@
 # One-off: fill people's blank middle name from the FileMaker Rolodex rows their codes
-# point to. See PersonServices::ImportFmMiddleNames.
+# point to. See PersonServices::ImportFmMiddleNames for what's left out and why.
 #
-# Dry-run by default. Set DRY_RUN=false to write changes.
+# Dry-run by default; lists every person in each outcome. Edit the settings below, or
+# override them with env vars when run with bin/rails runner (DRY_RUN=false, ACTOR_EMAIL=…,
+# SKIP=a,b).
+#
 #   bin/rails runner scripts/import_fm_middle_names.rb
-#   DRY_RUN=false bin/rails runner scripts/import_fm_middle_names.rb
+#   load "scripts/import_fm_middle_names.rb"   # from a Rails console
 
+# ---- Settings ---------------------------------------------------------------
 dry_run = ENV["DRY_RUN"] != "false"
-results = PersonServices::ImportFmMiddleNames.new(dry_run:).call.results
+# The login the changes are credited to; required to write.
+actor_email = ENV["ACTOR_EMAIL"]
+# FileMaker Rolodex IDs to leave as is: a placeholder and two surname particles fixed by hand.
+skip_ids = ENV["SKIP"]&.split(",")&.map(&:strip) || %w[17306 34815 17677]
+# -----------------------------------------------------------------------------
 
-{
-  filled: "Filled (first #{PersonServices::ImportFmMiddleNames::SAMPLE_SIZE} shown)",
-  already_set: "Already set",
-  kept: "Not applied — person already has a different middle name",
-  conflicting: "Not applied — FileMaker rows disagree",
-  nickname: "Not applied — FileMaker holds a nickname, not a middle name",
-  other_name_field: "Not applied — already their first name, other first name, or pronunciation"
-}.each do |outcome, heading|
-  puts "#{heading}: #{results[outcome][:count]}"
-  results[outcome][:sample].each { |line| puts "  #{line}" } unless outcome == :already_set
+actor = actor_email.presence && User.find_by!(email: actor_email)
+raise "Set actor_email to the login these changes are credited to." if !dry_run && actor.nil?
+
+puts "Crediting changes to #{actor.email}" if actor
+results = PersonServices::ImportFmMiddleNames.new(dry_run:, actor:, skip: skip_ids).call.results
+
+PersonServices::ImportFmMiddleNames::OUTCOMES.each do |outcome, heading|
+  puts "\n#{heading}: #{results[outcome][:count]}"
+  results[outcome][:lines].each { |line| puts "  #{line}" } unless outcome == :already_set
 end
-puts(dry_run ? "\nDRY RUN — nothing written. Set DRY_RUN=false to execute." : "\nDone.")
+puts(dry_run ? "\nDRY RUN — nothing written. Set dry_run = false to write." : "\nDone.")

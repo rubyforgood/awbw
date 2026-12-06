@@ -78,4 +78,45 @@ RSpec.describe PersonServices::ImportFmMiddleNames do
     expect(results.values.sum { |outcome| outcome[:count] }).to eq(1)
     expect(no_middle.reload.middle_name).to be_nil
   end
+
+  it "reports, without applying, a middle name that's already part of the last name" do
+    rolodex("00006", "Brito")
+    brito = create(:person, last_name: "Brito Greene", filemaker_code: "00006")
+
+    results = described_class.new(dry_run: false).call.results
+
+    expect(results[:in_last_name][:count]).to eq(1)
+    expect(brito.reload.middle_name).to be_nil
+  end
+
+  it "leaves people on the skip list alone" do
+    rolodex("00006", "X")
+    skipped = create(:person, filemaker_code: "00006")
+
+    results = described_class.new(dry_run: false, skip: [ "00006" ]).call.results
+
+    expect(results[:skipped][:count]).to eq(1)
+    expect(skipped.reload.middle_name).to be_nil
+  end
+
+  it "gives a bare initial its period" do
+    rolodex("00006", "A")
+    initial = create(:person, filemaker_code: "00006")
+
+    described_class.new(dry_run: false).call
+
+    expect(initial.reload.middle_name).to eq("A.")
+  end
+
+  it "saves each fill as the actor's edit, with an activity entry per person" do
+    actor = create(:user)
+
+    described_class.new(dry_run: false, actor:).call
+
+    expect(blank.reload.updated_by_id).to eq(actor.id)
+    entry = Ahoy::Event.where(name: "update.person", resource_id: blank.id).sole
+    expect(entry.user_id).to eq(actor.id)
+    expect(entry.properties["changes"]["middle_name"]).to eq({ "before" => nil, "after" => "Augusta" })
+    expect(Ahoy::Event.find_by!(name: "backfill.person_middle_name").user_id).to eq(actor.id)
+  end
 end

@@ -216,8 +216,14 @@ class FmRolodex < ApplicationRecord
   end
 
   def self.middle_name(value)
-    name = Person.normalize_name(value)
+    name = tidy_middle_name(value)
     name if name&.match?(/\p{L}/) && !nickname?(name)
+  end
+
+  # A bare initial ("A") reads as one with its period ("A."), as most of the archive writes it.
+  def self.tidy_middle_name(value)
+    name = Person.normalize_name(value)
+    name&.match?(/\A\p{L}\z/) ? "#{name}." : name
   end
 
   # Every record of `model` keyed by fm_id and grouped by the RolodexID it names, for a bulk
