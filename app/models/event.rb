@@ -7,9 +7,7 @@ class Event < ApplicationRecord
   # link is available to paid registrants.
   VIDEOCONFERENCE_JOIN_BUFFER = 30.minutes
 
-  # How long a finished event keeps a full card on the events index before it
-  # collapses into the compact archive list (admins only — they're the only ones
-  # who see past and unpublished events there).
+  # How long a finished event stays on the events index as a card; admins then see it in the archive list.
   CARD_ARCHIVE_AGE = 12.months
 
   # Display templates for the public show page. "none" is the plain current

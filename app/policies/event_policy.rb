@@ -53,17 +53,12 @@ class EventPolicy < ApplicationPolicy
   end
 
   # Owners see their own event's page unconditionally — same as an admin — so they
-  # can preview a draft (unpublished, not yet publicly visible) or a past event
-  # before anyone else can, which is what the layout-template previews rely on.
-  # Facilitators open any published past event, so a profile's past-event cards lead somewhere.
+  # can preview a draft (unpublished, not yet publicly visible) before anyone else
+  # can, which is what the layout-template previews rely on.
   def show?
     return true if admin? || owner?
 
-    if record.ended?
-      authenticated? && record.published? && (facilitator? || record.actively_registered?(user.person))
-    else
-      record.publicly_visible? || (authenticated? && record.published?)
-    end
+    visible_to_viewer?
   end
 
   # Who can see the public "Your event team" roster. Mirrors event visibility for
@@ -72,11 +67,7 @@ class EventPolicy < ApplicationPolicy
   def staff?
     return true if admin?
 
-    if record.ended?
-      authenticated? && record.published? && (facilitator? || record.actively_registered?(user.person))
-    else
-      record.publicly_visible? || (authenticated? && record.published?)
-    end
+    visible_to_viewer?
   end
 
   def register?
@@ -243,6 +234,12 @@ class EventPolicy < ApplicationPolicy
 
   private
 
+  def visible_to_viewer?
+    return false if record.ended? && !record.published?
+
+    record.publicly_visible? || (authenticated? && record.published?)
+  end
+
   def owner?
     return false unless authenticated?
     return false unless record.is_a?(Event)
@@ -259,6 +256,12 @@ class EventPolicy < ApplicationPolicy
   relation_scope do |relation|
     next relation if admin?
 
+    listed = ActiveRecord::Base.sanitize_sql_array([
+      "(events.end_date >= :now AND (events.registration_close_date IS NULL OR events.registration_close_date >= :now))
+       OR events.end_date BETWEEN :ended_cutoff AND :now",
+      now: Time.current, ended_cutoff: Event::CARD_ARCHIVE_AGE.ago
+    ])
+
     if authenticated?
       relation
         .joins(
@@ -272,18 +275,10 @@ class EventPolicy < ApplicationPolicy
           ])
         )
         .published
-        .where(
-          "(events.end_date >= :now AND (events.registration_close_date IS NULL OR events.registration_close_date >= :now))
-           OR people.id = :person_id",
-          now: Time.current,
-          person_id: user.person_id
-        )
+        .where("#{listed} OR people.id = :person_id", person_id: user.person_id)
         .distinct
     else
-      relation.publicly_visible
-              .published
-              .where("events.end_date >= ?", Time.current)
-              .where("events.registration_close_date IS NULL OR events.registration_close_date >= ?", Time.current)
+      relation.publicly_visible.published.where(listed)
     end
   end
 end

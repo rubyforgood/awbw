@@ -1,8 +1,0 @@
-name: "Ended events stay as cards for 12 months"
-area: events
-display_status: admin_facing
-released_on: 2026-12-06
-pr_number: 3064
-summary: >-
-  On the events index, admins see an ended event as a card for 12 months after
-  it ends. After that it moves to the "Drafts and past events" list.

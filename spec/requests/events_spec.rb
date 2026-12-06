@@ -129,6 +129,39 @@ RSpec.describe "Events", type: :request do
 
         expect(response.body).not_to include("unreconciled")
       end
+
+      it "shows signed-in users recently ended events they didn't register for" do
+        ended_event = create(:event, :published, :ended, title: "Recently ended workshop")
+        sign_in user
+        get events_path
+        expect(response.body).to include(ActionView::RecordIdentifier.dom_id(ended_event, :card))
+        expect(response.body).not_to include(new_event_public_registration_path(ended_event))
+      end
+
+      it "shows guests recently ended publicly visible events" do
+        ended_event = create(:event, :published, :ended, :publicly_visible)
+        get events_path
+        expect(response.body).to include(ActionView::RecordIdentifier.dom_id(ended_event, :card))
+      end
+
+      it "hides events that ended over 12 months ago" do
+        old_event = create(:event, :published, :publicly_visible,
+          start_date: 14.months.ago, end_date: 14.months.ago + 1.day, registration_close_date: 14.months.ago)
+        sign_in user
+        get events_path
+        expect(response.body).not_to include(ActionView::RecordIdentifier.dom_id(old_event, :card))
+      end
+
+      it "keeps a registered, ended card grey" do
+        registrant = create(:user, :with_person)
+        ended_event = create(:event, :published, start_date: 2.weeks.ago, end_date: 2.weeks.ago + 1.day)
+        create(:event_registration, event: ended_event, registrant: registrant.person, status: "registered")
+        sign_in registrant
+        get events_path
+        card = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(ended_event, :card)}")
+        expect(card["class"]).to include("bg-gray-100")
+        expect(card["class"]).not_to include("admin-only")
+      end
     end
 
     context "when user time_zone is set" do
@@ -189,13 +222,30 @@ RSpec.describe "Events", type: :request do
         expect(response).to have_http_status(:ok)
       end
 
-      it "redirects unregistered user" do
+      it "shows an unregistered user the page without a register button" do
         sign_in user
         get event_path(ended_event)
-        expect(response).to redirect_to(root_path)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Event ended")
+        expect(response.body).not_to include(event_registrant_registration_path(event_id: ended_event.id))
+        expect(response.body).not_to include(new_event_public_registration_path(ended_event))
       end
 
-      it "redirects unauthenticated user" do
+      it "shows a guest a publicly visible ended event" do
+        ended_event.update!(publicly_visible: true)
+        get event_path(ended_event)
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Event ended")
+      end
+
+      it "shows a guest with a registration token the ticket button" do
+        ended_event.update!(publicly_visible: true)
+        registration = create(:event_registration, event: ended_event, status: "registered")
+        get event_path(ended_event, reg: registration.slug)
+        expect(response.body).to include(registration_ticket_path(registration.slug))
+      end
+
+      it "redirects a guest from an ended event that isn't publicly visible" do
         get event_path(ended_event)
         expect(response).to redirect_to(root_path)
       end
