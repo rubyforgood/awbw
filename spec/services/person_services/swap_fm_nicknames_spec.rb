@@ -37,6 +37,17 @@ RSpec.describe PersonServices::SwapFmNicknames do
     expect(james.reload).to have_attributes(first_name: "JC", legal_first_name: "James")
   end
 
+  it "credits each change and the summary event to the actor" do
+    rolodex("00001", "Patricia", "(Patty)")
+    patricia = person("00001", "Patricia")
+    actor = create(:user)
+
+    described_class.new(dry_run: false, actor:).call
+
+    expect(patricia.reload.updated_by_id).to eq(actor.id)
+    expect(Ahoy::Event.find_by!(name: "backfill.person_fm_nickname_swap").user_id).to eq(actor.id)
+  end
+
   it "swaps a nickname someone put in other first name" do
     rolodex("00001", "Elizabeth", "(Liz)")
     elizabeth = person("00001", "Elizabeth", legal_first_name: "Liz")

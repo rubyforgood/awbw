@@ -4,17 +4,21 @@
 #
 # Dry-run by default; prints each person's names before → after, new values in green
 # (or starred when piped to a file). Set DRY_RUN=false to write.
+# ACTOR_EMAIL names the login the changes are credited to (required to write).
 # Per-row exceptions take comma-separated FileMaker Rolodex IDs:
 #   SKIP=…           leave as is
 #   PRONUNCIATION=…  the bracketed value is how to say the first name
 #   OTHER_NAME=…     the bracketed value is the formal name; the first name stays
 #
 #   bin/rails runner scripts/swap_fm_nicknames.rb
-#   DRY_RUN=false SKIP=… bin/rails runner scripts/swap_fm_nicknames.rb
+#   DRY_RUN=false ACTOR_EMAIL=… SKIP=… bin/rails runner scripts/swap_fm_nicknames.rb
 
 ids = ->(name) { ENV[name].to_s.split(",").map(&:strip).reject(&:empty?) }
 dry_run = ENV["DRY_RUN"] != "false"
-service = PersonServices::SwapFmNicknames.new(dry_run:, skip: ids["SKIP"], pronunciation: ids["PRONUNCIATION"],
+actor = ENV["ACTOR_EMAIL"].presence && User.find_by!(email: ENV["ACTOR_EMAIL"])
+abort "Set ACTOR_EMAIL to the login these changes are credited to." if !dry_run && actor.nil?
+puts "Crediting changes to #{actor.email}" if actor
+service = PersonServices::SwapFmNicknames.new(dry_run:, actor:, skip: ids["SKIP"], pronunciation: ids["PRONUNCIATION"],
                                               other_name: ids["OTHER_NAME"]).call
 
 fields = PersonServices::SwapFmNicknames::NAME_FIELDS

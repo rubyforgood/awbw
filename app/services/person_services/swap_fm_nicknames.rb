@@ -6,6 +6,8 @@ module PersonServices
   # stripped. Only people whose names still match what FileMaker gave them change;
   # everyone else is reported. A dry run reports what it would write.
   #
+  # The actor (a User) is stamped as each changed person's updater and on the summary event.
+  #
   # Per-row exceptions, each a list of FmRolodex IDs:
   #   skip:          leave the person as is
   #   pronunciation: the bracketed value is how to say the first name
@@ -29,8 +31,9 @@ module PersonServices
 
     attr_reader :changes
 
-    def initialize(dry_run: true, skip: [], pronunciation: [], other_name: [])
+    def initialize(dry_run: true, actor: nil, skip: [], pronunciation: [], other_name: [])
       @dry_run = dry_run
+      @actor = actor
       @skip = skip.to_set
       @pronunciation = pronunciation.to_set
       @other_name = other_name.to_set
@@ -118,14 +121,18 @@ module PersonServices
         person = change.person
         person.assign_attributes(change.attributes)
         if person.valid?
-          person.update_columns(change.attributes.to_h { |attribute, _| [ attribute, person[attribute] ] })
+          person.update_columns(change.attributes.to_h { |attribute, _| [ attribute, person[attribute] ] }.merge(stamps))
           change
         else
           person.restore_attributes
           change.with(outcome: :skipped, reason: person.errors.full_messages.to_sentence)
         end
       end
-      Ahoy::Tracker.new.track("backfill.person_fm_nickname_swap", counts)
+      Ahoy::Tracker.new(user: @actor).track("backfill.person_fm_nickname_swap", counts)
+    end
+
+    def stamps
+      @actor ? { updated_by_id: @actor.id, updated_at: Time.current } : {}
     end
   end
 end
