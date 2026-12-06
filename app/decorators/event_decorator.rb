@@ -2,6 +2,9 @@ class EventDecorator < ApplicationDecorator
   decorates_association :bookmarkable
 
   LEGACY_CTA_FONT = "font-family: 'Telefon Bold', sans-serif;".freeze
+  ENDED_NOTICE_BASE = "inline-flex items-center justify-center gap-3 rounded-xl border-2 px-6 py-3 text-center text-xl font-bold uppercase tracking-wide shadow-sm sm:text-2xl".freeze
+  ENDED_NOTICE_ON_LIGHT = "border-brand-rust bg-white text-brand-rust".freeze
+  ENDED_NOTICE_ON_DARK = "border-brand-yellow-400 bg-brand-navy-950/40 text-brand-yellow-400".freeze
 
   def videoconference_domain
     URI.parse(videoconference_url).host&.split(".")&.[](-2)&.capitalize rescue "video call"
@@ -499,6 +502,16 @@ class EventDecorator < ApplicationDecorator
     return h.brand_cta_classes(register: register, extra: "px-10 py-3 text-2xl") if branded_page?
 
     h.button_classes(register ? :accent : :success, size: nil, extra: "px-10 py-2 text-2xl uppercase")
+  end
+
+  # The hero's text column is left-aligned, so its actions line up with the title.
+  def cta_align_class
+    display_template == "hero" ? "items-start" : "items-center"
+  end
+
+  def ended_notice_classes
+    tone = display_template == "hero" ? ENDED_NOTICE_ON_DARK : ENDED_NOTICE_ON_LIGHT
+    [ ENDED_NOTICE_BASE, tone, ("font-display" if branded_page?) ].compact.join(" ")
   end
 
   # The legacy buttons carry the Telefon Bold face inline; the brand CTA gets it

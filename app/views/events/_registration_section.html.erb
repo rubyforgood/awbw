@@ -4,10 +4,13 @@
 <% slug_registration = params[:reg].present? ? EventRegistration.find_by(slug: params[:reg], event_id: event.id) : nil %>
 <% slug_registered = slug_registration&.active? %>
 <% slug_cancelled = slug_registration.present? && slug_registration.status == "cancelled" %>
-<%= tag.div id: dom_id(event.object, "registration_section_#{instance}"), class: "registration-section flex flex-col items-center gap-4 mb-6" do %>
-  <div class="flex flex-col items-center justify-center gap-3">
+<%= tag.div id: dom_id(event.object, "registration_section_#{instance}"), class: "registration-section flex flex-col #{event.cta_align_class} gap-4 mb-6" do %>
+  <div class="flex flex-col <%= event.cta_align_class %> justify-center gap-3">
     <% if event.ended? %>
-      <span class="text-2xl font-bold text-gray-400 italic">Event ended</span>
+      <p class="<%= event.ended_notice_classes %>" style="<%= event.cta_style %>">
+        <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
+        Event ended
+      </p>
     <% elsif !registered && !slug_registered %>
       <% if slug_cancelled && event.registerable? %>
         <%= button_to "Register again", registration_reactivate_path(slug_registration.slug),
@@ -49,7 +52,7 @@
   <% if (registered || slug_registered) && !event.ended? %>
     <!-- CALENDAR LINKS -->
     <% calendar_registration = registered ? event.active_registration_for(current_user&.person) : slug_registration %>
-    <div class="mt-4 flex flex-col items-center">
+    <div class="mt-4 flex flex-col <%= event.cta_align_class %>">
       <div class="mb-2 flex items-center gap-1">
         <p class="text-xs font-bold tracking-wide text-gray-400 uppercase">
           Add to Your Calendar
