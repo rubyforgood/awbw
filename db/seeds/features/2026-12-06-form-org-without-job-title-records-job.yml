@@ -1,0 +1,11 @@
+name: "A form that names an organization records a job there, even without a job title"
+area: people
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3029
+summary: >-
+  When someone's form names their organization but leaves the job title blank,
+  they still get a job affiliation there, untitled. A later form with a job title
+  fills it in instead of adding a second job.
+pro_tips:
+  - "A job title of exactly \"Facilitator\" counts as blank — Facilitator affiliations come from attendance or a reinstatement."
