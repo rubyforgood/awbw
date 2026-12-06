@@ -1,0 +1,9 @@
+name: "Open a person's snapshot from registrant and user lists"
+area: people
+display_status: admin_facing
+released_on: 2026-11-25
+pr_number: 3056
+action_path: "/event_registrations"
+summary: >-
+  Person buttons on the registrants, registrations, CE registrations, and users
+  lists carry the snapshot icon, so you can peek at someone without leaving the list.

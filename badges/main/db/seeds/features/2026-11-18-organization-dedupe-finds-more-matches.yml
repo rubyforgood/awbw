@@ -1,0 +1,12 @@
+name: "Organization dedupe finds more matches, grouped by why"
+area: people
+display_status: admin_facing
+released_on: 2026-11-18
+pr_number: 3015
+action_path: "/organizations/dedupe_index"
+summary: >-
+  The organization dedupe list catches more likely duplicates, like spelling
+  differences, typos, program rows of one organization, and shared phone numbers
+  or websites. Matches are grouped by the reason, with staff-marked duplicates first.
+pro_tips:
+  - "Rows staff marked \"Do Not Use\" or \"DELETE\" show up under staff-marked duplicates."

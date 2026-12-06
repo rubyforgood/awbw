@@ -1,0 +1,11 @@
+name: "Pay a membership invoice and turn on autopay in one step"
+area: payments
+display_status: admin_facing
+released_on: 2026-11-16
+pr_number: 3007
+action_path: "/memberships"
+summary: >-
+  A membership invoice offers "Pay and Subscribe" next to "Pay now". It pays the
+  invoice and saves the card, so later invoices are charged automatically.
+pro_tips:
+  - "Set how many days before the due date autopay charges in App settings (Autopay window)."

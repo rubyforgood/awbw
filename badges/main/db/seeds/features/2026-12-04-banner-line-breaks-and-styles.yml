@@ -1,0 +1,9 @@
+name: "Line breaks and styles in banners"
+area: communications
+display_status: admin_facing
+released_on: 2026-12-04
+pr_number: 3150
+action_path: "/banners"
+summary: >-
+  Banner text accepts <b>, <br>, and inline styles on top of links, so you can
+  bold, break lines, or color part of a banner.
