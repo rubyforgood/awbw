@@ -37,7 +37,7 @@ RSpec.describe PersonServices::SwapFmNicknames do
     expect(james.reload).to have_attributes(first_name: "JC", legal_first_name: "James")
   end
 
-  it "credits each change and the summary event to the actor" do
+  it "saves each change as the actor's edit, with an activity entry per person" do
     rolodex("00001", "Patricia", "(Patty)")
     patricia = person("00001", "Patricia")
     actor = create(:user)
@@ -45,7 +45,20 @@ RSpec.describe PersonServices::SwapFmNicknames do
     described_class.new(dry_run: false, actor:).call
 
     expect(patricia.reload.updated_by_id).to eq(actor.id)
+    entry = Ahoy::Event.where(name: "update.person", resource_id: patricia.id).sole
+    expect(entry.user_id).to eq(actor.id)
+    expect(entry.properties["changes"]["first_name"]).to eq({ "before" => "Patricia", "after" => "Patty" })
     expect(Ahoy::Event.find_by!(name: "backfill.person_fm_nickname_swap").user_id).to eq(actor.id)
+  end
+
+  it "reports a value the save would drop as a repeat of the first name" do
+    rolodex("00001", "Tina", "(Tina)")
+    tina = person("00001", "Tina")
+
+    service = described_class.new(dry_run: false, other_name: [ "00001" ]).call
+
+    expect(service.changes.sole).to have_attributes(outcome: :skipped, reason: /would be dropped/)
+    expect(tina.reload.legal_first_name).to be_nil
   end
 
   it "swaps a nickname someone put in other first name" do

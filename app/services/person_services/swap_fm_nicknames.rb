@@ -6,7 +6,8 @@ module PersonServices
   # stripped. Only people whose names still match what FileMaker gave them change;
   # everyone else is reported. A dry run reports what it would write.
   #
-  # The actor (a User) is stamped as each changed person's updater and on the summary event.
+  # Each change is saved as an edit by the actor (a User): they're stamped as the updater
+  # and credited on every person's update.person activity entry and the summary event.
   #
   # Per-row exceptions, each a list of FmRolodex IDs:
   #   skip:          leave the person as is
@@ -19,6 +20,7 @@ module PersonServices
       end
     end
     NAME_FIELDS = %w[first_name legal_first_name middle_name last_name pronunciation].freeze
+    SOURCE = "swap_fm_nicknames".freeze
 
     OUTCOMES = {
       swap: "Swap: nickname becomes first name, FileMaker first name becomes other first name",
@@ -112,27 +114,35 @@ module PersonServices
       left.to_s.squish.casecmp?(right.to_s.squish)
     end
 
-    # Validated like any edit (a locked or duplicate name fails and is reported), then
-    # written without callbacks so the run logs one summary event, not one per person.
+    # Each person saves like an edit made by the actor, so the save stamps them as the
+    # updater and logs an update.person activity entry, before and after, under their
+    # login; a locked or duplicate name fails and is reported. A value the save would
+    # drop (an other first name matching the first name) is reported rather than lost.
     def apply
-      @changes.map! do |change|
-        next change if change.attributes.empty?
-
-        person = change.person
-        person.assign_attributes(change.attributes)
-        if person.valid?
-          person.update_columns(change.attributes.to_h { |attribute, _| [ attribute, person[attribute] ] }.merge(stamps))
-          change
-        else
-          person.restore_attributes
-          change.with(outcome: :skipped, reason: person.errors.full_messages.to_sentence)
-        end
+      tracker = Ahoy::Tracker.new(user: @actor)
+      Current.set(user: @actor, source: SOURCE) do
+        @changes.map! { |change| write(change) }
+        Analytics::LifecycleBuffer.flush_to(tracker)
       end
-      Ahoy::Tracker.new(user: @actor).track("backfill.person_fm_nickname_swap", counts)
+      tracker.track("backfill.person_fm_nickname_swap", counts)
     end
 
-    def stamps
-      @actor ? { updated_by_id: @actor.id, updated_at: Time.current } : {}
+    def write(change)
+      return change if change.attributes.empty?
+
+      person = change.person
+      person.assign_attributes(change.attributes)
+      reason = dropped(person, change) || (person.errors.full_messages.to_sentence unless person.save)
+      return change unless reason
+
+      person.restore_attributes
+      change.with(outcome: :skipped, reason:)
+    end
+
+    def dropped(person, change)
+      person.validate
+      lost = change.attributes.keys.select { |attribute| person[attribute].blank? }
+      "#{lost.map { |attribute| Person.human_attribute_name(attribute).downcase }.to_sentence} would be dropped as a repeat of the first name" if lost.any?
     end
   end
 end

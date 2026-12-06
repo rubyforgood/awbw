@@ -3,23 +3,32 @@
 # quotes stripped. See PersonServices::SwapFmNicknames for the rules.
 #
 # Dry-run by default; prints each person's names before → after, new values in green
-# (or starred when piped to a file). Set DRY_RUN=false to write.
-# ACTOR_EMAIL names the login the changes are credited to (required to write).
-# Per-row exceptions take comma-separated FileMaker Rolodex IDs:
-#   SKIP=…           leave as is
-#   PRONUNCIATION=…  the bracketed value is how to say the first name
-#   OTHER_NAME=…     the bracketed value is the formal name; the first name stays
+# (or starred when piped to a file). Edit the settings below, or override them with
+# env vars when run with bin/rails runner (DRY_RUN=false, ACTOR_EMAIL=…, SKIP=a,b, …).
 #
 #   bin/rails runner scripts/swap_fm_nicknames.rb
-#   DRY_RUN=false ACTOR_EMAIL=… SKIP=… bin/rails runner scripts/swap_fm_nicknames.rb
+#   load "scripts/swap_fm_nicknames.rb"   # from a Rails console
 
-ids = ->(name) { ENV[name].to_s.split(",").map(&:strip).reject(&:empty?) }
+env_ids = ->(name) { ENV[name]&.split(",")&.map(&:strip)&.reject(&:empty?) }
+
+# ---- Settings ---------------------------------------------------------------
 dry_run = ENV["DRY_RUN"] != "false"
-actor = ENV["ACTOR_EMAIL"].presence && User.find_by!(email: ENV["ACTOR_EMAIL"])
-abort "Set ACTOR_EMAIL to the login these changes are credited to." if !dry_run && actor.nil?
+# The login the changes are credited to; required to write.
+actor_email = ENV["ACTOR_EMAIL"]
+# FileMaker Rolodex IDs to leave as is: a value that isn't a name, and an honorific.
+skip_ids = env_ids["SKIP"] || %w[07714 43432]
+# FileMaker Rolodex IDs whose bracketed value is how to say the first name.
+pronunciation_ids = env_ids["PRONUNCIATION"] || %w[27275]
+# FileMaker Rolodex IDs whose bracketed value is the formal name; the first name stays.
+other_name_ids = env_ids["OTHER_NAME"] || %w[32716 43640 29782 08578 35303]
+# -----------------------------------------------------------------------------
+
+actor = actor_email.presence && User.find_by!(email: actor_email)
+raise "Set actor_email to the login these changes are credited to." if !dry_run && actor.nil?
+
 puts "Crediting changes to #{actor.email}" if actor
-service = PersonServices::SwapFmNicknames.new(dry_run:, actor:, skip: ids["SKIP"], pronunciation: ids["PRONUNCIATION"],
-                                              other_name: ids["OTHER_NAME"]).call
+service = PersonServices::SwapFmNicknames.new(dry_run:, actor:, skip: skip_ids, pronunciation: pronunciation_ids,
+                                              other_name: other_name_ids).call
 
 fields = PersonServices::SwapFmNicknames::NAME_FIELDS
 labels = [ "First", "Other first", "Middle", "Last", "Pronunciation" ]
