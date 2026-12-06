@@ -31,6 +31,7 @@ class WorkshopSearchService
   def call
     filter_by_params
     order_by_params
+    rank_title_matches_first
     resolve_ids_order
     self # <- returns the WorkshopSearchService instance itself
   end
@@ -252,6 +253,12 @@ class WorkshopSearchService
     end
   end
 
+
+  def rank_title_matches_first
+    return if params[:sort].present?
+
+    @workshops = @workshops.matches_first(:title, params[:query])
+  end
 
   # --- Handle distinct + order by FIELD(id, ...) for complex joins ---
   def resolve_ids_order

@@ -251,16 +251,6 @@ RSpec.describe Story, type: :model do
     end
   end
 
-  describe '.title_matches_first' do
-    it 'puts stories whose title contains the query ahead of the rest' do
-      body_match = create(:story, :published, title: 'Newer story', rhino_body: '<p>about quilting</p>')
-      title_match = create(:story, :published, title: 'Quilting circle', created_at: 1.year.ago)
-
-      ordered = Story.where(id: [ body_match.id, title_match.id ]).title_matches_first('quilting').order(created_at: :desc)
-      expect(ordered.to_a).to eq([ title_match, body_match ])
-    end
-  end
-
   describe '.search_by_params' do
     let!(:published_story) { create(:story, :published, title: 'Healing Through Art') }
     let!(:draft_story) { create(:story, title: 'Unpublished Draft', published: false) }

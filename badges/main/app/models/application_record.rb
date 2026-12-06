@@ -22,6 +22,18 @@ class ApplicationRecord < ActiveRecord::Base
     identifier_ids.empty? ? text_matches : where(id: text_matches.select(:id)).or(where(id: identifier_ids))
   end
 
+  # Leads a search's results with records whose column is the query exactly, then those
+  # containing it, keeping the relation's existing order after that.
+  def self.matches_first(column, query)
+    query = query.to_s.strip
+    return all if query.blank?
+
+    column = "#{quoted_table_name}.#{connection.quote_column_name(column)}"
+    rank = sanitize_sql_array([ "CASE WHEN #{column} = ? THEN 0 WHEN #{column} LIKE ? THEN 1 ELSE 2 END",
+                                query, "%#{sanitize_sql_like(query)}%" ])
+    reorder(Arel.sql(rank), *all.order_values)
+  end
+
   def bookmarks_count
     if self.respond_to?(:bookmarks)
       self.bookmarks.length
