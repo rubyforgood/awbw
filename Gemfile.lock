@@ -161,6 +161,14 @@ GEM
     country_select (11.0.0)
       countries (> 6.0, < 9.0)
     crass (1.0.8)
+    cruise (0.3.0)
+    cruise (0.3.0-aarch64-linux-gnu)
+    cruise (0.3.0-aarch64-linux-musl)
+    cruise (0.3.0-arm-linux-gnu)
+    cruise (0.3.0-arm64-darwin)
+    cruise (0.3.0-x86_64-darwin)
+    cruise (0.3.0-x86_64-linux-gnu)
+    cruise (0.3.0-x86_64-linux-musl)
     css_parser (3.3.0)
       addressable
       base64
@@ -233,6 +241,14 @@ GEM
       google-protobuf (~> 4.26)
     groupdate (6.7.0)
       activesupport (>= 7.1)
+    herb (0.11.3-aarch64-linux-gnu)
+    herb (0.11.3-aarch64-linux-musl)
+    herb (0.11.3-arm-linux-gnu)
+    herb (0.11.3-arm-linux-musl)
+    herb (0.11.3-arm64-darwin)
+    herb (0.11.3-x86_64-darwin)
+    herb (0.11.3-x86_64-linux-gnu)
+    herb (0.11.3-x86_64-linux-musl)
     honeybadger (6.4.0)
       logger
       ostruct
@@ -611,6 +627,11 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
+    reactionview (0.6.2)
+      actionview (>= 7.0)
+      cruise (>= 0.3.0)
+      herb (>= 0.11.3)
+      websocket (~> 1.2)
     regexp_parser (2.11.3)
     reline (0.6.3)
       io-console (~> 0.5)
@@ -798,6 +819,7 @@ DEPENDENCIES
   feature_flipper
   geocoder
   groupdate
+  herb (~> 0.11.3)
   honeybadger (~> 6.4)
   httparty
   image_processing (>= 2.0.3)
@@ -822,6 +844,7 @@ DEPENDENCIES
   puma (~> 7.2, >= 7.2.3)
   rack-mini-profiler (~> 4.0)
   rails (~> 8.1.0)
+  reactionview (~> 0.6.2)
   rspec-rails
   rubocop-rails-omakase
   ruby-vips
@@ -889,6 +912,14 @@ CHECKSUMS
   countries (8.1.0) sha256=4d6b318b8e906f1f769d5c021c13a418d33e917dc96ceb625a91d8e7ab2d192e
   country_select (11.0.0) sha256=0ab0a385fa70eadc71473af4b21b9b4d09f75660cc1c282a5bf6ec873719204b
   crass (1.0.8) sha256=7a0145c7a2c59f8e7923b3a69ce819c444823a00a5127d805298fea13be24efe
+  cruise (0.3.0) sha256=db75b7c589d1746965708bb82433591647ee32d77690fe7c42582352e0851e43
+  cruise (0.3.0-aarch64-linux-gnu) sha256=99c96550a7d2e740212978770d3867837371de335cd866e4755abd34b8428838
+  cruise (0.3.0-aarch64-linux-musl) sha256=a23e5c415f491a3480eff71f1a07692d7fc1bac39a316c04fb3726faec620d87
+  cruise (0.3.0-arm-linux-gnu) sha256=c266461d7ab6422afd8f3504d9b67ebc0db2c2116750d2b4eb32c7103bf42d3e
+  cruise (0.3.0-arm64-darwin) sha256=6bb8bbef2ab7b4103849e1809435aa1922d07ec5e2c766a525626c41682ab5ff
+  cruise (0.3.0-x86_64-darwin) sha256=5dcf048c20cfcaf208cdcdd6ddfd4410acb431ff18a84bd7441bba0c8b8d6b83
+  cruise (0.3.0-x86_64-linux-gnu) sha256=a7bdd7c72307a450a9d37f3c7a90c118230ea6122663b32b8c8e52cad32adfa8
+  cruise (0.3.0-x86_64-linux-musl) sha256=54ed6809f1d476bf99a3043bc256cca0efed8bbc9df93a55f4e49eac2bbcb7f4
   css_parser (3.3.0) sha256=79ba7fc428b18d2a085bcb6f310193f957afc30a7df9be2701419abc1a83d7ca
   csv (3.3.6) sha256=aba61e7e507a66f03d45cb1f3c4b6359861c3504038b422962875dce099e4456
   date (3.5.1) sha256=750d06384d7b9c15d562c76291407d89e368dda4d4fff957eb94962d325a0dc0
@@ -927,6 +958,14 @@ CHECKSUMS
   google-protobuf (4.33.5) sha256=1b64fb774c101b23ac3f6923eca24be04fd971635d235c4cd4cfe0d752620da0
   googleapis-common-protos-types (1.22.0) sha256=f97492b77bd6da0018c860d5004f512fe7cd165554d7019a8f4df6a56fbfc4c7
   groupdate (6.7.0) sha256=beaa8d5bf3856814681914a1d4a20e77436a2214b85d0017dc2ea5c355fb6777
+  herb (0.11.3-aarch64-linux-gnu) sha256=cf0ff5ea95df4709c4afe6f5f0c574c5943a7c3eff1b4eee745af77359d2d8b0
+  herb (0.11.3-aarch64-linux-musl) sha256=f0b2cdb5be9f444a55978ac5cf5769da18b6c3ff093c4d43e02d9b0286dc0ea7
+  herb (0.11.3-arm-linux-gnu) sha256=fcbd9c6d38d733d8f57f691c807358fa9bafe9d0d46bdac644ad5502f6ff408a
+  herb (0.11.3-arm-linux-musl) sha256=db0fe7ec45d88c2f3e865b1216ba248edce6a107c5d400252d14d73ddf1190e9
+  herb (0.11.3-arm64-darwin) sha256=2455cb33c85056aee29b72759ac272c63daa77f95c40d15c134b27cb462dfbb6
+  herb (0.11.3-x86_64-darwin) sha256=f67dc74663fd3247f8cbaaf8d9cd5693b740b785130b336e2f08428beb9f8264
+  herb (0.11.3-x86_64-linux-gnu) sha256=a1f5d4b26cb097ce1d6785c7dd24f4551c43cf3d5713d1aa1898f440b86d2799
+  herb (0.11.3-x86_64-linux-musl) sha256=af5634e0402d8e552bd5d0b332016852d34967d5d48aa9c432572608fe3070fe
   honeybadger (6.4.0) sha256=655c4f5c134697ba7aba875ce82a848a30fa15baf8d635a38700d97278d87a43
   htmlentities (4.4.2) sha256=bbafbdf69f2eca9262be4efef7e43e6a1de54c95eb600f26984f71d2fe96c5c3
   http (5.3.1) sha256=c50802d8e9be3926cb84ac3b36d1a31fbbac383bc4cbecdce9053cb604231d7d
@@ -1066,6 +1105,7 @@ CHECKSUMS
   rb-inotify (0.11.1) sha256=a0a700441239b0ff18eb65e3866236cd78613d6b9f78fea1f9ac47a85e47be6e
   rbs (4.1.0) sha256=8baba59008b0643b4ba2090e9b1d0149655b0bbd42eb2ffe42b1d0eb6923fd72
   rdoc (8.0.0) sha256=03bf8c08a9639658855a0cfd77c0abca8325c227693f7f33f82957811348c469
+  reactionview (0.6.2) sha256=1ce90697043b7889ea7b2cad6bacc5bf09f10818cf5a13b12c91d1df04b9de81
   regexp_parser (2.11.3) sha256=ca13f381a173b7a93450e53459075c9b76a10433caadcb2f1180f2c741fc55a4
   reline (0.6.3) sha256=1198b04973565b36ec0f11542ab3f5cfeeec34823f4e54cebde90968092b1835
   request_store (1.7.0) sha256=e1b75d5346a315f452242a68c937ef8e48b215b9453a77a6c0acdca2934c88cb

@@ -1,0 +1,11 @@
+name: "Contact form emails read as plain text in communications"
+area: communications
+display_status: admin_facing
+released_on: 2026-12-04
+pr_number: 3142
+action_path: "/comments_and_communications"
+summary: >-
+  Contact form emails show as readable text in Comments & communications
+  instead of raw email code. Reminder emails show apostrophes and ampersands
+  instead of codes like &#39;, and older event emails put each date on its
+  own line.

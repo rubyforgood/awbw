@@ -5,7 +5,8 @@ module Analytics
   # "Associated records" panel — plus the records that only reach a person
   # through a parent (registration children, the money ledger, form answers and
   # their uploads, agreement responses). Powers the person edit "History" card
-  # and the `person_id` filter on the admin Ahoy activities index.
+  # and the `person_id` filter on the admin Ahoy activities index; #change_log
+  # narrows it to the person and their affiliations for the edit page.
   class PersonActivityEvents
     # A lifecycle event records the STI subclass it was fired on ("CashPayment"),
     # never the base class, so each subclass needs its own key against the same ids.
@@ -40,6 +41,7 @@ module Analytics
       "TopicSubscription" => { "person_id" => "Person" },
       "CommunityNews" => { "author_id" => "Person" },
       "Resource" => { "author_id" => "Person" },
+      "VideoRecording" => { "author_id" => "Person" },
       "Story" => { "author_id" => "Person" },
       "StoryIdea" => { "created_by_id" => "User" },
       "Workshop" => { "author_id" => "Person" },
@@ -64,6 +66,12 @@ module Analytics
 
     def count
       relation.count
+    end
+
+    def change_log
+      Ahoy::Event.where(resource_type: "Person", resource_id: @person.id)
+        .or(Ahoy::Event.where(resource_type: "Affiliation", resource_id: @person.affiliations.select(:id)))
+        .or(Ahoy::Event.where(resource_type: "Affiliation", resource_id: deleted_affiliation_ids))
     end
 
     # destroy.comment events for comments deleted while on the person's records,
@@ -159,6 +167,12 @@ module Analytics
       )
     end
 
+    def deleted_affiliation_ids
+      Ahoy::Event.where(name: "destroy.affiliation")
+        .where(owner_condition("Affiliation", "person_id", [ @person.id ]))
+        .distinct.pluck(:resource_id)
+    end
+
     def comment_aggregator
       @comment_aggregator ||= PersonCommentAggregator.new(@person)
     end
@@ -235,6 +249,7 @@ module Analytics
         "TopicSubscription" => @person.topic_subscriptions.select(:id),
         "CommunityNews" => @person.community_news_as_author.select(:id),
         "Resource" => @person.resources_as_author.select(:id),
+        "VideoRecording" => @person.video_recordings_as_author.select(:id),
         "Story" => @person.stories_as_author.select(:id),
         "StoryIdea" => StoryIdea.created_by_person(@person.id).select(:id),
         "Workshop" => @person.workshops_as_author.select(:id),

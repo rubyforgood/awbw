@@ -2,18 +2,19 @@
     #1944). Both the original and the new event's registration have their own
     ticket; this explains, on each, where the money/scholarship/CE live and where
     attendance + the certificate are earned — so attendee and staff see accurate
-    info on both. Takes `event_registration`. %>
-<% if event_registration.transferred_in? && (source = event_registration.transferred_from_registration) %>
-  <div class="mb-4 flex items-start gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">
-    <i class="fa-solid fa-right-to-bracket mt-0.5 text-teal-600"></i>
+    info on both. A middle stop of a chain reads as transferred out, pointing at the
+    latest registration; one sent back points at the registration it went back to.
+    Takes `event_registration`. %>
+<% if (returned_to = event_registration.returned_to_registration) %>
+  <div class="mb-4 flex items-start gap-3 rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
+    <i class="fa-solid fa-rotate-left mt-0.5 text-purple-600"></i>
     <div>
-      You transferred into <strong><%= event_registration.event.decorate.title_with_month_year %></strong>.<br>
-      Your earlier payments, scholarship, and continuing-education records stay on your
-      <%= link_to "original registration", registration_ticket_path(source.slug), class: "font-semibold underline" %>.<br>
-      Any balance left is paid here, and your attendance and certificate are earned at this event.
+      You went back to
+      <%= link_to "your #{returned_to.event.title} registration", registration_ticket_path(returned_to.slug), class: "font-semibold underline" %>.<br>
+      Attend there and earn your certificate at that event, and pay any balance left there.
     </div>
   </div>
-<% elsif event_registration.transferred_out? && (destination = event_registration.transferred_to_registration) %>
+<% elsif event_registration.transferred_out? && (destination = event_registration.current_registration) != event_registration %>
   <div class="mb-4 flex items-start gap-3 rounded-lg border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900">
     <i class="fa-solid fa-right-from-bracket mt-0.5 text-purple-600"></i>
     <div>
@@ -21,6 +22,16 @@
       <%= link_to "your new registration", registration_ticket_path(destination.slug), class: "font-semibold underline" %>.<br>
       Attend there and earn your certificate at that event, and pay any balance left there.<br>
       Your earlier payments, scholarship, and continuing-education records remain here.
+    </div>
+  </div>
+<% elsif event_registration.transferred_in? && (source = event_registration.transferred_from_registration) %>
+  <div class="mb-4 flex items-start gap-3 rounded-lg border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900">
+    <i class="fa-solid fa-right-to-bracket mt-0.5 text-teal-600"></i>
+    <div>
+      You transferred into <strong><%= event_registration.event.decorate.title_with_month_year %></strong>.<br>
+      Your earlier payments, scholarship, and continuing-education records stay on your
+      <%= link_to "original registration", registration_ticket_path(source.slug), class: "font-semibold underline" %>.<br>
+      Any balance left is paid here, and your attendance and certificate are earned at this event.
     </div>
   </div>
 <% end %>

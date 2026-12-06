@@ -139,8 +139,7 @@ module TitleDisplayHelper
 
   private
 
-  # References the purple star SVG symbol defined in shared/_svg_symbols.html.erb.
   def purple_star_svg
-    '<svg width="1.2em" height="1.2em" style="vertical-align:-0.2em"><use href="#purple-star"/></svg>'.html_safe
+    icon("purple-star", class: "size-[1.2em]", "aria-hidden": "true")
   end
 end

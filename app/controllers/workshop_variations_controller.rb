@@ -22,6 +22,7 @@ class WorkshopVariationsController < ApplicationController
       else
         filtered.reorder(Arel.sql("workshop_variations.created_at #{@sort_direction}, workshops.title, workshop_variations.name"))
       end
+      filtered = filtered.matches_first(:name, params[:query]) if params[:sort].blank?
       @workshop_variations = filtered.paginate(page: params[:page], per_page: per_page).decorate
       @count_display = count_display(filtered.count, base_scope.count)
 

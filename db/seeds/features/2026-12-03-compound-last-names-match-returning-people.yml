@@ -1,0 +1,12 @@
+name: "Compound last names match returning people"
+area: people
+display_status: admin_facing
+released_on: 2026-12-03
+action_path: "/people/dedupe_index"
+summary: >-
+  Registrations, public forms, and imports now recognize a returning person whose
+  hyphenated last name is typed with a space or shortened to one part, as long as
+  their email and first name match.
+pro_tips:
+  - "\"Smith-Jones\", \"Smith Jones\", and \"Smith\" with the same email and first name are one person."
+  - "Spreadsheet rows without an email still need the full last name; a space or hyphen between the parts doesn't matter."

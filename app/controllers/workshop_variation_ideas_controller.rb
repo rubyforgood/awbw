@@ -8,7 +8,7 @@ class WorkshopVariationIdeasController < ApplicationController
     base_scope = WorkshopVariationIdea.with_author_credit.includes(:workshop, :updated_by)
     filtered = base_scope.search_by_params(params)
     @workshop_variation_ideas_count = filtered.count == base_scope.count ? base_scope.count : "#{filtered.count}/#{base_scope.count}"
-    @workshop_variation_ideas = filtered.order(created_at: :desc)
+    @workshop_variation_ideas = filtered.order(created_at: :desc).matches_first(:name, params[:query])
                                         .paginate(page: params[:page], per_page: per_page)
                                         .decorate
   end

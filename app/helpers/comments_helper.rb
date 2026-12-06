@@ -1,5 +1,6 @@
 module CommentsHelper
   FEED_FILTER_FORM_ID = "comments-and-communications-filters"
+  FEED_RETURN_TO = "comments_and_communications".freeze
 
   # The full feed narrowed to one comment or communication, carrying the person
   # it's about and the record to return to for the eyebrow.
@@ -12,6 +13,26 @@ module CommentsHelper
       return_to_id: return_to&.id
     }.compact)
   end
+
+  def feed_return_path
+    comments_and_communications_path({ person_id: params[:feed_person_id].presence }.compact)
+  end
+
+  # Names who a feed row is about. A communication's contact
+  # falls back to their raw email when no person is on file.
+  def feed_person_chip(entry, feed_person: nil)
+    if entry.is_a?(Comment)
+      person = entry.decorate.about_person
+      email = nil
+    else
+      person = entry.person || entry.decorate.contact_person
+      email = entry.recipient_email
+    end
+    return if person.nil? && email.blank?
+
+    render "comments_and_communications/about_person_chip", person: person, email: email, feed_person: feed_person
+  end
+
 
   # Stimulus wiring for a feed row the chevron and "Expand/Collapse all" toggle.
   # clamp: a one-line row unclamped to show the full entry; otherwise a full row

@@ -22,27 +22,28 @@ class FormSubmissionSittings
       .transform_values { |rows| new(rows.map { |_, _, id, form_name, role, created_at| Entry.new(id:, form_name:, role:, created_at:) }) }
   end
 
-  # Where a registration's registration-form answers live: its own event, or the original event for a
-  # transferred-in registrant who didn't also register at the new one.
+  # Where a registration's registration-form answers live: its own event, or the nearest earlier stop's
+  # event for a transferred-in registrant who didn't also register at the new one.
   Placement = Data.define(:sittings, :event_id, :original_event_title) do
     def from_original? = original_event_title.present?
   end
 
   # { registration id => Placement }, only for registrations with registration-form answers on file.
   def self.placements_for(registrations)
-    originals = EventRegistration.joins(:event)
-      .where(id: registrations.filter_map(&:transferred_from_registration_id))
-      .pluck(:id, :event_id, Arel.sql("events.title"))
-      .to_h { |id, event_id, title| [ id, [ event_id, title ] ] }
-    event_ids = (registrations.map(&:event_id) + originals.values.map(&:first)).uniq
-    by_key = for_events(event_ids, registrations.map(&:registrant_id).uniq)
+    chains = TransferChains.new(registrations.select(&:transferred_from_registration_id).map(&:id))
+    earlier_event_ids = registrations.to_h do |registration|
+      [ registration.id, chains.earlier_stop_ids(registration.id).map { |id| chains.stop(id).event_id } ]
+    end
+    titles = Event.where(id: earlier_event_ids.values.flatten.uniq).pluck(:id, :title).to_h
+    by_key = for_events((registrations.map(&:event_id) + titles.keys).uniq, registrations.map(&:registrant_id).uniq)
     registrations.each_with_object({}) do |registration, placements|
       own = by_key[[ registration.registrant_id, registration.event_id ]]
       next placements[registration.id] = Placement.new(own, registration.event_id, nil) if own&.registered?
 
-      original_event_id, title = originals[registration.transferred_from_registration_id]
-      original = by_key[[ registration.registrant_id, original_event_id ]]
-      placements[registration.id] = Placement.new(original, original_event_id, title) if original&.registered?
+      original_event_id = earlier_event_ids[registration.id].find { |event_id| by_key[[ registration.registrant_id, event_id ]]&.registered? }
+      next unless original_event_id
+
+      placements[registration.id] = Placement.new(by_key[[ registration.registrant_id, original_event_id ]], original_event_id, titles[original_event_id])
     end
   end
 

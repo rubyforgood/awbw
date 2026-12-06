@@ -54,9 +54,9 @@
     <div class="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
       <p class="font-medium">Not enough left on these grants</p>
       <% @result.overdrawn_grants.each do |overdrawn| %>
-        <p><%= overdrawn.grant.name %>: <%= dollars_from_cents(overdrawn.needed_cents) %> picked, <%= dollars_from_cents(overdrawn.room_cents) %> left.</p>
+        <p><%= overdrawn.grant_period.name_with_label %>: <%= dollars_from_cents(overdrawn.needed_cents) %> picked, <%= dollars_from_cents(overdrawn.room_cents) %> left.</p>
       <% end %>
-      <p>Pick another grant for some of those scholarships, or raise the grant's amount.</p>
+      <p>Pick another grant for some of those scholarships, or raise the grant period's amount.</p>
     </div>
   <% end %>
 
@@ -88,7 +88,7 @@
     <% if @result.scholarships_recorded.positive? %>
       <li>
         Each scholarship needs the grant that funds it, or Unfunded — pick it in the Money column.
-        A ScholarshipGrant cell with a grant's exact name picks it for you.
+        A ScholarshipGrant cell with a grant's exact name picks its period for this event's year.
         Each scholarship's tasks stay open; mark them done once the funder's tasks are in.
       </li>
     <% end %>

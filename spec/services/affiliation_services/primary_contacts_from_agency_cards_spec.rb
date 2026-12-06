@@ -23,6 +23,15 @@ RSpec.describe AffiliationServices::PrimaryContactsFromAgencyCards do
     expect(job.comments.sole.body).to eq("Primary contact: the FileMaker agency card 00500 names them as its contact.")
   end
 
+  it "writes nothing on a dry run" do
+    job = create(:affiliation, person:, organization:)
+    agency_card
+
+    expect(described_class.new(dry_run: true).call.results[:turned_on].size).to eq(1)
+    expect(job.reload.primary_contact).to be(false)
+    expect(job.comments).to be_empty
+  end
+
   it "leaves an ended affiliation alone and lists the contact" do
     ended = create(:affiliation, person:, organization:, inactive: true)
     agency_card

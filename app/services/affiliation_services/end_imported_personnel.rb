@@ -7,13 +7,16 @@ module AffiliationServices
   #
   # Activity: its saves log nothing; the task logs one summary event.
   class EndImportedPersonnel
+    include BatchTransaction
+
     OUTCOMES = %i[ended no_evidence no_personnel_row failed].freeze
     CERTAIN_SOURCES = %i[project_closed notes never_started].freeze
 
     attr_reader :results, :sources
 
-    def initialize(progress: nil)
+    def initialize(progress: nil, dry_run: false)
       @progress = progress
+      @dry_run = dry_run
       @results = OUTCOMES.index_with { [] }
       @sources = Hash.new(0)
     end
@@ -24,7 +27,7 @@ module AffiliationServices
       Current.set(source: nil, user: nil) do
         candidates.find_in_batches(batch_size: ImportPersonnel::BATCH_SIZE) do |affiliations|
           rows = FmPersonnel.where(fm_id: affiliations.flat_map(&:filemaker_codes)).index_by(&:fm_id)
-          ActiveRecord::Base.transaction(requires_new: true) do
+          in_batch_transaction do
             ActiveRecord::Base.no_touching { affiliations.each { |affiliation| end_one(affiliation, rows, ends) } }
           end
           read += affiliations.size

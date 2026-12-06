@@ -4,6 +4,7 @@
     the redirect/flash flow on save and returning a blank 422 on validation error. %>
 <%= simple_form_for(event_registration, data: { turbo: false, controller: "dirty-form" }) do |f| %>
   <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+  <%= hidden_field_tag :admin, params[:admin] if params[:admin].present? %>
   <%= render "shared/errors", resource: event_registration if event_registration.errors.any? %>
 
   <div data-controller="org-toggle" data-org-toggle-remote-select-outlet="#org-search" class="space-y-6">
@@ -145,11 +146,11 @@
             <%# ---- Transfer trail (issue #1944) — link the paired registration so
                 the historical in/out relationship stays visible from either end. ---- %>
             <% if f.object.transferred_out? %>
-              <% destination = f.object.transferred_to_registration %>
+              <% destination = f.object.moved_to_registration %>
               <% if destination %>
                 <p class="mt-1.5 text-xs text-purple-700">
                   <i class="fa-solid fa-right-from-bracket"></i>
-                  Transferred to
+                  <%= f.object.sent_back? ? "Sent back to" : "Transferred to" %>
                   <%= link_to destination.event.title, edit_event_registration_path(destination, return_to: params[:return_to].presence), class: "font-medium underline", data: { turbo_frame: "_top" } %>
                   ·
                   <%= link_to "Manage transfer", transfer_event_registration_path(f.object, return_to: params[:return_to].presence), class: "font-medium underline", data: { turbo_frame: "_top" } %>
@@ -243,6 +244,18 @@
             <% end %>
           </div>
         </div>
+
+        <% if params[:admin].present? && f.object.attended? && !locked && allowed_to?(:edit_completed_on?, f.object) %>
+          <div class="admin-only mt-4 rounded-lg bg-blue-100 p-3 sm:w-64">
+            <%= f.input :marked_attended_on,
+                        as: :date,
+                        html5: true,
+                        label: "Completed on",
+                        hint: "The date on their certificate. Blank means the sign-up day.",
+                        wrapper_html: { class: "mb-0!" },
+                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200" } %>
+          </div>
+        <% end %>
       </div>
       <% end %>
 
@@ -338,7 +351,7 @@
                   <option value="<%= org.id %>"><%= org.name %></option>
                 <% end %>
               </select>
-              <p class="mt-1.5 text-xs text-gray-400">Added organizations are saved when you save the form.</p>
+              <p class="mt-1.5 text-xs text-gray-400">Added organizations are saved when you save the form and recorded as a job in the registrant’s affiliations — and as a Facilitator once they’re marked Attended at a facilitator training.</p>
             </div>
           </div>
         </section>
@@ -510,7 +523,7 @@
 
       <div class="ml-auto flex items-center gap-3">
         <%= link_to "Cancel", cancel_path, class: button_classes(:secondary_outline) %>
-        <%= f.button :submit, f.object.persisted? ? "Save changes" : "Submit", class: button_classes(:primary) %>
+        <%= f.button :submit, f.object.persisted? ? "Save" : "Submit", class: button_classes(:primary) %>
       </div>
     </div>
   </div>

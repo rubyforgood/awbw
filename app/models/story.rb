@@ -148,10 +148,6 @@ class Story < ApplicationRecord
     with_sector(sector_ids).or(where(id: CategorizableItem.where(categorizable_type: "Story", category_id: audience_ids).select(:categorizable_id)))
   }
 
-  scope :title_matches_first, ->(query) {
-    order(Arel.sql(sanitize_sql_array([ "CASE WHEN stories.title LIKE ? THEN 0 ELSE 1 END", "%#{sanitize_sql_like(query)}%" ])))
-  }
-
   def self.search_by_params(params)
     conditions = {}
     conditions[:title] = params[:title] if params[:title].present?

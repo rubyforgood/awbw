@@ -50,6 +50,8 @@ class Person < ApplicationRecord
            dependent: :restrict_with_error
   has_many :resources_as_author, inverse_of: :author, class_name: "Resource", foreign_key: :author_id,
            dependent: :restrict_with_error
+  has_many :video_recordings_as_author, inverse_of: :author, class_name: "VideoRecording", foreign_key: :author_id,
+           dependent: :restrict_with_error
   has_many :story_ideas_as_author, inverse_of: :author, class_name: "StoryIdea", foreign_key: :author_id,
            dependent: :restrict_with_error
   has_many :story_ideas_as_co_author, inverse_of: :co_author, class_name: "StoryIdea", foreign_key: :co_author_id,
@@ -85,6 +87,9 @@ class Person < ApplicationRecord
       saver: { quality: 80 }
   end
 
+  # Set by the people form, which reports a matching other first name instead of dropping it.
+  attr_accessor :reject_matching_legal_first_name
+
   before_validation :normalize_names
   before_destroy :destroy_memberships, prepend: true
   before_destroy :prevent_locked_destroy, prepend: true
@@ -103,6 +108,8 @@ class Person < ApplicationRecord
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true, length: { maximum: 255 }
   validates :email_2, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true, length: { maximum: 255 }
   validates :legal_first_name, length: { maximum: 255 }
+  validates :middle_name, length: { maximum: 255 }
+  validate :legal_first_name_differs_from_first_name, if: :reject_matching_legal_first_name
   validates :pronouns, length: { maximum: 255 }
   validates :pronunciation, length: { maximum: 255 }
   validates :best_time_to_call, length: { maximum: 255 }
@@ -123,12 +130,31 @@ class Person < ApplicationRecord
     name&.strip&.gsub(DASH_VARIANTS, "-")
   end
 
+  NAME_PART_SEPARATORS = /[\s-]+/
+
+  def self.name_parts(name)
+    normalize_name(name).to_s.downcase.split(NAME_PART_SEPARATORS).compact_blank
+  end
+
+  # "Smith-Jones", "Smith Jones", and "Smith" all share a part, so a registrant who drops or respaces half a compound name stays one person.
+  def self.last_names_overlap?(one, other)
+    parts = name_parts(one)
+    other_parts = name_parts(other)
+    return false if parts.empty? || other_parts.empty?
+
+    (parts - other_parts).empty? || (other_parts - parts).empty?
+  end
+
   def self.same_name?(one, other)
     one.to_s.squish.casecmp?(other.to_s.squish)
   end
 
   def legal_first_name_differs?(name)
     !Person.same_name?(name, first_name)
+  end
+
+  def other_first_name_blank_or_same?
+    legal_first_name.blank? || !legal_first_name_differs?(legal_first_name)
   end
 
   CONTACT_TYPES = [ "work", "personal" ].freeze
@@ -801,8 +827,17 @@ class Person < ApplicationRecord
   def normalize_names
     self.first_name = Person.normalize_name(first_name)
     self.last_name = Person.normalize_name(last_name)
+    self.middle_name = Person.normalize_name(middle_name).presence
     self.legal_first_name = Person.normalize_name(legal_first_name).presence
+    return if reject_matching_legal_first_name && (will_save_change_to_first_name? || will_save_change_to_legal_first_name?)
+
     self.legal_first_name = nil unless legal_first_name.nil? || legal_first_name_differs?(legal_first_name)
+  end
+
+  def legal_first_name_differs_from_first_name
+    return if legal_first_name.nil? || legal_first_name_differs?(legal_first_name)
+
+    errors.add(:legal_first_name, "matches the first name. To keep both, change the first name in the same save, or clear other first name.")
   end
 
   def destroy_memberships

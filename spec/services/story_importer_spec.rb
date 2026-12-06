@@ -192,7 +192,7 @@ RSpec.describe StoryImporter do
       file.path
     end
 
-    it "reads each author's job title and facilitator choice from the review labels" do
+    it "reads each author's job title from the review labels" do
       path = labeled_csv(
         "Title" => "A labeled story", "Status" => "Published story", "Content" => "<p>Body.</p>",
         "Organization" => "Example Family Services", "Window type" => "Adult",
@@ -205,7 +205,7 @@ RSpec.describe StoryImporter do
       described_class.new(csv_path: path, import_user: import_user).call
 
       expect(Person.find_by(first_name: "Jamie").affiliations.map(&:display_title)).to contain_exactly("Case manager")
-      expect(Person.find_by(first_name: "Sam").affiliations.map(&:display_title)).to contain_exactly("Facilitator", "Therapist")
+      expect(Person.find_by(first_name: "Sam").affiliations.map(&:display_title)).to contain_exactly("Therapist")
     end
 
     it "imports a sheet that uses the review labels instead of snake_case headers" do
@@ -717,7 +717,7 @@ RSpec.describe StoryImporter do
       import([ base_row("grants" => "Sample Legacy Scholarship") ])
 
       author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
-      expect(Scholarship.where(recipient: author, grant: grant)).to exist
+      expect(Scholarship.where(recipient: author, grant_period: grant.grant_periods.first)).to exist
     end
 
     it "keeps the grant as a comment when there is no author to link" do
@@ -753,19 +753,53 @@ RSpec.describe StoryImporter do
   end
 
   describe "side effects" do
-    it "creates a facilitator affiliation for a non-AWBW author" do
-      import([ base_row ])
+    it "creates no facilitator affiliation, since only attendance and reinstatements do" do
+      import([ base_row("facilitator_affiliation" => "Yes") ])
 
       author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
-      org = Organization.find_by("LOWER(name) = ?", "example family services")
-      expect(Affiliation.where(person: author, organization: org, type: "facilitator")).to exist
+      expect(author.affiliations.facilitators).to be_empty
     end
 
-    it "adds a job affiliation alongside the facilitator one when the row names a job title" do
+    it "adds a job affiliation when the row names a job title" do
       import([ base_row("facilitator_job_title" => "Program director") ])
 
       author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
-      expect(author.affiliations.map(&:display_title)).to contain_exactly("Facilitator", "Program director")
+      expect(author.affiliations.map(&:display_title)).to contain_exactly("Program director")
+    end
+
+    it "gives an author with no job title an untitled job affiliation at the story's organization" do
+      import([ base_row ])
+
+      author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
+      expect(author.affiliations.map { |a| [ a.type, a.title ] }).to contain_exactly([ "job", nil ])
+    end
+
+    it "treats a job title of exactly Facilitator as no title" do
+      import([ base_row("facilitator_job_title" => "Facilitator") ])
+
+      author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
+      expect(author.affiliations.map { |a| [ a.type, a.title ] }).to contain_exactly([ "job", nil ])
+    end
+
+    it "adds no untitled job when the author already holds a job there" do
+      author = create(:person, first_name: "Jamie", last_name: "Rivera")
+      org = create(:organization, name: "Example Family Services")
+      held = create(:affiliation, person: author, organization: org, title: "Counselor")
+
+      import([ base_row ])
+
+      expect(author.affiliations.where(organization: org)).to contain_exactly(held)
+    end
+
+    it "titles an untitled job the author holds rather than adding a second" do
+      author = create(:person, first_name: "Jamie", last_name: "Rivera")
+      org = create(:organization, name: "Example Family Services")
+      untitled = create(:affiliation, person: author, organization: org, title: nil)
+
+      import([ base_row("facilitator_job_title" => "Program director") ])
+
+      expect(author.affiliations.where(organization: org)).to contain_exactly(untitled)
+      expect(untitled.reload.title).to eq("Program director")
     end
 
     it "leaves the job affiliation undated" do
@@ -779,7 +813,7 @@ RSpec.describe StoryImporter do
                         "co_facilitator_job_title" => "Therapist") ])
 
       co_author = Person.find_by(first_name: "Sam", last_name: "Lee")
-      expect(co_author.affiliations.map(&:display_title)).to contain_exactly("Facilitator", "Therapist")
+      expect(co_author.affiliations.map(&:display_title)).to contain_exactly("Therapist")
     end
 
     it "does not duplicate a job affiliation the author already holds" do
@@ -789,42 +823,7 @@ RSpec.describe StoryImporter do
 
       import([ base_row("facilitator_job_title" => "program director") ])
 
-      expect(author.affiliations.where(organization: org).map(&:display_title)).to contain_exactly("Program Director", "Facilitator")
-    end
-
-    it "skips the facilitator affiliation when the row says no, keeping the job one" do
-      import([ base_row("facilitator_affiliation" => "no", "facilitator_job_title" => "Case manager") ])
-
-      author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
-      expect(author.affiliations.map(&:display_title)).to contain_exactly("Case manager")
-    end
-
-    it "decides the co-author's facilitator affiliation from their own column" do
-      import([ base_row("co_facilitator_name" => "Sam", "co_facilitator_last_name" => "Lee",
-                        "co_facilitator_affiliation" => "false") ])
-
-      expect(Person.find_by(first_name: "Jamie").affiliations.map(&:display_title)).to contain_exactly("Facilitator")
-      expect(Person.find_by(first_name: "Sam").affiliations).to be_empty
-    end
-
-    it "adds a facilitator affiliation even when the author holds another title there" do
-      author = create(:person, first_name: "Jamie", last_name: "Rivera")
-      org = create(:organization, name: "Example Family Services")
-      create(:affiliation, person: author, organization: org, title: nil)
-
-      import([ base_row ])
-
-      expect(author.affiliations.where(organization: org).map(&:display_title)).to contain_exactly(nil, "Facilitator")
-    end
-
-    it "does not duplicate a facilitator affiliation the author already holds, including an old-app role title" do
-      author = create(:person, first_name: "Jamie", last_name: "Rivera")
-      org = create(:organization, name: "Example Family Services")
-      held = create(:affiliation, person: author, organization: org, title: "Leader")
-
-      import([ base_row ])
-
-      expect(author.affiliations.where(organization: org)).to contain_exactly(held)
+      expect(author.affiliations.where(organization: org).map(&:display_title)).to contain_exactly("Program Director")
     end
 
     it "keeps the WordPress id as a comment on the story" do

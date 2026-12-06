@@ -16,7 +16,7 @@ module AuthorCreditDivergencesHelper
     AuthorCreditDivergencesController::FILTER_KEYS.any? { |key| params[key].present? }
   end
 
-  # New tab rather than an eyebrow: 8 destinations, none carrying a return_to today.
+  # New tab rather than an eyebrow: many destinations, none carrying a return_to today.
   def divergence_record_link(record)
     link_to divergence_record_title(record), edit_polymorphic_path(record),
             target: "_blank", rel: "noopener",

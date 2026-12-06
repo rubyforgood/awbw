@@ -168,6 +168,63 @@ RSpec.describe Allocation, type: :model do
         expect(allocation.errors[:base]).to include(a_string_starting_with("Cannot allocate more than remaining"))
       end
 
+      context "on a registration transferred out to another" do
+        let(:transferred_out) { create(:event_registration, event:, status: "transferred_out") }
+        let!(:destination) do
+          create(:event_registration, event: create(:event, cost_cents: 10_000), transferred_from_registration: transferred_out)
+        end
+
+        def pay(registration, amount)
+          create(:allocation, allocatable: registration, amount:,
+            source: create(:payment, amount_cents: amount, amount_cents_remaining: amount))
+        end
+
+        it "rejects a scholarship the destination's payments already cover" do
+          pay(destination, 10_000)
+          scholarship = create(:scholarship, recipient: transferred_out.registrant, amount_cents: 10_000)
+          allocation = build(:allocation, source: scholarship, allocatable: transferred_out, amount: 10_000)
+          expect(allocation).not_to be_valid
+          expect(allocation.errors[:base]).to include("Event registration is already fully paid.")
+        end
+
+        it "caps it at what the shared balance still owes" do
+          pay(destination, 6_000)
+          allocation = build(:allocation, source: payment, allocatable: transferred_out, amount: 5_000)
+          expect(allocation).not_to be_valid
+          expect(allocation.errors[:base]).to include("Cannot allocate more than remaining event cost. Remaining: $40")
+        end
+
+        it "allows it within the shared balance" do
+          pay(destination, 6_000)
+          allocation = build(:allocation, source: payment, allocatable: transferred_out, amount: 4_000)
+          expect(allocation).to be_valid
+        end
+
+        it "blocks raising an existing allocation past the shared balance" do
+          allocation = pay(transferred_out, 3_000)
+          pay(destination, 5_000)
+          allocation.amount = 6_000
+          expect(allocation).not_to be_valid
+          expect(allocation.errors[:base]).to include("Cannot allocate more than remaining event cost. Remaining: $50")
+        end
+
+        it "still lets an over-allocated one shrink" do
+          allocation = pay(transferred_out, 10_000)
+          build(:allocation, source: payment, allocatable: destination, amount: 10_000).save!(validate: false)
+          allocation.amount = 8_000
+          expect(allocation).to be_valid
+        end
+
+        it "checks against the last registration of a chained transfer" do
+          destination.update!(status: "transferred_out")
+          last = create(:event_registration, event: create(:event, cost_cents: 10_000), transferred_from_registration: destination)
+          pay(last, 10_000)
+          allocation = build(:allocation, source: payment, allocatable: transferred_out, amount: 1_000)
+          expect(allocation).not_to be_valid
+          expect(allocation.errors[:base]).to include("Event registration is already fully paid.")
+        end
+      end
+
       it "does not run the event-cost validation for a non-EventRegistration allocatable" do
         ce_reg = create(:continuing_education_registration, cost_cents: 10_000)
         allocation = build(:allocation, source: payment, allocatable: ce_reg, amount: 5_000)

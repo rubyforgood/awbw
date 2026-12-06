@@ -51,7 +51,7 @@ class FormSubmissionChanges
   }.freeze
 
   # via_link: written while an admin linked an organization (not by the form itself).
-  Change = Struct.new(:outcome, :label, :value, :previous_value, :anchor, :via_link, keyword_init: true)
+  Change = Struct.new(:outcome, :label, :value, :previous_value, :anchor, :via_link, :note, keyword_init: true)
   Group = Struct.new(:record_type, :record_id, :title, :changes, keyword_init: true)
 
   def initialize(form_submission)
@@ -74,7 +74,8 @@ class FormSubmissionChanges
   # edits, so they stay out. (This is why linking an org that wasn't a clean match
   # can raise the count: the fill lands on the org, and creating one shows the org
   # itself.)
-  EDIT_OUTCOMES = %w[Replaced Filled Removed Changed].freeze
+  NOT_APPLIED = "Not applied".freeze
+  EDIT_OUTCOMES = [ "Replaced", "Filled", "Removed", "Changed", NOT_APPLIED ].freeze
 
   def edited_groups
     groups.filter_map do |group|
@@ -157,6 +158,7 @@ class FormSubmissionChanges
     action = event.name.split(".").first
     props = event.properties
 
+    return not_applied_changes(props["not_applied"], event) if action == "not_applied"
     return [ tag_change(action, event) ] if props["resource_type"].in?(TAG_TYPES)
     return attribute_changes(props["changes"], event) if props["changes"].present?
     return [ record_change(action, event) ] if action.in?(%w[create destroy])
@@ -176,8 +178,16 @@ class FormSubmissionChanges
         label: attribute_label(attribute, event),
         value: display_value(after, coded, attribute),
         previous_value: display_value(before, coded, attribute),
-        anchor: anchor_for(resource_type, attribute)
+        anchor: anchor_for(resource_type, attribute),
+        note: event.properties["note"]
       )
+    end
+  end
+
+  def not_applied_changes(entries, event)
+    entries.to_h.map do |attribute, entry|
+      Change.new(outcome: NOT_APPLIED, label: attribute_label(attribute, event), value: entry["submitted"],
+                 note: entry["reason"], anchor: anchor_for(event.properties["resource_type"], attribute))
     end
   end
 

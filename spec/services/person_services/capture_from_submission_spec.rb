@@ -155,4 +155,44 @@ RSpec.describe PersonServices::CaptureFromSubmission do
       expect(person.professional_licenses.sole.number).to eq("777")
     end
   end
+
+  describe "the first names" do
+    let(:person) { create(:person, user: nil, first_name: "Patricia", legal_first_name: nil, last_name: "Rivera", email: "pat@example.com") }
+
+    it "swaps in a new preferred name when the other first name answer is the name on file" do
+      capture = described_class.new(person:, answers: { "first_name" => "Patty", "legal_first_name" => "patricia " })
+      capture.call
+
+      expect(person.reload).to have_attributes(first_name: "Patty", legal_first_name: "Patricia")
+      expect(capture.replaced.map(&:label)).to include("First name")
+    end
+
+    it "keeps the name on file when the preferred answer matches it" do
+      described_class.call(person:, answers: { "first_name" => "PATRICIA", "legal_first_name" => "Patricia" })
+
+      expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: nil)
+    end
+
+    it "keeps the name on file when the other first name answer is a different name" do
+      described_class.call(person:, answers: { "first_name" => "Patty", "legal_first_name" => "Trish" })
+
+      expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: "Trish")
+    end
+
+    it "keeps both names on file when the person already has a different other first name" do
+      person.update!(legal_first_name: "Trish")
+
+      described_class.call(person:, answers: { "first_name" => "Patty", "legal_first_name" => "Patricia" })
+
+      expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: "Trish")
+    end
+
+    it "keeps the name on file when another person already has the new name and email" do
+      create(:person, user: nil, first_name: "Patty", last_name: "Rivera", email: "pat@example.com")
+
+      described_class.call(person:, answers: { "first_name" => "Patty", "legal_first_name" => "Patricia" })
+
+      expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: nil)
+    end
+  end
 end

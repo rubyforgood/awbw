@@ -250,8 +250,9 @@ class EventRevenueFigures
       Scholarship
         .not_declined
         .joins(:allocation)
+        .left_joins(:grant_period)
         .where(allocations: { allocatable_type: "EventRegistration", allocatable_id: dollars.award_registration_ids })
-        .pluck(Arel.sql("allocations.allocatable_id"), :grant_id, :amount_cents, :recipient_id)
+        .pluck(Arel.sql("allocations.allocatable_id"), Arel.sql("grant_periods.grant_id"), :amount_cents, :recipient_id)
         .each_with_object({}) do |(award_registration_id, grant_id, amount, recipient_id), map|
           (map[dollars.counting_registration_id(award_registration_id)] ||= []) << [ grant_id, amount, recipient_id ]
         end

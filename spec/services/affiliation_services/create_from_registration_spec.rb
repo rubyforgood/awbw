@@ -41,6 +41,39 @@ RSpec.describe AffiliationServices::CreateFromRegistration do
       expect(titles).to be_empty
     end
 
+    it "creates an untitled job affiliation when a form names the org without a position" do
+      described_class.call(person: person, organization: organization,
+                           job_title: nil, facilitator_training: false, untitled_job: true)
+
+      expect(person.affiliations.jobs.where(organization: organization).pluck(:title)).to eq([ nil ])
+    end
+
+    it "treats a position of exactly Facilitator as no position for the untitled job" do
+      described_class.call(person: person, organization: organization,
+                           job_title: "Facilitator", facilitator_training: false, untitled_job: true)
+
+      expect(person.affiliations.jobs.where(organization: organization).pluck(:title)).to eq([ nil ])
+    end
+
+    it "adds no untitled job when they already hold a job there" do
+      create(:affiliation, person: person, organization: organization, type: "job", title: "Counselor")
+
+      described_class.call(person: person, organization: organization,
+                           job_title: nil, facilitator_training: false, untitled_job: true)
+
+      expect(titles).to contain_exactly("Counselor")
+    end
+
+    it "titles an untitled job affiliation rather than adding a second job" do
+      untitled = create(:affiliation, person: person, organization: organization, type: "job", title: nil)
+
+      described_class.call(person: person, organization: organization,
+                           job_title: "Counselor", facilitator_training: false)
+
+      expect(person.affiliations.jobs.where(organization: organization)).to contain_exactly(untitled)
+      expect(untitled.reload.title).to eq("Counselor")
+    end
+
     it "leaves an existing facilitator affiliation alone rather than ending it" do
       create(:affiliation, person: person, organization: organization, type: "facilitator")
 

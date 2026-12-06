@@ -23,6 +23,14 @@ RSpec.describe AffiliationServices::ImportPersonnel do
     described_class.new(run: "fm-import-personnel-test").call
   end
 
+  it "writes nothing on a dry run, its create events included" do
+    personnel("PS0001")
+
+    expect(described_class.new(run: "fm-import-personnel-test", dry_run: true).call.results[:created].size).to eq(1)
+    expect(Affiliation.count).to eq(0)
+    expect(Ahoy::Event.count).to eq(0)
+  end
+
   describe "a row with no open question" do
     it "makes an Active Leader an open, primary-contact Facilitator from the day it was entered" do
       personnel("PS0001")

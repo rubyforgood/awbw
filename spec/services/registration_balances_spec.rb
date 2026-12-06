@@ -63,6 +63,14 @@ RSpec.describe RegistrationBalances do
       expect(due_cents(latest)).to eq(4_000)
     end
 
+    it "reaches the source from inside a filtered relation's scope" do
+      pay(source, 2_000)
+
+      due = EventRegistration.where(id: incoming.id).scoping { described_class.new([ incoming.id ]).due_cents_by_id }
+
+      expect(due[incoming.id]).to eq(8_000)
+    end
+
     it "doesn't add a source reg it wasn't asked about" do
       expect(described_class.new([ incoming.id ]).due_cents_by_id.keys).to eq([ incoming.id ])
     end

@@ -24,11 +24,11 @@
            path: local_assigns[:date_path], new_tab: local_assigns[:date_new_tab] %>
 <%= render "comments/author_chip", created_user: comment.created_by, updated_user: comment.updated_by %>
 <% if truncate_body %>
-  <div class="flex min-w-0 flex-1 items-start gap-1 text-sm <%= body_class %>">
+  <div class="flex min-w-0 flex-1 flex-wrap items-start gap-1 text-sm <%= body_class %>">
     <% if is_age_range_data %><i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i><% end %>
     <%= comment.decorate.event_chip(linked: true) %>
     <%= comment.decorate.type_chip %>
-    <span class="line-clamp-2 min-w-0 flex-1"
+    <span class="line-clamp-2 min-w-0 grow basis-24"
           <% if body_target %>data-edit-toggle-target="body"<% end %>
           <% if expandable %>data-expandable-card-target="body"<% end %>
           title="<%= [ comment.topic, comment.body ].compact_blank.join(" — ") %>">

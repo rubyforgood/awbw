@@ -253,6 +253,18 @@ RSpec.describe EventRegistration, type: :model do
           expect(incoming.payment_status_label).to eq("Paid")
         end
 
+        it "reads the transferred-out registration as paid once the shared balance is" do
+          allocate(source, 4_000)
+          expect(source.reload.payment_status_label).to eq("Due")
+          expect(EventRegistration.payment_status("unpaid")).to include(source)
+
+          allocate(incoming, 6_000)
+          expect(source.reload).to be_paid_in_full
+          expect(source.payment_status_label).to eq("Paid")
+          expect(EventRegistration.payment_status("paid")).to include(source)
+          expect(EventRegistration.payment_status("unpaid")).not_to include(source)
+        end
+
         it "still owes what neither registration has covered" do
           allocate(source, 4_000)
           allocate(incoming, 1_000)
@@ -301,6 +313,15 @@ RSpec.describe EventRegistration, type: :model do
 
         expect(source.reload.billing_registration).to eq(incoming)
         expect(incoming.billing_registration).to eq(incoming)
+      end
+
+      it "follows a chained transfer to the registration the registrant holds now" do
+        source.update!(status: "transferred_out")
+        incoming.update!(status: "transferred_out")
+        last = create(:event_registration, transferred_from_registration: incoming)
+
+        expect(source.reload.billing_registration).to eq(last)
+        expect(incoming.reload.billing_registration).to eq(last)
       end
 
       it "keeps its own balance while the transfer has no destination" do
@@ -432,6 +453,58 @@ RSpec.describe EventRegistration, type: :model do
             expect(incoming.reload.certificate_available?).to be(true)
           end
         end
+      end
+    end
+
+    describe "#detach_from_transfer!" do
+      it "moves money paid on the destination back to the source and unlinks it" do
+        allocation = create(:allocation, allocatable: incoming, amount: 500,
+          source: create(:payment, person: incoming.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+        incoming.detach_from_transfer!
+
+        expect(allocation.reload.allocatable).to eq(source)
+        expect(incoming.reload.transferred_from_registration).to be_nil
+      end
+
+      it "keeps a request made fresh on the destination" do
+        incoming.update!(scholarship_requested: true)
+
+        incoming.detach_from_transfer!
+
+        expect(incoming.reload).to be_scholarship_requested
+      end
+    end
+
+    describe "#stands_apart_from_transfer?" do
+      let(:destination_event) { create(:event) }
+
+      it "is false for a new registration, the source itself, or the source's own destination" do
+        expect(EventRegistration.new(event: destination_event).stands_apart_from_transfer?(source)).to be(false)
+        expect(source.stands_apart_from_transfer?(source)).to be(false)
+        expect(incoming.stands_apart_from_transfer?(source)).to be(false)
+      end
+
+      it "is false for an existing registration with no money or transfer of its own" do
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(false)
+      end
+
+      it "is true for an existing registration holding its own money" do
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+        create(:allocation, allocatable: existing, amount: 500,
+          source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(true)
+      end
+
+      it "is true for an existing registration another transfer points at" do
+        other_source = create(:event_registration, registrant: source.registrant, status: "transferred_out")
+        existing = create(:event_registration, registrant: source.registrant, event: destination_event,
+          transferred_from_registration: other_source)
+
+        expect(existing.stands_apart_from_transfer?(source)).to be(true)
       end
     end
   end
@@ -1066,6 +1139,52 @@ RSpec.describe EventRegistration, type: :model do
       results = EventRegistration.scholarship_status("not_agreed")
       expect(results).to include(pending_reg, support_reg)
       expect(results).not_to include(agreed_reg, declined_reg, no_scholarship_reg)
+    end
+  end
+
+  describe ".scholarship_status survey options" do
+    def event_with_open_survey
+      create(:event, cost_cents: 50_000).tap do |event|
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"), display_from: 1.day.ago)
+      end
+    end
+
+    let(:event) { event_with_open_survey }
+
+    def recipient(status: "accepted", survey_completed_at: nil)
+      reg = create(:event_registration, event: event, post_survey_completed_at: survey_completed_at)
+      scholarship = create(:scholarship, recipient: reg.registrant, amount_cents: 1_000)
+      scholarship.update_columns(agreement_response_status: status)
+      create(:allocation, source: scholarship, allocatable: reg, amount: 1_000)
+      reg
+    end
+
+    let!(:filled) { recipient(survey_completed_at: 1.day.ago) }
+    let!(:outstanding) { recipient }
+    let!(:unsigned) { recipient(status: "pending") }
+    let!(:declined) { recipient(status: "declined") }
+    let!(:no_scholarship) { create(:event_registration, event: event, post_survey_completed_at: 1.day.ago) }
+
+    it "survey_done matches recipients who filled out the survey" do
+      expect(EventRegistration.scholarship_status("survey_done")).to contain_exactly(filled)
+    end
+
+    it "survey_not_done matches only recipients whose survey is open to them" do
+      expect(EventRegistration.scholarship_status("survey_not_done")).to contain_exactly(outstanding)
+    end
+
+    it "matches a registration through the award anywhere earlier in its transfer chain" do
+      middle = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: outstanding)
+      moved_in = create(:event_registration, event: event_with_open_survey, registrant: outstanding.registrant, transferred_from_registration: middle)
+      outstanding.update_columns(status: "transferred")
+      middle.update_columns(status: "transferred")
+
+      expect(EventRegistration.scholarship_status("survey_not_done")).to include(moved_in)
+      moved_in.mark_post_survey_completed!
+      expect(EventRegistration.scholarship_status("survey_done")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("agreed")).to include(moved_in)
+      expect(EventRegistration.scholarship_status("no")).not_to include(moved_in)
     end
   end
 
@@ -1799,6 +1918,94 @@ RSpec.describe EventRegistration, type: :model do
       create(:registration_ticket_callout, event:, builtin_key: "videoconference", display_from: nil)
       reg = create(:event_registration, event: event, registrant: user.person, intends_to_pay: true)
       expect(reg.videoconference_details_visible?).to be true
+    end
+  end
+
+  describe "a transfer chain that keeps every stop (A → B → C)" do
+    let(:person) { create(:person) }
+    let(:a) { create(:event_registration, registrant: person, event: create(:event, cost_cents: 10_000), status: "transferred_out") }
+    let(:b) { create(:event_registration, registrant: person, status: "transferred_out", transferred_from_registration: a) }
+    let!(:c) { create(:event_registration, registrant: person, transferred_from_registration: b) }
+
+    def pay(registration, cents)
+      create(:allocation, allocatable: registration, amount: cents,
+        source: create(:payment, person: person, amount_cents: cents, amount_cents_remaining: cents))
+    end
+
+    it "prices the latest stop at the first event and settles it with money on every stop" do
+      pay(a, 3_000)
+      pay(b, 3_000)
+
+      expect(c.cost_cents).to eq(10_000)
+      expect(c.allocations_sum).to eq(6_000)
+    end
+
+    it "points every earlier stop at the latest one" do
+      expect(a.current_registration).to eq(c)
+      expect(b.current_registration).to eq(c)
+    end
+
+    it "names the first stop as the origin" do
+      expect(c.transfer_origin).to eq(a)
+      expect(a.transfer_origin).to eq(a)
+    end
+
+    it "knows when a later transfer is recorded past the next stop" do
+      expect(a).to be_onward_transfer_recorded
+      expect(b).not_to be_onward_transfer_recorded
+    end
+
+    it "treats a stop sent back to an earlier one as settled, pointing at where they went" do
+      sent_back = create(:event_registration, registrant: person, status: "transferred_out", returned_to_registration: c)
+
+      expect(sent_back).not_to be_transfer_destination_pending
+      expect(sent_back.current_registration).to eq(c)
+      expect(sent_back.moved_to_registration).to eq(c)
+    end
+
+    it "filters the latest stop as paid or unpaid by money on every stop" do
+      at_c = EventRegistration.where(event: c.event)
+      pay(b, 4_000)
+      expect(at_c.payment_status("unpaid")).to include(c)
+      expect(at_c.payment_status("paid")).not_to include(c)
+
+      pay(a, 6_000)
+      expect(at_c.payment_status("paid")).to include(c)
+      expect(at_c.payment_status("unpaid")).not_to include(c)
+    end
+
+    it "reads every earlier stop as paid once the latest stop settles the shared balance" do
+      pay(a, 4_000)
+      expect(EventRegistration.payment_status("unpaid")).to include(a, b)
+
+      pay(c, 6_000)
+      expect(b.reload).to be_paid_in_full
+      expect(EventRegistration.payment_status("paid")).to include(a, b, c)
+      expect(EventRegistration.payment_status("unpaid")).not_to include(a, b, c)
+    end
+
+    it "reads a stop sent back to an earlier registration by that registration's balance" do
+      origin = create(:event_registration, registrant: create(:person), event: create(:event, cost_cents: 5_000))
+      sent_back = create(:event_registration, registrant: origin.registrant, status: "transferred_out",
+        returned_to_registration: origin)
+      pay(origin, 5_000)
+
+      expect(sent_back.reload).to be_paid_in_full
+      expect(EventRegistration.payment_status("paid")).to include(sent_back)
+    end
+
+    it "filters the latest stop as intending to pay when the first stop said so" do
+      a.update_columns(intends_to_pay: true)
+
+      expect(EventRegistration.payment_status("intends_to_pay")).to include(c)
+    end
+
+    it "finds registration-form answers given at the first stop" do
+      form = create(:form)
+      create(:event_form, :registration, event: a.event, form: form)
+      create(:form_submission, person: person, form: form, event: a.event)
+
+      expect(c.form_answers_registration).to eq(a)
     end
   end
 
@@ -2583,6 +2790,14 @@ RSpec.describe EventRegistration, type: :model do
       registration.update!(status: "attended", marked_attended_on: Date.new(2024, 3, 14))
 
       expect(registration.reload.marked_attended_on).to eq(Date.new(2024, 3, 14))
+    end
+
+    it "keeps a corrected day on an attended registration across later saves" do
+      registration.update!(status: "attended")
+      registration.update!(marked_attended_on: Date.new(2026, 2, 14))
+      registration.update!(scholarship_requested: true)
+
+      expect(registration.reload.marked_attended_on).to eq(Date.new(2026, 2, 14))
     end
 
     it "starts an on-demand registration marked before the day was recorded on its sign-up day" do

@@ -131,6 +131,16 @@ RSpec.describe AttendeesBreakdowns do
       expect(breakdowns.scholarship_recipient_count).to eq(1)
     end
 
+    it "counts an award two transfers back on the event they transferred into" do
+      first = create(:event_registration, registrant: transferer, status: "transferred_out")
+      source.update_columns(transferred_from_registration_id: first.id)
+      award.reload.allocation.update_columns(allocatable_id: first.id)
+      breakdowns = described_class.new(Person.where(id: transferer.id),
+        events: Event.where(id: training.id), registrations: EventRegistration.active)
+
+      expect(breakdowns.scholarship_recipient_count).to eq(1)
+    end
+
     it "leaves a declined source award out" do
       award.reload.decline_agreement!("Timing no longer works")
 

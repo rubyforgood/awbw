@@ -30,6 +30,7 @@ class ResourcesController < ApplicationController
       resources = resources.where(kind: legacy ? Resource::PUBLISHED_KINDS + Resource::LEGACY_KINDS : Resource::PUBLISHED_KINDS)
       base_scope = authorized_scope(resources)
       filtered = base_scope.search_by_params(params.merge(kinds: kinds)).sorted_by(@sort)
+      filtered = filtered.matches_first(:title, params[:query]) if params[:sort].blank?
 
       @resources = filtered.paginate(page: params[:page], per_page: per_page)
 

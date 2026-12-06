@@ -164,6 +164,19 @@ RSpec.describe "Scholarships", type: :request do
       # $50 owed + this award's $50.
       expect(response.body).to match(/<input(?=[^>]*name="scholarship\[amount_dollars\]")(?=[^>]*max="100.0")[^>]*>/)
     end
+
+    it "caps a transferred-out registration's award at the balance shared with its destination" do
+      registration.update!(status: "transferred_out")
+      destination = create(:event_registration, registrant: registration.registrant, transferred_from_registration: registration)
+      create(:allocation, allocatable: destination, amount: 3000,
+        source: create(:payment, amount_cents: 3000, amount_cents_remaining: 3000))
+
+      get edit_scholarship_path(scholarship)
+
+      # $20 owed + this award's $50.
+      expect(response.body).to match(/<input(?=[^>]*name="scholarship\[amount_dollars\]")(?=[^>]*max="70.0")[^>]*>/)
+      expect(response.body).to include("$20")
+    end
   end
 
   describe "PATCH /scholarships/:id from the registrants roster (no return_to)" do
@@ -532,6 +545,92 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       expect(response.body).not_to include("Dropped Two")
     end
 
+    describe "status filter" do
+      def training(survey_open: true)
+        event = create(:event, facilitator_training: true, cost_cents: 50_000)
+        callout = event.registration_ticket_callouts.create!(builtin_key: "scholarship", title: "Scholarship", callout_type: "action")
+        callout.registration_ticket_callout_forms.create!(form: create(:form, role: "recipient_survey"),
+                                                         display_from: survey_open ? 1.day.ago : 1.day.from_now)
+        event
+      end
+
+      def award_for(first_name, survey_completed_at: nil, agreement_response_status: "accepted", survey_open: true)
+        recipient = create(:person, first_name: first_name, last_name: "Recipient")
+        registration = create(:event_registration, registrant: recipient, event: training(survey_open:),
+                              post_survey_completed_at: survey_completed_at)
+        award = create(:scholarship, recipient: recipient, amount_cents: 4_000, grant: create(:grant), agreement_response_status: agreement_response_status)
+        create(:allocation, source: award, allocatable: registration, amount: 4_000)
+        award
+      end
+
+      before do
+        award_for("Filled", survey_completed_at: Time.find_zone(Event::PROGRAM_ZONE).local(2026, 11, 2, 12))
+        award_for("Pending")
+        award_for("Unsigned", agreement_response_status: "pending")
+        award_for("Upcoming", survey_open: false)
+        award_for("Declined", agreement_response_status: "declined")
+        create(:scholarship, grant: create(:grant), recipient: create(:person, first_name: "Grantonly", last_name: "Recipient"))
+      end
+
+      it "shows each award's survey status" do
+        get scholarships_path
+
+        expect(response.body).to include("Survey", "Filled out November 2, 2026", "Survey not open yet")
+      end
+
+      it "lists only recipients who filled out the survey" do
+        get scholarships_path(scholarship: "survey_done")
+
+        expect(response.body).to include("Filled Recipient")
+        expect(response.body).not_to include("Pending Recipient", "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "lists only recipients whose survey is open and not filled out" do
+        get scholarships_path(scholarship: "survey_not_done")
+
+        expect(response.body).to include("Pending Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Unsigned Recipient", "Upcoming Recipient",
+                                             "Declined Recipient", "Grantonly Recipient")
+      end
+
+      it "shares the roster's agreement and tasks options" do
+        get scholarships_path(scholarship: "not_agreed")
+
+        expect(response.body).to include("Unsigned Recipient", "Grantonly Recipient")
+        expect(response.body).not_to include("Filled Recipient", "Pending Recipient", "Declined Recipient")
+      end
+
+      it "reads the survey off the last registration in a transfer chain" do
+        award = award_for("Moved")
+        origin = award.reload.allocation.allocatable
+        middle = create(:event_registration, registrant: award.recipient, event: training, transferred_from_registration: origin)
+        create(:event_registration, registrant: award.recipient, event: training,
+               transferred_from_registration: middle, post_survey_completed_at: Time.current)
+        origin.update_columns(status: "transferred")
+        middle.update_columns(status: "transferred")
+
+        get scholarships_path(scholarship: "survey_done")
+
+        expect(response.body).to include("Moved Recipient")
+      end
+    end
+
+    it "narrows the list to every period of one grant" do
+      funder = create(:organization)
+      grant = create(:grant, name: "Annual Fund", funder: funder)
+      last_year = create(:grant_period, grant:, funds_received_on: 1.year.ago.to_date)
+      create(:scholarship, grant:, recipient: create(:person, first_name: "This", last_name: "Year"))
+      create(:scholarship, grant_period: last_year, recipient: create(:person, first_name: "Last", last_name: "Year"))
+      create(:scholarship, grant: create(:grant, name: "Capacity Grant", funder: funder), recipient: create(:person, first_name: "Other", last_name: "Grant"))
+      create(:scholarship, grant: create(:grant, name: "Annual Fund"), recipient: create(:person, first_name: "Other", last_name: "Funder"))
+
+      get scholarships_path(grant_id: grant.id)
+
+      expect(response.body).to include("This Year", "Last Year")
+      expect(response.body).not_to include("Other Grant", "Other Funder")
+      expect(response.body).to include(%(<option selected="selected" value="#{grant.id}">))
+    end
+
     it "links a grant group's grant back to the scholarship index via from_scholarships" do
       grant = create(:grant, name: "Marisla")
       create(:scholarship, grant: grant)
@@ -564,23 +663,23 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
 
   before { sign_in admin }
 
-  describe "GET /scholarships/new?grant_id=" do
+  describe "GET /scholarships/new?grant_period_id=" do
     it "renders the grant-funded form showing the funder" do
-      get new_scholarship_path(grant_id: grant.id, return_to: "grant_show")
+      get new_scholarship_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show")
       expect(response).to be_successful
       expect(response.body).to include("Funder")
       expect(response.body).to include("Helping Hands")
     end
   end
 
-  describe "POST /scholarships?grant_id=" do
+  describe "POST /scholarships?grant_period_id=" do
     let(:valid_params) do
       { scholarship: { recipient_id: recipient.id, amount_dollars: "250" } }
     end
 
     it "creates a grant-funded scholarship and returns to the grant show page" do
       expect {
-        post scholarships_path(grant_id: grant.id, return_to: "grant_show"), params: valid_params
+        post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show"), params: valid_params
       }.to change(Scholarship, :count).by(1)
 
       scholarship = Scholarship.last
@@ -591,13 +690,13 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
     end
 
     it "returns to the grant edit page when launched from there" do
-      post scholarships_path(grant_id: grant.id, return_to: "grant_edit"), params: valid_params
+      post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_edit"), params: valid_params
       expect(response).to redirect_to(edit_grant_path(grant))
     end
 
     it "rejects an amount that exceeds the grant's available funds" do
       expect {
-        post scholarships_path(grant_id: grant.id, return_to: "grant_show"),
+        post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show"),
              params: { scholarship: { recipient_id: recipient.id, amount_dollars: "1500" } }
       }.not_to change(Scholarship, :count)
       expect(response).to have_http_status(:unprocessable_content)
@@ -620,7 +719,7 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("prevented this scholarship from being saved")
-      expect(response.body).to include("would exceed the grant")
+      expect(response.body).to include("is more than the", "left in")
     end
   end
 

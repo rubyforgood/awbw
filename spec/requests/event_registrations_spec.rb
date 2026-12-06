@@ -233,7 +233,7 @@ RSpec.describe "EventRegistrations", type: :request do
 
         rows = CSV.parse(response.body)
         expect(rows.size).to be >= 1
-        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "CE status", "CE paid", "CE due" ])
+        expect(rows.first).to eq([ "First name", "Last name", "Email", "Phone", "Event", "Status", "Scholarship", "Scholarship completed", "Payment status", "Intends to pay", "Payment total", "Paid amount", "Scholarship amount", "Discounted amount", "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship", "Other transfer registration discounted", "CE status", "CE paid", "Other transfer registration CE paid", "CE due" ])
 
         data_rows = rows.drop(1)
         expect(data_rows).not_to be_empty
@@ -249,15 +249,20 @@ RSpec.describe "EventRegistrations", type: :request do
           "No",
           "Due",
           "No",
-          "",
-          "",
-          "",
-          "",
-          "",
-          "",
-          ""
+          *Array.new(12, "")
         ]
         expect(data_rows).to include(expected_row)
+      end
+
+      it "exports every filtered registration, not just the page on screen, in the page's sort order" do
+        firsts = %w[Csvalpha Csvbravo Csvcharlie].map do |first_name|
+          create(:event_registration, event: event, registrant: create(:person, first_name: first_name)).registrant.first_name
+        end
+
+        get event_registrations_path, params: { format: :csv, event_id: event.id, number_of_items_per_page: 1, sort: "created_at", direction: "asc" }
+
+        exported = CSV.parse(response.body, headers: true).map { |row| row["First name"] }
+        expect(exported & firsts).to eq(firsts)
       end
 
       # The CE, scholarship, payment and phone cells each used to query per row;
@@ -293,6 +298,27 @@ RSpec.describe "EventRegistrations", type: :request do
 
         status_cells = CSV.parse(response.body).drop(1).map { |row| row[5] }
         expect(status_cells).to include("Attended (transferred in)")
+      end
+
+      it "shows a transfer's money once, on the registration it sits on, with the award on the transferred-in row" do
+        old_event = create(:event, title: "Spring training", cost_cents: 10_000)
+        new_event.update!(title: "Fall training")
+        registrant = create(:person, first_name: "Movedover")
+        source = create(:event_registration, event: old_event, registrant: registrant, status: "transferred_out")
+        incoming = create(:event_registration, event: new_event, registrant: registrant, transferred_from_registration: source)
+        create(:allocation, source: create(:payment, amount_cents: 6_000, amount_cents_remaining: nil), allocatable: source, amount: 6_000)
+        create(:allocation, source: create(:scholarship, recipient: registrant, amount_cents: 3_000), allocatable: source, amount: 3_000)
+        create(:allocation, source: create(:payment, amount_cents: 1_000, amount_cents_remaining: nil), allocatable: incoming, amount: 1_000)
+
+        get event_registrations_path, params: { format: :csv, registrant_id: registrant.id }
+
+        rows = CSV.parse(response.body, headers: true).index_by { |row| row["Event"] }
+        money = lambda do |row|
+          row.to_h.values_at("Scholarship", "Payment status", "Payment total", "Paid amount", "Scholarship amount",
+            "Other transfer registration total", "Other transfer registration paid", "Other transfer registration scholarship")
+        end
+        expect(money.call(rows[old_event.title])).to eq([ "Yes", "Paid", "$90", "$60", "$30", "$10", "$10", "" ])
+        expect(money.call(rows[new_event.title])).to eq([ "Yes", "Paid", "$10", "$10", "", "$90", "$60", "$30" ])
       end
 
       context "registration form icon" do
@@ -660,6 +686,21 @@ RSpec.describe "EventRegistrations", type: :request do
         card = Nokogiri::HTML5(response.body).at_css("#scholarship-card")
         expect(card.text).to include("Paid in full — no room for another scholarship")
         expect(card.text).not_to include("Add another scholarship")
+      end
+
+      it "stops offering another scholarship once the transfer destination covers the cost" do
+        existing_registration.event.update!(cost_cents: 10_000)
+        scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 4_000)
+        create(:allocation, source: scholarship, allocatable: existing_registration, amount: 4_000)
+        existing_registration.update!(status: "transferred_out")
+        destination = create(:event_registration, registrant: existing_registration.registrant,
+          transferred_from_registration: existing_registration)
+        create(:allocation, allocatable: destination, amount: 6_000,
+          source: create(:payment, amount_cents: 6_000, amount_cents_remaining: 6_000))
+
+        get edit_event_registration_path(existing_registration)
+
+        expect(Nokogiri::HTML5(response.body).at_css("#scholarship-card").text).to include("Paid in full — no room for another scholarship")
       end
 
       it "offers another scholarship while some of the cost is still owed" do
@@ -1118,6 +1159,63 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(existing_registration.reload.organizations).to be_empty
       end
 
+      context "when connecting an organization on a facilitator training" do
+        let(:event) { create(:event, title: "On-demand training", facilitator_training: true, on_demand: true) }
+        let(:organization) { create(:organization) }
+
+        def connect_organization
+          patch event_registration_path(existing_registration),
+                params: { event_registration: { organization_ids: [ "", organization.id.to_s ] } }
+        end
+
+        def affiliation_rows
+          regular_user.person.affiliations.where(organization: organization).map { |a| [ a.type, a.title ] }
+        end
+
+        def submit_position(answer)
+          reg_form = create(:form)
+          create(:event_form, :registration, event: event, form: reg_form)
+          submission = create(:form_submission, person: regular_user.person, form: reg_form, event: event)
+          field = create(:form_field, form: reg_form, field_identifier: FormField::ORGANIZATION_POSITION_FIELD_IDENTIFIER)
+          create(:form_answer, form_submission: submission, form_field: field, submitted_answer: answer)
+        end
+
+        it "records the submitted position as a job, with no facilitator affiliation before Attended" do
+          submit_position("Counselor")
+
+          connect_organization
+
+          expect(existing_registration.reload.organizations).to contain_exactly(organization)
+          expect(affiliation_rows).to contain_exactly([ "job", "Counselor" ])
+        end
+
+        it "records an untitled job when the form gave no position" do
+          submit_position("")
+
+          connect_organization
+
+          expect(affiliation_rows).to contain_exactly([ "job", nil ])
+        end
+
+        it "makes an Attended registrant a facilitator there, like the linking editor" do
+          existing_registration.update_columns(status: "attended")
+          submit_position("Counselor")
+
+          connect_organization
+
+          expect(affiliation_rows).to contain_exactly([ "job", "Counselor" ], [ "facilitator", nil ])
+        end
+
+        it "leaves orgs that were already connected alone" do
+          existing_registration.organizations << organization
+
+          expect {
+            patch event_registration_path(existing_registration),
+                  params: { event_registration: { organization_ids: [ "", organization.id.to_s ], expected_payment_method: "Check" } }
+          }.not_to change { regular_user.person.affiliations.count }
+        end
+      end
+
       it "returns to the attendance report after saving when opened from it" do
         patch event_registration_path(existing_registration, return_to: "attendance"),
               params: { event_registration: { expected_payment_method: "Check" } }
@@ -1311,16 +1409,16 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(response.body).not_to include("<option value=\"#{scheduled.id}\"")
         end
 
-        it "spells out what happens to the data, without a chain-collapse warning" do
+        it "spells out what happens to the data, without a transferred-in note" do
           get transfer_event_registration_path(source)
 
           expect(response.body).to include("What recording this transfer will do")
           expect(response.body).to include("Payments made so far stay here")
           expect(response.body).to include("copy of the linked organizations")
-          expect(response.body).not_to include("was already transferred in from")
+          expect(response.body).not_to include("came here from")
         end
 
-        it "warns that the middle registration is removed when transferring a transfer-in" do
+        it "explains that a transferred-in registration stays as a stop" do
           origin_event = create(:event, title: "First Event")
           origin = create(:event_registration, event: origin_event, status: "transferred_out")
           middle = create(:event_registration, registrant: origin.registrant, event: event,
@@ -1328,10 +1426,34 @@ RSpec.describe "EventRegistrations", type: :request do
 
           get transfer_event_registration_path(middle)
 
-          expect(response.body).to include("was already transferred in from First Event")
-          expect(response.body).to include("Remove this in-between registration")
-          # Money/records trace back to the true origin, not the middle event.
-          expect(response.body).to include("straight back to First Event")
+          expect(response.body).to include("came here from First Event")
+          expect(response.body).to include("stays on record as a stop")
+          expect(response.body).to include("Picking First Event undoes that transfer")
+        end
+
+        it "shows a sent-back registration as sent back, not as a missing destination" do
+          origin = create(:event_registration, registrant: source.registrant,
+            event: create(:event, title: "First Event", published: true))
+          source.update_columns(returned_to_registration_id: origin.id)
+
+          get transfer_event_registration_path(source)
+
+          expect(response.body).to include("Sent back to")
+          expect(response.body).to include(transfer_event_registration_path(origin)).or include(edit_event_registration_path(origin))
+          expect(response.body).not_to include("Not recorded yet")
+          expect(response.body).not_to include(revert_transfer_event_registration_path(source))
+        end
+
+        it "hides change and undo while a later transfer is recorded, pointing to it" do
+          middle = create(:event_registration, registrant: source.registrant, status: "transferred_out",
+            event: create(:event, title: "Second Event", published: true), transferred_from_registration: source)
+          create(:event_registration, registrant: source.registrant, transferred_from_registration: middle)
+
+          get transfer_event_registration_path(source)
+
+          expect(response.body).to include("transferred again from Second Event")
+          expect(response.body).to include(transfer_event_registration_path(middle))
+          expect(response.body).not_to include(revert_transfer_event_registration_path(source))
         end
       end
 
@@ -1359,6 +1481,31 @@ RSpec.describe "EventRegistrations", type: :request do
           }.not_to change(EventRegistration, :count)
 
           expect(existing.reload.transferred_from_registration).to eq(source)
+        end
+
+        it "refuses to link an existing registration on the destination event that holds its own money" do
+          existing = create(:event_registration, registrant: source.registrant, event: destination_event)
+          create(:allocation, allocatable: existing, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(existing.reload.transferred_from_registration).to be_nil
+          expect(response).to redirect_to(transfer_event_registration_path(source))
+          expect(flash[:alert]).to include("already has a registration")
+        end
+
+        it "refuses to link an existing registration that another transfer already points at" do
+          other_source = create(:event_registration, registrant: source.registrant, status: "transferred_out")
+          existing = create(:event_registration, registrant: source.registrant, event: destination_event,
+            transferred_from_registration: other_source)
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(existing.reload.transferred_from_registration).to eq(other_source)
+          expect(flash[:alert]).to include("already has a registration")
         end
 
         it "copies the source registration's linked organizations onto the new reg" do
@@ -1429,39 +1576,43 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(response.body).to include(three_day.decorate.month_year)
         end
 
-        it "collapses a double transfer, pointing the new reg at the original and dropping the middle" do
+        it "keeps the middle registration as a stop when a transferred-in registrant transfers again" do
           original = create(:event_registration, status: "transferred_out")
           middle = create(:event_registration, registrant: original.registrant,
             status: "transferred_out", transferred_from_registration: original)
 
-          # One reg created, the middle destroyed — net zero.
           expect {
             post process_transfer_event_registration_path(middle),
                  params: { destination_event_id: destination_event.id }
-          }.not_to change(EventRegistration, :count)
+          }.to change(EventRegistration, :count).by(1)
 
           final = EventRegistration.find_by(registrant: middle.registrant, event: destination_event)
-          expect(final.transferred_from_registration).to eq(original)
-          expect(EventRegistration.exists?(middle.id)).to be(false)
-          expect(original.reload.transferred_to_registration).to eq(final)
+          expect(final.transferred_from_registration).to eq(middle)
+          expect(middle.reload.transferred_from_registration).to eq(original)
+          expect(original.reload.transferred_to_registration).to eq(middle)
           expect(response).to redirect_to(edit_event_registration_path(final))
         end
 
-        it "moves money paid on the dropped middle registration onto the new one" do
-          original = create(:event_registration, status: "transferred_out")
+        it "leaves money and comments on the middle registration, with the balance read across every stop" do
+          original_event = create(:event, cost_cents: 10_000)
+          original = create(:event_registration, event: original_event, status: "transferred_out")
           middle = create(:event_registration, registrant: original.registrant,
             status: "transferred_out", transferred_from_registration: original)
-          allocation = create(:allocation, allocatable: middle, amount: 1_000,
-            source: create(:payment, person: original.registrant, amount_cents: 1_000, amount_cents_remaining: 1_000))
+          allocation = create(:allocation, allocatable: middle, amount: 4_000,
+            source: create(:payment, person: original.registrant, amount_cents: 4_000, amount_cents_remaining: 4_000))
+          comment = create(:comment, commentable: middle)
 
           post process_transfer_event_registration_path(middle),
                params: { destination_event_id: destination_event.id }
 
           final = EventRegistration.find_by(registrant: middle.registrant, event: destination_event)
-          expect(allocation.reload.allocatable).to eq(final)
+          expect(allocation.reload.allocatable).to eq(middle)
+          expect(comment.reload.commentable).to eq(middle)
+          expect(final.cost_cents).to eq(10_000)
+          expect(final.allocations_sum).to eq(4_000)
         end
 
-        it "carries intends to pay from the dropped middle registration onto the new one" do
+        it "carries intends to pay from the middle registration onto the new one" do
           original = create(:event_registration, status: "transferred_out")
           middle = create(:event_registration, registrant: original.registrant, intends_to_pay: true,
             status: "transferred_out", transferred_from_registration: original)
@@ -1472,45 +1623,75 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(EventRegistration.find_by(registrant: middle.registrant, event: destination_event)).to be_intends_to_pay
         end
 
-        it "logs an Ahoy destroy lifecycle capturing the dropped middle registration's data" do
-          allow(Analytics::LifecycleBuffer).to receive(:push)
-          original = create(:event_registration, status: "transferred_out")
-          middle = create(:event_registration, registrant: original.registrant,
-            status: "transferred_out", transferred_from_registration: original)
-
-          post process_transfer_event_registration_path(middle),
-               params: { destination_event_id: destination_event.id }
-
-          expect(Analytics::LifecycleBuffer).to have_received(:push).with(
-            hash_including(
-              name: "destroy.event_registration",
-              properties: hash_including(
-                resource_id: middle.id,
-                attributes: hash_including("transferred_from_registration_id" => original.id)
-              )
-            )
-          )
-        end
-
-        it "restores the origin to its pre-transfer status and drops the middle when transferred back" do
+        it "undoes the transfer when sent back to the previous stop, keeping the later registration" do
           origin_event = create(:event, published: true)
           person = create(:person)
           origin = create(:event_registration, registrant: person, event: origin_event, status: "attended")
           origin.update!(status: "transferred_out")
           middle = create(:event_registration, registrant: person,
             status: "transferred_out", transferred_from_registration: origin)
+          allocation = create(:allocation, allocatable: middle, amount: 500,
+            source: create(:payment, person: person, amount_cents: 500, amount_cents_remaining: 500))
 
           expect {
             post process_transfer_event_registration_path(middle),
                  params: { destination_event_id: origin_event.id }
-          }.to change(EventRegistration, :count).by(-1)
+          }.not_to change(EventRegistration, :count)
 
-          expect(EventRegistration.exists?(middle.id)).to be(false)
           origin.reload
           expect(origin.status).to eq("attended")
-          expect(origin.transferred_from_registration).to be_nil
           expect(origin.status_before_transfer).to be_nil
+          expect(origin.transferred_to_registration).to be_nil
+          expect(middle.reload).to have_attributes(status: "transferred_out", transferred_from_registration_id: nil,
+            returned_to_registration_id: origin.id)
+          expect(allocation.reload.allocatable).to eq(origin)
           expect(response).to redirect_to(edit_event_registration_path(origin))
+        end
+
+        it "refuses to transfer a registration that was sent back" do
+          origin = create(:event_registration, registrant: source.registrant, event: create(:event, published: true))
+          source.update_columns(returned_to_registration_id: origin.id)
+
+          post process_transfer_event_registration_path(source), params: { destination_event_id: destination_event.id }
+
+          expect(flash[:alert]).to include("was sent back to")
+          expect(EventRegistration.exists?(registrant: source.registrant, event: destination_event)).to be(false)
+        end
+
+        it "reuses a sent-back registration when the origin transfers to its event again" do
+          origin = create(:event_registration, registrant: source.registrant, event: create(:event, published: true),
+            status: "transferred_out")
+          source.update_columns(returned_to_registration_id: origin.id, status_before_transfer: "registered")
+
+          post process_transfer_event_registration_path(origin), params: { destination_event_id: source.event_id }
+
+          expect(source.reload).to have_attributes(transferred_from_registration_id: origin.id,
+            returned_to_registration_id: nil, status: "registered", status_before_transfer: nil)
+        end
+
+        it "refuses to send someone back past the previous stop" do
+          origin_event = create(:event, published: true)
+          person = create(:person)
+          origin = create(:event_registration, registrant: person, event: origin_event, status: "transferred_out")
+          middle = create(:event_registration, registrant: person, status: "transferred_out", transferred_from_registration: origin)
+          latest = create(:event_registration, registrant: person, status: "transferred_out", transferred_from_registration: middle)
+
+          post process_transfer_event_registration_path(latest), params: { destination_event_id: origin_event.id }
+
+          expect(response).to redirect_to(transfer_event_registration_path(latest))
+          expect(flash[:alert]).to include("one stop at a time")
+          expect(middle.reload.transferred_from_registration).to eq(origin)
+        end
+
+        it "refuses to change the destination while a later transfer is recorded" do
+          middle = create(:event_registration, registrant: source.registrant, status: "transferred_out",
+            event: create(:event, published: true), transferred_from_registration: source)
+          create(:event_registration, registrant: source.registrant, transferred_from_registration: middle)
+
+          post process_transfer_event_registration_path(source), params: { destination_event_id: destination_event.id }
+
+          expect(flash[:alert]).to include("Undo the later transfer first")
+          expect(middle.reload.transferred_from_registration).to eq(source)
         end
 
         it "sends the admin back to pick an event when none was chosen" do
@@ -1559,7 +1740,7 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(dest_ce).to be_transfer_created
         end
 
-        it "moves the middle reg's CE forward, not destroying it, when collapsing a double transfer" do
+        it "splits the middle reg's CE, leaving its paid stub there, when a transferred-in registrant transfers again" do
           original = create(:event_registration, status: "transferred_out")
           license = create(:professional_license, person: original.registrant)
           middle = create(:event_registration, registrant: original.registrant,
@@ -1571,9 +1752,8 @@ RSpec.describe "EventRegistrations", type: :request do
                params: { destination_event_id: destination_event.id }
 
           final = EventRegistration.find_by(registrant: middle.registrant, event: destination_event)
-          expect(ContinuingEducationRegistration.exists?(middle_ce.id)).to be(true)
-          expect(middle_ce.reload.event_registration).to eq(final)
-          expect(EventRegistration.exists?(middle.id)).to be(false)
+          expect(middle_ce.reload).to have_attributes(event_registration_id: middle.id, hours: 0)
+          expect(final.continuing_education_registrations.sum(:hours)).to eq(6)
         end
 
         it "re-points a completed transfer, unlinking the old destination" do
@@ -1588,6 +1768,20 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(old_destination.reload.transferred_from_registration).to be_nil
           new_destination = EventRegistration.find_by(registrant: source.registrant, event: second_dest)
           expect(new_destination.transferred_from_registration).to eq(source)
+        end
+
+        it "moves money paid on the old destination back to the source when re-pointing" do
+          old_destination = create(:event_registration, registrant: source.registrant,
+            event: create(:event, published: true), transferred_from_registration: source)
+          allocation = create(:allocation, allocatable: old_destination, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: create(:event, published: true).id }
+
+          new_destination = EventRegistration.find_by(transferred_from_registration: source)
+          expect(allocation.reload.allocatable).to eq(source)
+          expect(new_destination.allocations_sum).to eq(500)
         end
 
         describe "the facilitator affiliation (ADR-0003 D6d)" do
@@ -1609,7 +1803,7 @@ RSpec.describe "EventRegistrations", type: :request do
             expect(row.reload).to have_attributes(event_registration_id: incoming.id, start_date: training.starts_on)
           end
 
-          it "carries a collapsing middle registration's row on to the final one" do
+          it "carries a middle registration's row on to the next one" do
             original = create(:event_registration, status: "transferred_out")
             middle = create(:event_registration, registrant: original.registrant,
               status: "transferred_out", transferred_from_registration: original)
@@ -1689,18 +1883,53 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(source.reload).to be_scholarship_requested
         end
 
-        it "keeps the destination's request once a scholarship was awarded there" do
-          source.update!(scholarship_requested: true)
+        it "moves money paid on the destination back to the source" do
           destination = create(:event_registration, registrant: source.registrant, event: create(:event, published: true),
-            transferred_from_registration: source, scholarship_requested: true)
-          create(:allocation, source: create(:scholarship, recipient: source.registrant), allocatable: destination, amount: 1)
+            transferred_from_registration: source)
+          payment = create(:allocation, allocatable: destination, amount: 500,
+            source: create(:payment, person: source.registrant, amount_cents: 500, amount_cents_remaining: 500))
 
           patch revert_transfer_event_registration_path(source)
 
-          expect(destination.reload).to be_scholarship_requested
+          expect(payment.reload.allocatable).to eq(source)
+          expect(destination.reload.allocations_sum).to eq(0)
         end
 
-        it "undoes a collapsed chain, re-merging the relocated CE back onto the origin" do
+        it "moves a scholarship awarded on the destination back to the source, with the request" do
+          source.update!(scholarship_requested: true)
+          destination = create(:event_registration, registrant: source.registrant, event: create(:event, published: true),
+            transferred_from_registration: source, scholarship_requested: true)
+          award = create(:allocation, source: create(:scholarship, recipient: source.registrant), allocatable: destination, amount: 1)
+
+          patch revert_transfer_event_registration_path(source)
+
+          expect(award.reload.allocatable).to eq(source)
+          expect(destination.reload).not_to be_scholarship_requested
+        end
+
+        it "refuses to undo a registration that was sent back" do
+          origin = create(:event_registration, registrant: source.registrant, event: create(:event, published: true))
+          source.update_columns(returned_to_registration_id: origin.id)
+
+          patch revert_transfer_event_registration_path(source)
+
+          expect(flash[:alert]).to include("was sent back to")
+          expect(source.reload.status).to eq("transferred_out")
+        end
+
+        it "refuses to undo while a later transfer is recorded" do
+          middle = create(:event_registration, registrant: source.registrant, status: "transferred_out",
+            event: create(:event, published: true), transferred_from_registration: source)
+          create(:event_registration, registrant: source.registrant, transferred_from_registration: middle)
+
+          patch revert_transfer_event_registration_path(source)
+
+          expect(flash[:alert]).to include("Undo the later transfer first")
+          expect(source.reload.status).to eq("transferred_out")
+          expect(middle.reload.transferred_from_registration).to eq(source)
+        end
+
+        it "undoes a chain one stop at a time, merging CE back onto the origin" do
           person = create(:person)
           license = create(:professional_license, person: person)
           origin = create(:event, cost_cents: 10_000)
@@ -1712,23 +1941,19 @@ RSpec.describe "EventRegistrations", type: :request do
             professional_license: license, hours: 6, cost_cents: 10_000)
           a.update!(status: "transferred_out")
 
-          # A → B (splits CE), then B → C which collapses to A → C, dropping B.
           post process_transfer_event_registration_path(a), params: { destination_event_id: mid.id }
           b = EventRegistration.find_by(registrant: person, event: mid)
           b.update!(status: "transferred_out")
           post process_transfer_event_registration_path(b), params: { destination_event_id: final.id }
           c = EventRegistration.find_by(registrant: person, event: final)
-          expect(EventRegistration.exists?(b.id)).to be(false)
-          expect(c.transferred_from_registration).to eq(a)
+          expect(c.transferred_from_registration).to eq(b)
 
+          patch revert_transfer_event_registration_path(b)
           patch revert_transfer_event_registration_path(a)
 
-          a.reload
-          expect(a.status).to eq("attended")
-          expect(c.reload.transferred_from_registration).to be_nil
-          # The 6 relocated hours land back on the origin, with nothing left on C.
+          expect(a.reload.status).to eq("attended")
           expect(a.continuing_education_registrations.sum(:hours)).to eq(6)
-          expect(ContinuingEducationRegistration.where(event_registration_id: c.id).sum(:hours)).to eq(0)
+          expect(ContinuingEducationRegistration.where(event_registration_id: [ b.id, c.id ]).sum(:hours)).to eq(0)
         end
       end
     end

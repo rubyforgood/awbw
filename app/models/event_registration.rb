@@ -38,6 +38,9 @@ class EventRegistration < ApplicationRecord
   belongs_to :transferred_from_registration, class_name: "EventRegistration", optional: true
   has_one :transferred_to_registration, class_name: "EventRegistration",
     foreign_key: :transferred_from_registration_id, inverse_of: :transferred_from_registration, dependent: :nullify
+  # Set when someone is sent back to the stop they came from: that earlier registration can't
+  # link here as a transfer without a loop, so this one records where they went instead.
+  belongs_to :returned_to_registration, class_name: "EventRegistration", optional: true
   accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
   # Staff correct/add attendance times on the CE edit form; a row with no sign-in
   # time is an untouched blank and dropped.
@@ -116,9 +119,17 @@ class EventRegistration < ApplicationRecord
     [ "All recipients", "yes" ],
     [ "Agreed", "agreed" ],
     [ "Not agreed yet", "not_agreed" ],
+    [ "Survey filled out", "survey_done" ],
+    [ "Survey not filled out", "survey_not_done" ],
     [ "Tasks complete", "complete" ],
     [ "Tasks not complete", "incomplete" ],
     [ "No scholarship", "no" ]
+  ].freeze
+  # What #recipient_survey_available? reads, preloaded so a list checks it without per-row queries.
+  RECIPIENT_SURVEY_PRELOADS = [
+    :scholarships, :event_attendance_time_entries,
+    { transferred_from_registration: :scholarships },
+    { event: { registration_ticket_callouts: :registration_ticket_callout_forms } }
   ].freeze
   # The ce_status value meaning "never signed up for CE" — the only one that asks
   # about the absence of a CE registration rather than its stage.
@@ -263,66 +274,46 @@ class EventRegistration < ApplicationRecord
   scope :registrant_topic_subscription, ->(type_id) {
     where(registrant_id: TopicSubscription.active.where(topic_subscription_type_id: type_id).select(:person_id)).distinct
   }
-  scope :with_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-      )
-    SQL
-  }
+  scope :with_scholarship, -> { where(id: holding_scholarship_ids) }
   scope :scholarship_tasks_completed, -> { with_scholarship_where_tasks(true) }
   scope :scholarship_tasks_incomplete, -> { with_scholarship_where_tasks(false) }
-  scope :with_scholarship_where_tasks, ->(completed) {
-    where(<<~SQL.squish, completed)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.tasks_completed = ?
-      )
-    SQL
-  }
-  scope :with_agreed_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.agreement_response_status = 'accepted'
-      )
-    SQL
-  }
+  scope :with_scholarship_where_tasks, ->(completed) { where(id: holding_scholarship_ids(Scholarship.where(tasks_completed: completed))) }
+  scope :with_agreed_scholarship, -> { where(id: holding_scholarship_ids(Scholarship.agreement_signed)) }
   # Awarded but not yet agreed to: still pending or asking for support. Declined
   # awards are left out — those recipients already answered.
   scope :with_unagreed_scholarship, -> {
-    where(<<~SQL.squish)
-      EXISTS (
-        SELECT 1 FROM allocations
-        INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-          AND scholarships.agreement_response_status IN ('pending', 'support_requested')
-      )
-    SQL
+    where(id: holding_scholarship_ids(Scholarship.where(agreement_response_status: %w[pending support_requested])))
   }
-  scope :without_scholarship, -> {
-    where(<<~SQL.squish)
-      NOT EXISTS (
-        SELECT 1 FROM allocations
-        WHERE allocations.allocatable_type = 'EventRegistration'
-          AND allocations.allocatable_id = event_registrations.id
-          AND allocations.source_type = 'Scholarship'
-      )
-    SQL
+  scope :with_undeclined_scholarship, -> { where(id: holding_scholarship_ids(Scholarship.not_declined)) }
+  # Recipients whose survey is open to them but not filled out — the ones staff can chase.
+  scope :scholarship_survey_outstanding, -> {
+    candidates = with_undeclined_scholarship.where(post_survey_completed_at: nil).preload(RECIPIENT_SURVEY_PRELOADS)
+    where(id: candidates.select(&:recipient_survey_available?).map(&:id))
   }
+  scope :without_scholarship, -> { where.not(id: holding_scholarship_ids) }
+
+  # { id => cents owed on the balance it settles }: a transferred-out reg reads the reg it moved on to.
+  def self.billing_due_cents_by_id(ids)
+    chains = TransferChains.new(ids)
+    billing_ids = ids.index_with { |id| chains.billing_id(id) }
+    due = RegistrationBalances.new(billing_ids.values.uniq).due_cents_by_id
+    billing_ids.transform_values { |billing_id| due[billing_id] }
+  end
+
+  # Registrations holding one of these awards, directly or through any registration
+  # earlier in their transfer chain (the SQL side of #effective_scholarships).
+  # Unscoped so a filtered relation still walks transfers across events.
+  def self.holding_scholarship_ids(scholarships = Scholarship.all)
+    ids = Allocation.where(allocatable_type: "EventRegistration", source_type: "Scholarship", source_id: scholarships.select(:id))
+      .distinct.pluck(:allocatable_id)
+    frontier = ids
+    while frontier.any?
+      frontier = unscoped.where(transferred_from_registration_id: frontier).where.not(id: ids).pluck(:id)
+      ids += frontier
+    end
+    ids
+  end
+
   scope :scholarship_status, ->(value) {
     case value
     when "yes" then with_scholarship
@@ -331,6 +322,8 @@ class EventRegistration < ApplicationRecord
     when "not_agreed" then with_unagreed_scholarship
     when "complete" then scholarship_tasks_completed
     when "incomplete" then scholarship_tasks_incomplete
+    when "survey_done" then with_scholarship.where.not(post_survey_completed_at: nil)
+    when "survey_not_done" then scholarship_survey_outstanding
     else all
     end
   }
@@ -373,7 +366,8 @@ class EventRegistration < ApplicationRecord
       EXISTS (
         SELECT 1 FROM allocations
         INNER JOIN scholarships ON scholarships.id = allocations.source_id
-        INNER JOIN grants ON grants.id = scholarships.grant_id
+        INNER JOIN grant_periods ON grant_periods.id = scholarships.grant_period_id
+        INNER JOIN grants ON grants.id = grant_periods.grant_id
         LEFT JOIN people funder_people
           ON grants.funder_type = 'Person' AND funder_people.id = grants.funder_id
         LEFT JOIN organizations funder_orgs
@@ -388,41 +382,15 @@ class EventRegistration < ApplicationRecord
       )
     SQL
   }
-  # Payment-status filters mirror #cost_cents and #allocations_sum: a transferred-in
-  # reg is priced at its source's event and settled by money on both regs. (#1944)
-  BILLING_REGISTRATION_ID_SQL = "COALESCE(event_registrations.transferred_from_registration_id, event_registrations.id)".freeze
-  BILLING_ALLOCATIONS_SUM_SQL = <<~SQL.squish.freeze
-    COALESCE((
-      SELECT SUM(allocations.amount) FROM allocations
-      WHERE allocations.allocatable_type = 'EventRegistration'
-        AND allocations.allocatable_id IN (event_registrations.id, event_registrations.transferred_from_registration_id)
-    ), 0)
-  SQL
-  BILLING_COST_CENTS_SQL = <<~SQL.squish.freeze
-    COALESCE((
-      SELECT events.cost_cents FROM events
-      INNER JOIN event_registrations billing_reg ON billing_reg.id = #{BILLING_REGISTRATION_ID_SQL}
-      WHERE events.id = billing_reg.event_id
-    ), 0)
-  SQL
-  scope :paid_in_full, -> {
-    where("#{BILLING_ALLOCATIONS_SUM_SQL} >= #{BILLING_COST_CENTS_SQL}")
-  }
-  scope :not_paid_in_full, -> {
-    where("#{BILLING_COST_CENTS_SQL} > 0 AND #{BILLING_ALLOCATIONS_SUM_SQL} < #{BILLING_COST_CENTS_SQL}")
-  }
+  # Payment-status filters mirror #paid_in_full? across every stop of a transfer.
+  scope :paid_in_full, -> { where(id: billing_due_cents_by_id(ids).select { |_id, due| due.zero? }.keys) }
+  scope :not_paid_in_full, -> { where(id: billing_due_cents_by_id(ids).select { |_id, due| due.positive? }.keys) }
   scope :payment_status, ->(value) {
     case value
     when "paid" then paid_in_full
     when "unpaid" then not_paid_in_full
     when "intends_to_pay"
-      where(<<~SQL.squish)
-        event_registrations.intends_to_pay = TRUE
-        OR event_registrations.transferred_from_registration_id IN (
-          SELECT intending_source.id FROM event_registrations intending_source
-          WHERE intending_source.intends_to_pay = TRUE
-        )
-      SQL
+      where(intends_to_pay: true).or(where(id: transferred_in.select(&:intends_to_pay?).map(&:id)))
     else all
     end
   }
@@ -727,18 +695,37 @@ class EventRegistration < ApplicationRecord
     transferred_from_registration_id.present?
   end
 
-  # Unlinks a transfer's destination into a standalone registration. A scholarship request moved in by
-  # the transfer goes back with it, unless an award was already made here.
+  # Unlinks a transfer's destination into a standalone registration. Money paid here settled the
+  # source's shared balance, so it goes back to the source, along with a scholarship request the transfer moved in.
   def detach_from_transfer!
-    request_moved_in = transferred_from_registration&.scholarship_requested? && scholarships.none?
-    update!(transferred_from_registration: nil, scholarship_requested: scholarship_requested? && !request_moved_in)
+    source = transferred_from_registration
+    return unless source
+
+    # update_columns so the move isn't re-judged as a new allocation against the balance.
+    allocations.each { |allocation| allocation.update_columns(allocatable_id: source.id) }
+    update!(transferred_from_registration: nil, scholarship_requested: scholarship_requested? && !source.scholarship_requested?)
+  end
+
+  # An existing registration that can't take a transfer from source: linking it would fold its own
+  # money, or another transfer's balance, into source's shared balance.
+  def stands_apart_from_transfer?(source)
+    return false if new_record? || self == source || transferred_from_registration_id == source.id
+
+    transferred_in? || allocations.exists?
   end
 
   # A transferred-out registration whose destination hasn't been recorded yet.
   # Drives the follow-up prompt to create/link the incoming registration.
   def transfer_destination_pending?
-    transferred_out? && transferred_to_registration.nil?
+    transferred_out? && moved_to_registration.nil?
   end
+
+  # Where a transferred-out registrant went next: the registration they transferred to, or the one they were sent back to.
+  def moved_to_registration
+    transferred_to_registration || returned_to_registration
+  end
+
+  def sent_back? = returned_to_registration_id.present?
 
   # A transferred-out reg is frozen: its status, attendance, financials, orgs, and
   # shout-out are historical and shouldn't be edited here — only comments and
@@ -995,16 +982,57 @@ class EventRegistration < ApplicationRecord
   def form_answers_registration
     return self if !transferred_in? || registration_form_submitted?
 
-    transferred_from_registration
+    transferred_from_registration.form_answers_registration
   end
 
-  # The reg the registrant holds now: a transfer's new reg once one is recorded.
+  # The reg the registrant holds now: the latest stop of their transfers once each is recorded.
   def current_registration
-    (transferred_out? && transferred_to_registration) || self
+    return self unless transferred_out? && moved_to_registration
+
+    moved_to_registration.current_registration
   end
 
-  # The balance follows the registrant to the reg they hold now.
+  # The first stop of a transfer chain, whose event prices the shared balance.
+  def transfer_origin = transferred_from_registration&.transfer_origin || self
+
+  # The registrations this one was transferred from, nearest first.
+  def earlier_stops
+    return [] unless transferred_from_registration
+
+    [ transferred_from_registration, *transferred_from_registration.earlier_stops ]
+  end
+
+  # The next stop has itself transferred on, so this transfer can only be changed once that one is undone.
+  def onward_transfer_recorded?
+    transferred_to_registration&.transferred_to_registration.present?
+  end
+
+  # A transferred-out reg's balance moved on with the registrant, so it reads paid once the shared balance is.
+  def paid_in_full?
+    billing = billing_registration
+    billing == self ? super : billing.paid_in_full?
+  end
+
+  # The balance follows the registrant to the reg they hold now, to the end of a chained transfer.
   def billing_registration = current_registration
+
+  # Money settling this reg's shared balance that sits on the transfer's other registrations.
+  def other_transfer_allocations_sum(source_type = nil)
+    other_transfer_registrations.sum { |registration| registration.own_allocations_sum(source_type) }
+  end
+
+  def other_transfer_ce_paid_cents
+    other_transfer_registrations.sum(&:ce_amount_paid_cents)
+  end
+
+  # Every other reg sharing this one's balance: the reg it's held on now, and each it was transferred from.
+  def other_transfer_registrations
+    registrations = [ billing_registration ]
+    while (source = registrations.last.transferred_from_registration)
+      registrations << source
+    end
+    registrations - [ self ]
+  end
 
   # Every allocation settling this reg's balance, across the transfer.
   def billing_allocations

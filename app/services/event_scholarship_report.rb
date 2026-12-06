@@ -83,13 +83,14 @@ class EventScholarshipReport
   include Aggregates
   include ReportPeriods
 
-  def initialize(events, current_year: Date.current.year, featured_year: nil, funder: nil)
+  def initialize(events, current_year: Date.current.year, featured_year: nil, funder: nil, grant: nil)
     @events = events.to_a
     @current_year = current_year
     # nil means no specific year is featured (all-time): the headline aggregates
     # every training rather than collapsing to the current year.
     @featured_year_value = featured_year
     @funder = funder
+    @grant = grant
   end
 
   def columns
@@ -238,7 +239,7 @@ class EventScholarshipReport
   end
 
   def figures
-    @figures ||= EventScholarshipFigures.new(@events, funder: @funder)
+    @figures ||= EventScholarshipFigures.new(@events, funder: @funder, grant: @grant)
   end
 
   # A zeroed year group for a period with no trainings, so the summary card

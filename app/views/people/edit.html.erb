@@ -24,6 +24,12 @@
         <i class="fa-solid fa-arrow-left text-xs"></i> Dedupe people
       <% end %>
     </div>
+  <% elsif params[:return_to] == CommentsHelper::FEED_RETURN_TO %>
+    <div class="mb-2">
+      <%= link_to feed_return_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
+        <i class="fa-solid fa-arrow-left text-xs"></i> Comments &amp; communications
+      <% end %>
+    </div>
   <% elsif params[:return_to] == "registration_link" && params[:event_registration_id].present? %>
     <div class="mb-2">
       <%= link_to link_organization_event_registration_path(params[:event_registration_id], return_to: params[:link_org_return_to].presence), class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
@@ -72,7 +78,8 @@
     <%= render "shared/audit_info", resource: @person %>
     <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
       <div class="mt-4 flex justify-end">
-        <%= render "application/activity_log", record: @person %>
+        <%= render "application/activity_log", record: @person,
+                   events: Analytics::PersonActivityEvents.new(@person).change_log %>
       </div>
     <% end %>
   </div>

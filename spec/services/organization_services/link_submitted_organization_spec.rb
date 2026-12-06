@@ -14,9 +14,9 @@ RSpec.describe OrganizationServices::LinkSubmittedOrganization do
   end
 
   describe ".call" do
-    it "creates the job and Facilitator affiliations, dating the facilitator one" do
+    it "on a reinstatement, creates the job and Facilitator affiliations, dating the facilitator one" do
       described_class.call(person: person, organization: organization, entry: entry,
-                           scenario: "facilitator_training", training_date: Date.new(2026, 8, 14))
+                           scenario: "reinstatement", training_date: Date.new(2026, 8, 14))
 
       titles = person.affiliations.where(organization: organization).map { |a| [ a.display_title, a.start_date ] }
       expect(titles).to contain_exactly([ "Counselor", nil ], [ "Facilitator", Date.new(2026, 8, 14) ])
@@ -78,9 +78,25 @@ RSpec.describe OrganizationServices::LinkSubmittedOrganization do
       expect(result.warning(organization: organization)).to be_nil
     end
 
-    it "still creates the affiliations, untitled, when no entry describes the org" do
+    it "confers no Facilitator affiliation for a training scenario without a registration" do
+      %w[on_demand facilitator_training].each do |scenario|
+        described_class.call(person: person, organization: organization, entry: entry, scenario: scenario,
+                             training_date: Date.new(2026, 8, 14))
+      end
+
+      expect(person.affiliations.facilitators.where(organization: organization)).to be_empty
+    end
+
+    it "creates an untitled job affiliation when the form gives no position" do
+      described_class.call(person: person, organization: organization, entry: entry.merge(position: nil),
+                           scenario: "non_facilitator_training")
+
+      expect(person.affiliations.jobs.where(organization: organization).pluck(:title)).to eq([ nil ])
+    end
+
+    it "still confers a reinstatement's Facilitator affiliation when no entry describes the org" do
       described_class.call(person: person, organization: organization, entry: nil,
-                           scenario: "on_demand", training_date: Date.new(2026, 8, 14))
+                           scenario: "reinstatement", training_date: Date.new(2026, 8, 14))
 
       expect(person.affiliations.where(organization: organization).map(&:display_title)).to eq([ "Facilitator" ])
     end

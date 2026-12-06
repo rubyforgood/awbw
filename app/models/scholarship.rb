@@ -1,7 +1,11 @@
 class Scholarship < ApplicationRecord
+  # Replaced by grant_period_id; stays until scripts/grant_periods has run in production.
+  self.ignored_columns += %w[grant_id]
+
   include Communicable
   belongs_to :recipient, class_name: "Person"
-  belongs_to :grant, optional: true
+  belongs_to :grant_period, optional: true
+  has_one :grant, through: :grant_period
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
   has_one :allocation, as: :source, dependent: :destroy
@@ -9,6 +13,9 @@ class Scholarship < ApplicationRecord
   has_many :agreement_responses, -> { chronological }, class_name: "ScholarshipAgreementResponse", dependent: :destroy
 
   AGREEMENT_RESPONSE_STATUSES = %w[pending accepted declined support_requested].freeze
+
+  # The registrants roster's Scholarship-status options that apply to a single award.
+  STATUS_FILTER_OPTIONS = EventRegistration::SCHOLARSHIP_STATUS_FILTER_OPTIONS.reject { |_, value| value.in?(%w[ yes no ]) }.freeze
 
   # Statuses that stash the recipient's free-text note for the history row.
   REASON_BEARING_STATUSES = %w[declined support_requested].freeze
@@ -20,7 +27,7 @@ class Scholarship < ApplicationRecord
   validate :recipient_must_match_allocation_registrant
   validate :allocation_must_be_valid
   validate :allocation_amount_change_must_fit
-  validate :within_grant_budget, if: -> { grant && !agreement_declined? }
+  validate :within_grant_period_budget, if: -> { grant_period && !agreement_declined? }
 
   # A support request is really "please revisit my amount," so an admin changing
   # the amount IS the response: reactivate the offer (back to pending) so the
@@ -41,19 +48,51 @@ class Scholarship < ApplicationRecord
   scope :not_declined, -> { where.not(agreement_response_status: "declined") }
 
   # The training this award paid for: the event behind the registration its
-  # allocation funds, or the one that registration transferred into (where its
-  # dollars count — see ScholarshipDollarRegistrations). Nil for a grant-first
+  # allocation funds, or the last one in its chain of transfers that still holds
+  # money. Nil for a grant-first
   # award (no allocation yet) or one funding a CE registration / membership invoice.
   # Resolved through the recipient's own registrations (a transfer keeps the
   # registrant) so a list page that preloads event_registrations → event pays no
   # per-row query; walking allocatable.event would, since a polymorphic preload
   # can't reach the event.
   def event
+    award_registration&.event
+  end
+
+  def award_registration
     return nil unless allocation&.allocatable_type == "EventRegistration"
 
     registrations = recipient&.event_registrations.to_a
-    transferred_into = registrations.find { |registration| registration.transferred_from_registration_id == allocation.allocatable_id && registration.holding_money? }
-    (transferred_into || registrations.find { |registration| registration.id == allocation.allocatable_id })&.event
+    chain = [ registrations.find { |registration| registration.id == allocation.allocatable_id } ]
+    current_id = allocation.allocatable_id
+    while (moved = registrations.find { |registration| registration.transferred_from_registration_id == current_id })
+      chain << moved
+      current_id = moved.id
+    end
+    chain.drop(1).reverse.find(&:holding_money?) || chain.first
+  end
+
+  # The recipient survey stamps the registration the award counts toward.
+  def survey_completed?
+    award_registration&.post_survey_completed? || false
+  end
+
+  # Mirrors EventRegistration.scholarship_status for one award.
+  def matches_status?(value)
+    case value
+    when "agreed" then agreement_signed?
+    when "not_agreed" then agreement_pending? || agreement_support_requested?
+    when "complete" then tasks_completed?
+    when "incomplete" then !tasks_completed?
+    when "survey_done" then survey_completed?
+    when "survey_not_done" then survey_open? && !survey_completed?
+    else true
+    end
+  end
+
+  # Open once the recipient has signed and the training's survey has opened.
+  def survey_open?
+    !agreement_declined? && award_registration&.recipient_survey_available? || false
   end
 
   # Funding split (the app-wide convention, mirrored by EventDashboard and
@@ -62,12 +101,17 @@ class Scholarship < ApplicationRecord
   # Callers rendering both sides can pass an already-loaded self_funded set to
   # avoid re-running Grant.self_funded_ids (a Setting.app_organization + pluck) per scope.
   # Declined awards are excluded (a decline funds nothing).
-  scope :externally_funded, ->(self_funded = Grant.self_funded_ids) { not_declined.where.not(grant_id: [ nil, *self_funded ]) }
-  scope :org_subsidized, ->(self_funded = Grant.self_funded_ids) { not_declined.where(grant_id: [ nil, *self_funded ]) }
+  scope :externally_funded, ->(self_funded = Grant.self_funded_ids) {
+    not_declined.where(grant_period_id: GrantPeriod.where.not(grant_id: self_funded).select(:id))
+  }
+  scope :org_subsidized, ->(self_funded = Grant.self_funded_ids) {
+    not_declined.where(grant_period_id: nil).or(not_declined.where(grant_period_id: GrantPeriod.where(grant_id: self_funded).select(:id)))
+  }
 
   # Scholarships from grants a given funder (Person/Organization) gave — the
   # "funder" filter. A blank funder matches nothing.
-  scope :from_funder, ->(funder) { where(grant_id: Grant.where(funder: funder).select(:id)) }
+  scope :from_funder, ->(funder) { from_grants(Grant.where(funder: funder)) }
+  scope :from_grants, ->(grants) { where(grant_period_id: GrantPeriod.where(grant_id: grants.select(:id)).select(:id)) }
 
   # Scholarships whose dollars count toward the given events (see
   # ScholarshipDollarRegistrations), matching the scholarship report's totals.
@@ -157,13 +201,14 @@ class Scholarship < ApplicationRecord
 
   private
 
-  def within_grant_budget
+  def within_grant_period_budget
     return unless amount_cents
 
-    others_total = grant.scholarships.not_declined.where.not(id: id).sum(:amount_cents)
-    if others_total + amount_cents > grant.amount_cents
-      errors.add(:amount_cents, "would exceed the grant's available funds")
-    end
+    available = [ grant_period.amount_cents.to_i - grant_period.scholarships.not_declined.where.not(id: id).sum(:amount_cents), 0 ].max
+    return if amount_cents <= available
+
+    errors.add(:base, :over_grant_period_budget, message: "Amount (#{MoneyFormatter.dollars_from_cents(amount_cents)}) is more than the " \
+                                                          "#{MoneyFormatter.dollars_from_cents(available)} left in #{grant_period.name_with_label}.")
   end
 
   # A newly built allocation is only persisted by has_one autosave *after* the

@@ -8,11 +8,15 @@ RSpec.describe "In-page links on the organization and person edit pages", type: 
     create(:address, addressable: organization, phone: "555-010-0000")
     create(:address, addressable: organization, phone: "555-020-0000")
     sign_in create(:user, :admin)
+    @window_size = page.current_window.size
   end
+
+  # The browser outlives this spec, so hand the next one back the window it had.
+  after { page.current_window.resize_to(*@window_size) }
 
   it "jumps from the phones note to the addresses, clear of the sticky header" do
     visit edit_organization_path(organization)
-    page.driver.browser.manage.window.resize_to(1440, 900)
+    page.current_window.resize_to(1440, 900)
     expect(page).to have_css("[data-affiliation-dates-ready]", wait: 10)
 
     click_link "address number"
@@ -26,7 +30,7 @@ RSpec.describe "In-page links on the organization and person edit pages", type: 
     create(:address, addressable: person, phone: "555-030-0000")
 
     visit edit_person_path(person, anchor: "addresses")
-    page.driver.browser.manage.window.resize_to(1440, 900)
+    page.current_window.resize_to(1440, 900)
     visit edit_person_path(person, anchor: "addresses")
 
     expect(addresses_heading_in_view?).to be(true)

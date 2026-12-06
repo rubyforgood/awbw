@@ -18,7 +18,7 @@
 <% body_admin_only = notification.channel != "autoemail" %>
 <% show_body = admin || !body_admin_only %>
 <% subject = notification.email_subject.presence || notification.kind.to_s.humanize %>
-<% body = notification.email_body_text.to_s if show_body %>
+<% body = decorated.body_text.to_s if show_body %>
 <% expandable = local_assigns.fetch(:expandable, false) && (truncate_body || body.present?) %>
 <% from_name = decorated.from_name %>
 <% from_first = from_name.to_s.split.first.presence || from_name %>
@@ -44,10 +44,10 @@
   </span>
   <%# Subject and body share one column so the body starts flush with the subject. %>
   <% if truncate_body %>
-    <div class="flex min-w-0 flex-1 items-start gap-1 text-sm">
+    <div class="flex min-w-0 flex-1 flex-wrap items-start gap-1 text-sm">
       <%= decorated.event_chip %>
       <%= decorated.channel_chip %>
-      <span class="line-clamp-2 min-w-0 flex-1"
+      <span class="line-clamp-2 min-w-0 grow basis-24"
             <% if expandable %>data-expandable-card-target="body"<% end %>
             title="<%= [ subject, body ].compact_blank.join(" — ") %>">
         <%= decorated.flag_badges %>

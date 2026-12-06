@@ -105,7 +105,7 @@ class EventDashboard
   def transferred_out_scholarship_registrations
     @transferred_out_scholarship_registrations ||= event.event_registrations
       .where(status: "transferred_out")
-      .includes(:registrant, :scholarships, transferred_to_registration: :event)
+      .includes(:registrant, :scholarships, transferred_to_registration: :event, returned_to_registration: :event)
       .select { |registration| registration.scholarship_requested? || registration.scholarships.any? }
       .sort_by { |registration| registration.registrant.name }
   end
@@ -1138,9 +1138,11 @@ class EventDashboard
     @scholarship_recipient_ids ||= recognized_scholarships.map(&:recipient_id).uniq
   end
 
-  # The source registrations' scholarships for everyone transferred into this event.
+  # The earlier stops' scholarships for everyone transferred into this event.
   def transferred_in_source_scholarships
-    source_ids = active_registrations.transferred_in.pluck(:transferred_from_registration_id)
+    transferred_in_ids = active_registrations.transferred_in.ids
+    chains = TransferChains.new(transferred_in_ids)
+    source_ids = transferred_in_ids.flat_map { |id| chains.earlier_stop_ids(id) }.uniq
     return [] if source_ids.empty?
 
     scholarships_on(source_ids).includes(grant: :funder).to_a
@@ -1367,14 +1369,8 @@ class EventDashboard
     scope = Scholarship
       .joins(:allocation)
       .where(allocations: { allocatable_type: "EventRegistration", allocatable_id: registration_ids })
-    scope = scope.where(grant_id: funder_grant_ids) if @scholarship_funder
+    scope = scope.from_funder(@scholarship_funder) if @scholarship_funder
     scope
-  end
-
-  # Ids of grants the scoped funder gave — used to narrow scholarships to one
-  # funder. Empty (so no scholarships match) when the funder gave none.
-  def funder_grant_ids
-    @funder_grant_ids ||= Grant.where(funder: @scholarship_funder).ids
   end
 
   # Externally funded = backed by a grant whose funder isn't the org itself.

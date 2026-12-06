@@ -122,19 +122,24 @@ module Admin
           .order(signed_in_at: :desc)
           .limit(15)
           .decorate
+      end
 
-        # Notifications aren't ahoy-tracked, so fold them in as their own stream.
-        entries = Analytics::PersonTimeline.new(
+      @sort = Analytics::ActivityTimeline::SORTS.include?(params[:sort]) ? params[:sort] : "time"
+      @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+
+      # A person's or org's history folds in their communications, which aren't
+      # ahoy-tracked, as their own stream.
+      if @person || @organization
+        entries = Analytics::ActivityTimeline.new(
           events: scope.to_a,
-          communications: person_communications.to_a
+          communications: timeline_communications.to_a,
+          sort: @sort,
+          direction: @sort_direction
         ).entries
         @timeline = entries.paginate(page: page, per_page: per_page)
         @total_count = @timeline.total_entries
         activity_events = @timeline.reject(&:communication?).map(&:record)
       else
-        sortable = %w[time name user]
-        @sort = sortable.include?(params[:sort]) ? params[:sort] : "time"
-        @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
         scope = apply_event_sort(scope, @sort, @sort_direction)
 
         @events = scope.paginate(page: page, per_page: per_page)
@@ -235,11 +240,11 @@ module Admin
     private
 
     # A visit_id filter excludes communications — they have no visit to belong to.
-    def person_communications
-      email = @person.communications_email
-      return Notification.none if email.blank? || params[:visit_id].present? || hide_communications?
+    def timeline_communications
+      base = timeline_communications_base
+      return Notification.none if base.nil? || params[:visit_id].present? || hide_communications?
 
-      scope = Notification.email(email).includes(:noticeable, sender: :person).order(created_at: :desc)
+      scope = base.includes(:noticeable, sender: :person).order(created_at: :desc)
       scope = scope.where(created_at: time_range) if time_range.present?
       scope = filter_communications_by_activity_name(scope)
       scope = filter_communications_by_prefixes(scope)
@@ -256,6 +261,14 @@ module Admin
       scope = scope.where(noticeable_id: params[:resource_id]) if params[:resource_id].present?
 
       scope
+    end
+
+    # A person's communications match their email; an org's are those filed against it.
+    def timeline_communications_base
+      return @organization.communications_scope unless @person
+
+      email = @person.communications_email
+      Notification.email(email) if email.present?
     end
 
     # Tokenize like the event-name search, then keep the directions whose synthetic

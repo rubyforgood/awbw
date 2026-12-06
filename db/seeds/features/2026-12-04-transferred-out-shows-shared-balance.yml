@@ -1,0 +1,10 @@
+name: "Transferred-out registrations show whether the shared balance is paid"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-04
+action_path: "/transfer_guide"
+pr_number: 3153
+summary: >-
+  A transferred-out registration now reads Paid or Due from the balance it
+  shares with the registration it moved to, so the roster and its payment
+  filter stop showing it as owing once the new registration settles it.

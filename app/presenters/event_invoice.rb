@@ -27,10 +27,10 @@ class EventInvoice
   # the balance actually due. The registrant's snapshotted organization (if any)
   # is the bill-to; otherwise bill the person.
   def self.from_registration(registration)
-    # A transferred-in reg is billed at the source's event, reached through the new
-    # ticket, and credited with the money on both regs. (#1944)
+    # A transferred-in reg is billed at its first stop's event, reached through the new
+    # ticket, and credited with the money on every stop. (#1944)
     allocations = registration.billing_allocations.includes(:source).order(:created_at)
-    registration = registration.transferred_from_registration if registration.transferred_in?
+    registration = registration.transfer_origin
     event = registration.event
     registrant = registration.registrant
     organization = registration.organizations.first

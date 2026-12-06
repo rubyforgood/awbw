@@ -1,0 +1,12 @@
+name: "Merge previews show pending email changes"
+area: people
+display_status: admin_facing
+released_on: 2026-12-03
+pr_number: 3146
+action_path: "/people/dedupe_index"
+summary: >-
+  The people and logins merge previews show any email change still awaiting
+  confirmation. A merged-away login's change moves to the kept login, so the
+  confirmation link already sent still works.
+pro_tips:
+  - "If the kept login already has its own pending change, the other one is marked \"Will be dropped\"."

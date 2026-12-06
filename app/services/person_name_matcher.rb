@@ -12,7 +12,7 @@ class PersonNameMatcher
 
   def initialize(first_name:, last_name:, organization: nil)
     @first_name = Person.normalize_name(first_name).to_s.downcase
-    @last_name = Person.normalize_name(last_name).to_s.downcase
+    @last_name = Person.name_parts(last_name).join
     @organization = organization
   end
 
@@ -33,7 +33,7 @@ class PersonNameMatcher
   private
 
   def candidates
-    Person.where("LOWER(people.last_name) = ?", @last_name)
+    Person.where("REPLACE(REPLACE(LOWER(people.last_name), '-', ''), ' ', '') = ?", @last_name)
       .where("LOWER(people.first_name) = :name OR LOWER(COALESCE(people.legal_first_name, '')) = :name", name: @first_name)
   end
 end

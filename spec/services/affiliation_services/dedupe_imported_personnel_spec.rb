@@ -51,6 +51,14 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
     )
   end
 
+  it "writes nothing on a dry run" do
+    facilitator(start_date: Date.new(2015, 3, 20), end_date: nil)
+    imported = facilitator(start_date: Date.new(2015, 3, 1), end_date: nil, filemaker_code: "PS0001")
+
+    expect(described_class.new(dry_run: true).call.results[:merged].size).to eq(1)
+    expect(Affiliation.exists?(imported.id)).to be(true)
+  end
+
   it "fills a portal row's blank dates from the imported one" do
     portal = facilitator(start_date: nil, end_date: nil)
     facilitator(start_date: Date.new(2012, 5, 1), end_date: nil, filemaker_code: "PS0002")

@@ -9,13 +9,16 @@ module AffiliationServices
   #
   # Activity: its saves log nothing; the task logs one summary event pointing at its report.
   class DedupeImportedPersonnel
+    include BatchTransaction
+
     OUTCOMES = %i[merged listed].freeze
     SAME_STRETCH_DAYS = 90
 
     attr_reader :results
 
-    def initialize(progress: nil)
+    def initialize(progress: nil, dry_run: false)
       @progress = progress
+      @dry_run = dry_run
       @results = OUTCOMES.index_with { [] }
     end
 
@@ -23,7 +26,7 @@ module AffiliationServices
       read = 0
       Current.set(source: nil, user: nil) do
         pairs.each_slice(ImportPersonnel::BATCH_SIZE) do |slice|
-          ActiveRecord::Base.transaction(requires_new: true) do
+          in_batch_transaction do
             ActiveRecord::Base.no_touching { slice.each { |person_id, organization_id| fold(person_id, organization_id) } }
           end
           read += slice.size

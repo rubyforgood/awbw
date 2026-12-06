@@ -1,0 +1,11 @@
+name: "Choose Facilitator or Job when adding an affiliation"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+pr_number: 3076
+action_path: "/affiliations"
+summary: >-
+  Each affiliation is now either a Facilitator role or a Job. Pick the type from
+  "New role" before adding one; facilitator affiliations don't take a job title.
+pro_tips:
+  - "A job titled exactly \"Facilitator\" isn't allowed; use the Facilitator type instead."

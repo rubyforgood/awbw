@@ -64,12 +64,25 @@ RSpec.describe Person, type: :model do
       expect(person.legal_first_name).to eq("Samantha")
     end
 
+    it "strips a middle name and stores a blank one as nil" do
+      expect(create(:person, middle_name: "  Ann ").middle_name).to eq("Ann")
+      expect(create(:person, middle_name: "  ").middle_name).to be_nil
+    end
+
     it "handles nil values" do
       person = create(:person, user: nil, first_name: "Jane", last_name: "Doe",
                        email: nil, email_2: nil,
                        created_by: admin, updated_by: admin)
       expect(person.email).to be_nil
       expect(person.email_2).to be_nil
+    end
+  end
+
+  describe "#other_first_name_blank_or_same?" do
+    it "is open when blank or holding the first name, and closed when it holds a different name" do
+      expect(build(:person, first_name: "Jenny", legal_first_name: nil)).to be_other_first_name_blank_or_same
+      expect(build(:person, first_name: "Jenny", legal_first_name: "jenny")).to be_other_first_name_blank_or_same
+      expect(build(:person, first_name: "Jenny", legal_first_name: "Jennifer")).not_to be_other_first_name_blank_or_same
     end
   end
 

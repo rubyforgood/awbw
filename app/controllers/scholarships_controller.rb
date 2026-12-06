@@ -1,14 +1,15 @@
 class ScholarshipsController < ApplicationController
   before_action :set_scholarship, only: [ :show, :edit, :update, :destroy, :toggle_tasks, :reoffer ]
-  before_action :set_grant, only: [ :new, :create ]
+  before_action :set_grant_period, only: [ :new, :create ]
 
   def index
     authorize! Scholarship
     set_report_filter_state
-    grouping = ScholarshipsGrouping.new(filtered_scholarships)
+    grouping = ScholarshipsGrouping.new(status_filtered(filtered_scholarships))
     @funder_groups = grouping.funder_groups
     @scholarships_count = grouping.total_count
-    @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder)
+    @scholarship_report = EventScholarshipReport.new(report_training_events, featured_year: @selected_year, funder: @filter_funder, grant: @filter_grant)
+    @grant_options = grant_options
   end
 
   def show
@@ -17,8 +18,8 @@ class ScholarshipsController < ApplicationController
   end
 
   def new
-    if @grant
-      @scholarship = Scholarship.new(grant: @grant)
+    if @grant_period
+      @scholarship = Scholarship.new(grant_period: @grant_period)
       authorize! @scholarship
       return
     end
@@ -27,14 +28,14 @@ class ScholarshipsController < ApplicationController
     redirect_to allocations_path, alert: "Allocatable not found." and return unless @allocatable
 
     @scholarship = Scholarship.new(recipient: @allocatable.registrant)
-    @grants = Grant.selectable_for(@scholarship)
+    @grant_periods = GrantPeriod.selectable_for(@scholarship)
     authorize! @scholarship
     load_scholarship_submission
   end
 
   def create
-    if @grant
-      @scholarship = Scholarship.new(scholarship_params.merge(grant: @grant))
+    if @grant_period
+      @scholarship = Scholarship.new(scholarship_params.merge(grant_period: @grant_period))
       authorize! @scholarship
 
       if @scholarship.save
@@ -55,14 +56,14 @@ class ScholarshipsController < ApplicationController
     if @scholarship.save
       redirect_to scholarship_save_path, notice: "Scholarship created.", status: :see_other
     else
-      @grants = Grant.selectable_for(@scholarship)
+      @grant_periods = GrantPeriod.selectable_for(@scholarship)
       render :new, status: :unprocessable_content
     end
   end
 
   def edit
     @allocatable = @scholarship.allocation&.allocatable
-    @grants = Grant.selectable_for(@scholarship)
+    @grant_periods = GrantPeriod.selectable_for(@scholarship)
     authorize! @scholarship
     load_scholarship_submission
   end
@@ -76,7 +77,7 @@ class ScholarshipsController < ApplicationController
     if @scholarship.save
       redirect_to scholarship_save_path, notice: "Scholarship updated.", status: :see_other
     else
-      @grants = Grant.selectable_for(@scholarship)
+      @grant_periods = GrantPeriod.selectable_for(@scholarship)
       render :edit, status: :unprocessable_content
     end
   end
@@ -123,6 +124,7 @@ class ScholarshipsController < ApplicationController
     @filter_event = Event.find_by(id: params[:event_id]) if params[:event_id].present?
     @event_search = params[:search].presence
     @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
+    @filter_grant = Grant.find_by(id: params[:grant_id]) if params[:grant_id].present?
     @filter_events = Event.facilitator_trainings.order(start_date: :desc)
     @year_options = Event.facilitator_trainings
       .where.not(start_date: nil)
@@ -144,7 +146,7 @@ class ScholarshipsController < ApplicationController
     # alone, since Scholarship#event resolves the training through the recipient's
     # already-loaded registrations rather than the allocatable itself.
     scope = authorized_scope(Scholarship.all).includes(
-      { grant: :funder },
+      { grant_period: { grant: :funder } },
       :allocation,
       { recipient: [ { affiliations: { organization: [ :addresses, :affiliations ] } }, { event_registrations: :event } ] }
     )
@@ -152,10 +154,21 @@ class ScholarshipsController < ApplicationController
       scope = scope.where(recipient_id: params[:recipient_id])
       @recipient = Person.find_by(id: params[:recipient_id])
     end
-    scope = scope.from_funder(@filter_funder) if @filter_funder
+    scope = scope.from_grants(report_grants) if report_grants
     event_ids = filter_event_ids
     scope = scope.for_events(event_ids) if event_ids
     scope
+  end
+
+  # The roster's Scholarship-status vocabulary, applied per award.
+  def status_filtered(scholarships)
+    scholarships = scholarships.to_a
+    registrations = scholarships.filter_map(&:award_registration)
+    ActiveRecord::Associations::Preloader.new(records: registrations, associations: EventRegistration::RECIPIENT_SURVEY_PRELOADS).call
+    @status_filter = params[:scholarship].presence_in(Scholarship::STATUS_FILTER_OPTIONS.map(&:last))
+    return scholarships unless @status_filter
+
+    scholarships.select { |scholarship| scholarship.matches_status?(@status_filter) }
   end
 
   # Event ids matching the year / specific-event / search filters, or nil
@@ -169,7 +182,7 @@ class ScholarshipsController < ApplicationController
   # by the same filters (year / event / search / funder), decorated.
   def report_training_events
     events = scoped_events(Event.facilitator_trainings)
-    events = events.where(id: Scholarship.from_funder(@filter_funder).event_ids) if @filter_funder
+    events = events.where(id: Scholarship.from_grants(report_grants).event_ids) if report_grants
     events.order(start_date: :desc).map(&:decorate)
   end
 
@@ -185,6 +198,19 @@ class ScholarshipsController < ApplicationController
     base
   end
 
+  def grant_options
+    scope = authorized_scope(Grant.all).includes(:funder).by_name
+    scope = scope.where(funder: @filter_funder) if @filter_funder
+    scope
+  end
+
+  # Grants the funder / grant filters narrow to — nil when neither is set.
+  def report_grants
+    return @report_grants if defined?(@report_grants)
+
+    @report_grants = Grant.for_report(funder: @filter_funder, grant: @filter_grant)
+  end
+
   def set_scholarship
     @scholarship = Scholarship.find(params[:id])
   end
@@ -196,8 +222,11 @@ class ScholarshipsController < ApplicationController
     event ? recipients_event_path(event) : root_path
   end
 
-  def set_grant
-    @grant = Grant.find(params[:grant_id]) if params[:grant_id].present?
+  def set_grant_period
+    return if params[:grant_period_id].blank?
+
+    @grant_period = GrantPeriod.find(params[:grant_period_id])
+    @grant = @grant_period.grant
   end
 
   # A scholarship can be both event-funded and grant-funded. The return_to param
@@ -272,7 +301,7 @@ class ScholarshipsController < ApplicationController
 
   def scholarship_params
     params.require(:scholarship).permit(
-      :amount_dollars, :amount_cents, :tasks_completed, :agreement_signed, :grant_id, :recipient_id,
+      :amount_dollars, :amount_cents, :tasks_completed, :agreement_signed, :grant_period_id, :recipient_id,
       comments_attributes: [ :id, :topic, :body, :flagged, :_destroy ],
       notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES
     )

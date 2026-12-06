@@ -48,6 +48,18 @@ RSpec.describe AffiliationServices::EndImportedPersonnel do
     )
   end
 
+  it "writes nothing on a dry run" do
+    close_project("2022-06-30 00:00:00")
+    personnel("PS0001", Status: "Inactive")
+    AffiliationServices::ImportPersonnel.new(run: "test").call
+
+    result = described_class.new(dry_run: true).call
+
+    expect(result.results[:ended].size).to eq(1)
+    expect(person.affiliations.sole).to have_attributes(end_date: nil, inactive: true)
+    expect(person.affiliations.sole.comments.count).to eq(1)
+  end
+
   it "leaves Active rows open and changes nothing on a rerun" do
     personnel("PS0001")
     personnel("PS0002", Status: "Inactive")

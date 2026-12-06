@@ -76,28 +76,28 @@ grant_plans = [
     "Submit a one-page program proposal\nComplete a background check\nPresent outcomes at the year-end grantee showcase" ]
 ]
 
-# Build the grants, re-syncing funder + descriptive fields for grants left over
-# from an earlier run. Indexed by plan so the standalone-award amounts stay paired
-# with their grant.
+# Build each grant with its current period, re-syncing funder + descriptive
+# fields for grants left over from an earlier run. Scholarships draw from the
+# periods, so `grants` holds the current period of each grant, paired by plan.
 grants = grant_plans.filter_map do |(name, funder_type, funder_name, amount_cents, _awards, eligibility, tasks)|
   funder = resolve_funder.(funder_type, funder_name)
   next unless funder
 
   grant = Grant.find_or_create_by!(name: name) do |g|
     g.funder = funder
-    g.amount_cents = amount_cents
-    g.funds_allocation_deadline = Date.current + 30
-    g.funds_received_on = Date.current - 30
     g.eligibility_criteria = eligibility
     g.tasks = tasks
   end
 
-  if grant.funder != funder || grant.amount_cents != amount_cents ||
-     grant.eligibility_criteria != eligibility || grant.tasks != tasks
-    grant.update!(funder: funder, amount_cents: amount_cents, eligibility_criteria: eligibility, tasks: tasks)
+  if grant.funder != funder || grant.eligibility_criteria != eligibility || grant.tasks != tasks
+    grant.update!(funder: funder, eligibility_criteria: eligibility, tasks: tasks)
   end
 
-  grant
+  period = grant.grant_periods.first || grant.grant_periods.create!(
+    amount_cents: amount_cents, funds_allocation_deadline: Date.current + 30, funds_received_on: Date.current - 30
+  )
+  period.update!(amount_cents: amount_cents) if period.amount_cents < amount_cents
+  period
 end
 
 # Round-robin across grants for funder variety, but only hand back one that can
@@ -110,7 +110,7 @@ pick_grant_for = ->(amount_cents) do
   grants.length.times do
     grant = grants[grant_cursor % grants.length]
     grant_cursor += 1
-    drawn = Scholarship.where(grant: grant).sum(:amount_cents)
+    drawn = Scholarship.where(grant_period: grant).sum(:amount_cents)
     return grant if drawn + amount_cents <= grant.amount_cents
   end
   nil
@@ -126,7 +126,7 @@ award_scholarship = ->(registration, amount_cents:, tasks_completed:, grant_fund
   return if registration.scholarships.exists?
 
   grant = grant_funded ? pick_grant_for.(amount_cents) : nil
-  scholarship = Scholarship.new(recipient: registration.registrant, grant: grant)
+  scholarship = Scholarship.new(recipient: registration.registrant, grant_period: grant)
   scholarship.build_allocation(allocatable: registration, amount: 0)
   scholarship.save!
   scholarship.update!(amount_cents: amount_cents, tasks_completed: tasks_completed)
@@ -504,42 +504,37 @@ end
 
 # A standalone grant scholarship has no allocation (event-allocated ones do).
 grant_has_standalone = ->(grant) do
-  Scholarship.where(grant: grant).left_outer_joins(:allocation).where(allocations: { id: nil }).exists?
+  Scholarship.where(grant_period: grant).left_outer_joins(:allocation).where(allocations: { id: nil }).exists?
 end
 
 grant_plans.each do |(name, _funder_type, _funder_name, _amount_cents, awards, _eligibility, _tasks)|
-  grant = grants.find { |g| g.name == name }
+  grant = grants.find { |period| period.grant.name == name }
   next unless grant && grant_recipient_pool.any?
   next if grant_has_standalone.(grant)
 
   awards.each_with_index do |award_cents, j|
-    drawn = Scholarship.where(grant: grant).sum(:amount_cents)
+    drawn = Scholarship.where(grant_period: grant).sum(:amount_cents)
     next if drawn + award_cents > grant.amount_cents
 
-    Scholarship.create!(recipient: next_recipient.(), grant: grant,
+    Scholarship.create!(recipient: next_recipient.(), grant_period: grant,
                         amount_cents: award_cents, tasks_completed: j.even?)
   end
 end
 
 # --- Index demo states: multi-grant funder + Reinstate ---------------------
 # The awards above leave three of the index's distinctive states unexercised:
-# a funder holding more than one grant (the reason for the funder → grant
-# nesting), and the "Reinstate" program status. Seed a second grant under an
-# existing funder, with two recipients whose program orgs carry addresses — the
-# second's facilitator affiliation is lapsed, so its org reads as "Reinstate".
-# Idempotent: keyed on the sibling grant's name and its having no awards yet.
+# a grant with more than one period, and the "Reinstate" program status. Seed the
+# prior year's period of an existing grant, with two recipients whose program orgs
+# carry addresses — the second's facilitator affiliation is lapsed, so its org
+# reads as "Reinstate". Idempotent: keyed on the prior period existing.
 puts "Creating scholarship index demo states (multi-grant funder, Reinstate)…"
 
-anchor_grant = grants.first
-if anchor_grant && recipient_orgs.any?
-  sibling = Grant.find_or_create_by!(name: "#{anchor_grant.name} (2026)") do |g|
-    g.funder = anchor_grant.funder
-    g.amount_cents = 600_000
-    g.funds_allocation_deadline = Date.current + 60
-    g.funds_received_on = Date.current - 10
-    g.eligibility_criteria = anchor_grant.eligibility_criteria
-    g.tasks = anchor_grant.tasks
-  end
+anchor_period = grants.first
+if anchor_period && recipient_orgs.any?
+  received_on = anchor_period.funds_received_on.prev_year
+  sibling = anchor_period.grant.grant_periods.find { |period| period.year == received_on.year } ||
+    anchor_period.grant.grant_periods.create!(amount_cents: 600_000, funds_received_on: received_on,
+                                              funds_allocation_deadline: received_on + 90)
 
   if sibling.scholarships.none?
     # People and orgs with no facilitator yet, so each program's status is
@@ -557,7 +552,7 @@ if anchor_grant && recipient_orgs.any?
       attrs = { organization: org, type: Affiliation::TYPE_FACILITATOR, start_date: Date.current - 2.years }
       attrs[:end_date] = Date.current - 2.months if lapsed
       person.affiliations.create!(**attrs)
-      Scholarship.create!(recipient: person, grant: sibling, amount_cents: amount, tasks_completed: i.even?)
+      Scholarship.create!(recipient: person, grant_period: sibling, amount_cents: amount, tasks_completed: i.even?)
     end
   end
 

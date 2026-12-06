@@ -11,11 +11,10 @@
 #   5. fm:dedupe_imported_personnel, fm:dedupe_imported_people_to_orgs — folds each imported row
 #      into the portal one for the same stretch, run last
 #   fm:undo_import_personnel / fm:undo_import_people_to_orgs / fm:undo_title_jobs_from_rolodex RUN=…
-#   takes one run's new affiliations back,
-#   before the layers after it touch it.
+#   takes one run's new affiliations back, before the layers after it touch it.
 #
-# Each is a dry run by default: it does everything, prints the report, and rolls back. Set
-# DRY_RUN=false to write. A real run commits in batches, so a rerun skips what it finished. The
+# Each is a dry run by default: it does everything, prints the report, and rolls each batch back.
+# Set DRY_RUN=false to write. A real run commits in batches, so a rerun skips what it finished. The
 # report is saved as a blob, and the run logs one summary event pointing at it.
 affiliation_run = lambda do |task_name, summary_event, source: AffiliationServices::PersonnelImportNote::SOURCE, &block|
   abort "Choose an import user on the app settings page first — new affiliations are credited to it." unless Setting.import_user
@@ -31,14 +30,11 @@ affiliation_run = lambda do |task_name, summary_event, source: AffiliationServic
   blob = nil
 
   begin
-    ActiveRecord::Base.transaction do
-      result = block.call(run:, say:, started:)
-      raise ActiveRecord::Rollback if dry_run
-    end
+    result = block.call(run:, say:, started:, dry_run:)
     say.("Took #{(Time.current - started).round}s.")
     say.(dry_run ? "\nDRY RUN — rolled back, nothing written. Set DRY_RUN=false to execute." : "\nDone.")
   rescue StandardError => e
-    say.("\nStopped by #{e.class}: #{e.message} — the batches before this one are saved; rerun to continue.")
+    say.("\nStopped by #{e.class}: #{e.message}#{" — the batches before this one are saved; rerun to continue" unless dry_run}.")
     raise
   ensure
     begin
@@ -81,11 +77,11 @@ end
 namespace :fm do
   desc "ADR-0011 layer 1: a Facilitator affiliation for every FileMaker Personnel row that names one person and one org. Dry run unless DRY_RUN=false."
   task import_personnel: :environment do
-    affiliation_run.call("fm:import_personnel", "import.affiliation") do |run:, say:, started:|
+    affiliation_run.call("fm:import_personnel", "import.affiliation") do |run:, say:, started:, dry_run:|
       total = FmPersonnel.count
       say.("Reading #{total} FileMaker Personnel rows…")
       progress = ->(read) { puts "  #{read} / #{total} rows read — #{(Time.current - started).round}s" }
-      import = AffiliationServices::ImportPersonnel.new(run:, progress:).call
+      import = AffiliationServices::ImportPersonnel.new(run:, progress:, dry_run:).call
 
       print_results.call(say, import.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", import.skip_reasons)
@@ -100,11 +96,11 @@ namespace :fm do
 
   desc "ADR-0011 layer 2: date the end of each Facilitator affiliation imported from an Inactive Personnel row. Dry run unless DRY_RUN=false."
   task end_imported_personnel: :environment do
-    affiliation_run.call("fm:end_imported_personnel", "end.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:end_imported_personnel", "end.affiliation") do |say:, started:, dry_run:, **|
       total = AffiliationServices::EndImportedPersonnel.new.candidates.count
       say.("Dating the end of #{total} imported Inactive Facilitator affiliations…")
       progress = ->(read) { puts "  #{read} / #{total} read — #{(Time.current - started).round}s" }
-      ending = AffiliationServices::EndImportedPersonnel.new(progress:).call
+      ending = AffiliationServices::EndImportedPersonnel.new(progress:, dry_run:).call
 
       print_results.call(say, ending.results, %i[no_evidence no_personnel_row failed])
       sources = ending.sources.transform_keys { |source| AffiliationServices::PersonnelImportNote::END_SOURCES[source] }
@@ -115,11 +111,11 @@ namespace :fm do
 
   desc "ADR-0011 layer 5: fold each imported Facilitator affiliation into the portal one for the same stretch. Dry run unless DRY_RUN=false."
   task dedupe_imported_personnel: :environment do
-    affiliation_run.call("fm:dedupe_imported_personnel", "dedupe.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:dedupe_imported_personnel", "dedupe.affiliation") do |say:, started:, dry_run:, **|
       dedupe = AffiliationServices::DedupeImportedPersonnel.new
       total = dedupe.pairs.size
       say.("Checking #{total} person-and-org pairs holding an imported and a portal Facilitator affiliation…")
-      dedupe = AffiliationServices::DedupeImportedPersonnel.new(progress: ->(read) { puts "  #{read} / #{total} — #{(Time.current - started).round}s" }).call
+      dedupe = AffiliationServices::DedupeImportedPersonnel.new(progress: ->(read) { puts "  #{read} / #{total} — #{(Time.current - started).round}s" }, dry_run:).call
 
       print_results.call(say, dedupe.results, %i[merged listed])
       dedupe
@@ -129,8 +125,8 @@ namespace :fm do
   desc "Take one fm:import_personnel run back (RUN=fm-import-personnel-…), before layer 2 touches it. Dry run unless DRY_RUN=false."
   task undo_import_personnel: :environment do
     target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-import-personnel-… (the import prints it).")
-    affiliation_run.call("fm:undo_import_personnel", "undo.affiliation") do |say:, **|
-      undo = AffiliationServices::UndoImportPersonnel.new(run: target)
+    affiliation_run.call("fm:undo_import_personnel", "undo.affiliation") do |say:, dry_run:, **|
+      undo = AffiliationServices::UndoImportPersonnel.new(run: target, dry_run:)
       say.("Run #{target} created #{undo.ids.size} affiliations.")
       undo.call
       print_results.call(say, undo.results, %i[kept missing])
@@ -141,11 +137,11 @@ namespace :fm do
   desc "ADR-0011 layer 3: a job affiliation for every FileMaker people-to-organizations row that names one person and one org. Dry run unless DRY_RUN=false."
   task import_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
-    affiliation_run.call("fm:import_people_to_orgs", "import.affiliation", source:) do |run:, say:, started:|
+    affiliation_run.call("fm:import_people_to_orgs", "import.affiliation", source:) do |run:, say:, started:, dry_run:|
       total = FmPeopleToOrganization.count
       say.("Reading #{total} FileMaker people-to-organizations rows…")
       progress = ->(read) { puts "  #{read} / #{total} rows read — #{(Time.current - started).round}s" }
-      import = AffiliationServices::ImportPeopleToOrgs.new(run:, progress:).call
+      import = AffiliationServices::ImportPeopleToOrgs.new(run:, progress:, dry_run:).call
 
       print_results.call(say, import.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", import.skip_reasons)
@@ -165,11 +161,11 @@ namespace :fm do
   desc "ADR-0011 layer 3: end each imported job affiliation whose people-to-organizations notes say the person left. Dry run unless DRY_RUN=false."
   task end_imported_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
-    affiliation_run.call("fm:end_imported_people_to_orgs", "end.affiliation", source:) do |say:, started:, **|
+    affiliation_run.call("fm:end_imported_people_to_orgs", "end.affiliation", source:) do |say:, started:, dry_run:, **|
       total = AffiliationServices::EndImportedPeopleToOrgs.new.candidates.count
       say.("Dating the end of #{total} imported job affiliations whose notes say the person left…")
       progress = ->(read) { puts "  #{read} / #{total} read — #{(Time.current - started).round}s" }
-      ending = AffiliationServices::EndImportedPeopleToOrgs.new(progress:).call
+      ending = AffiliationServices::EndImportedPeopleToOrgs.new(progress:, dry_run:).call
 
       print_results.call(say, ending.results, %i[no_evidence failed])
       ending
@@ -179,10 +175,10 @@ namespace :fm do
   desc "ADR-0011 layer 4: title each person's job at the org their Rolodex card names, making one when they have no untitled job there. Dry run unless DRY_RUN=false."
   task title_jobs_from_rolodex: :environment do
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
-    affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:|
+    affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:, dry_run:|
       say.("Reading Rolodex cards that name an organization and a title…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:).call
+      titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:, dry_run:).call
 
       print_results.call(say, titling.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", titling.skip_reasons)
@@ -199,10 +195,10 @@ namespace :fm do
 
   desc "ADR-0011 layer 4: turn primary contact on for the person each agency's Rolodex card names as its contact. Dry run unless DRY_RUN=false."
   task primary_contacts_from_agency_cards: :environment do
-    affiliation_run.call("fm:primary_contacts_from_agency_cards", "update.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:primary_contacts_from_agency_cards", "update.affiliation") do |say:, started:, dry_run:, **|
       say.("Reading agency cards that name a contact…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      contacts = AffiliationServices::PrimaryContactsFromAgencyCards.new(progress:).call
+      contacts = AffiliationServices::PrimaryContactsFromAgencyCards.new(progress:, dry_run:).call
 
       print_results.call(say, contacts.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", contacts.skip_reasons)
@@ -212,10 +208,10 @@ namespace :fm do
 
   desc "ADR-0011 layer 4: land each Rolodex card's work address on the person's org and point their affiliations there at it. Dry run unless DRY_RUN=false."
   task link_work_addresses: :environment do
-    affiliation_run.call("fm:link_work_addresses", "update.affiliation") do |say:, started:, **|
+    affiliation_run.call("fm:link_work_addresses", "update.affiliation") do |say:, started:, dry_run:, **|
       say.("Reading Rolodex cards with a work address…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
-      linking = AffiliationServices::LinkWorkAddresses.new(progress:).call
+      linking = AffiliationServices::LinkWorkAddresses.new(progress:, dry_run:).call
 
       print_results.call(say, linking.results, %i[skipped failed])
       print_counts.call(say, "Skipped, by reason", linking.skip_reasons)
@@ -231,8 +227,8 @@ namespace :fm do
   task undo_title_jobs_from_rolodex: :environment do
     target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-title-jobs-from-rolodex-… (the task prints it).")
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
-    affiliation_run.call("fm:undo_title_jobs_from_rolodex", "undo.affiliation", source:) do |say:, **|
-      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmRolodex)
+    affiliation_run.call("fm:undo_title_jobs_from_rolodex", "undo.affiliation", source:) do |say:, dry_run:, **|
+      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmRolodex, dry_run:)
       say.("Run #{target} created #{undo.ids.size} affiliations.")
       undo.call
       print_results.call(say, undo.results, %i[kept missing])
@@ -243,11 +239,11 @@ namespace :fm do
   desc "ADR-0011 layer 5: fold each imported job affiliation into the portal one with its title (or any title, when it has none), for the same stretch. Dry run unless DRY_RUN=false."
   task dedupe_imported_people_to_orgs: :environment do
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
-    affiliation_run.call("fm:dedupe_imported_people_to_orgs", "dedupe.affiliation", source:) do |say:, started:, **|
+    affiliation_run.call("fm:dedupe_imported_people_to_orgs", "dedupe.affiliation", source:) do |say:, started:, dry_run:, **|
       total = AffiliationServices::DedupeImportedPeopleToOrgs.new.pairs.size
       say.("Checking #{total} person-and-org pairs holding an imported and a portal job affiliation…")
       progress = ->(read) { puts "  #{read} / #{total} — #{(Time.current - started).round}s" }
-      dedupe = AffiliationServices::DedupeImportedPeopleToOrgs.new(progress:).call
+      dedupe = AffiliationServices::DedupeImportedPeopleToOrgs.new(progress:, dry_run:).call
 
       print_results.call(say, dedupe.results, %i[merged listed])
       dedupe
@@ -258,8 +254,8 @@ namespace :fm do
   task undo_import_people_to_orgs: :environment do
     target = ENV["RUN"].presence || abort("Name the run to take back: RUN=fm-import-people-to-orgs-… (the import prints it).")
     source = AffiliationServices::PersonnelImportNote::PEOPLE_TO_ORGS_SOURCE
-    affiliation_run.call("fm:undo_import_people_to_orgs", "undo.affiliation", source:) do |say:, **|
-      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmPeopleToOrganization)
+    affiliation_run.call("fm:undo_import_people_to_orgs", "undo.affiliation", source:) do |say:, dry_run:, **|
+      undo = AffiliationServices::UndoImportPersonnel.new(run: target, archive: FmPeopleToOrganization, dry_run:)
       say.("Run #{target} created #{undo.ids.size} affiliations.")
       undo.call
       print_results.call(say, undo.results, %i[kept missing])

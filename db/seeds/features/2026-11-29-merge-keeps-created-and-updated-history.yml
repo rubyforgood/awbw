@@ -1,0 +1,10 @@
+name: "Merges keep who created and last edited the deleted record"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+pr_number: 3104
+action_path: "/people/dedupe_index"
+summary: >-
+  When you merge, the deleted record's created and last-updated stamps go into the
+  kept record's change log, dated to when they happened and marked "Saved during a
+  merge".

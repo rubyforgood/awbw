@@ -1,0 +1,13 @@
+name: "Credit videos to an author"
+area: content
+display_status: admin_facing
+released_on: 2026-12-03
+pr_number: 3145
+action_path: "/video_recordings?video_type=all"
+summary: >-
+  Videos can name the person who made them. The video page and card show a
+  "By" credit that links to their profile, and their profile links to their videos.
+pro_tips:
+  - "The author picker starts blank, so pick the person in the video, not yourself."
+  - "The person's credit preference decides how their name shows, same as resources."
+  - "Videos with no author show up on the author credit divergences page, so you can credit them there."

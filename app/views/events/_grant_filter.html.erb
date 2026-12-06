@@ -1,0 +1,13 @@
+<%# Grant filter shared by the scholarship report forms: covers every period of
+    the chosen grant. Options narrow to the chosen funder; renders nothing for
+    viewers who can't see grants. %>
+<% if @grant_options.present? %>
+  <div class="w-full sm:w-64">
+    <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="grant_id">Grant</label>
+    <%= select_tag :grant_id,
+          options_for_select(@grant_options.map { |grant| [ grant.name_with_funder, grant.id ] }, @filter_grant&.id),
+          include_blank: "All grants",
+          class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+          onchange: "this.form.requestSubmit()" %>
+  </div>
+<% end %>

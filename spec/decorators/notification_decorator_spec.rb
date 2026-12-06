@@ -27,6 +27,41 @@ RSpec.describe NotificationDecorator, type: :decorator do
     end
   end
 
+  describe "#body_text" do
+    it "returns the stored plain-text body" do
+      notification = build_stubbed(:notification, email_body_html: "<p>Hi</p>", email_body_text: "Hi there")
+
+      expect(notification.decorate.body_text).to eq("Hi there")
+    end
+
+    it "reads an HTML-only email as plain text" do
+      html = <<~HTML
+        <!doctype html>
+        <html><head><style>body { color: #333; }</style></head>
+        <body><h1>We received your message</h1><p>Hello Kim,</p><p>Line one<br>line two &amp; more</p></body></html>
+      HTML
+      notification = build_stubbed(:notification, email_body_html: html, email_body_text: html)
+
+      expect(notification.decorate.body_text).to eq("We received your message\nHello Kim,\nLine one\nline two & more")
+    end
+
+    it "breaks the line at a stray <br> in a plain-text body" do
+      notification = build_stubbed(:notification, email_body_text: "Thu, Jul 23 @ 9 am<br>Fri, Jul 24 @ 4:30 pm PDT")
+
+      expect(notification.decorate.body_text).to eq("Thu, Jul 23 @ 9 am\nFri, Jul 24 @ 4:30 pm PDT")
+    end
+
+    it "decodes HTML codes in a plain-text body" do
+      notification = build_stubbed(:notification, email_body_text: "you&#39;re in &amp; &quot;set&quot;&nbsp;now")
+
+      expect(notification.decorate.body_text).to eq("you're in & \"set\" now")
+    end
+
+    it "is nil without a body" do
+      expect(build_stubbed(:notification, email_body_text: nil).decorate.body_text).to be_nil
+    end
+  end
+
   describe "#page_title_label" do
     it "names the subject and recipient" do
       notification = build_stubbed(:notification, email_subject: "Your ticket", person: nil, recipient_email: "kim@example.com")
