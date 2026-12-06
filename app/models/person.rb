@@ -151,6 +151,10 @@ class Person < ApplicationRecord
     !Person.same_name?(name, first_name)
   end
 
+  def other_first_name_open?
+    legal_first_name.blank? || !legal_first_name_differs?(legal_first_name)
+  end
+
   CONTACT_TYPES = [ "work", "personal" ].freeze
   UNKNOWN_CONTACT_TYPE = "unknown"
   # What an email can be stored as; people choosing their own pick from CONTACT_TYPES.

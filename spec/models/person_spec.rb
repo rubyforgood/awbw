@@ -78,6 +78,14 @@ RSpec.describe Person, type: :model do
     end
   end
 
+  describe "#other_first_name_open?" do
+    it "is open when blank or holding the first name, and closed when it holds a different name" do
+      expect(build(:person, first_name: "Jenny", legal_first_name: nil)).to be_other_first_name_open
+      expect(build(:person, first_name: "Jenny", legal_first_name: "jenny")).to be_other_first_name_open
+      expect(build(:person, first_name: "Jenny", legal_first_name: "Jennifer")).not_to be_other_first_name_open
+    end
+  end
+
   describe "#known_email_type? / #known_email_2_type?" do
     it "counts a work or personal type as known, and unknown or blank as not" do
       expect(build(:person, email_type: "work", email_2_type: "personal")).to have_attributes(known_email_type?: true, known_email_2_type?: true)

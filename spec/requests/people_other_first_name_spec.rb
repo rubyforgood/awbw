@@ -51,12 +51,56 @@ RSpec.describe "Person other first name", type: :request do
       expect(response.body).to include("matches the keeper&#39;s first name, so it won&#39;t be kept")
     end
 
-    it "tells staff where to put a duplicate's different first name to keep it" do
+    def row_for(label)
+      Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='#{label}']/..").text.squish
+    end
+
+    it "saves a duplicate's different first name in the keeper's empty other first name" do
       plain_duplicate = create(:person, user: nil, first_name: "Jenny", last_name: "Rivera", email: "plain@example.test")
 
       get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id)
 
-      expect(response.body).to include("won&#39;t be kept. To keep it, type it into the keeper&#39;s other first name")
+      expect(row_for("First name")).to include("On merge: saved to Other first name")
+      expect(row_for("First name")).not_to include("Will be dropped")
+      expect(response.body).to include("On merge: becomes Jenny")
+
+      post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id }
+
+      expect(keep.reload).to have_attributes(first_name: "Jennifer", legal_first_name: "Jenny")
+    end
+
+    it "fills the keeper's other first name from the duplicate's own before its first name" do
+      dupe = create(:person, user: nil, first_name: "Jenny", legal_first_name: "Jenna", last_name: "Rivera", email: "jenna@example.test")
+
+      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: dupe.id)
+
+      expect(row_for("First name")).to include("Will be dropped")
+      expect(row_for("Other first name")).to include("Fills the keeper")
+
+      post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: dupe.id }
+
+      expect(keep.reload.legal_first_name).to eq("Jenna")
+    end
+
+    it "drops a duplicate's different first name when the keeper's other first name is taken" do
+      keep.update!(legal_first_name: "Jen")
+      plain_duplicate = create(:person, user: nil, first_name: "Jenny", last_name: "Rivera", email: "plain@example.test")
+
+      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id)
+
+      expect(row_for("First name")).to include("Will be dropped")
+      expect(response.body).not_to include("saved to Other first name")
+    end
+
+    it "marks names the keeper already holds, in either first name slot or any case, as matching" do
+      keep.update!(legal_first_name: "Jenny")
+      dupe = create(:person, user: nil, first_name: "Jenny", legal_first_name: "Jen", last_name: "Rivera", email: "jen@example.test")
+      dupe.update_columns(first_name: "jenny", last_name: "rivera", legal_first_name: "JENNY")
+
+      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: dupe.id)
+
+      [ "First name", "Other first name", "Last name" ].each { |label| expect(row_for(label)).to include("Matches keeper") }
+      expect(response.body).not_to include("Will be dropped")
     end
 
     it "keeps both when the keeper's first name changes in the merge" do
