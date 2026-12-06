@@ -17,6 +17,7 @@ module Events
     # These pages carry an editable intro (the built-in row's "Callout page text")
     # above the app-controlled content, plus any resources linked to the row.
     before_action :set_builtin_content, only: %i[ payment scholarship certificate videoconference staff ]
+    after_action :keep_redirect_anchor_for_turbo, only: %i[ sign_in_ce sign_out_ce ]
 
     helper_method :sample_preview?
 
