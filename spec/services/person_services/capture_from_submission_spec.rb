@@ -179,6 +179,14 @@ RSpec.describe PersonServices::CaptureFromSubmission do
       expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: "Trish")
     end
 
+    it "keeps both names on file when the person already has a different other first name" do
+      person.update!(legal_first_name: "Trish")
+
+      described_class.call(person:, answers: { "first_name" => "Patty", "legal_first_name" => "Patricia" })
+
+      expect(person.reload).to have_attributes(first_name: "Patricia", legal_first_name: "Trish")
+    end
+
     it "keeps the name on file when another person already has the new name and email" do
       create(:person, user: nil, first_name: "Patty", last_name: "Rivera", email: "pat@example.com")
 
