@@ -252,6 +252,12 @@ RSpec.describe "/grants", type: :request do
         expect(response.body).to include(ERB::Util.html_escape(grant_periods_path(grant_id: grant.id, return_to: "grant_edit")))
       end
 
+      it "has an eyebrow back to the grant page" do
+        grant = create(:grant)
+        get edit_grant_url(grant)
+        expect(response.body).to match(%r{href="#{Regexp.escape(grant_path(grant))}"[^>]*>\s*<i class="fa-solid fa-arrow-left text-xs"></i> #{grant.name}})
+      end
+
       it "renders a successful response" do
         get edit_grant_url(create(:grant))
         expect(response).to be_successful
