@@ -1,0 +1,9 @@
+name: "Several scholarships on one registration"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-11-24
+pr_number: 3054
+action_path: "/event_registrations"
+summary: >-
+  A registration's edit page lists every scholarship on it and offers "Add another
+  scholarship", so you can combine awards from more than one grant.

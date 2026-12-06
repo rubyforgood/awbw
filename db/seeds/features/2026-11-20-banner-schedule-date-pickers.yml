@@ -1,0 +1,9 @@
+name: "Pick a banner's show dates from a calendar"
+area: communications
+display_status: admin_facing
+released_on: 2026-11-20
+pr_number: 3035
+action_path: "/banners"
+summary: >-
+  A banner's "Show from" and "Show until" are now one date-and-time picker each,
+  in place of five separate dropdowns.

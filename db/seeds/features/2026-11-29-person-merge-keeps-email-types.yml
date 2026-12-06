@@ -1,0 +1,13 @@
+name: "Merging people keeps email types and profile settings"
+area: people
+display_status: admin_facing
+released_on: 2026-11-29
+pr_number: 3085
+action_path: "/people/dedupe_index"
+summary: >-
+  A person merge fills the kept person's blank email types from the duplicate.
+  The preview groups fields into sections and now covers display name, profile
+  visibility, and author credit.
+pro_tips:
+  - "A gray \"Matches keeper\" chip marks an email the kept person already has."
+  - "The preview lists activity history that moves to the kept record."
