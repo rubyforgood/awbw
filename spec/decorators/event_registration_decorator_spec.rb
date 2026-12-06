@@ -425,4 +425,14 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       expect(reg.decorate.overpayment_badge).to be_nil
     end
   end
+
+  describe "#link_organization_effects" do
+    it "names the Facilitator role a training registration confers once marked Attended" do
+      event = create(:event, title: "Live training", facilitator_training: true)
+      registration = create(:event_registration, event: event)
+
+      expect(registration.decorate.link_organization_effects(position: "Counselor").last)
+        .to eq("Records it in #{registration.registrant.first_name}'s affiliations as “Counselor” and as a Facilitator once marked Attended")
+    end
+  end
 end

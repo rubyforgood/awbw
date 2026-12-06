@@ -55,7 +55,7 @@ in both editors belongs in the core, not a wrapper.
 
 | Scenario | Confers Facilitator | End-dating |
 |---|---|---|
-| `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — once marked attended, dated to that day (ADR-0003 D6e) | none |
+| `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — once marked attended, dated to that day (ADR-0003 D6e); with no current on-demand training to register for, never | none |
 | `reinstatement` (form role) | yes — a new row dated to submission, only when no active one exists; an ended row is never reopened | none |
 | `new_job` (form role) | yes — dated to submission; the job affiliation is start-dated too | other orgs' affiliations |
 | `facilitator_training` (scheduled facilitator-training event) | yes — once marked attended, dated to event start (ADR-0003 D6e) | none |
