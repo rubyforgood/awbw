@@ -26,7 +26,9 @@ class CommentsAndCommunicationsController < ApplicationController
         shown = @entries.total_entries
         @count_display = count_display(shown, @total_count)
       end
-      FeedRecordPreloader.new(@groups ? @groups.flat_map(&:entries) : @entries).call
+      entries = @groups ? @groups.flat_map(&:entries) : @entries
+      FeedRecordPreloader.new(entries).call
+      ActiveRecord::Associations::Preloader.new(records: entries.grep(Notification), associations: :person).call
       render :comments_and_communications_results
     else
       feed = PersonCommentAndCommunicationAggregator.new(@person)
