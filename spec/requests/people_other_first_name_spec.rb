@@ -6,16 +6,15 @@ RSpec.describe "Person other first name", type: :request do
 
   before { sign_in admin }
 
-  it "keeps an other first name typed to match the current first name" do
-    patch person_path(person), params: { person: { legal_first_name: "Jennifer" } }
-
-    expect(person.reload.legal_first_name).to eq("Jennifer")
-  end
-
-  it "keeps it when the first name changes to a nickname in a later save" do
-    patch person_path(person), params: { person: { legal_first_name: "Jennifer" } }
-    patch person_path(person), params: { person: { first_name: "Jenny" } }
+  it "keeps both when the first name moves into other first name in one save" do
+    patch person_path(person), params: { person: { first_name: "Jenny", legal_first_name: "Jennifer" } }
 
     expect(person.reload).to have_attributes(first_name: "Jenny", legal_first_name: "Jennifer")
+  end
+
+  it "never leaves the two fields matching" do
+    patch person_path(person), params: { person: { legal_first_name: "jennifer " } }
+
+    expect(person.reload.legal_first_name).to be_nil
   end
 end
