@@ -36,12 +36,13 @@ RSpec.describe "Comments and communications", type: :request do
       expect(form.at_css("input[type='hidden'][name='person_id']")).to be_nil
     end
 
-    it "shows the person's email on hover over their name in the title" do
+    it "titles the page with the person's edit chip, showing their name and email" do
       get comments_and_communications_path(person_id: person.id)
 
-      name = Nokogiri::HTML(response.body).at_css("h1 [title='primary@example.com']")
-      expect(name.text).to eq(person.full_name)
-      expect(name.name).to eq("span")
+      edit_path = edit_person_path(person, return_to: "comments_and_communications", feed_person_id: person.id)
+      chip = Nokogiri::HTML(response.body).at_css("h1 a[href='#{edit_path}']")
+      expect(chip.text).to include(person.full_name)
+      expect(chip.text).to include("primary@example.com")
     end
 
     it "links to the person's activity history from the header" do
@@ -52,8 +53,6 @@ RSpec.describe "Comments and communications", type: :request do
       link = doc.css("a").find { |a| a.text.strip == "Aisha's activity" }
       expect(link).to be_present
       expect(link["href"]).to eq(admin_activities_events_path(person_id: person.id, time_period: "all_time", audience: %w[visitors users staff], hide_account: "1", hide_interactions: "1"))
-      profile = doc.css("a").find { |a| a.text.strip == "Aisha's profile" }
-      expect(profile["href"]).to eq(person_path(person))
       everyone = doc.css("a").find { |a| a.text.strip == "View everyone" }
       expect(everyone["href"]).to eq(comments_and_communications_path)
     end
@@ -387,6 +386,48 @@ RSpec.describe "Comments and communications", type: :request do
         expect(chip.text.strip).to start_with("#{owner.full_name} ·")
         expect(chip["title"]).to start_with(owner.full_name)
       end
+    end
+
+    it "names who each row is about, linking to edit that person" do
+      registration = create(:event_registration, registrant: person)
+      comment = create(:comment, commentable: registration, body: "Registration note", created_by: admin)
+      known = create(:notification, recipient_email: "primary@example.com", email_subject: "Known contact",
+                                    kind: "manual_log", channel: "email", recipient_role: "person", notification_type: 0)
+      unknown = create(:notification, recipient_email: "stranger@example.com", email_subject: "Unknown contact",
+                                      kind: "manual_log", channel: "email", recipient_role: "person", notification_type: 0)
+
+      get comments_and_communications_path, headers: { "Turbo-Frame" => "comments_and_communications_results" }
+
+      doc = Nokogiri::HTML(response.body)
+      feed_link = "a[href='#{edit_person_path(person, return_to: 'comments_and_communications')}']"
+      [ comment, known ].each do |entry|
+        chip = doc.at_css("##{ActionView::RecordIdentifier.dom_id(entry)} #{feed_link}")
+        expect(chip.text).to include(person.full_name)
+      end
+      expect(doc.at_css("##{ActionView::RecordIdentifier.dom_id(unknown)}").text).to include("stranger@example.com")
+    end
+
+    it "makes each row's person a one-line card with the snapshot icon, not an Edit tag" do
+      comment = create(:comment, commentable: person, body: "Profile note", created_by: admin)
+
+      get comments_and_communications_path, headers: { "Turbo-Frame" => "comments_and_communications_results" }
+
+      row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(comment)}")
+      card = row.at_css("a[href='#{edit_person_path(person, return_to: 'comments_and_communications')}']")
+      expect(card["target"]).to eq("_blank")
+      expect(card.text).not_to match(/\bEdit\b/)
+      expect(row.at_css("a[href='#{person_snapshot_path(person)}']")).to be_present
+    end
+
+    it "names the person on each row of their own feed, returning to that feed" do
+      comment = create(:comment, commentable: person, body: "Profile note", created_by: admin)
+
+      get comments_and_communications_path(person_id: person.id), headers: { "Turbo-Frame" => "comments_and_communications_results" }
+
+      row = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(comment)}")
+      edit_path = edit_person_path(person, return_to: "comments_and_communications", feed_person_id: person.id)
+      expect(row.at_css("a[href='#{edit_path}']").text).to include(person.full_name)
+      expect(row.at_css("a[href='#{person_snapshot_path(person)}']")).to be_present
     end
 
     it "loads a picked person's composers into the frame with their filing targets" do
