@@ -1,4 +1,7 @@
 class EventPolicy < ApplicationPolicy
+  LISTED_SQL = "(events.end_date >= :now AND (events.registration_close_date IS NULL OR events.registration_close_date >= :now))
+    OR events.end_date BETWEEN :ended_cutoff AND :now".freeze
+
   # See https://actionpolicy.evilmartians.io/#/writing_policies
   #
   # override or add new rules here that are not defined in ApplicationPolicy
@@ -256,11 +259,7 @@ class EventPolicy < ApplicationPolicy
   relation_scope do |relation|
     next relation if admin?
 
-    listed = ActiveRecord::Base.sanitize_sql_array([
-      "(events.end_date >= :now AND (events.registration_close_date IS NULL OR events.registration_close_date >= :now))
-       OR events.end_date BETWEEN :ended_cutoff AND :now",
-      now: Time.current, ended_cutoff: Event::CARD_ARCHIVE_AGE.ago
-    ])
+    listed = { now: Time.current, ended_cutoff: Event::CARD_ARCHIVE_AGE.ago }
 
     if authenticated?
       relation
@@ -275,10 +274,10 @@ class EventPolicy < ApplicationPolicy
           ])
         )
         .published
-        .where("#{listed} OR people.id = :person_id", person_id: user.person_id)
+        .where("#{LISTED_SQL} OR people.id = :person_id", **listed, person_id: user.person_id)
         .distinct
     else
-      relation.publicly_visible.published.where(listed)
+      relation.publicly_visible.published.where(LISTED_SQL, **listed)
     end
   end
 end
