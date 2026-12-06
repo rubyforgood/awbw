@@ -110,6 +110,7 @@ class FmRolodex < ApplicationRecord
   WIDE_GROUPS = [ AFFILIATIONS ].freeze
   PORTAL_FIELDS = {
     "FirstName" => "people.first_name",
+    "MiddleName" => "people.middle_name (a nickname in parentheses or quotes is left out)",
     "LastName" => "people.last_name",
     "Pronouns" => "people.pronouns",
     "EmailPrimary" => "people.email or people.email_2 (the slot EMail lands in)",

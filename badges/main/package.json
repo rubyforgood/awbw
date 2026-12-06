@@ -32,6 +32,7 @@
     "chartjs-chart-geo": "^4.3.6",
     "chartkick": "^5.0.1",
     "from": "^0.1.7",
+    "reactionview": "^0.6.2",
     "rhino-editor": "^0.18.0",
     "sortablejs": "^1.15.6",
     "swiper": "^12.2.0",
