@@ -72,7 +72,8 @@
     <%= render "shared/audit_info", resource: @person %>
     <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
       <div class="mt-4 flex justify-end">
-        <%= render "application/activity_log", record: @person %>
+        <%= render "application/activity_log", record: @person,
+                   events: Analytics::PersonActivityEvents.new(@person).change_log %>
       </div>
     <% end %>
   </div>
