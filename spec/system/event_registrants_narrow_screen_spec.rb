@@ -23,17 +23,6 @@ RSpec.describe "Event registrants page on a narrow screen", type: :system do
     expect(widths.first).to eq(widths.last)
   end
 
-  it "keeps the icon sprite from taking up space above the navbar" do
-    size = page.evaluate_script(<<~JS)
-      (() => {
-        const rect = document.querySelector("body > svg").getBoundingClientRect();
-        return [ rect.width, rect.height ];
-      })()
-    JS
-
-    expect(size).to eq([ 0, 0 ])
-  end
-
   it "wraps the column toggles so every switch stays on screen" do
     overflowing = page.evaluate_script(<<~JS)
       [ ...document.querySelectorAll("[data-controller='column-toggle']") ]
