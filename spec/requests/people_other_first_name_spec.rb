@@ -38,4 +38,24 @@ RSpec.describe "Person other first name", type: :request do
 
     expect(response.body).to include(match_error)
   end
+
+  describe "merging people" do
+    let(:keep) { create(:person, user: nil, first_name: "Jennifer", last_name: "Rivera", email: "keep@example.test") }
+    let(:duplicate) do
+      create(:person, user: nil, first_name: "Jenny", legal_first_name: "Jennifer", last_name: "Rivera", email: "dupe@example.test")
+    end
+
+    it "warns on the preview that a matching other first name won't be kept" do
+      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: duplicate.id)
+
+      expect(response.body).to include("matches the keeper&#39;s first name, so it won&#39;t be kept")
+    end
+
+    it "keeps both when the keeper's first name changes in the merge" do
+      post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: duplicate.id,
+                                                 person_to_keep: { first_name: "Jenny", legal_first_name: "" } }
+
+      expect(keep.reload).to have_attributes(first_name: "Jenny", legal_first_name: "Jennifer")
+    end
+  end
 end
