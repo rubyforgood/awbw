@@ -11,7 +11,12 @@ module PersonServices
   #   pronunciation: the bracketed value is how to say the first name
   #   other_name:    the bracketed value is the formal name; the first name stays
   class SwapFmNicknames
-    Change = Data.define(:person, :fm_id, :fm_first_name, :fm_middle_name, :outcome, :attributes, :reason)
+    Change = Data.define(:person, :fm_id, :fm_first_name, :fm_middle_name, :outcome, :attributes, :reason, :before) do
+      def after
+        before.merge(attributes.transform_keys(&:to_s))
+      end
+    end
+    NAME_FIELDS = %w[first_name legal_first_name middle_name last_name pronunciation].freeze
 
     OUTCOMES = {
       swap: "Swap: nickname becomes first name, FileMaker first name becomes other first name",
@@ -66,7 +71,8 @@ module PersonServices
       outcome, attributes, reason = decide(person, rolodex.fm_id, nickname, fm_first)
       @planned << person.id if attributes.any?
       @changes << Change.new(person:, fm_id: rolodex.fm_id, fm_first_name: fm_first,
-                             fm_middle_name: rolodex.data["MiddleName"], outcome:, attributes:, reason:)
+                             fm_middle_name: rolodex.data["MiddleName"], outcome:, attributes:, reason:,
+                             before: person.attributes.slice(*NAME_FIELDS))
     end
 
     def decide(person, fm_id, nickname, fm_first)

@@ -2,7 +2,8 @@
 # the first name and moves FileMaker's FirstName to "Other first name", brackets and
 # quotes stripped. See PersonServices::SwapFmNicknames for the rules.
 #
-# Dry-run by default; prints a grid of every change. Set DRY_RUN=false to write.
+# Dry-run by default; prints each person's names before → after, new values in green
+# (or starred when piped to a file). Set DRY_RUN=false to write.
 # Per-row exceptions take comma-separated FileMaker Rolodex IDs:
 #   SKIP=…           leave as is
 #   PRONUNCIATION=…  the bracketed value is how to say the first name
@@ -16,21 +17,25 @@ dry_run = ENV["DRY_RUN"] != "false"
 service = PersonServices::SwapFmNicknames.new(dry_run:, skip: ids["SKIP"], pronunciation: ids["PRONUNCIATION"],
                                               other_name: ids["OTHER_NAME"]).call
 
-headers = [ "Person", "Last name", "First name", "→ First name", "Other first name", "→ Other first name",
-            "→ Pronunciation", "FM row", "FM first", "FM middle", "Note" ]
+fields = PersonServices::SwapFmNicknames::NAME_FIELDS
+labels = [ "First", "Other first", "Middle", "Last", "Pronunciation" ]
+headers = [ "Person", *labels, *labels.map { |label| "→ #{label}" }, "FM row", "FM middle", "Note" ]
+mark = ->(text) { $stdout.tty? ? "\e[32m#{text}\e[0m" : "*#{text}" }
+
 service.changes.group_by(&:outcome).sort_by { |outcome, _| PersonServices::SwapFmNicknames::OUTCOMES.keys.index(outcome) }.each do |outcome, changes|
   next if outcome == :unchanged
 
-  rows = changes.sort_by { |change| [ change.person.last_name.to_s.downcase, change.person.first_name.to_s.downcase ] }.map do |change|
-    person = change.person
-    first_was = person.attribute_in_database(:first_name)
-    other_was = person.attribute_in_database(:legal_first_name)
-    [ "##{person.id}", person.last_name, first_was, change.attributes[:first_name], other_was,
-      change.attributes[:legal_first_name], change.attributes[:pronunciation],
-      change.fm_id, change.fm_first_name, change.fm_middle_name, change.reason ].map(&:to_s)
+  changes = changes.sort_by { |change| change.before.values_at("last_name", "first_name").map { |name| name.to_s.downcase } }
+  rows = changes.map do |change|
+    changed = fields.map { |field| change.before[field].to_s != change.after[field].to_s }
+    after = change.after.values_at(*fields).zip(changed).map { |value, new| new ? mark[value.to_s] : value.to_s }
+    [ "##{change.person.id}", *change.before.values_at(*fields).map(&:to_s), *after,
+      change.fm_id, change.fm_middle_name.to_s, change.reason.to_s ]
   end
-  widths = headers.each_index.map { |i| ([ headers[i] ] + rows.map { |row| row[i] }).map(&:length).max }
-  line = ->(cells) { cells.each_with_index.map { |cell, i| cell.ljust(widths[i]) }.join(" | ").rstrip }
+  visible = ->(cell) { cell.gsub(/\e\[\d+m/, "") }
+  widths = headers.each_index.map { |i| ([ headers[i] ] + rows.map { |row| visible[row[i]] }).map(&:length).max }
+  line = ->(cells) { cells.each_with_index.map { |cell, i| cell + " " * (widths[i] - visible[cell].length) }.join(" | ").rstrip }
+
   puts "\n#{PersonServices::SwapFmNicknames::OUTCOMES[outcome]}: #{changes.size}"
   puts line[headers]
   puts widths.map { |width| "-" * width }.join("-+-")
