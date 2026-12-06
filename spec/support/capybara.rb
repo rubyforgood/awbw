@@ -33,8 +33,17 @@ module ChromeResetWithoutWildcardOrigin
 end
 Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeResetWithoutWildcardOrigin)
 
+DEFAULT_SYSTEM_SPEC_SCREEN_SIZE = [ 1400, 1400 ].freeze
+
 RSpec.configure do |config|
   config.before(:each, type: :system) do
     driven_by :selenium_chrome_headless
+  end
+
+  # Chrome stays open across examples, so a spec's resize_to would carry into the next one.
+  config.after(:each, type: :system) do
+    next unless page.driver.is_a?(Capybara::Selenium::Driver)
+
+    page.current_window.resize_to(*DEFAULT_SYSTEM_SPEC_SCREEN_SIZE)
   end
 end
