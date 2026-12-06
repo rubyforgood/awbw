@@ -329,6 +329,23 @@ RSpec.describe "Event registration edit page", type: :system do
       end
     end
 
+    it "keeps subjects readable beside the event chip on a narrow screen" do
+      create(:notification,
+             noticeable: registration,
+             recipient_email: registration.registrant.preferred_email,
+             email_subject: "Event registration confirmed")
+      create(:comment, commentable: registration, topic: "Parking", body: "Asked about the lot")
+
+      page.current_window.resize_to(566, 900)
+      sign_in(admin)
+      visit edit_event_registration_path(registration)
+
+      within("#comments-section") do
+        expect(page).to have_text("Event registration confirmed")
+        expect(page).to have_text("Asked about the lot")
+      end
+    end
+
     it "logs a notification inline, saved with the form" do
       sign_in(admin)
       visit edit_event_registration_path(registration)
