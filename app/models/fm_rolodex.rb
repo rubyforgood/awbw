@@ -209,11 +209,19 @@ class FmRolodex < ApplicationRecord
   end
 
   # Staff often typed a nickname into MiddleName — "(Liz)", "\"JC\"" — which is no middle name.
-  # Single quotes are left out: an apostrophe belongs to names like O'Neil.
   NICKNAME_MARKS = /[()"“”]/
+  # Single quotes or backticks mark one only as a pair around the whole value ('Liz');
+  # a lone one is an okina or apostrophe that belongs to the name (Ka`iulani, O'Neil).
+  WRAPPED_NICKNAME = /\A\s*[`'‘](.+)[`'’]\s*\z/
 
   def self.nickname?(middle_name)
-    middle_name.to_s.match?(NICKNAME_MARKS)
+    middle_name.to_s.match?(NICKNAME_MARKS) || middle_name.to_s.match?(WRAPPED_NICKNAME)
+  end
+
+  # The nickname without the marks around it: "(Patty)" → "Patty", "'Liz'" → "Liz".
+  def self.strip_nickname(value)
+    name = value.to_s.delete("()\"“”").squish
+    name.match(WRAPPED_NICKNAME)&.[](1)&.squish || name
   end
 
   def self.middle_name(value)

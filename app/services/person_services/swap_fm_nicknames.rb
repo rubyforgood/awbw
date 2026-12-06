@@ -56,14 +56,11 @@ module PersonServices
       OUTCOMES.keys.index_with { |outcome| @changes.count { |change| change.outcome == outcome } }
     end
 
-    def self.strip(value)
-      value.to_s.delete("()\"").squish
-    end
-
     private
 
     def nickname_rows
-      FmRolodex.where("JSON_UNQUOTE(JSON_EXTRACT(data, '$.MiddleName')) REGEXP '[()\"]'")
+      FmRolodex.where("JSON_UNQUOTE(JSON_EXTRACT(data, '$.MiddleName')) REGEXP '[()\"“”`‘’'']'")
+               .select { |rolodex| FmRolodex.nickname?(rolodex.data["MiddleName"]) }
                .index_by(&:fm_id)
     end
 
@@ -71,7 +68,7 @@ module PersonServices
     def plan(person, rolodex)
       return if @planned.include?(person.id)
 
-      nickname = self.class.strip(rolodex.data["MiddleName"])
+      nickname = FmRolodex.strip_nickname(rolodex.data["MiddleName"])
       fm_first = Person.normalize_name(rolodex.data["FirstName"]).to_s
       outcome, attributes, reason = decide(person, rolodex.fm_id, nickname, fm_first)
       @planned << person.id if attributes.any?

@@ -28,13 +28,19 @@ RSpec.describe PersonServices::SwapFmNicknames do
   it "makes the nickname the first name and FileMaker's first name the other first name" do
     rolodex("00001", "Patricia", "(Patty)")
     rolodex("00002", "James", "\"JC\"")
+    rolodex("00003", "Elizabeth", "'Liz'")
+    rolodex("00004", "Kailani", "Ka`i")
     patricia = person("00001", "Patricia")
     james = person("00002", "James")
+    elizabeth = person("00003", "Elizabeth")
+    kailani = person("00004", "Kailani")
 
     described_class.new(dry_run: false).call
 
     expect(patricia.reload).to have_attributes(first_name: "Patty", legal_first_name: "Patricia")
     expect(james.reload).to have_attributes(first_name: "JC", legal_first_name: "James")
+    expect(elizabeth.reload).to have_attributes(first_name: "Liz", legal_first_name: "Elizabeth")
+    expect(kailani.reload).to have_attributes(first_name: "Kailani", legal_first_name: nil)
   end
 
   it "saves each change as the actor's edit, with an activity entry per person" do
