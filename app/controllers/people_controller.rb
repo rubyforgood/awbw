@@ -246,6 +246,7 @@ class PeopleController < ApplicationController
 
   def create
     @person = Person.new(person_params.except(:user_attributes))
+    @person.reject_matching_legal_first_name = true
     authorize! @person
     @person.user ||= User.find_by(id: params[:user_id]) if params[:user_id].present?
     @person.user ||= User.find_by(id: params.dig(:person, :user_attributes, :id)) if params.dig(:person, :user_attributes, :id).present?
@@ -297,6 +298,7 @@ class PeopleController < ApplicationController
     attrs = person_params
     login_email = extract_login_email_change!(attrs)
     @person.assign_attributes(attrs)
+    @person.reject_matching_legal_first_name = true
 
     if save_person_and_login_email(login_email)
       return redirect_to confirm_email_change_user_path(@person.user) if login_email

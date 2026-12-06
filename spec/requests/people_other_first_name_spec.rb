@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe "Person other first name", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:person) { create(:person, user: nil, first_name: "Jennifer", last_name: "Rivera") }
+  let(:match_error) { "Other first name matches the first name. To keep both, change the first name in the same save" }
 
   before { sign_in admin }
 
@@ -12,9 +13,29 @@ RSpec.describe "Person other first name", type: :request do
     expect(person.reload).to have_attributes(first_name: "Jenny", legal_first_name: "Jennifer")
   end
 
-  it "never leaves the two fields matching" do
-    patch person_path(person), params: { person: { legal_first_name: "jennifer " } }
+  it "refuses to save an other first name that matches the first name" do
+    patch person_path(person), params: { person: { legal_first_name: "jennifer ", pronouns: "she/her" } }
 
-    expect(person.reload.legal_first_name).to be_nil
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include(match_error)
+    expect(person.reload).to have_attributes(legal_first_name: nil, pronouns: nil)
+  end
+
+  it "refuses to change the first name to match the other first name" do
+    person.update!(first_name: "Jenny", legal_first_name: "Jennifer")
+
+    patch person_path(person), params: { person: { first_name: "Jennifer", legal_first_name: "Jennifer" } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(person.reload.first_name).to eq("Jenny")
+  end
+
+  it "refuses a new person whose two first names match" do
+    expect {
+      post people_path, params: { skip_duplicate_check: "1",
+                                  person: { first_name: "Jennifer", legal_first_name: "Jennifer", last_name: "Rivera" } }
+    }.not_to change(Person, :count)
+
+    expect(response.body).to include(match_error)
   end
 end

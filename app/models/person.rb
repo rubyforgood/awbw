@@ -85,6 +85,9 @@ class Person < ApplicationRecord
       saver: { quality: 80 }
   end
 
+  # Set by the people form, which reports a matching other first name instead of dropping it.
+  attr_accessor :reject_matching_legal_first_name
+
   before_validation :normalize_names
   before_destroy :destroy_memberships, prepend: true
   before_destroy :prevent_locked_destroy, prepend: true
@@ -104,6 +107,7 @@ class Person < ApplicationRecord
   validates :email_2, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" }, allow_blank: true, length: { maximum: 255 }
   validates :legal_first_name, length: { maximum: 255 }
   validates :middle_name, length: { maximum: 255 }
+  validate :legal_first_name_differs_from_first_name, if: :reject_matching_legal_first_name
   validates :pronouns, length: { maximum: 255 }
   validates :pronunciation, length: { maximum: 255 }
   validates :best_time_to_call, length: { maximum: 255 }
@@ -819,7 +823,15 @@ class Person < ApplicationRecord
     self.last_name = Person.normalize_name(last_name)
     self.middle_name = Person.normalize_name(middle_name).presence
     self.legal_first_name = Person.normalize_name(legal_first_name).presence
+    return if reject_matching_legal_first_name && (will_save_change_to_first_name? || will_save_change_to_legal_first_name?)
+
     self.legal_first_name = nil unless legal_first_name.nil? || legal_first_name_differs?(legal_first_name)
+  end
+
+  def legal_first_name_differs_from_first_name
+    return if legal_first_name.nil? || legal_first_name_differs?(legal_first_name)
+
+    errors.add(:legal_first_name, "matches the first name. To keep both, change the first name in the same save, or clear other first name.")
   end
 
   def destroy_memberships
