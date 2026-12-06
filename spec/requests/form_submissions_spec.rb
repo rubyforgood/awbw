@@ -649,12 +649,12 @@ RSpec.describe "FormSubmissions", type: :request do
           add_answer("organization_state", "TX")
           organization = create(:organization, name: "Harbor Family Shelter")
           dallas = create(:address, addressable: organization, street_address: "9 Elm St", city: "Dallas", state: "TX", zip_code: "75201", primary: true)
-          facilitator = create(:affiliation, person: person, organization: organization, type: "facilitator", organization_address: dallas)
+          job = create(:affiliation, person: person, organization: organization, type: "job", title: "Counselor", organization_address: dallas)
 
           post select_organization_form_submission_path(submission, organization_id: organization.id)
 
-          expect(facilitator.reload.organization_address).to have_attributes(street_address: "1 Main St", city: "Austin")
-          expect(flash[:warning]).to include("Facilitator affiliation address", "was “9 Elm St, Dallas, TX 75201”", "Primary work address")
+          expect(job.reload.organization_address).to have_attributes(street_address: "1 Main St", city: "Austin")
+          expect(flash[:warning]).to include("Counselor affiliation address", "was “9 Elm St, Dallas, TX 75201”", "Primary work address")
         end
 
         it "lists the link's changes on the submission's changes page, marked as from linking" do

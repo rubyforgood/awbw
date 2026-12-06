@@ -108,9 +108,9 @@ class SmartFormFields
       summary: "The organization name is looked up by exact name (ignoring capitalization) — a form never " \
                "creates an organization by itself. When it matches, the organization is linked to the " \
                "registration or submission, the answers below update its profile, and the person gets a " \
-               "Job Affiliation from their position. A facilitator training registration or an agreement " \
-               "form (on-demand, reinstatement) also gives them a Facilitator Affiliation, unless they " \
-               "already hold a current one there. A submitted address goes on every current (active or " \
+               "Job Affiliation from their position. Being marked Attended at a facilitator training also " \
+               "gives them a Facilitator Affiliation. A reinstatement form ends any open Facilitator " \
+               "Affiliation there (and a job under a different title) and starts new ones. A submitted address goes on every current (active or " \
                "upcoming) affiliation the person holds at the organization; ended ones and other people's " \
                "keep theirs. When it doesn't match, nothing is written and an admin resolves it on the " \
                "Link organization page; linking applies the same rules, and with no address submitted, " \
@@ -118,7 +118,7 @@ class SmartFormFields
                "See the \"What form answers change on people and organizations\" feature for the full list.",
       fields: [
         [ "organization_name", "Organization name", "Looked up against existing organizations by name, ignoring capitalization. A match is linked to the registration or submission; no match leaves it unlinked for an admin to resolve." ],
-        [ "organization_position", "Position / title", "Creates a Job Affiliation between the person and that organization, titled with this answer, unless they already hold a current one with that title. Works the same on an event registration and a standalone form. A facilitator training (or an agreement form) adds a standing \"Facilitator\" affiliation alongside it." ],
+        [ "organization_position", "Position / title", "Creates a Job Affiliation between the person and that organization, titled with this answer, unless they already hold a current one with that title. Works the same on an event registration and a standalone form. Being marked Attended at a facilitator training, or a reinstatement form, adds a standing \"Facilitator\" affiliation alongside it; a reinstatement under a different title ends the old job and starts this one." ],
         [ "organization_website", "Organization website", "Sets the organization's website, replacing what is on file, whether the form is submitted or an admin links it. An answer that isn't a web address is never saved and is listed as not applied. Note: a raw URL is saved exactly as entered, so it may not be clickable if it isn't a properly formed URL." ],
         [ "organization_type", "Organization type", "Sets the organization's type, replacing what is on file. An \"Other\" choice stores the typed text separately and adds it to the Other responses review queue." ],
         [ "organization_phone", "Organization phone", "Adds the number to the organization's phones as a work phone and makes it the primary; the old primary stays on the organization, just no longer primary. A number already on file (formatting aside) is reactivated rather than duplicated, and becomes primary only if the organization has no active primary." ],

@@ -1,0 +1,11 @@
+name: "A reinstatement ends the old Facilitator affiliation and starts a new one"
+area: people
+display_status: admin_facing
+released_on: 2026-12-06
+summary: >-
+  When a reinstatement form is linked to an organization, any open Facilitator
+  affiliation there ends the day before it was submitted and a new one starts that
+  day. A different job title ends the old job there and starts the new one.
+pro_tips:
+  - "The same job title, or none, keeps the job they already hold."
+  - "Linking the same reinstatement again changes nothing."

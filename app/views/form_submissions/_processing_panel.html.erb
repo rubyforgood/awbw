@@ -9,7 +9,7 @@
 <% affiliations = person.affiliations.includes(:organization).order(Arel.sql("end_date IS NOT NULL, end_date DESC, start_date DESC")) %>
 <% guidance = {
      "on_demand" => "New facilitator from the on-demand training — link their organization below, then invite them to the portal.",
-     "reinstatement" => "Returning facilitator — link their organization below: linking adds a fresh Facilitator affiliation dated to this submission unless an active one already exists. Then invite or re-invite them to the portal."
+     "reinstatement" => "Returning facilitator — link their organization below: linking ends any open Facilitator affiliation there the day before this submission and adds a fresh one dated to it. Then invite or re-invite them to the portal."
    }[scenario] %>
 
 <div class="mt-6 rounded-2xl border <%= DomainTheme.border_class_for(:forms, intensity: 200) %> <%= DomainTheme.bg_class_for(:forms) %> p-6 shadow-sm">

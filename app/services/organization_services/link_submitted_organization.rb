@@ -85,7 +85,8 @@ module OrganizationServices
       [
         "Links it to this #{record_noun}",
         ("Links it to their #{registration.event.title} registration" if registration),
-        [ "Records it in #{name}'s affiliations", (" as #{roles.join(" and as ")}" if roles.any?) ].join
+        [ "Records it in #{name}'s affiliations", (" as #{roles.join(" and as ")}" if roles.any?) ].join,
+        ("Ends any open Facilitator affiliation there, and a job under a different title, the day before it was submitted" if scenario == "reinstatement")
       ].compact
     end
 
@@ -107,23 +108,27 @@ module OrganizationServices
       address_result = upsert_address
       phone_changes = OrganizationServices::UpsertPhone.call(organization: @organization, phone: @entry && @entry[:phone]).changes
 
-      affiliation_changes = AffiliationServices::CreateFromRegistration.call(
-        person: @person,
-        organization: @organization,
-        job_title: @entry && @entry[:position],
-        training_date: @training_date,
-        organization_address: address_result.address || sole_address,
-        facilitator_training: self.class.confers_facilitator?(@scenario, @event_registration),
-        event_registration: @event_registration,
-        repoint_address: address_result.address.present?,
-        untitled_job: @entry.present?
-      )
+      affiliation_changes = record_affiliations(address_result.address)
 
       Result.new(saved: profile_changes + address_result.changes + phone_changes + affiliation_changes, conflicts: conflicts,
                  address: address_result.address)
     end
 
     private
+
+    def record_affiliations(submitted_address)
+      shared = { person: @person, organization: @organization, job_title: @entry && @entry[:position],
+                 organization_address: submitted_address || sole_address, repoint_address: submitted_address.present?,
+                 untitled_job: @entry.present? }
+      if @scenario == "reinstatement"
+        return AffiliationServices::Reinstate.call(**shared, reinstated_on: @training_date || Event.program_today)
+      end
+
+      AffiliationServices::CreateFromRegistration.call(
+        **shared, training_date: @training_date, event_registration: @event_registration,
+        facilitator_training: self.class.confers_facilitator?(@scenario, @event_registration)
+      )
+    end
 
     def sync_profile
       return [] unless @entry
