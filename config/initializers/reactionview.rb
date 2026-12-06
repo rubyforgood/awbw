@@ -7,6 +7,8 @@ ReActionView.configure do |config|
   # Enable debug mode in development (adds debug attributes to HTML)
   config.debug_mode = Rails.env.development?
 
+  config.slots = Rails.env.development?
+
   # Path used for editor "open in editor" links (optional, defaults to Rails.root)
   # config.project_path = ENV.fetch('PROJECT_PATH', Rails.root.to_s)
 
