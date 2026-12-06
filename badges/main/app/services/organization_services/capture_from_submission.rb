@@ -80,7 +80,8 @@ module OrganizationServices
         training_date: @training_date,
         organization_address: address,
         facilitator_training: @facilitator_training,
-        event_registration: @event_registration
+        event_registration: @event_registration,
+        untitled_job: true
       )
     end
 
