@@ -60,8 +60,8 @@ RSpec.describe "Person other first name", type: :request do
 
       get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id)
 
-      expect(row_for("First name")).to include("On merge: saved to Other first name")
-      expect(row_for("First name")).not_to include("Will be dropped")
+      expect(row_for("First/preferred name")).to include("On merge: saved to Other first name")
+      expect(row_for("First/preferred name")).not_to include("Will be dropped")
       expect(response.body).to include("On merge: becomes Jenny")
 
       post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id }
@@ -74,7 +74,7 @@ RSpec.describe "Person other first name", type: :request do
 
       get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: dupe.id)
 
-      expect(row_for("First name")).to include("Will be dropped")
+      expect(row_for("First/preferred name")).to include("Will be dropped")
       expect(row_for("Other first name")).to include("Fills the keeper")
 
       post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: dupe.id }
@@ -88,7 +88,7 @@ RSpec.describe "Person other first name", type: :request do
 
       get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: plain_duplicate.id)
 
-      expect(row_for("First name")).to include("Will be dropped")
+      expect(row_for("First/preferred name")).to include("Will be dropped")
       expect(response.body).not_to include("saved to Other first name")
     end
 
@@ -99,7 +99,7 @@ RSpec.describe "Person other first name", type: :request do
 
       get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: dupe.id)
 
-      [ "First name", "Other first name", "Last name" ].each { |label| expect(row_for(label)).to include("Matches keeper") }
+      [ "First/preferred name", "Other first name", "Last name" ].each { |label| expect(row_for(label)).to include("Matches keeper") }
       expect(response.body).not_to include("Will be dropped")
     end
 
