@@ -1,0 +1,12 @@
+name: "Forms pick up a returning person's new preferred name"
+area: people
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3166
+summary: >-
+  When someone already on file answers a form with a new preferred first name and
+  puts their name on file in Other first name, the form swaps them. Patricia
+  answering "Patty" / "Patricia" becomes Patty, with Patricia kept as Other first name.
+pro_tips:
+  - "Every other answer still leaves an existing person's first and last name alone."
+  - "The swap shows on the submission's What this submission changed page."

@@ -368,6 +368,16 @@ RSpec.describe PublicFormSubmission do
       expect(existing.reload.legal_first_name).to eq("Samuel")
     end
 
+    it "swaps in a returning person's new preferred name, keeping the old one as their other first name" do
+      legal_field = create(:form_field, form: form, name: "Other first name", field_identifier: "legal_first_name")
+      existing = create(:person, first_name: "Samantha", last_name: "Rivera", email: "sam@example.com")
+
+      described_class.call(form: form, form_params: contact_params(legal_field.id.to_s => "Samantha"))
+
+      expect(FormSubmission.last.person).to eq(existing)
+      expect(existing.reload).to have_attributes(first_name: "Sam", legal_first_name: "Samantha")
+    end
+
     it "overwrites the legal first name of an existing matched person" do
       legal_field = create(:form_field, form: form, name: "Legal first name", field_identifier: "legal_first_name")
       existing = create(:person, first_name: "Sam", legal_first_name: "Old", last_name: "Rivera", email: "sam@example.com")

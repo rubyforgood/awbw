@@ -56,9 +56,21 @@ module PersonServices
 
     # Recorded only when it differs from the first name, so a matching answer never displaces a legal name on file.
     def apply_legal_first_name(value)
+      return if swap_in_preferred_first_name(field_value("first_name")&.squish, value)
       return unless @person.legal_first_name_differs?(value)
 
       apply_value(@person, :legal_first_name, value)
+    end
+
+    # Patricia on file answering "Patty" / other "Patricia": Patty becomes the first name, Patricia the other first name.
+    def swap_in_preferred_first_name(preferred, other)
+      return false if preferred.blank? || @person.legal_first_name_differs?(other) || !@person.legal_first_name_differs?(preferred)
+      return false if Person.where.not(id: @person.id).exists?(first_name: preferred, last_name: @person.last_name, email: @person.email)
+
+      on_file = @person.first_name
+      @person.update!(first_name: preferred, legal_first_name: on_file)
+      note_replaced(@person, :first_name, preferred, on_file)
+      true
     end
 
     def apply_value(record, attribute, value)
