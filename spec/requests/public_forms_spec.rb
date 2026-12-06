@@ -380,6 +380,39 @@ RSpec.describe "PublicForms", type: :request do
     end
   end
 
+  describe "a returning person's new preferred first name" do
+    let!(:other_field) { create(:form_field, form: form, name: "Other first name", field_identifier: "legal_first_name") }
+    let!(:person) { create(:person, user: nil, first_name: "Sam", last_name: "Rivera", email: "sam@example.com") }
+
+    def name_change_rows(first:, other:)
+      params = submission_params(first: first)
+      params[:public_registration][:form_fields][other_field.id.to_s] = other
+      post public_form_path(form.slug), params: params, headers: { "HTTP_USER_AGENT" => BROWSER_USER_AGENT }
+      FormSubmissionChanges.new(FormSubmission.last).edited_groups.flat_map(&:changes)
+    end
+
+    it "notes on the person's activity that the swap was automatic" do
+      person.update!(first_name: "Samantha")
+
+      change = name_change_rows(first: "Sam", other: "Samantha").find { |row| row.label == "First name" }
+
+      expect(person.reload).to have_attributes(first_name: "Sam", legal_first_name: "Samantha")
+      expect(change).to have_attributes(outcome: "Replaced", value: "Sam", note: PersonServices::CaptureFromSubmission::SWAP_NOTE)
+      update = Ahoy::Event.where(name: "update.person").find { |event| event.properties.dig("changes", "first_name") }
+      expect(update.properties["note"]).to eq(PersonServices::CaptureFromSubmission::SWAP_NOTE)
+    end
+
+    it "lists the preferred name as not applied when another other first name is on file" do
+      person.update!(first_name: "Samantha", legal_first_name: "Sammie")
+
+      rows = name_change_rows(first: "Sam", other: "Samantha")
+
+      expect(person.reload).to have_attributes(first_name: "Samantha", legal_first_name: "Sammie")
+      expect(rows.sole).to have_attributes(outcome: "Not applied", label: "First name", value: "Sam",
+                                           note: "Other first name already holds “Sammie”")
+    end
+  end
+
   describe "a fanned-out question" do
     let!(:growth_field) do
       create(:form_field, form: form, name: "This workshop supported my growth:", answer_type: :multi_select_checkbox, required: true)
