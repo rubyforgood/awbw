@@ -75,6 +75,14 @@ en:
         registration_ticket_callout_forms: "Linked forms"
       event/registration_ticket_callouts/registration_ticket_callout_forms:
         form: "CE hours evaluation"
+      grant_period:
+        starts_on: "Period starts"
+        ends_on: "Period ends"
+        funds_allocation_deadline: "Funds allocation deadline"
+      grant/grant_periods:
+        starts_on: "Period starts"
+        ends_on: "Period ends"
+        funds_allocation_deadline: "Funds allocation deadline"
       form_field:
         name: "Question text"
       registration_ticket_callout:

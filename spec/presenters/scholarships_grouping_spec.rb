@@ -4,7 +4,7 @@ RSpec.describe ScholarshipsGrouping do
   describe "#funder_groups" do
     it "nests grants under their shared funder and sums each level" do
       funder = create(:person, first_name: "Elisa", last_name: "Perlman")
-      grant_2025 = create(:grant, name: "Elisa 2025", funder: funder, amount_cents: 1_000_000)
+      grant_2025 = create(:grant, name: "Elisa 2025", funder: funder, amount_cents: 1_000_000, funds_received_on: Date.new(2025, 1, 5))
       grant_2026 = create(:grant, name: "Elisa 2026", funder: funder, amount_cents: 1_000_000)
       create(:scholarship, grant: grant_2025, amount_cents: 100_000)
       create(:scholarship, grant: grant_2026, amount_cents: 50_000)

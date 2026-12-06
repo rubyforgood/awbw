@@ -615,6 +615,22 @@ RSpec.describe "GET /scholarships (index)", type: :request do
       end
     end
 
+    it "narrows the list to every period of one grant" do
+      funder = create(:organization)
+      grant = create(:grant, name: "Annual Fund", funder: funder)
+      last_year = create(:grant_period, grant:, funds_received_on: 1.year.ago.to_date)
+      create(:scholarship, grant:, recipient: create(:person, first_name: "This", last_name: "Year"))
+      create(:scholarship, grant_period: last_year, recipient: create(:person, first_name: "Last", last_name: "Year"))
+      create(:scholarship, grant: create(:grant, name: "Capacity Grant", funder: funder), recipient: create(:person, first_name: "Other", last_name: "Grant"))
+      create(:scholarship, grant: create(:grant, name: "Annual Fund"), recipient: create(:person, first_name: "Other", last_name: "Funder"))
+
+      get scholarships_path(grant_id: grant.id)
+
+      expect(response.body).to include("This Year", "Last Year")
+      expect(response.body).not_to include("Other Grant", "Other Funder")
+      expect(response.body).to include(%(<option selected="selected" value="#{grant.id}">))
+    end
+
     it "links a grant group's grant back to the scholarship index via from_scholarships" do
       grant = create(:grant, name: "Marisla")
       create(:scholarship, grant: grant)
@@ -647,23 +663,23 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
 
   before { sign_in admin }
 
-  describe "GET /scholarships/new?grant_id=" do
+  describe "GET /scholarships/new?grant_period_id=" do
     it "renders the grant-funded form showing the funder" do
-      get new_scholarship_path(grant_id: grant.id, return_to: "grant_show")
+      get new_scholarship_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show")
       expect(response).to be_successful
       expect(response.body).to include("Funder")
       expect(response.body).to include("Helping Hands")
     end
   end
 
-  describe "POST /scholarships?grant_id=" do
+  describe "POST /scholarships?grant_period_id=" do
     let(:valid_params) do
       { scholarship: { recipient_id: recipient.id, amount_dollars: "250" } }
     end
 
     it "creates a grant-funded scholarship and returns to the grant show page" do
       expect {
-        post scholarships_path(grant_id: grant.id, return_to: "grant_show"), params: valid_params
+        post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show"), params: valid_params
       }.to change(Scholarship, :count).by(1)
 
       scholarship = Scholarship.last
@@ -674,13 +690,13 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
     end
 
     it "returns to the grant edit page when launched from there" do
-      post scholarships_path(grant_id: grant.id, return_to: "grant_edit"), params: valid_params
+      post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_edit"), params: valid_params
       expect(response).to redirect_to(edit_grant_path(grant))
     end
 
     it "rejects an amount that exceeds the grant's available funds" do
       expect {
-        post scholarships_path(grant_id: grant.id, return_to: "grant_show"),
+        post scholarships_path(grant_period_id: grant.grant_periods.first.id, return_to: "grant_show"),
              params: { scholarship: { recipient_id: recipient.id, amount_dollars: "1500" } }
       }.not_to change(Scholarship, :count)
       expect(response).to have_http_status(:unprocessable_content)
@@ -703,7 +719,7 @@ RSpec.describe "/scholarships (grant-funded flow)", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("prevented this scholarship from being saved")
-      expect(response.body).to include("would exceed the grant")
+      expect(response.body).to include("is more than the", "left in")
     end
   end
 

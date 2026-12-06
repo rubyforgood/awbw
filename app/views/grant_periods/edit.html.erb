@@ -1,0 +1,11 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<div class="mx-auto max-w-3xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <%= link_to return_path(@grant_period.grant), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>
+    <i class="fa-solid fa-arrow-left text-xs"></i> <%= params[:return_to] == "grant_periods" ? "Grant periods" : @grant_period.grant.name %>
+  <% end %>
+  <h1 class="text-primary mb-3 font-display text-2xl font-semibold">Edit grant period: <%= @grant_period.name_with_label %></h1>
+
+  <div class="rounded bg-white p-6">
+    <%= render "form" %>
+  </div>
+</div>
