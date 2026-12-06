@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
+herb_dev = Rails.env.development? && ENV["HERB_DEV"] == "true"
+
 ReActionView.configure do |config|
   # Intercept .html.erb templates and process them with `Herb::Engine` for enhanced features
-  config.intercept_erb = Rails.env.development?
+  config.intercept_erb = herb_dev
 
   # Enable debug mode in development (adds debug attributes to HTML)
-  config.debug_mode = Rails.env.development?
+  config.debug_mode = herb_dev
 
   config.slots = false
+  config.validation_mode = herb_dev ? :overlay : :none
 
   # Path used for editor "open in editor" links (optional, defaults to Rails.root)
   # config.project_path = ENV.fetch('PROJECT_PATH', Rails.root.to_s)
@@ -34,7 +37,7 @@ end
 
 # Remove once slots is enabled: slots starts the dev server automatically.
 Rails.application.server do
-  next unless Rails.env.development?
+  next unless herb_dev
 
   require "herb/dev"
 
