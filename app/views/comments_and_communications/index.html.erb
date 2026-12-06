@@ -27,13 +27,15 @@
 <% subtitle = capture do %>
   <%= pluralize(@total_count, "entry", plural: "entries") %><% if @flagged_count.positive? %> · <span class="font-medium text-orange-600"><%= @flagged_count %> flagged</span><% end %>
 <% end %>
-<%# Title: the person's profile chip (or "Everyone"). On a person's feed their
+<%# Title: the person's edit card (or "Everyone"). On a person's feed their
     activity and the composer triggers sit beside it; the composer panels open in
     the body, sharing the card-level panel-toggle scope (content_data). The person
     picker that scopes the feed lives in the filter row below. %>
 <% title = capture do %>
   <span class="flex flex-wrap items-center gap-3">
-    <%= @person ? render("people/person_chip", person: @person) : "Everyone" %>
+    <%= @person ? tag.span(person_edit_button(@person, subtitle: @person.preferred_email, width_class: "w-auto max-w-xs",
+                                                        path_params: { return_to: CommentsHelper::FEED_RETURN_TO, feed_person_id: @person.id }),
+                            class: "font-sans text-sm") : "Everyone" %>
     <% if @person %>
       <span class="flex flex-wrap items-center gap-3 font-sans">
         <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>

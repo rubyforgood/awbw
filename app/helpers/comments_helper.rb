@@ -14,12 +14,6 @@ module CommentsHelper
     }.compact)
   end
 
-  # A person chip's edit link, remembering which feed (a person's, or everyone's)
-  # to return to.
-  def feed_person_edit_path(person, feed_person: nil)
-    edit_person_path(person, { return_to: FEED_RETURN_TO, feed_person_id: feed_person&.id }.compact)
-  end
-
   def feed_return_path
     comments_and_communications_path({ person_id: params[:feed_person_id].presence }.compact)
   end
@@ -31,7 +25,7 @@ module CommentsHelper
       person = entry.decorate.about_person
       email = nil
     else
-      person = hover_card_person(entry.person_id) || entry.person || entry.decorate.contact_person
+      person = entry.person || entry.decorate.contact_person
       email = entry.recipient_email
     end
     return if person.nil? && email.blank?
@@ -39,11 +33,6 @@ module CommentsHelper
     render "comments_and_communications/about_person_chip", person: person, email: email, feed_person: feed_person
   end
 
-  # Who a feed row is about, for preloading their hover card. A communication's
-  # bound person stands in; legacy rows without one aren't preloaded.
-  def feed_person_id(entry)
-    entry.is_a?(Comment) ? entry.decorate.about_person&.id : entry.person_id
-  end
 
   # Stimulus wiring for a feed row the chevron and "Expand/Collapse all" toggle.
   # clamp: a one-line row unclamped to show the full entry; otherwise a full row

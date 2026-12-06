@@ -28,7 +28,7 @@ class CommentsAndCommunicationsController < ApplicationController
       end
       entries = @groups ? @groups.flat_map(&:entries) : @entries
       FeedRecordPreloader.new(entries).call
-      @hover_card_people = HoverCardPeople.new(entries.map { |entry| helpers.feed_person_id(entry) }).by_id
+      ActiveRecord::Associations::Preloader.new(records: entries.grep(Notification), associations: :person).call
       render :comments_and_communications_results
     else
       feed = PersonCommentAndCommunicationAggregator.new(@person)

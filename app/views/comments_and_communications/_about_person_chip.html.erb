@@ -3,7 +3,7 @@
     Locals: person (may be nil), email. Optional: feed_person (whose feed the
     row is on, for the edit page's way back). %>
 <% if person %>
-  <%= person_edit_button(person, layout: :plain, compact: true, new_tab: true, show_title: false,
+  <%= person_edit_button(person, layout: :plain, compact: true, new_tab: true,
                                  width_class: "inline-block w-fit max-w-56 align-middle",
                                  path_params: { return_to: CommentsHelper::FEED_RETURN_TO, feed_person_id: local_assigns[:feed_person]&.id }.compact) %>
 <% else %>

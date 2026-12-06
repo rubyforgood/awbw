@@ -107,11 +107,11 @@ module PersonHelper
   # A person card that links to the person's edit page instead of their profile,
   # for admin-facing contexts. No avatar — an uppercase "Edit" tag reads before
   # the name (layout: :prefix, "EDIT Jane Doe" on one line) or stacked above it
-  # (layout: :eyebrow), or left off (layout: :plain). An optional subtitle (e.g. the person's email) renders on
-  # its own line below, mirroring person_profile_button. Admin-facing, so it shows
-  # the full name — the person's display-name preference (first-name-only, etc.)
+  # (layout: :eyebrow), or left off (layout: :plain). An optional subtitle (e.g.
+  # the person's email) renders on its own line below, mirroring
+  # person_profile_button. Admin-facing, so it shows the full name — the person's display-name preference (first-name-only, etc.)
   # governs public credits, not what an admin sees here.
-  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, show_title: true, new_tab: false)
+  def person_edit_button(person, layout: :prefix, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false, new_tab: false)
     padding = compact ? "px-2 py-1" : "px-4 py-2"
     name_text_size = compact ? "text-xs" : "text-sm"
 
@@ -130,7 +130,7 @@ module PersonHelper
 
     card = link_to edit_person_path(person, **path_params),
                   data: { turbo_prefetch: false }.merge(data),
-                  title: (hover_title if show_title),
+                  title: hover_title,
                   target: ("_blank" if new_tab), rel: ("noopener" if new_tab),
                   class: "group flex items-center gap-2
                           #{padding} #{snapshot_link ? (compact ? "pr-7" : "pr-8") : ""} #{palette[:hover_bg]}
@@ -189,20 +189,6 @@ module PersonHelper
     link_to name, user_path(user),
             data: { turbo_prefetch: false }.merge(data),
             class: "font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
-  end
-
-  # Memoized per person so a feed naming the same person on every row renders
-  # (and queries) their card once.
-  def facilitator_hover_card(person, header: false)
-    @facilitator_hover_cards ||= {}
-    @facilitator_hover_cards[[ person.id, header ]] ||=
-      render("people/facilitator_hover_card", person: hover_card_person(person.id) || person, header: header)
-  end
-
-  # The copy of a person the controller preloaded for their hover card
-  # (@hover_card_people, from HoverCardPeople), when there is one.
-  def hover_card_person(id)
-    @hover_card_people&.[](id) if id
   end
 
   # A piece the person hid (a `profile_show_*` flag turned off) stays visible to
