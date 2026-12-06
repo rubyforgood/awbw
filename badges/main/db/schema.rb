@@ -2495,6 +2495,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
   end
 
   create_table "video_recordings", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "author_credit_preference"
+    t.bigint "author_id"
     t.text "body"
     t.datetime "created_at", null: false
     t.integer "created_by_id"
@@ -2509,6 +2511,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.string "youtube_url"
+    t.index ["author_id"], name: "index_video_recordings_on_author_id"
     t.index ["created_by_id"], name: "index_video_recordings_on_created_by_id"
     t.index ["featured"], name: "index_video_recordings_on_featured"
     t.index ["is_instructional"], name: "index_video_recordings_on_is_instructional"
@@ -3080,6 +3083,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
   add_foreign_key "users", "people"
   add_foreign_key "users", "users", column: "created_by_id"
   add_foreign_key "users", "users", column: "updated_by_id"
+  add_foreign_key "video_recordings", "people", column: "author_id"
   add_foreign_key "video_recordings", "users", column: "created_by_id"
   add_foreign_key "video_recordings", "users", column: "updated_by_id"
   add_foreign_key "windows_types", "users", column: "created_by_id"

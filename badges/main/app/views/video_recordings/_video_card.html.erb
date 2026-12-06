@@ -17,6 +17,9 @@
       <%= link_to title_with_badges(video_recording), video_recording_path(video_recording),
                   class: "hover:text-primary",
                   data: { turbo_frame: "_top" } %>
+      <% if video_recording.author %>
+        <p class="mt-1 text-sm text-gray-600">By <%= credited_author_link(video_recording, data: { turbo_frame: "_top" }, class: "hover:underline") %></p>
+      <% end %>
     </div>
     <div class="flex flex-shrink-0 flex-col gap-2">
       <div class="flex gap-2">
