@@ -118,3 +118,5 @@ gem "opentelemetry-instrumentation-all"
 gem "honeybadger", "~> 6.4"
 
 gem "herb", "~> 0.11.3"
+
+gem "reactionview", "~> 0.6.2"
