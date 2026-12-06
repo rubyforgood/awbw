@@ -26,16 +26,16 @@ PORT=${WORKSPACE_PORT:-${PORT:-3000}}
 echo "Archiving Conductor workspace (port ${PORT})..."
 
 # Reap every process listening on this workspace's ports (Rails on PORT, Vite on
-# PORT+36). lsof can return several PIDs for one port — puma cluster master +
-# workers share the listening socket, and `bin/vite dev` spawns esbuild children
-# — so the old quoted `kill "$pid"` passed the whole newline-joined list as a
-# single argument and silently failed, orphaning the extra processes. They stayed
-# bound to the port and collided with the next workspace to recycle the block.
-# Word-split the list, SIGTERM each, then SIGKILL any survivors after a grace beat.
+# PORT+36) so none outlive the workspace and collide with the next one to reuse the
+# block. lsof can return several PIDs for one port (puma master + workers, or
+# `bin/vite dev` + its esbuild children); word-split the list, SIGTERM each, then
+# SIGKILL any survivors after a grace beat.
+# Match only listeners: another workspace's outbound sockets (e.g. puma -> MySQL)
+# can hold the same ephemeral port number as a local or remote port.
 free_ports() {
   killed=""
   for p in "$@"; do
-    pids=$(lsof -ti :"$p" 2>/dev/null || true)
+    pids=$(lsof -ti tcp:"$p" -sTCP:LISTEN 2>/dev/null || true)
     [ -n "$pids" ] || continue
     echo "Stopping process(es) on port $p (pid $(echo $pids | tr '\n' ' '))..."
     # shellcheck disable=SC2086 -- intentional word-split of the multi-PID list
@@ -45,7 +45,7 @@ free_ports() {
   [ -n "$killed" ] || return 0
   sleep 1
   for p in "$@"; do
-    pids=$(lsof -ti :"$p" 2>/dev/null || true)
+    pids=$(lsof -ti tcp:"$p" -sTCP:LISTEN 2>/dev/null || true)
     [ -n "$pids" ] || continue
     echo "Force-killing process(es) still on port $p..."
     # shellcheck disable=SC2086 -- intentional word-split of the multi-PID list

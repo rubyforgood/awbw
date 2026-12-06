@@ -15,4 +15,12 @@ done
 [ "$server_port" != "$preferred_port" ] && echo "ai/server: port $preferred_port (or its Vite port) is taken, using $server_port"
 
 export VITE_RUBY_PORT=$((server_port + 1))
+
+# bin/dev only boots Rails. Without a Vite dev server to proxy to, Rails falls
+# back to a full `vite build` on page loads, so start one alongside it and stop
+# it when Rails exits.
+bin/vite dev &
+vite_pid=$!
+trap 'kill "$vite_pid" 2>/dev/null || true' EXIT INT TERM
+
 bin/dev -p "$server_port"
