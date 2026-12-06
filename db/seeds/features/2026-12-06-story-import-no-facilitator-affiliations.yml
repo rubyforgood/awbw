@@ -4,8 +4,8 @@ display_status: admin_facing
 released_on: 2026-12-06
 pr_number: 3029
 summary: >-
-  Importing stories adds only the job affiliation from the author's Job title
-  column. Facilitator affiliations come only from being marked Attended at a
-  training or a reinstatement form.
+  Importing stories gives each author a job affiliation at the story's
+  organization — untitled when the Job title column is blank — but never a
+  Facilitator one. Those come only from attendance or a reinstatement form.
 pro_tips:
   - "The Facilitator affiliation? columns are ignored if a sheet still has them."

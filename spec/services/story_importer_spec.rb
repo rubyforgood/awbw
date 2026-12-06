@@ -767,6 +767,41 @@ RSpec.describe StoryImporter do
       expect(author.affiliations.map(&:display_title)).to contain_exactly("Program director")
     end
 
+    it "gives an author with no job title an untitled job affiliation at the story's organization" do
+      import([ base_row ])
+
+      author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
+      expect(author.affiliations.map { |a| [ a.type, a.title ] }).to contain_exactly([ "job", nil ])
+    end
+
+    it "treats a job title of exactly Facilitator as no title" do
+      import([ base_row("facilitator_job_title" => "Facilitator") ])
+
+      author = Person.find_by(first_name: "Jamie", last_name: "Rivera")
+      expect(author.affiliations.map { |a| [ a.type, a.title ] }).to contain_exactly([ "job", nil ])
+    end
+
+    it "adds no untitled job when the author already holds a job there" do
+      author = create(:person, first_name: "Jamie", last_name: "Rivera")
+      org = create(:organization, name: "Example Family Services")
+      held = create(:affiliation, person: author, organization: org, title: "Counselor")
+
+      import([ base_row ])
+
+      expect(author.affiliations.where(organization: org)).to contain_exactly(held)
+    end
+
+    it "titles an untitled job the author holds rather than adding a second" do
+      author = create(:person, first_name: "Jamie", last_name: "Rivera")
+      org = create(:organization, name: "Example Family Services")
+      untitled = create(:affiliation, person: author, organization: org, title: nil)
+
+      import([ base_row("facilitator_job_title" => "Program director") ])
+
+      expect(author.affiliations.where(organization: org)).to contain_exactly(untitled)
+      expect(untitled.reload.title).to eq("Program director")
+    end
+
     it "leaves the job affiliation undated" do
       import([ base_row("facilitator_job_title" => "Program director", "published_date" => "2021-07-11 10:07:53") ])
 

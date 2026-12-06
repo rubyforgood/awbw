@@ -591,13 +591,18 @@ class StoryImporter
     Comment.create_as_system!(commentable: record, body: body)
   end
 
-  # The author's job at their organization, when the row names a job title.
+  # The author's job at their organization, untitled when the row names none, so the author stays tied to it.
   def create_job_affiliation(author, organization, row, cols)
+    return unless from_non_awbw?(author) && author.persisted? && organization
+
     title = clean(row[cols[:job_title]]).squish.presence
-    return unless title && from_non_awbw?(author) && author.persisted? && organization
-    return if title == Affiliation::FACILITATOR_LABEL
-    return if Affiliation.where(person: author, organization: organization, type: Affiliation::TYPE_JOB)
-                       .where("LOWER(title) = ?", title.downcase).exists?
+    title = nil if title == Affiliation::FACILITATOR_LABEL
+    jobs = Affiliation.where(person: author, organization: organization, type: Affiliation::TYPE_JOB)
+    return if title.nil? && jobs.exists?
+    return if title && jobs.where("LOWER(title) = ?", title.downcase).exists?
+
+    untitled = jobs.find_by(title: nil) if title
+    return untitled.update!(title: title) if untitled
 
     Affiliation.create!(person: author, organization: organization, type: Affiliation::TYPE_JOB, title: title)
   end
