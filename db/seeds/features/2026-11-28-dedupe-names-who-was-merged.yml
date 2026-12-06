@@ -1,0 +1,9 @@
+name: "Dedupe page names who was just merged"
+area: people
+display_status: admin_facing
+released_on: 2026-11-28
+pr_number: 3070
+action_path: "/people/dedupe_index"
+summary: >-
+  After a merge, the dedupe page says who was merged into whom and links to the
+  record that was kept. It stays until you reload.

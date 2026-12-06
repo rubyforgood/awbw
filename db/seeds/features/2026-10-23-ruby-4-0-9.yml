@@ -1,0 +1,7 @@
+name: "Portal upgraded to Ruby 4.0.9"
+area: reporting
+display_status: admin_facing
+released_on: 2026-10-23
+pr_number: 2808
+summary: >-
+  The portal now runs on Ruby 4.0.9, for the latest security and bug fixes. Nothing changes in how you use it.

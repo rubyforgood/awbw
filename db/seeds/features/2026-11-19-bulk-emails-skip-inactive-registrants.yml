@@ -1,0 +1,11 @@
+name: "Bulk emails leave out inactive registrants by default"
+area: communications
+display_status: admin_facing
+released_on: 2026-11-19
+pr_number: 3026
+action_path: "/events"
+summary: >-
+  Bulk emails and portal invites skip cancelled, no-show, and transferred-out
+  registrants unless you switch the Inactive registrants filter to "Include inactive".
+pro_tips:
+  - "Picking an inactive status in the Attendance filter brings those registrants back too."
