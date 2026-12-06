@@ -1,0 +1,10 @@
+name: "Other first name can't match the first name"
+area: people
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3165
+summary: >-
+  When you save a person with the same name in first name and other first name,
+  the form now stops and tells you, instead of quietly dropping the other first name.
+pro_tips:
+  - "To keep a legal name, type it into other first name and change the first name to the nickname in the same save."
