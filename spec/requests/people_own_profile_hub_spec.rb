@@ -6,7 +6,7 @@ RSpec.describe "A person's own profile as the place to edit", type: :request do
   let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
   let(:organization) { create(:organization, name: "Sunrise Center") }
-  let!(:affiliation) { create(:affiliation, person: person, organization: organization, title: "Facilitator") }
+  let!(:affiliation) { create(:affiliation, :facilitator, person: person, organization: organization) }
 
   describe "viewing their own profile" do
     before { sign_in owner_user }
