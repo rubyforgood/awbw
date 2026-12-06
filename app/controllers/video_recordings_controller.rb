@@ -14,7 +14,7 @@ class VideoRecordingsController < ApplicationController
       filtered = base_scope.search_by_params(params)
 
       @count_display = count_display(filtered.count, base_scope.count)
-      @video_recordings = filtered.order(:position).paginate(page: params[:page], per_page: per_page).decorate
+      @video_recordings = filtered.order(:position).matches_first(:title, params[:search]).paginate(page: params[:page], per_page: per_page).decorate
 
       render :video_recordings_results
     else

@@ -21,6 +21,7 @@ class StoriesController < ApplicationController
       @sort = sortable.include?(params[:sort]) ? params[:sort] : "created_at"
       @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
       filtered = apply_sort(filtered, @sort, @sort_direction)
+      filtered = filtered.matches_first(:title, params[:query]) if params[:sort].blank?
       @stories = filtered.paginate(page: params[:page], per_page: per_page).decorate
       @count_display = count_display(filtered.count, base_scope.count)
 

@@ -21,6 +21,7 @@ class CommunityNewsController < ApplicationController
       else
         filtered.reorder(@sort => @sort_direction)
       end
+      filtered = filtered.matches_first(:title, params[:query]) if params[:sort].blank?
       @community_news = filtered.paginate(page: params[:page], per_page: per_page).decorate
       @count_display = count_display(filtered.count, base_scope.count)
 

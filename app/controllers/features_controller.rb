@@ -93,7 +93,10 @@ class FeaturesController < ApplicationController
     scope = scope.where(released_on: params[:released_from]..) if params[:released_from].present?
     scope = scope.where(released_on: ..params[:released_to]) if params[:released_to].present?
 
-    scope.order(feature_order)
+    scope = scope.order(feature_order)
+    return scope if params[:direction] == "asc" || sorted_by_logged?
+
+    scope.matches_first(:name, params[:query])
   end
 
   def filter_by_creator(scope, created_by)

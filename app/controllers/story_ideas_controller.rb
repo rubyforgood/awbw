@@ -8,7 +8,7 @@ class StoryIdeasController < ApplicationController
     base_scope = authorized_scope(StoryIdea.with_author_credit
                                            .includes(:windows_type, :organization, :updated_by, story_idea_workshops: :workshop))
     filtered = base_scope.search_by_params(params)
-    @story_ideas = filtered.order(created_at: :desc)
+    @story_ideas = filtered.order(created_at: :desc).matches_first(:title, params[:query])
                            .paginate(page: params[:page], per_page: per_page)
                            .decorate
     @story_ideas_count = filtered.count == base_scope.count ? base_scope.count : "#{filtered.count}/#{base_scope.count}"
