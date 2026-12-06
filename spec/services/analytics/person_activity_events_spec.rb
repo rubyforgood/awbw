@@ -374,4 +374,31 @@ RSpec.describe Analytics::PersonActivityEvents do
       expect(described_class.new(person).count).to eq(3)
     end
   end
+
+  describe "#change_log" do
+    it "includes events about the person and their current affiliations" do
+      affiliation = create(:affiliation, person: person)
+      own = event(resource_type: "Person", resource_id: person.id, name: "update.person")
+      affiliation_created = event(resource_type: "Affiliation", resource_id: affiliation.id, name: "create.affiliation")
+
+      expect(described_class.new(person).change_log).to include(own, affiliation_created)
+    end
+
+    it "includes a deleted affiliation's whole history, found through its delete snapshot" do
+      created = event(resource_type: "Affiliation", resource_id: 9_401, name: "create.affiliation")
+      destroyed = event(resource_type: "Affiliation", resource_id: 9_401, name: "destroy.affiliation",
+                        properties: { "attributes" => { "person_id" => person.id } })
+
+      expect(described_class.new(person).change_log).to include(created, destroyed)
+    end
+
+    it "leaves out other people's affiliations and the person's other associated records" do
+      other_affiliation = create(:affiliation)
+      other = event(resource_type: "Affiliation", resource_id: other_affiliation.id, name: "update.affiliation")
+      payment = create(:payment, person: person)
+      payment_created = event(resource_type: "Payment", resource_id: payment.id, name: "create.payment")
+
+      expect(described_class.new(person).change_log).not_to include(other, payment_created)
+    end
+  end
 end
