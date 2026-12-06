@@ -32,7 +32,7 @@
 
   <div class="flex flex-col gap-4 md:flex-row md:items-start">
     <div class="grid min-w-0 grid-cols-1 items-start gap-4 md:flex-1 md:grid-cols-3">
-      <%= f.input :first_name, hint: "Preferred/nickname", input_html: { value: f.object.first_name || @user&.first_name, class: "w-full" } %>
+      <%= f.input :first_name, label: "First/preferred name", hint: "Name you go by", input_html: { value: f.object.first_name || @user&.first_name, class: "w-full" } %>
       <%= f.input :middle_name, input_html: { class: "w-full" } %>
       <%= f.input :last_name, input_html: { value: f.object.last_name || @user&.last_name, class: "w-full" } %>
       <%= f.input :legal_first_name, label: "Other first name", hint: other_first_name_hint, input_html: { class: "w-full" } %>
