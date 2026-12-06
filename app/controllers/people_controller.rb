@@ -246,6 +246,7 @@ class PeopleController < ApplicationController
 
   def create
     @person = Person.new(person_params.except(:user_attributes))
+    @person.reject_matching_legal_first_name = true
     authorize! @person
     @person.user ||= User.find_by(id: params[:user_id]) if params[:user_id].present?
     @person.user ||= User.find_by(id: params.dig(:person, :user_attributes, :id)) if params.dig(:person, :user_attributes, :id).present?
@@ -297,6 +298,7 @@ class PeopleController < ApplicationController
     attrs = person_params
     login_email = extract_login_email_change!(attrs)
     @person.assign_attributes(attrs)
+    @person.reject_matching_legal_first_name = true
 
     if save_person_and_login_email(login_email)
       return redirect_to confirm_email_change_user_path(@person.user) if login_email
@@ -451,6 +453,9 @@ class PeopleController < ApplicationController
           keep.notes = notes
         end
         email_type_fills(keep, delete).each { |column, fill| keep[column] = fill[:type] }
+        if (name = other_first_name_fallback(keep, delete))
+          keep.legal_first_name = name
+        end
         if (column = email_2_fallback(keep, delete))
           keep.assign_attributes(email_2: delete[column], email_2_type: delete["#{column}_type"])
         end
@@ -536,9 +541,39 @@ class PeopleController < ApplicationController
 
   def person_merge_outcomes(keep, delete)
     outcomes = email_merge_outcomes(keep, delete).deep_merge(login_fold_outcomes(keep, delete))
+    outcomes = outcomes.deep_merge(fields: name_merge_outcomes(keep, delete))
     return outcomes unless combined_notes(keep, delete)
 
     outcomes.deep_merge(fields: { "notes" => { delete: "added to the keeper's notes" } })
+  end
+
+  def name_merge_outcomes(keep, delete)
+    held = { "first_name" => [ keep.first_name, keep.legal_first_name ], "legal_first_name" => [ keep.legal_first_name ], "last_name" => [ keep.last_name ] }
+    fields = held.each_with_object({}) do |(column, names), outcomes|
+      outcomes[column] = { delete: :matches } if delete[column].present? && names.any? { |name| Person.same_name?(delete[column], name) }
+    end
+    if (name = other_first_name_fallback(keep, delete))
+      fields["first_name"] = { delete: "saved to Other first name" }
+      fields["legal_first_name"] = { keep: "becomes #{name}" }
+    end
+    fields.merge(legal_first_name_merge_outcome(keep, delete))
+  end
+
+  def legal_first_name_merge_outcome(keep, delete)
+    return {} if keep.legal_first_name.present? || delete.legal_first_name.blank?
+    return {} if keep.legal_first_name_differs?(delete.legal_first_name)
+
+    { "legal_first_name" => { delete: { text: "matches the keeper's first name, so it won't be kept. To keep both, change the keeper's first name.", loss: true } } }
+  end
+
+  # The duplicate's differing first name fills the keeper's open other first name, after
+  # the duplicate's own other first name, so returning-person matching still finds them.
+  def other_first_name_fallback(keep, delete)
+    name = delete.first_name.presence
+    return unless name && keep.legal_first_name_differs?(name) && keep.other_first_name_blank_or_same?
+    return if delete.legal_first_name.present? && keep.legal_first_name_differs?(delete.legal_first_name)
+
+    name
   end
 
   # The deleted person's email column (primary first, then Email 2) whose address, with
