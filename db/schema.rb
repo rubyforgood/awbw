@@ -1744,7 +1744,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
     t.string "legal_first_name"
     t.string "linked_in_url"
     t.date "member_since"
-    t.string "middle_name"
     t.text "notes"
     t.boolean "profile_is_searchable", default: true, null: false
     t.boolean "profile_show_affiliations", default: true, null: false
@@ -1772,6 +1771,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_145802) do
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.string "youtube_url"
+    t.string "middle_name"
     t.index ["created_by_id"], name: "index_people_on_created_by_id"
     t.index ["first_name", "last_name", "email"], name: "index_people_on_name_and_email", unique: true
     t.index ["updated_by_id"], name: "index_people_on_updated_by_id"
