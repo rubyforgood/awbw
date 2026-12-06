@@ -24,6 +24,15 @@
           class: "rounded-xl border border-gray-200 bg-white p-4 shadow-sm mb-8" do %>
       <%= hidden_field_tag :return_to, params[:return_to] %>
       <div class="flex flex-wrap items-end gap-4">
+        <%= render "event_type_filter", all_label: "All trainings",
+              options: EventRegistration::EVENT_TYPE_FILTER_OPTIONS.select { |_label, value| value.in?(%w[ live on_demand ]) } %>
+        <div class="w-full sm:w-52">
+          <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="attendance_status">Attendance</label>
+          <%= select_tag :attendance_status,
+                options_for_select([ [ "All outcomes", EventRegistration::FILTER_ALL ] ] + EventRegistration::ATTENDANCE_FILTER_OPTIONS, @attendance_status),
+                class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+                onchange: "this.form.submit()" %>
+        </div>
         <%= render "report_filters", event_all_label: "All trainings" %>
       </div>
     <% end %>
@@ -36,6 +45,8 @@
         <span class="font-medium">New</span> — the organization had no facilitator affiliation before the training's start date.
         <span class="font-medium">Ongoing</span> — a facilitator affiliation was already active on that date.
         <span class="font-medium">Reinstated</span> — it had facilitator affiliations before, but all had ended (a lapse, now returning).
+        <br>
+        An organization counts at a training when a registration with the chosen attendance outcome (Attended by default) lists it.
         <br>
         An affiliation starting <em>on</em> the training date — the one that training mints — doesn't count as prior history, so a first-time organization reads New at its own first training.
       </p>

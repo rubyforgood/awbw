@@ -67,8 +67,11 @@ class EventProgramStatusReport
   include Aggregates
   include ReportPeriods
 
-  def initialize(events, current_year: Date.current.year, featured_year: nil)
+  DEFAULT_ATTENDANCE_STATUS = "attended".freeze
+
+  def initialize(events, current_year: Date.current.year, featured_year: nil, attendance_status: DEFAULT_ATTENDANCE_STATUS)
     @events = events.to_a
+    @attendance_status = attendance_status
     @current_year = current_year
     # nil means no specific year is featured (all-time): the headline aggregates
     # every training rather than collapsing to the current year.
@@ -130,19 +133,22 @@ class EventProgramStatusReport
 
   private
 
-  # "Represented" is the population the event dashboard counts: organizations
-  # linked to an active registration.
   def organization_ids_by_event
     event_ids = @events.map(&:id)
     return {} if event_ids.empty?
 
     EventRegistrationOrganization
       .joins(:event_registration)
-      .merge(EventRegistration.active)
+      .merge(registrations)
       .where(event_registrations: { event_id: event_ids })
       .pluck(Arel.sql("event_registrations.event_id"), :organization_id)
       .group_by(&:first)
       .transform_values { |rows| rows.map(&:last).uniq }
+  end
+
+  def registrations
+    return EventRegistration.all if @attendance_status == EventRegistration::FILTER_ALL
+    EventRegistration.attendance_status(@attendance_status)
   end
 
   # Lets the summary card render 0 rather than blank for a trainingless period.

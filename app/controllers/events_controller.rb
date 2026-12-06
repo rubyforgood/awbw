@@ -104,7 +104,8 @@ class EventsController < ApplicationController
   # annual-reporting figures. Sibling of the other cross-event reports.
   def program_statuses
     events, selected_year = filtered_report_events(Event.facilitator_trainings)
-    @report = EventProgramStatusReport.new(events, featured_year: selected_year)
+    @attendance_status = params[:attendance_status].presence || EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS
+    @report = EventProgramStatusReport.new(events, featured_year: selected_year, attendance_status: @attendance_status)
   end
 
   # Cross-event index of the people behind event registrations, deduped to one row

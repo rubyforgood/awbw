@@ -1,0 +1,13 @@
+name: "Program status report counts attended registrations, with an attendance filter"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-06
+action_path: "/events/program_statuses"
+pr_number: 3172
+summary: >-
+  The organization program status report now counts only organizations on
+  attended registrations by default. New Attendance and Event type dropdowns let
+  you widen it or split live from on-demand trainings.
+pro_tips:
+  - Pick "All outcomes" in Attendance to count every registration, including no-shows.
+  - Pick "Live trainings" in Event type to leave on-demand out.

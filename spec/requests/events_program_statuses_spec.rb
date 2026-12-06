@@ -11,7 +11,7 @@ RSpec.describe "Events program-status report", type: :request do
   let!(:established) { create(:organization, name: "Established Program") }
 
   def represent(organization, event)
-    registration = create(:event_registration, event: event, registrant: create(:person), status: "registered")
+    registration = create(:event_registration, event: event, registrant: create(:person), status: "attended")
     registration.event_registration_organizations.create!(organization: organization)
   end
 
@@ -42,6 +42,32 @@ RSpec.describe "Events program-status report", type: :request do
     report = Capybara.string(response.body).find("#program-status-report")
     expect(report).to have_text("TOS205")
     expect(report).to have_no_text("Zibberpicnic")
+  end
+
+  it "counts attended registrations unless another attendance outcome is chosen" do
+    registered_only = create(:organization, name: "Registered Only")
+    registration = create(:event_registration, event: training, registrant: create(:person), status: "registered")
+    registration.event_registration_organizations.create!(organization: registered_only)
+
+    organization_total = -> { Capybara.string(response.body).first("#program-status-report tbody tr:last-child td:last-child").text }
+
+    get program_statuses_events_path
+    expect(organization_total.call).to eq("1")
+
+    get program_statuses_events_path(attendance_status: EventRegistration::FILTER_ALL)
+    expect(organization_total.call).to eq("2")
+  end
+
+  it "narrows to live or on-demand trainings" do
+    on_demand = create(:event, title: "Quillfern On Demand", abbreviation: "QOD1", facilitator_training: true,
+                               on_demand: true, start_date: Date.new(2026, 5, 1), end_date: Date.new(2026, 5, 1))
+    represent(established, on_demand)
+
+    get program_statuses_events_path(event_type: "live")
+
+    report = Capybara.string(response.body).find("#program-status-report")
+    expect(report).to have_text("TOS205")
+    expect(report).to have_no_text("QOD1")
   end
 
   it "is reachable from the reports hub" do
