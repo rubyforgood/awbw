@@ -4,6 +4,7 @@ class GrantPeriodsController < ApplicationController
   def index
     authorize!
     @grant = Grant.find_by(id: params[:grant_id]) if params[:grant_id].present?
+    @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
 
     if turbo_frame_request?
       @grant_periods = filter_grant_periods(authorized_scope(GrantPeriod.all))
@@ -27,7 +28,7 @@ class GrantPeriodsController < ApplicationController
     @grant_period = Grant.find(params[:grant_id]).grant_periods.build(grant_period_params)
     authorize! @grant_period
 
-    if @grant_period.save
+    if @grant_period.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
       redirect_to grant_path(@grant_period.grant), notice: "Grant period added.", status: :see_other
     else
       render :new, status: :unprocessable_content
@@ -41,7 +42,8 @@ class GrantPeriodsController < ApplicationController
   def update
     authorize! @grant_period
 
-    if @grant_period.update(grant_period_params)
+    @grant_period.assign_attributes(grant_period_params)
+    if @grant_period.save(context: [ :update, GrantPeriod::FORM_CONTEXT ])
       redirect_to return_path(@grant_period.grant), notice: "Grant period updated.", status: :see_other
     else
       render :edit, status: :unprocessable_content
@@ -69,12 +71,22 @@ class GrantPeriodsController < ApplicationController
 
   def filter_grant_periods(scope)
     scope = scope.where(grant_id: params[:grant_id]) if params[:grant_id].present?
+    scope = scope.where(grant_id: Grant.where(funder: @filter_funder).select(:id)) if @filter_funder
+    from = parse_date(params[:from])
+    to = parse_date(params[:to])
+    scope = scope.overlapping(from, to) if from || to
 
     case params[:funds]
     when "available" then scope.with_funds_remaining
     when "none" then scope.fully_issued
     else scope
     end
+  end
+
+  def parse_date(value)
+    Date.iso8601(value) if value.present?
+  rescue Date::Error
+    nil
   end
 
   def set_grant_period

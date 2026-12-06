@@ -5,34 +5,39 @@
       <table class="w-full border-collapse text-sm">
         <thead>
           <tr class="border-b border-gray-200 bg-gray-50 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase">
-            <th class="px-4 py-3">Grant</th>
             <th class="px-4 py-3">Period</th>
+            <th class="px-4 py-3">Funder</th>
             <th class="px-4 py-3 text-right">Amount</th>
             <th class="px-4 py-3 text-right">Awarded</th>
             <th class="px-4 py-3 text-right">Remaining</th>
             <th class="px-4 py-3 text-center">Scholarships</th>
             <th class="px-4 py-3">Received</th>
             <th class="px-4 py-3">Deadline</th>
-            <th class="px-4 py-3 text-right">Edit</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
           <% @grant_periods.each do |period| %>
             <tr>
               <td class="px-4 py-3">
-                <%= link_to period.grant.name, grant_path(period.grant), class: "font-medium text-gray-900 hover:underline", data: { turbo_frame: "_top" } %>
-                <div class="text-xs text-gray-500"><%= period.grant.funder_name %></div>
+                <%# The card is the link to edit this period, like the staff taggings index. %>
+                <%= link_to edit_grant_period_path(period, return_to: "grant_periods"),
+                            title: period.name_with_label,
+                            class: "group flex w-56 max-w-full items-center gap-2 overflow-hidden rounded-lg border border-gray-300 bg-gray-100 px-2 py-1 leading-tight text-gray-700 shadow-sm transition-colors duration-200 hover:bg-gray-200",
+                            data: { turbo_frame: "_top" } do %>
+                  <i class="fa-solid fa-calendar-days flex-shrink-0 text-gray-500"></i>
+                  <div class="flex min-w-0 flex-col justify-center">
+                    <span class="truncate text-xs font-semibold"><%= period.label || "No dates" %></span>
+                    <span class="truncate text-xs font-normal text-gray-500"><%= period.grant.name %></span>
+                  </div>
+                <% end %>
               </td>
-              <td class="px-4 py-3 font-medium text-gray-900"><%= period.label || "No dates" %></td>
+              <td class="px-4 py-3 text-gray-700"><%= period.grant.funder_name %></td>
               <td class="px-4 py-3 text-right tabular-nums"><%= dollars_from_cents(period.amount_cents, always_cents: true) %></td>
               <td class="px-4 py-3 text-right tabular-nums"><%= dollars_from_cents(period.scholarships_total_cents, always_cents: true) %></td>
-              <td class="px-4 py-3 text-right tabular-nums <%= period.remaining_cents.positive? ? "text-green-700" : "text-gray-500" %>"><%= dollars_from_cents(period.remaining_cents, always_cents: true) %></td>
+              <td class="px-4 py-3 text-right"><%= period.decorate.remaining_chip %></td>
               <td class="px-4 py-3 text-center tabular-nums"><%= period.scholarships.reject(&:agreement_declined?).size %></td>
               <td class="px-4 py-3 text-gray-700"><%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %></td>
               <td class="px-4 py-3 text-gray-700"><%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %></td>
-              <td class="px-4 py-3 text-right">
-                <%= link_to "Edit", edit_grant_period_path(period, return_to: "grant_periods"), class: "#{eyebrow_link_class} underline", data: { turbo_frame: "_top" } %>
-              </td>
             </tr>
           <% end %>
         </tbody>

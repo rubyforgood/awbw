@@ -50,7 +50,7 @@ class GrantsController < ApplicationController
     @grant = Grant.new(grant_params)
     authorize! @grant
 
-    if @grant.save
+    if @grant.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
       redirect_to @grant, notice: "Grant was successfully created."
     else
       set_form_variables

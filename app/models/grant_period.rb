@@ -8,6 +8,10 @@ class GrantPeriod < ApplicationRecord
 
   before_validation :copy_grant_terms, on: :create
 
+  # Staff entering a period by hand must give its dates; imported and backfilled
+  # periods may lack them, so this only runs in the :form context.
+  FORM_CONTEXT = :form
+  validates :starts_on, :ends_on, :funds_allocation_deadline, presence: true, on: FORM_CONTEXT
   validates :amount_cents, numericality: { greater_than_or_equal_to: 0 }
   validate :ends_after_start
   validate :amount_covers_scholarships_already_issued
@@ -20,6 +24,17 @@ class GrantPeriod < ApplicationRecord
   scope :with_funds_remaining, -> { where("grant_periods.amount_cents > #{ALLOCATED_CENTS_SUBQUERY}") }
   scope :fully_issued, -> { where("grant_periods.amount_cents <= #{ALLOCATED_CENTS_SUBQUERY}") }
   scope :latest_first, -> { order(Arel.sql("COALESCE(grant_periods.starts_on, grant_periods.funds_received_on, grant_periods.funds_allocation_deadline) DESC"), id: :desc) }
+  STARTS_SQL = "COALESCE(grant_periods.starts_on, grant_periods.funds_received_on, grant_periods.funds_allocation_deadline)".freeze
+  ENDS_SQL = "COALESCE(grant_periods.ends_on, grant_periods.funds_allocation_deadline, grant_periods.starts_on, grant_periods.funds_received_on)".freeze
+
+  # Periods whose span touches the given dates; either end may be nil (open).
+  # A period with no dates at all matches neither.
+  scope :overlapping, ->(from, to) {
+    scope = all
+    scope = scope.where("#{ENDS_SQL} >= ?", from) if from
+    scope = scope.where("#{STARTS_SQL} <= ?", to) if to
+    scope
+  }
   scope :by_deadline, -> { order(Arel.sql("grant_periods.funds_allocation_deadline IS NULL, grant_periods.funds_allocation_deadline ASC")) }
 
   # Periods offered in a scholarship's grant picker: every period with funds left,

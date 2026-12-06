@@ -10,7 +10,7 @@ RSpec.describe "/grants", type: :request do
       funder_sgid: organization.to_signed_global_id.to_s,
       eligibility_criteria: "Must be a facilitator",
       tasks: "Submit application",
-      grant_periods_attributes: { "0" => { amount_dollars: "5000", funds_allocation_deadline: "2026-12-31" } }
+      grant_periods_attributes: { "0" => { amount_dollars: "5000", starts_on: "2026-01-01", ends_on: "2026-12-31", funds_allocation_deadline: "2026-12-31" } }
     }
   end
 
@@ -327,6 +327,12 @@ RSpec.describe "/grants", type: :request do
         it "renders a 422 response" do
           post grants_url, params: { grant: invalid_attributes }
           expect(response).to have_http_status(:unprocessable_content)
+        end
+
+        it "asks for the first period's dates" do
+          attributes = valid_attributes.merge(grant_periods_attributes: { "0" => { amount_dollars: "5000" } })
+          expect { post grants_url, params: { grant: attributes } }.not_to change(Grant, :count)
+          expect(response.body).to include("Period starts can&#39;t be blank")
         end
 
         it "surfaces the missing-funder error on the funder field, not just the summary" do

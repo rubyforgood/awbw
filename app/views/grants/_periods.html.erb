@@ -14,8 +14,8 @@
           <h3 class="text-base font-semibold text-gray-900"><%= period.label || "No dates" %></h3>
           <p class="mt-1 text-sm text-gray-600">
             <%= dollars_from_cents(period.amount_cents) %> ·
-            <%= dollars_from_cents(period.scholarships_total_cents) %> awarded ·
-            <span class="<%= period.remaining_cents.positive? ? "text-green-700" : "text-red-600" %>"><%= dollars_from_cents(period.remaining_cents) %> left</span>
+            <%= dollars_from_cents(period.scholarships_total_cents) %> awarded
+            <%= period.decorate.remaining_chip %>
           </p>
           <p class="text-xs text-gray-500">
             Received <%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %> ·
