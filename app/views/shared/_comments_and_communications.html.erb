@@ -62,9 +62,9 @@
           subscription form), and the eyebrow needs a real record to return to. %>
       <% if view_all_person&.persisted? && record.persisted? && can_manage_comments && admin %>
         <%= link_to comments_and_communications_path(person_id: view_all_person.id, return_to_type: record_type, return_to_id: record.id),
-                    class: "inline-flex items-center gap-1.5 text-xs font-medium #{eyebrow_link_class} hover:underline",
-                    target: "_blank", rel: "noopener" do %>
-          <%= t("communications.section_title") %>
+                    class: "inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap #{eyebrow_link_class} hover:underline",
+                    title: t("communications.view_all_title"), target: "_blank", rel: "noopener" do %>
+          <%= t("communications.view_all") %>
           <i class="fa-solid fa-arrow-up-right-from-square text-2xs"></i>
         <% end %>
       <% end %>
