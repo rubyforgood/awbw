@@ -4,10 +4,15 @@
 <div class="mx-auto max-w-4xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 space-y-6 rounded-2xl border p-6 shadow-sm">
   <div>
     <%# Eyebrow returns to wherever the grant was opened from: the scholarships
-        index (when linked from a grant group there) or the grants index. %>
+        index (when linked from a grant group there), the grant periods list, or
+        the grants index. %>
     <% if params[:from_scholarships].present? %>
       <%= link_to scholarships_path, class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>
         <i class="fa-solid fa-arrow-left text-xs"></i> Scholarships
+      <% end %>
+    <% elsif params[:return_to] == "grant_periods" %>
+      <%= link_to grant_periods_path(grant_id: @grant.id), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>
+        <i class="fa-solid fa-arrow-left text-xs"></i> Grant periods
       <% end %>
     <% else %>
       <%= link_to grants_path, class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>

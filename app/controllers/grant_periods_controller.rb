@@ -19,7 +19,13 @@ class GrantPeriodsController < ApplicationController
   end
 
   def new
-    grant = Grant.find(params[:grant_id])
+    grant = Grant.find_by(id: params[:grant_id]) if params[:grant_id].present?
+    unless grant
+      authorize! GrantPeriod
+      @grant_options = authorized_scope(Grant.all).includes(:funder).by_name
+      return render :choose_grant
+    end
+
     @grant_period = grant.grant_periods.first&.following || GrantPeriod.new(grant: grant, eligibility_criteria: grant.eligibility_criteria, tasks: grant.tasks)
     authorize! @grant_period
   end
@@ -29,7 +35,7 @@ class GrantPeriodsController < ApplicationController
     authorize! @grant_period
 
     if @grant_period.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
-      redirect_to grant_path(@grant_period.grant), notice: "Grant period added.", status: :see_other
+      redirect_to return_path(@grant_period.grant), notice: "Grant period added.", status: :see_other
     else
       render :new, status: :unprocessable_content
     end

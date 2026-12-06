@@ -9,15 +9,22 @@
           <%# Columns are click-to-sort via the shared table-sort controller; the
               index matches each cell's position in _grant.html.erb. Money/date
               cells carry a numeric/ISO data-sort-value so they sort correctly. %>
+          <th class="px-4 py-3 text-left" aria-sort="none">
+            <span class="inline-flex items-center gap-1.5">
+              <%= render "shared/sortable_header", label: "Name", index: 0, key: "name",
+                    class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
+              <span class="text-gray-300" aria-hidden="true">/</span>
+              <%= render "shared/sortable_header", label: "Funder", index: 0, key: "funder",
+                    class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
+            </span>
+          </th>
           <% columns = [
-               { label: "Name", index: 0, align: "text-left" },
-               { label: "Funder", index: 1, align: "text-left" },
-               { label: "Periods", index: 2, align: "text-left" },
-               { label: "Amount", index: 3, align: "text-right" },
-               { label: "Remaining", index: 4, align: "text-left" },
-               { label: "Allocated", index: 5, align: "text-right" },
-               { label: "Tasks completed", index: 6, align: "text-center" },
-               { label: "Deadline", index: 7, align: "text-left" }
+               { label: "Periods", index: 1, align: "text-left" },
+               { label: "Amount", index: 2, align: "text-right" },
+               { label: "Remaining", index: 3, align: "text-left" },
+               { label: "Allocated", index: 4, align: "text-right" },
+               { label: "Tasks completed", index: 5, align: "text-center" },
+               { label: "Deadline", index: 6, align: "text-left" }
              ] %>
           <% columns.each do |col| %>
             <th class="px-4 py-3 <%= col[:align] %>" aria-sort="none">
@@ -25,10 +32,6 @@
                     class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
             </th>
           <% end %>
-          <%# Non-sortable action column for the per-row Edit link. %>
-          <th class="px-4 py-3 text-right">
-            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Edit</span>
-          </th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100" data-table-sort-target="body">

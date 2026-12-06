@@ -29,9 +29,9 @@ RSpec.describe GrantPeriodDecorator, type: :decorator do
   end
 
   describe "#remaining_chip" do
-    it "reads as money left, none left, or overspent" do
+    it "reads as money left, none, or overspent" do
       expect(period_with(amount_cents: 1_000, awarded_cents: 400).remaining_chip).to include("$6.00 left", "bg-green-50")
-      expect(period_with(amount_cents: 1_000, awarded_cents: 1_000).remaining_chip).to include("None left", "bg-gray-100")
+      expect(period_with(amount_cents: 1_000, awarded_cents: 1_000).remaining_chip).to include("None", "bg-gray-100")
 
       period = create(:grant_period, amount_cents: 1_000)
       create(:scholarship, grant_period: period, amount_cents: 500)

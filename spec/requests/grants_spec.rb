@@ -47,10 +47,11 @@ RSpec.describe "/grants", type: :request do
         expect(response.body).to include("Scholarship")
       end
 
-      it "renders a per-row Edit link" do
+      it "renders each grant as one card linking to the grant, with its funder" do
         grant = create(:grant)
         get grants_url, headers: frame_headers
-        expect(response.body).to include(edit_grant_path(grant))
+        expect(response.body).to include(grant_path(grant), grant.funder_name, 'data-sort-funder="')
+        expect(response.body).not_to include(edit_grant_path(grant))
       end
 
       it "filters by funds remaining" do
@@ -207,6 +208,14 @@ RSpec.describe "/grants", type: :request do
       it "renders a successful response" do
         get new_grant_url
         expect(response).to be_successful
+      end
+    end
+
+    describe "GET /show from the grant periods list" do
+      it "returns to the periods list filtered to the grant" do
+        grant = create(:grant)
+        get grant_url(grant, return_to: "grant_periods")
+        expect(response.body).to match(%r{href="#{Regexp.escape(grant_periods_path(grant_id: grant.id))}"[^>]*>\s*<i class="fa-solid fa-arrow-left text-xs"></i> Grant periods})
       end
     end
 

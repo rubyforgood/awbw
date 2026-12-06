@@ -51,14 +51,14 @@ class GrantPeriod < ApplicationRecord
     (starts_on || funds_received_on || funds_allocation_deadline)&.year
   end
 
-  # "2026", or "2025–26" for a period that runs into a later year.
+  # "2026", or "2025-26" for a period that runs into a later year.
   def label
     return if year.nil?
 
     end_year = ends_on&.year
     return year.to_s if end_year.nil? || end_year <= year
 
-    end_year == year + 1 ? "#{year}–#{end_year.to_s.last(2)}" : "#{year}–#{end_year}"
+    end_year == year + 1 ? "#{year}-#{end_year.to_s.last(2)}" : "#{year}-#{end_year}"
   end
 
   def name_with_label

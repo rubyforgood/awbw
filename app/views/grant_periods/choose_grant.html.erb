@@ -1,0 +1,25 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<div class="mx-auto max-w-3xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <%= link_to grant_periods_path, class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} mb-3" do %>
+    <i class="fa-solid fa-arrow-left text-xs"></i> Grant periods
+  <% end %>
+  <h1 class="text-primary mb-3 font-display text-2xl font-semibold">Add a grant period</h1>
+
+  <div class="rounded bg-white p-6">
+    <%= form_with url: new_grant_period_path, method: :get, class: "flex flex-col gap-4 md:flex-row md:items-end" do %>
+      <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
+      <div class="w-full md:flex-1">
+        <%= label_tag :grant_id, "Pick a grant", class: "mb-1 block text-sm font-medium text-gray-700" %>
+        <%= select_tag :grant_id,
+              options_for_select(@grant_options.map { |grant| [ grant.name_with_funder, grant.id ] }),
+              include_blank: "Choose a grant",
+              required: true,
+              class: search_field_class %>
+      </div>
+      <div class="flex justify-center gap-3">
+        <%= link_to "Cancel", grant_periods_path, class: button_classes(:secondary_outline) %>
+        <%= button_tag "Continue", type: "submit", name: nil, class: button_classes(:primary) %>
+      </div>
+    <% end %>
+  </div>
+</div>

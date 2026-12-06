@@ -16,44 +16,48 @@
       <h2 class="text-2xl font-semibold text-gray-900">Grant periods</h2>
       <p class="mt-1 text-gray-600">Each round of money a grant has given, newest first.</p>
     </div>
-    <% if @grant && allowed_to?(:new?, GrantPeriod) %>
-      <%= link_to new_grant_grant_period_path(@grant), class: button_classes(:primary_outline) do %>
+    <% if allowed_to?(:new?, GrantPeriod) %>
+      <%= link_to new_grant_period_path(grant_id: @grant&.id, return_to: "grant_periods"), class: button_classes(:primary_outline) do %>
         <i class="fa-solid fa-plus" aria-hidden="true"></i> Add grant period
       <% end %>
     <% end %>
   </div>
 
-  <% field_class = "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm
-                    focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
   <%= form_with url: grant_periods_path, method: :get,
-        data: { controller: "collection", turbo_frame: "grant_periods_results" }, autocomplete: "off" do %>
+        data: { controller: "collection", turbo_frame: "grant_periods_results" },
+        autocomplete: "off",
+        class: "mb-6 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4" do %>
     <%= hidden_field_tag :return_to, params[:return_to] if params[:return_to].present? %>
-    <div class="mb-6 flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
-      <%= render "shared/filter_select", param: :grant_id, label: "Grant",
-            options: @grant_options.map { |grant| [ grant.name_with_funder, grant.id ] },
-            selected: params[:grant_id], blank: "All grants", field_class: field_class, wrapper_class: "w-full md:w-64" %>
+    <div class="flex items-center gap-2 text-gray-600">
+      <i class="fa-solid fa-filter text-xs"></i>
+      <span class="text-xs font-semibold tracking-wide uppercase">Filter</span>
+    </div>
+    <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start">
       <% funder_label = @filter_funder&.compound_search_label %>
-      <div class="w-full md:w-56">
+      <div class="w-full md:flex-1">
         <%= label_tag :funder_sgid, "Funder", class: search_label_class %>
         <%= select_tag :funder_sgid,
               options_for_select(funder_label ? [ [ funder_label[:label], funder_label[:id] ] ] : [], funder_label&.dig(:id)),
               include_blank: "All funders",
-              class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
-              data: { controller: "remote-select", remote_select_model_value: "person_or_organization" } %>
+              class: search_field_class,
+              data: { controller: "remote-select", remote_select_model_value: "person_or_organization", remote_select_transparent_value: true } %>
       </div>
-      <div class="w-full md:w-36">
+      <%= render "shared/filter_select", param: :grant_id, label: "Grant",
+            options: @grant_options.map { |grant| [ grant.name_with_funder, grant.id ] },
+            selected: params[:grant_id], blank: "All grants", field_class: search_field_class, wrapper_class: "w-full md:flex-1" %>
+      <div class="w-full md:w-40">
         <%= label_tag :from, "From", class: search_label_class %>
-        <%= date_field_tag :from, params[:from], class: date_filter_class(field_class, params[:from]) %>
+        <%= date_field_tag :from, params[:from], class: date_filter_class(search_field_class, params[:from]) %>
       </div>
-      <div class="w-full md:w-36">
+      <div class="w-full md:w-40">
         <%= label_tag :to, "To", class: search_label_class %>
-        <%= date_field_tag :to, params[:to], class: date_filter_class(field_class, params[:to]) %>
+        <%= date_field_tag :to, params[:to], class: date_filter_class(search_field_class, params[:to]) %>
       </div>
       <%= render "shared/filter_select", param: :funds, label: "Funds remaining",
             options: [ [ "Available", "available" ], [ "None left", "none" ] ],
-            selected: params[:funds], blank: "All", field_class: field_class, wrapper_class: "w-full md:w-32" %>
-      <div>
-        <span class="invisible mb-1 block text-sm" aria-hidden="true">Clear</span>
+            selected: params[:funds], blank: "All", field_class: search_field_class, wrapper_class: "w-full md:w-36" %>
+      <div class="w-full md:ml-auto md:w-auto">
+        <span class="<%= search_label_class(extra: "invisible") %>" aria-hidden="true">Clear</span>
         <%= render "shared/search_clear", url: grant_periods_path(return_to: params[:return_to].presence) %>
       </div>
     </div>

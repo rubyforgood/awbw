@@ -1,5 +1,5 @@
 <% grant = @grant_period.grant %>
-<%= simple_form_for(@grant_period, url: @grant_period.new_record? ? grant_grant_periods_path(grant) : grant_period_path(@grant_period, return_to: params[:return_to].presence)) do |f| %>
+<%= simple_form_for(@grant_period, url: @grant_period.new_record? ? grant_grant_periods_path(grant, return_to: params[:return_to].presence) : grant_period_path(@grant_period, return_to: params[:return_to].presence)) do |f| %>
   <%= render "shared/errors", resource: @grant_period if @grant_period.errors.any? %>
 
   <div class="space-y-6">
@@ -24,7 +24,7 @@
                     data: { turbo_method: :delete, turbo_confirm: "Remove this grant period?" } %>
       <% end %>
     <% end %>
-    <%= link_to "Cancel", @grant_period.new_record? ? grant_path(grant) : return_path(grant), class: button_classes(:secondary_outline) %>
+    <%= link_to "Cancel", return_path(grant), class: button_classes(:secondary_outline) %>
     <%= f.button :submit, @grant_period.new_record? ? "Add grant period" : "Save", class: button_classes(:primary) %>
   </div>
 <% end %>

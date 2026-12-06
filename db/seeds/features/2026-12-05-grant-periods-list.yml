@@ -4,6 +4,9 @@ display_status: admin_facing
 released_on: 2026-12-05
 action_path: "/grant_periods"
 summary: >-
-  Grant periods have their own list, filterable by grant and funds remaining. Open
-  it from a grant's edit page; the grants list shows each grant's periods, and the
-  grant page lists scholarships under the period they came from.
+  Grant periods have their own list, filterable by funder, grant, dates and funds
+  remaining. Open it from a grant's edit page; the grant page lists scholarships
+  under the period they came from.
+pro_tips:
+  - "Add grant period from the list: pick the grant, then the form pre-fills next year's dates."
+  - "Saving or cancelling brings you back to the list."

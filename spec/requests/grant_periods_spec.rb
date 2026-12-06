@@ -32,6 +32,15 @@ RSpec.describe "/grant_periods", type: :request do
       expect(response.body).not_to include(">Edit<")
     end
 
+    it "links a period's scholarship count to that period on the grant page" do
+      create(:scholarship, grant:)
+
+      get grant_periods_url(grant_id: grant.id), headers: frame
+
+      period = grant.grant_periods.first
+      expect(response.body).to include(grant_path(grant, return_to: "grant_periods", anchor: ActionView::RecordIdentifier.dom_id(period)))
+    end
+
     it "filters by funder" do
       other = create(:grant, name: "Other Fund", funder: create(:person))
 
@@ -45,11 +54,11 @@ RSpec.describe "/grant_periods", type: :request do
       create(:grant_period, grant:, starts_on: Date.new(2024, 7, 1), ends_on: Date.new(2025, 6, 30))
 
       get grant_periods_url(from: "2025-01-01", to: "2025-03-31"), headers: frame
-      expect(response.body).to include("2024–25", "1 grant period")
+      expect(response.body).to include("2024-25", "1 grant period")
 
       get grant_periods_url(from: "2026-02-01"), headers: frame
       expect(response.body).to include("1 grant period")
-      expect(response.body).not_to include("2024–25")
+      expect(response.body).not_to include("2024-25")
     end
 
     it "shows what's left as a chip" do
@@ -95,6 +104,32 @@ RSpec.describe "/grant_periods", type: :request do
     end
   end
 
+  describe "GET /grant_periods/new" do
+    it "asks for a grant first when none is picked" do
+      grant
+      get new_grant_period_url(return_to: "grant_periods")
+
+      expect(response).to be_successful
+      expect(response.body).to include("Add a grant period", "Pick a grant", "Annual Fund")
+      expect(response.body).not_to include('name="grant_period[starts_on]"')
+    end
+
+    it "shows the prefilled form once a grant is picked, returning to the periods list" do
+      get new_grant_period_url(grant_id: grant.id, return_to: "grant_periods")
+
+      expect(response).to be_successful
+      expect(response.body).to include("Add a grant period: Annual Fund", 'value="2027-12-31"')
+      expect(response.body).to include(%(action="#{grant_grant_periods_path(grant, return_to: "grant_periods")}"))
+      expect(response.body).to include(grant_periods_path(grant_id: grant.id))
+    end
+
+    it "is admin-only" do
+      sign_in create(:user)
+      get new_grant_period_url
+      expect(response).to redirect_to(root_path)
+    end
+  end
+
   describe "POST /grants/:grant_id/grant_periods" do
     it "adds a period to the grant" do
       expect {
@@ -121,6 +156,14 @@ RSpec.describe "/grant_periods", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("must be on or after the start date")
+    end
+  end
+
+  describe "POST /grants/:grant_id/grant_periods from the periods list" do
+    it "returns to the periods list filtered to the grant" do
+      post grant_grant_periods_url(grant, return_to: "grant_periods"), params: { grant_period: { amount_dollars: "100", starts_on: "2027-01-01", ends_on: "2027-12-31", funds_allocation_deadline: "2027-11-30" } }
+
+      expect(response).to redirect_to(grant_periods_path(grant_id: grant.id))
     end
   end
 

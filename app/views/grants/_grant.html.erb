@@ -3,18 +3,24 @@
     cells expose a numeric/ISO data-sort-value so table-sort orders them by value
     rather than their formatted text. %>
 <tr class="group hover:bg-green-50/60 transition-colors duration-150">
-  <td class="px-4 py-3.5 align-middle" data-sort-value="<%= grant.object.name.to_s.downcase %>">
-    <%= link_to grant_path(grant), class: "inline-flex flex-col items-start gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-gray-400 hover:bg-gray-50", data: { turbo_frame: "_top" } do %>
-      <span class="text-sm font-medium text-gray-900"><%= grant.name %></span>
-      <% if grant.object.planned_giving? %>
-        <span class="flex flex-wrap items-center gap-1.5">
-          <%= grant.legacy_scholarship_badge %>
-          <%= grant.in_memoriam_badge %>
-        </span>
-      <% end %>
+  <td class="px-4 py-3.5 align-middle" data-sort-name="<%= grant.object.name.to_s.downcase %>" data-sort-funder="<%= grant.object.funder_name.to_s.downcase %>">
+    <%= link_to grant_path(grant),
+                title: grant.object.name,
+                class: "flex w-80 max-w-full items-center gap-2 overflow-hidden rounded-lg border #{DomainTheme.border_class_for(:grants, intensity: 200)} #{DomainTheme.bg_class_for(:grants)} #{DomainTheme.bg_class_for(:grants, hover: true)} px-2 py-1 leading-tight shadow-sm transition-colors duration-200",
+                data: { turbo_frame: "_top" } do %>
+      <i class="fa-solid fa-hand-holding-dollar flex-shrink-0 <%= DomainTheme.text_class_for(:grants, intensity: 600) %>"></i>
+      <div class="flex min-w-0 flex-col justify-center">
+        <span class="truncate text-xs font-semibold <%= DomainTheme.text_class_for(:grants, intensity: 900) %>"><%= grant.name %></span>
+        <span class="truncate text-xs font-normal text-gray-600"><%= grant.object.funder_name %></span>
+        <% if grant.object.planned_giving? %>
+          <span class="mt-1 flex flex-wrap items-center gap-1.5">
+            <%= grant.legacy_scholarship_badge %>
+            <%= grant.in_memoriam_badge %>
+          </span>
+        <% end %>
+      </div>
     <% end %>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm text-gray-700" data-sort-value="<%= grant.object.funder_name.to_s.downcase %>"><%= grant_funder_badge(grant) %></td>
   <td class="px-4 py-3.5 align-middle text-sm" data-sort-value="<%= grant.object.grant_periods.size %>">
     <% if (summary = grant.periods_summary).present? %>
       <%= link_to summary, grant_periods_path(grant_id: grant.id), class: "whitespace-nowrap text-gray-700 hover:underline", data: { turbo_frame: "_top" } %>
@@ -46,5 +52,4 @@
     <% end %>
   </td>
   <td class="px-4 py-3.5 align-middle text-sm text-gray-700 whitespace-nowrap" data-sort-value="<%= grant.funds_allocation_deadline_date&.iso8601 %>"><%= grant.funds_allocation_deadline_compact %></td>
-  <td class="px-4 py-3.5 align-middle text-right text-sm"><%= link_to "Edit", edit_grant_path(grant), class: "#{eyebrow_link_class} underline", data: { turbo_frame: "_top" } %></td>
 </tr>

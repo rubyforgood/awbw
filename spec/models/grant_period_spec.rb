@@ -56,8 +56,8 @@ RSpec.describe GrantPeriod, type: :model do
     end
 
     it "shows a span for a period running into a later year" do
-      expect(build(:grant_period, starts_on: Date.new(2025, 7, 1), ends_on: Date.new(2026, 6, 30)).label).to eq("2025–26")
-      expect(build(:grant_period, starts_on: Date.new(2014, 1, 1), ends_on: Date.new(2017, 12, 31)).label).to eq("2014–2017")
+      expect(build(:grant_period, starts_on: Date.new(2025, 7, 1), ends_on: Date.new(2026, 6, 30)).label).to eq("2025-26")
+      expect(build(:grant_period, starts_on: Date.new(2014, 1, 1), ends_on: Date.new(2017, 12, 31)).label).to eq("2014-2017")
     end
 
     it "is nil without dates" do

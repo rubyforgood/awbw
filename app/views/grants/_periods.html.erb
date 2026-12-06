@@ -17,18 +17,20 @@
             <%= dollars_from_cents(period.scholarships_total_cents) %> awarded
             <%= period.decorate.remaining_chip %>
           </p>
-          <p class="text-xs text-gray-500">
+          <p class="mt-2 text-xs text-gray-500">
             Received <%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %> ·
             Deadline <%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %>
           </p>
         </div>
-        <div class="flex items-center gap-4 text-sm">
+        <div class="flex items-center gap-2">
           <%= link_to new_scholarship_path(grant_period_id: period.id, return_to: return_to),
-                      class: "inline-flex items-center gap-1.5 font-medium #{eyebrow_link_class}" do %>
-            <i class="fa-solid fa-plus text-xs"></i> Add scholarship
+                      class: button_classes(:utility_outline, size: :sm) do %>
+            <i class="fa-solid fa-plus"></i> Add scholarship
           <% end %>
           <% if allowed_to?(:edit?, period) %>
-            <%= link_to "Edit period", edit_grant_period_path(period), class: "font-medium text-blue-700 hover:underline" %>
+            <%= link_to edit_grant_period_path(period), class: button_classes(:utility_outline, size: :sm) do %>
+              <i class="fa-solid fa-pen"></i> Edit period
+            <% end %>
           <% end %>
         </div>
       </div>
