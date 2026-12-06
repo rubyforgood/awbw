@@ -22,7 +22,8 @@
     "Added"    => "bg-emerald-100 text-emerald-800 border-emerald-200",
     "Removed"  => "bg-amber-100 text-amber-800 border-amber-200",
     "Replaced" => "bg-rose-100 text-rose-800 border-rose-200",
-    "Filled"   => "bg-slate-200 text-slate-700 border-slate-300"
+    "Filled"   => "bg-slate-200 text-slate-700 border-slate-300",
+    FormSubmissionChanges::NOT_APPLIED => "bg-yellow-100 text-yellow-800 border-yellow-200"
   }
   group_icon = {
     "Person" => "fa-user", "Organization" => "fa-building", "Affiliation" => "fa-link"
@@ -75,6 +76,7 @@
                       <span class="font-medium"><%= change.value.presence || "—" %></span><%
                       %><% if change.outcome == "Replaced" && change.previous_value.present? %> <span class="text-rose-600">(replaced “<%= change.previous_value %>”)</span><% end %>
                     </p>
+                    <% if change.note.present? %><p class="text-xs text-gray-500 italic"><%= change.note %></p><% end %>
                   </div>
                   <span class="flex shrink-0 items-center gap-1.5">
                     <% if change.via_link %>

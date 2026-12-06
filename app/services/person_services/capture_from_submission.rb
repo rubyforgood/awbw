@@ -21,6 +21,7 @@ module PersonServices
     # A saved value an answer replaced, so a caller (the import) can tell staff
     # what changed and they can reapply a newer edit.
     Replaced = Struct.new(:label, :submitted, :saved, keyword_init: true)
+    SWAP_NOTE = "Automatic swap to use the preferred first name they gave on the form".freeze
 
     attr_reader :replaced
 
@@ -64,14 +65,24 @@ module PersonServices
 
     # Patricia on file answering "Patty" / other "Patricia": Patty becomes the first name, Patricia the other first name.
     def swap_in_preferred_first_name(preferred, other)
-      return false if preferred.blank? || !@person.other_first_name_blank_or_same?
-      return false if @person.legal_first_name_differs?(other) || !@person.legal_first_name_differs?(preferred)
-      return false if Person.where.not(id: @person.id).exists?(first_name: preferred, last_name: @person.last_name, email: @person.email)
+      return false if preferred.blank? || @person.legal_first_name_differs?(other) || !@person.legal_first_name_differs?(preferred)
+
+      if (reason = swap_blocker(preferred))
+        @person.track_not_applied(:first_name, submitted: preferred, reason:)
+        return false
+      end
 
       on_file = @person.first_name
-      @person.update!(first_name: preferred, legal_first_name: on_file)
+      Analytics::LifecycleBuffer.tagging(note: SWAP_NOTE) { @person.update!(first_name: preferred, legal_first_name: on_file) }
       note_replaced(@person, :first_name, preferred, on_file)
       true
+    end
+
+    def swap_blocker(preferred)
+      return "Other first name already holds “#{@person.legal_first_name}”" unless @person.other_first_name_blank_or_same?
+
+      "Another person already has this first name, last name and email" if
+        Person.where.not(id: @person.id).exists?(first_name: preferred, last_name: @person.last_name, email: @person.email)
     end
 
     def apply_value(record, attribute, value)

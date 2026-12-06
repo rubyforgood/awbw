@@ -29,6 +29,11 @@ module AhoyTrackable
     track_lifecycle_event("update", association_changes: association_changes)
   end
 
+  # A submitted value deliberately left off this record, so the submission's changes page can say why.
+  def track_not_applied(attribute, submitted:, reason:)
+    track_lifecycle_event("not_applied", not_applied: { attribute.to_s => { "submitted" => submitted, "reason" => reason } })
+  end
+
   private
 
   def membership_change_entries(delta)

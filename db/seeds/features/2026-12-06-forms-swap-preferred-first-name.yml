@@ -10,6 +10,6 @@ summary: >-
   kept as Other first name.
 pro_tips:
   - "The email and last name must still match. A new email creates a new person, and nothing is swapped."
-  - "If Other first name already holds a different name, nothing is swapped."
+  - "If Other first name already holds a different name, nothing is swapped. The submission's What this submission changed page lists the new name as Not applied, with the reason."
   - "Every other answer still leaves an existing person's first and last name alone."
-  - "The swap shows on the submission's What this submission changed page."
+  - "The swap shows on the What this submission changed page, and the person's activity log notes it was an automatic swap."
