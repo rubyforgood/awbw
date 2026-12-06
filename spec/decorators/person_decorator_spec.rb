@@ -351,15 +351,15 @@ RSpec.describe PersonDecorator do
     let(:person) { create(:person) }
 
     it "lists running facilitator terms, earliest first" do
-      later = create(:affiliation, person: person, start_date: 1.year.ago, end_date: nil)
-      earlier = create(:affiliation, person: person, start_date: 2.years.ago, end_date: 1.month.from_now)
+      later = create(:affiliation, :facilitator, person: person, start_date: 1.year.ago, end_date: nil)
+      earlier = create(:affiliation, :facilitator, person: person, start_date: 2.years.ago, end_date: 1.month.from_now)
 
       expect(person.decorate.active_facilitator_affiliations).to eq([ earlier, later ])
     end
 
-    it "skips upcoming and ended terms and non-facilitator titles" do
-      create(:affiliation, person: person, start_date: 1.month.from_now, end_date: nil)
-      create(:affiliation, person: person, start_date: 3.years.ago, end_date: 1.year.ago)
+    it "skips upcoming and ended terms and job affiliations" do
+      create(:affiliation, :facilitator, person: person, start_date: 1.month.from_now, end_date: nil)
+      create(:affiliation, :facilitator, person: person, start_date: 3.years.ago, end_date: 1.year.ago)
       create(:affiliation, person: person, title: "Board member", start_date: 1.year.ago)
 
       expect(person.decorate.active_facilitator_affiliations).to be_empty

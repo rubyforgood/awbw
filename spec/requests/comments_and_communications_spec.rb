@@ -48,7 +48,7 @@ RSpec.describe "Comments and communications", type: :request do
     it "shows affiliated-since and current facilitator terms on hover over the person chip" do
       organization = create(:organization, name: "Riverside Shelter")
       create(:affiliation, person: person, title: "Board member", start_date: Date.new(2021, 5, 1))
-      create(:affiliation, person: person, organization: organization, start_date: Date.new(2023, 3, 1), end_date: 2.years.from_now)
+      create(:affiliation, :facilitator, person: person, organization: organization, start_date: Date.new(2023, 3, 1), end_date: 2.years.from_now)
 
       get comments_and_communications_path(person_id: person.id)
 
@@ -606,7 +606,7 @@ RSpec.describe "Comments and communications", type: :request do
 
     it "links an incoming row's sender chip to edit them, with the facilitator hover card" do
       organization = create(:organization, name: "Riverside Shelter")
-      create(:affiliation, person: person, organization: organization, start_date: Date.new(2023, 3, 1))
+      create(:affiliation, :facilitator, person: person, organization: organization, start_date: Date.new(2023, 3, 1))
       notification = create(:notification, :incoming, noticeable: person, recipient_email: "primary@example.com",
                                                        email_subject: "Called in", kind: "manual_log",
                                                        channel: "phone", recipient_role: "person", notification_type: 0)

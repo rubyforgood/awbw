@@ -54,7 +54,7 @@ RSpec.describe "Comment feed chip preloading", type: :request do
   def add_communications(count)
     count.times do
       contact = create(:person)
-      create(:affiliation, person: contact, start_date: 1.year.ago)
+      create(:affiliation, :facilitator, person: contact, start_date: 1.year.ago)
       training = create(:event, facilitator_training: true, start_date: 1.month.ago, end_date: 1.month.ago + 1.day)
       create(:event_registration, registrant: contact, event: training, status: "attended")
       membership = create(:membership, person: contact)
