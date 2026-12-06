@@ -29,6 +29,14 @@ RSpec.describe PersonServices::ImportFromRolodex do
     expect(person.contact_methods.sole).to have_attributes(kind: "phone", value: "555-0100", contact_type: "work", primary: true)
   end
 
+  it "leaves out a nickname typed into the middle name" do
+    rolodex("00008", EMail: "ada@example.com", MiddleName: "(Liz)")
+
+    results
+
+    expect(Person.find_by!(filemaker_code: "00008").middle_name).to be_nil
+  end
+
   it "splits two emails in one field into email and email_2" do
     rolodex("00007", EMail: "ada@example.com; ada@work.example.com")
 

@@ -1,9 +1,10 @@
 module PersonServices
   # Fills a blank middle name from the FileMaker Rolodex rows a person's codes point to.
-  # A person whose rows name different middle names, or who already holds a different
-  # one, is reported and left as is. A dry run reports what it would write.
+  # A person whose rows name different middle names, who already holds a different one,
+  # or whose row holds a nickname (FmRolodex.nickname?) is reported and left as is.
+  # A dry run reports what it would write.
   class ImportFmMiddleNames
-    OUTCOMES = %i[filled already_set kept conflicting].freeze
+    OUTCOMES = %i[filled already_set kept conflicting nickname].freeze
     SAMPLE_SIZE = 20
 
     attr_reader :results
@@ -34,6 +35,8 @@ module PersonServices
       return if names.empty?
 
       label = "##{person.id} #{person.full_name} (#{person.filemaker_code})"
+      nicknames, names = names.partition { |name| FmRolodex.nickname?(name) }
+      return record(:nickname, "#{label}: FileMaker has #{quoted(nicknames)}") if names.empty?
       return record(:conflicting, "#{label}: FileMaker has #{quoted(names)}") if names.many?
 
       name = names.sole

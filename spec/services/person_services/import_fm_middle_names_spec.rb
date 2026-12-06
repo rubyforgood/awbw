@@ -41,6 +41,25 @@ RSpec.describe PersonServices::ImportFmMiddleNames do
     expect(held.reload.middle_name).to eq("Gordon")
   end
 
+  it "reports, without applying, a nickname typed into the middle name" do
+    rolodex("00005", "(Liz)")
+    nickname = create(:person, filemaker_code: "00005")
+
+    results = described_class.new(dry_run: false).call.results
+
+    expect(results[:nickname][:count]).to eq(1)
+    expect(nickname.reload.middle_name).to be_nil
+  end
+
+  it "fills the middle name when a nickname sits on another of the person's rows" do
+    rolodex("00005", "(Liz)")
+    blank.update!(filemaker_code: "00001, 00005")
+
+    described_class.new(dry_run: false).call
+
+    expect(blank.reload.middle_name).to eq("Augusta")
+  end
+
   it "skips people whose rows hold no middle name" do
     no_middle = create(:person, filemaker_code: "00004")
 

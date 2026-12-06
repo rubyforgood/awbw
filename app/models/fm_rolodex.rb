@@ -110,6 +110,7 @@ class FmRolodex < ApplicationRecord
   WIDE_GROUPS = [ AFFILIATIONS ].freeze
   PORTAL_FIELDS = {
     "FirstName" => "people.first_name",
+    "MiddleName" => "people.middle_name (a nickname in parentheses or quotes is left out)",
     "LastName" => "people.last_name",
     "Pronouns" => "people.pronouns",
     "EmailPrimary" => "people.email or people.email_2 (the slot EMail lands in)",
@@ -205,6 +206,18 @@ class FmRolodex < ApplicationRecord
   def name
     agency = fm_value("Organization")
     fm_join("FirstName", "LastName") || (agency && "#{agency} (agency)") || fm_id
+  end
+
+  # Staff often typed a nickname into MiddleName — "(Liz)", "\"JC\"" — which is no middle name.
+  NICKNAME_MARKS = /[()"]/
+
+  def self.nickname?(middle_name)
+    middle_name.to_s.match?(NICKNAME_MARKS)
+  end
+
+  def self.middle_name(value)
+    name = Person.normalize_name(value)
+    name if name&.match?(/\p{L}/) && !nickname?(name)
   end
 
   # Every record of `model` keyed by fm_id and grouped by the RolodexID it names, for a bulk
