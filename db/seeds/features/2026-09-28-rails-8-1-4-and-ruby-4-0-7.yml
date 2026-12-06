@@ -1,0 +1,7 @@
+name: "Portal upgraded to Rails 8.1.4 and Ruby 4.0.7"
+area: reporting
+display_status: admin_facing
+released_on: 2026-09-28
+pr_number: 2565
+summary: >-
+  The portal now runs on Rails 8.1.4 and Ruby 4.0.7, for the latest security and bug fixes. Nothing changes in how you use it.
