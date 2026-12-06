@@ -32,10 +32,12 @@ echo "Archiving Conductor workspace (port ${PORT})..."
 # single argument and silently failed, orphaning the extra processes. They stayed
 # bound to the port and collided with the next workspace to recycle the block.
 # Word-split the list, SIGTERM each, then SIGKILL any survivors after a grace beat.
+# Match only listeners: another workspace's outbound sockets (e.g. puma -> MySQL)
+# can hold the same ephemeral port number as a local or remote port.
 free_ports() {
   killed=""
   for p in "$@"; do
-    pids=$(lsof -ti :"$p" 2>/dev/null || true)
+    pids=$(lsof -ti tcp:"$p" -sTCP:LISTEN 2>/dev/null || true)
     [ -n "$pids" ] || continue
     echo "Stopping process(es) on port $p (pid $(echo $pids | tr '\n' ' '))..."
     # shellcheck disable=SC2086 -- intentional word-split of the multi-PID list
@@ -45,7 +47,7 @@ free_ports() {
   [ -n "$killed" ] || return 0
   sleep 1
   for p in "$@"; do
-    pids=$(lsof -ti :"$p" 2>/dev/null || true)
+    pids=$(lsof -ti tcp:"$p" -sTCP:LISTEN 2>/dev/null || true)
     [ -n "$pids" ] || continue
     echo "Force-killing process(es) still on port $p..."
     # shellcheck disable=SC2086 -- intentional word-split of the multi-PID list
