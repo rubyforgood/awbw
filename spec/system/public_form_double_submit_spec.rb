@@ -18,12 +18,14 @@ RSpec.describe "Public form double-submit", type: :system do
 
     page.execute_script(<<~JS)
       const button = document.querySelector('form button[type="submit"], form input[type="submit"]')
+      document.addEventListener("turbo:submit-start", () => { window.submittingLabel = button.textContent.trim() }, { once: true })
       button.click()
       setTimeout(() => button.click(), 50)
     JS
 
     expect(page).to have_content("your response has been submitted")
     expect(page.evaluate_script("window.stayedOnPage")).to be(true)
+    expect(page.evaluate_script("window.submittingLabel")).to eq("Submitting…")
     expect(FormSubmission.where(form: form).count).to eq(1)
   end
 end
