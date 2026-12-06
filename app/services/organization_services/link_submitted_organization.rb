@@ -10,8 +10,8 @@ module OrganizationServices
   # autofill notes; the submission flow's metadata link.
   #
   # `entry` may be nil (an org linked by hand that no submission describes):
-  # profile sync and conflict detection are skipped, but the affiliations are
-  # still created — untitled, anchored to the org's sole address when it has one.
+  # profile sync, conflict detection and the job affiliation are skipped; a conferred
+  # Facilitator affiliation is still created, anchored to the org's sole address when it has one.
   class LinkSubmittedOrganization
     Result = Struct.new(:saved, :conflicts, :address, keyword_init: true) do
       # Flash notice naming the org and everything the form actually wrote onto
@@ -53,28 +53,34 @@ module OrganizationServices
       end
     end
 
-    # The four linking scenarios (ADR-0002 D2), derived per call — from the
-    # form's role for a standalone submission (FormSubmission#linking_scenario)
-    # or from the event for a registration (an on-demand facilitator training
-    # shares the submission path's "on_demand" scenario). All but
-    # non_facilitator_training confer the standing Facilitator affiliation; a
-    # nil scenario (a non-agreement form) confers nothing.
     # Current.source while an admin links an org, so every write it makes is
     # stamped as coming from the link (FormSubmissionChanges badges those rows).
     CHANGE_SOURCE = "Organization linking".freeze
 
+    # The four linking scenarios (ADR-0002 D2), derived per call — from the
+    # form's role for a standalone submission (FormSubmission#linking_scenario)
+    # or from the event for a registration (an on-demand facilitator training
+    # shares the submission path's "on_demand" scenario). A nil scenario (a
+    # non-agreement form) confers nothing.
     FACILITATOR_CONFERRING_SCENARIOS = %w[on_demand facilitator_training reinstatement].freeze
     SCENARIOS = (FACILITATOR_CONFERRING_SCENARIOS + %w[non_facilitator_training]).freeze
 
+    # Only attendance and a reinstatement make someone a Facilitator (ADR-0003 D6e): a
+    # training scenario confers through its registration, once that's marked attended.
+    def self.confers_facilitator?(scenario, registration)
+      scenario == "reinstatement" || (FACILITATOR_CONFERRING_SCENARIOS.include?(scenario) && registration.present?)
+    end
+
     # What linking an org from an editor does, as one plain-language list for the
     # editor's top-of-page note: the record link(s), then the affiliation .call
-    # always records (titled by the submitted position, plus Facilitator when the
-    # scenario confers it — from a training registration, only once it's marked
-    # attended, ADR-0003 D6e).
-    def self.effects(record_noun:, person:, scenario:, position: nil, registration: nil, awaiting_attendance: false)
+    # records (titled by the submitted position, plus Facilitator when it confers one).
+    # `registration` is the other record it links; `training_registration` the one attendance
+    # confers through (the edited registration itself, on the registration editor).
+    def self.effects(record_noun:, person:, scenario:, position: nil, registration: nil, training_registration: registration,
+                     awaiting_attendance: false)
       name = person.first_name.presence || person.full_name
-      facilitator = ("a Facilitator#{" once marked Attended" if awaiting_attendance}" if FACILITATOR_CONFERRING_SCENARIOS.include?(scenario))
-      position = nil if awaiting_attendance && position == Affiliation::FACILITATOR_LABEL
+      facilitator = ("a Facilitator#{" once marked Attended" if awaiting_attendance}" if confers_facilitator?(scenario, training_registration))
+      position = nil if position == Affiliation::FACILITATOR_LABEL
       roles = [ ("“#{position}”" if position.present?), facilitator ].compact
       [
         "Links it to this #{record_noun}",
@@ -107,9 +113,10 @@ module OrganizationServices
         job_title: @entry && @entry[:position],
         training_date: @training_date,
         organization_address: address_result.address || sole_address,
-        facilitator_training: FACILITATOR_CONFERRING_SCENARIOS.include?(@scenario),
+        facilitator_training: self.class.confers_facilitator?(@scenario, @event_registration),
         event_registration: @event_registration,
-        repoint_address: address_result.address.present?
+        repoint_address: address_result.address.present?,
+        untitled_job: @entry.present?
       )
 
       Result.new(saved: profile_changes + address_result.changes + phone_changes + affiliation_changes, conflicts: conflicts,

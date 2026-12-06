@@ -67,6 +67,13 @@ RSpec.describe FormSubmissionDecorator do
         .to eq("Records it in #{person.first_name}'s affiliations as “Counselor” and as a Facilitator")
     end
 
+    it "names no Facilitator role for an on-demand agreement with no registration" do
+      submission = submission_for(create(:form, role: "registration"), position: "Counselor")
+
+      expect(submission.link_organization_effects.last)
+        .to eq("Records it in #{person.first_name}'s affiliations as “Counselor”")
+    end
+
     it "names the Facilitator role a reinstatement confers" do
       submission = submission_for(create(:form, role: "reinstatement"), position: "Counselor")
 

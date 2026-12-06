@@ -110,10 +110,10 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
         .to contain_exactly("Counselor", "Facilitator")
     end
 
-    it "creates no affiliation at registration when no position was typed" do
+    it "records an untitled job at registration when no position was typed" do
       person = register_with(position: nil)
 
-      expect(person.affiliations).to be_empty
+      expect(person.affiliations.map { |a| [ a.type, a.title ] }).to contain_exactly([ "job", nil ])
     end
 
     # The facilitator affiliation is dated to the training, not to the day they were
