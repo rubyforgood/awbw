@@ -3,7 +3,8 @@ require "rails_helper"
 RSpec.describe Scholarship, type: :model do
   describe "associations" do
     it { is_expected.to belong_to(:recipient).class_name("Person") }
-    it { is_expected.to belong_to(:grant).optional }
+    it { is_expected.to belong_to(:grant_period).optional }
+    it { is_expected.to have_one(:grant).through(:grant_period) }
     it { is_expected.to have_one(:allocation).dependent(:destroy) }
   end
 
@@ -162,13 +163,14 @@ RSpec.describe Scholarship, type: :model do
       it "is invalid when the amount exceeds the grant's funds" do
         scholarship = build(:scholarship, grant:, amount_cents: 150_000)
         expect(scholarship).not_to be_valid
-        expect(scholarship.errors[:amount_cents]).to include("would exceed the grant's available funds")
+        expect(scholarship.errors[:base]).to include("Amount ($1,500) is more than the $1,000 left in #{grant.grant_periods.first.name_with_label}.")
       end
 
       it "accounts for other scholarships already drawn from the grant" do
         create(:scholarship, grant:, amount_cents: 70_000)
         scholarship = build(:scholarship, grant:, amount_cents: 40_000)
         expect(scholarship).not_to be_valid
+        expect(scholarship.errors[:base]).to include(a_string_matching(/the \$300 left in/))
       end
 
       it "is not constrained when no grant is set" do
@@ -444,7 +446,7 @@ RSpec.describe Scholarship, type: :model do
       let!(:transferred) do
         origin = create(:event_registration, event: march, registrant: recipient, status: "transferred_out")
         create(:event_registration, event: november, registrant: recipient, status: "attended", transferred_from_registration: origin)
-        create(:scholarship, recipient: recipient, grant: create(:grant, funder: funder), amount_cents: 50_000).tap do |award|
+        create(:scholarship, recipient: recipient, grant: create(:grant, name: "Transfer Fund", funder: funder), amount_cents: 50_000).tap do |award|
           create(:allocation, source: award, allocatable: origin, amount: 50_000)
         end
       end

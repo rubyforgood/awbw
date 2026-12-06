@@ -37,7 +37,7 @@
              event: (@allocatable.event if @allocatable.respond_to?(:event)),
              person: @scholarship.recipient %>
 
-  <% form_url = @grant ? scholarships_path(grant_id: @grant.id, return_to: params[:return_to]) : scholarships_path(allocatable_sgid: @allocatable.to_sgid.to_s, return_to: params[:return_to]) %>
+  <% form_url = @grant ? scholarships_path(grant_period_id: @grant_period.id, return_to: params[:return_to]) : scholarships_path(allocatable_sgid: @allocatable.to_sgid.to_s, return_to: params[:return_to]) %>
   <%= simple_form_for @scholarship, url: form_url, html: { class: "space-y-6" } do |f| %>
     <%= render "form", f: f %>
   <% end %>

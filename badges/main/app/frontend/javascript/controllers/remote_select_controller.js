@@ -7,6 +7,7 @@ export default class extends Controller {
     exclude: String,
     submitOnChange: Boolean,
     searchIcon: { type: Boolean, default: true },
+    transparent: Boolean,
   };
 
   connect() {
@@ -118,9 +119,13 @@ export default class extends Controller {
         line-height: 1.5rem !important;
       }
       /* Opaque white field so colored card backgrounds don't show through */
-      .remote-select-container .ts-wrapper,
-      .remote-select-container .ts-control {
+      .remote-select-container:not(.remote-select-transparent) .ts-wrapper,
+      .remote-select-container:not(.remote-select-transparent) .ts-control {
         background-color: #fff !important;
+      }
+      .remote-select-transparent .ts-wrapper,
+      .remote-select-transparent .ts-control {
+        background-color: transparent !important;
       }
     `;
     document.head.appendChild(style);
@@ -134,6 +139,7 @@ export default class extends Controller {
     wrapper.parentNode.insertBefore(container, wrapper);
     container.appendChild(wrapper);
     this.container = container;
+    container.classList.toggle("remote-select-transparent", this.transparentValue);
     if (!this.searchIconValue) {
       container.classList.add("remote-select-no-icon");
       return;

@@ -1367,14 +1367,8 @@ class EventDashboard
     scope = Scholarship
       .joins(:allocation)
       .where(allocations: { allocatable_type: "EventRegistration", allocatable_id: registration_ids })
-    scope = scope.where(grant_id: funder_grant_ids) if @scholarship_funder
+    scope = scope.from_funder(@scholarship_funder) if @scholarship_funder
     scope
-  end
-
-  # Ids of grants the scoped funder gave — used to narrow scholarships to one
-  # funder. Empty (so no scholarships match) when the funder gave none.
-  def funder_grant_ids
-    @funder_grant_ids ||= Grant.where(funder: @scholarship_funder).ids
   end
 
   # Externally funded = backed by a grant whose funder isn't the org itself.

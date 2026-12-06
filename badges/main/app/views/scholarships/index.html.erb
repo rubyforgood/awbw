@@ -25,7 +25,7 @@
     </div>
 
     <%# Shared scholarship-report filters: time period, training, abbreviation, funder. %>
-    <%= form_with url: scholarships_path, method: :get, local: true, class: "flex flex-wrap items-end gap-4 mb-6" do %>
+    <%= form_with url: scholarships_path, method: :get, local: true, class: "mb-6 flex flex-wrap items-end gap-4 lg:flex-nowrap lg:*:min-w-0" do %>
       <% if params[:recipient_id].present? %><%= hidden_field_tag :recipient_id, params[:recipient_id] %><% end %>
       <%= render "events/report_filters", event_wrapper_class: "w-full sm:w-60" %>
       <div class="w-full sm:w-48">

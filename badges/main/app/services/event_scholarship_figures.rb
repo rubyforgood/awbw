@@ -7,7 +7,8 @@
 # dashboard can't disagree — a parity spec holds the two together.
 #
 # Pass funder: (a Person/Organization) to narrow to scholarships drawn from that
-# funder's grants, matching EventDashboard.new(event, scholarship_funder:).
+# funder's grants, matching EventDashboard.new(event, scholarship_funder:), or
+# grant: to narrow to one grant (every period of it).
 class EventScholarshipFigures
   Figures = Struct.new(
     :funded_cents,
@@ -45,9 +46,9 @@ class EventScholarshipFigures
     unfunded_recipients: [].freeze
   ).freeze
 
-  def initialize(events, funder: nil)
+  def initialize(events, funder: nil, grant: nil)
     @events = events.to_a
-    @funder = funder
+    @report_grants = Grant.for_report(funder: funder, grant: grant)
   end
 
   def for(event)
@@ -163,26 +164,28 @@ class EventScholarshipFigures
 
   # { registration_id => [ [ grant_id, amount_cents, recipient_id ], ... ] }, keyed
   # by the registration each award's dollars count toward and optionally narrowed
-  # to the funder's grants.
+  # to the funder's grants or one grant.
   def scholarship_rows_by_registration
     @scholarship_rows_by_registration ||= begin
       dollars = ScholarshipDollarRegistrations.new(registration_ids)
       scope = Scholarship
         .not_declined
         .joins(:allocation)
+        .left_joins(:grant_period)
         .where(allocations: { allocatable_type: "EventRegistration", allocatable_id: dollars.award_registration_ids })
-      scope = scope.where(grant_id: funder_grant_ids) if @funder
+      scope = scope.where(grant_periods: { grant_id: report_grant_ids }) if @report_grants
       scope
-        .pluck(Arel.sql("allocations.allocatable_id"), :grant_id, :amount_cents, :recipient_id)
+        .pluck(Arel.sql("allocations.allocatable_id"), Arel.sql("grant_periods.grant_id"), :amount_cents, :recipient_id)
         .each_with_object({}) do |(award_registration_id, grant_id, amount, recipient_id), map|
           (map[dollars.counting_registration_id(award_registration_id)] ||= []) << [ grant_id, amount, recipient_id ]
         end
     end
   end
 
-  # Ids of grants the funder gave — empty (so nothing matches) when they gave none.
-  def funder_grant_ids
-    @funder_grant_ids ||= Grant.where(funder: @funder).ids
+  # Ids of the grants the funder / grant filters pick — empty (so nothing
+  # matches) when none do.
+  def report_grant_ids
+    @report_grant_ids ||= @report_grants.ids
   end
 
   # { event_id => { status => count } } from one grouped query — the attended and

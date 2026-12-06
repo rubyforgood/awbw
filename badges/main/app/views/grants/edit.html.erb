@@ -1,13 +1,23 @@
 <% content_for(:page_bg_class, "admin-only bg-blue-100") %>
 <div class="mx-auto max-w-3xl <%= DomainTheme.bg_class_for(:grants) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
-  <div class="mb-4 flex flex-wrap justify-end gap-2">
-    <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-    <%= link_to "Grants", grants_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-    <%= link_to "View", grant_path(@grant), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <%= link_to grant_path(@grant), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class}" do %>
+      <i class="fa-solid fa-arrow-left text-xs"></i> <%= @grant.name %>
+    <% end %>
+    <div class="flex flex-wrap gap-2">
+      <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <%= link_to "Grants", grants_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    </div>
   </div>
-  <h1 class="text-primary mb-3 font-display text-2xl font-semibold">
-    Edit <%= Grant.model_name.human.downcase %>
-  </h1>
+  <div class="mb-3 flex items-center justify-between gap-4">
+    <h1 class="text-primary font-display text-2xl font-semibold">
+      Edit <%= Grant.model_name.human.downcase %>
+    </h1>
+    <%= link_to grant_periods_path(grant_id: @grant.id, return_to: "grant_edit"), class: button_classes(:primary_outline) do %>
+      <i class="fa-solid fa-calendar-days" aria-hidden="true"></i>
+      Grant periods (<%= @grant.grant_periods.size %>)
+    <% end %>
+  </div>
 
   <div class="rounded bg-white p-6">
     <div class="mt-4">

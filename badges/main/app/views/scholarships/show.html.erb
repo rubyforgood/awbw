@@ -45,7 +45,7 @@
     <% if @scholarship.grant.present? %>
       <div>
         <dt class="text-sm font-medium text-gray-500">Grant</dt>
-        <dd class="mt-1 text-sm text-gray-900"><%= link_to @scholarship.grant.name, grant_path(@scholarship.grant), class: "text-blue-700 hover:underline" %></dd>
+        <dd class="mt-1 text-sm text-gray-900"><%= link_to @scholarship.grant_period.name_with_label, grant_path(@scholarship.grant), class: "text-blue-700 hover:underline" %></dd>
       </div>
     <% end %>
     <% if @allocatable&.respond_to?(:event) %>

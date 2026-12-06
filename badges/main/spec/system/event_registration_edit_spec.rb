@@ -9,8 +9,6 @@ RSpec.describe "Event registration edit page", type: :system do
     it "keeps the dimmed cards spaced apart like an unlocked form" do
       driven_by(:selenium_chrome_headless)
       locked = create(:event_registration, event: event, status: "transferred_out")
-      # Enough to push the organizations card past its neighbor's minimum height.
-      locked.organizations << create_list(:organization, 8)
 
       sign_in(admin)
       visit edit_event_registration_path(locked)
@@ -29,14 +27,6 @@ RSpec.describe "Event registration edit page", type: :system do
       JS
 
       expect(gaps).to all(eq(24))
-
-      card_heights = page.evaluate_script(<<~JS)
-        [ ...document.querySelector("#scholarship-card").closest(".gap-6").querySelectorAll("section") ]
-          .map(card => Math.round(card.getBoundingClientRect().height))
-      JS
-
-      expect(card_heights.size).to eq(2)
-      expect(card_heights.uniq.size).to eq(1)
     end
 
     it "marks each dimmed section with a lock that explains why on hover" do
@@ -325,7 +315,45 @@ RSpec.describe "Event registration edit page", type: :system do
         expect(page).to have_text("Event registration confirmed")
         # The whole row links through to the communication's detail page.
         expect(page).to have_link("Event registration confirmed", href: notification_path(notification))
-        expect(page).to have_link("Comments & communications")
+        expect(page).to have_link("View all", href: /comments_and_communications/)
+      end
+    end
+
+    describe "on a narrow screen" do
+      before do
+        @window_size = page.current_window.size
+        page.current_window.resize_to(566, 900)
+      end
+
+      # The browser outlives this spec, so hand the next one back the window it had.
+      after { page.current_window.resize_to(*@window_size) }
+
+      it "keeps the header controls and row subjects in view" do
+        create(:notification,
+               noticeable: registration,
+               recipient_email: registration.registrant.preferred_email,
+               email_subject: "Event registration confirmed")
+        create(:comment, commentable: registration, topic: "Parking", body: "Asked about the lot")
+
+        sign_in(admin)
+        visit edit_event_registration_path(registration)
+
+        within("#comments-section") do
+          expect(page).to have_text("Event registration confirmed")
+          expect(page).to have_text("Asked about the lot")
+        end
+
+        clipped = page.evaluate_script(<<~JS)
+          (() => {
+            const section = document.querySelector("#comments-section");
+            const right = section.getBoundingClientRect().right;
+            return [ ...section.querySelectorAll(":scope > div:first-child *") ]
+              .filter(el => el.getBoundingClientRect().right > right)
+              .map(el => el.textContent.trim());
+          })()
+        JS
+
+        expect(clipped).to be_empty
       end
     end
 

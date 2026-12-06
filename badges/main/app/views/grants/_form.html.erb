@@ -3,21 +3,11 @@
   <%= render "shared/errors", resource: @grant if @grant.errors.any? %>
 
   <div class="space-y-6">
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div>
-        <%= f.input :name,
-                    label: "Grant name",
-                    input_html: { class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
-      </div>
-      <div>
-        <%= f.label :amount_dollars, "Funding amount", class: "block text-sm font-medium text-gray-700 mb-1" %>
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-gray-500">$</span>
-          <%= f.number_field :amount_dollars, step: 0.01, value: @grant.amount_dollars,
-                             class: "pl-7 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" %>
-        </div>
-        <p class="mt-1 text-xs text-gray-500">Total scholarship amounts awarded from this grant cannot exceed this.</p>
-      </div>
+    <div>
+      <%= f.input :name,
+                  label: "Grant name",
+                  hint: "Leave the year out — each grant period shows its own.",
+                  input_html: { class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -60,29 +50,14 @@
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div>
-        <%= f.input :funds_received_on,
-                    label: "Funds received on",
-                    as: :string,
-                    input_html: {
-                      type: "date",
-                      value: @grant.funds_received_on&.strftime("%Y-%m-%d"),
-                      class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm"
-                    } %>
+    <% if @grant.new_record? %>
+      <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+        <h3 class="mb-3 text-base font-semibold text-gray-800">First grant period</h3>
+        <%= f.simple_fields_for :grant_periods, @grant.build_first_period do |pf| %>
+          <%= render "grant_periods/fields", pf: pf %>
+        <% end %>
       </div>
-      <div>
-        <%= f.input :funds_allocation_deadline,
-                    label: "Funds allocation deadline",
-                    hint: "Award this grant's full amount in scholarships by this date.",
-                    as: :string,
-                    input_html: {
-                      type: "date",
-                      value: @grant.funds_allocation_deadline&.strftime("%Y-%m-%d"),
-                      class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm"
-                    } %>
-      </div>
-    </div>
+    <% end %>
 
     <%# Collapse the free-text fields once a grant is fully documented; keep them
         open while any is still blank so nothing goes unnoticed on a new grant. %>
@@ -109,7 +84,7 @@
         <div>
           <%= f.input :eligibility_criteria,
                       label: "Eligibility criteria",
-                      hint: "One criterion per line.",
+                      hint: "One criterion per line. Copied into each new grant period.",
                       as: :text,
                       input_html: { rows: 5, class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
         </div>
@@ -117,7 +92,7 @@
         <div>
           <%= f.input :tasks,
                       label: "Tasks to complete",
-                      hint: "One task per line.",
+                      hint: "One task per line. Copied into each new grant period.",
                       as: :text,
                       input_html: { rows: 5, class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
         </div>
@@ -144,7 +119,7 @@
               <%= hidden_field_tag "grant[sector_ids][]", "" %>
               <%= check_box_tag "grant[sector_ids][]",
                                 sector.id,
-                                @grant.sector_ids.include?(sector.id),
+                                @grant.selected_sector_ids.include?(sector.id),
                                 id: id,
                                 class: "h-4 w-4 text-blue-600 rounded" %>
               <span class="text-sm whitespace-nowrap text-gray-700"><%= sector.name %></span>
@@ -164,7 +139,7 @@
                 <%= hidden_field_tag "grant[category_ids][]", "" %>
                 <%= check_box_tag "grant[category_ids][]",
                                   category.id,
-                                  @grant.category_ids.include?(category.id),
+                                  @grant.selected_category_ids.include?(category.id),
                                   id: id,
                                   class: "h-4 w-4 text-blue-600 rounded" %>
                 <span class="text-sm whitespace-nowrap text-gray-700"><%= category.name %></span>

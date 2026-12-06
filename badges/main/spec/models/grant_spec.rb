@@ -5,7 +5,8 @@ RSpec.describe Grant, type: :model do
     it { is_expected.to belong_to(:funder).optional }
     it { is_expected.to belong_to(:created_by).class_name("User").optional }
     it { is_expected.to belong_to(:updated_by).class_name("User").optional }
-    it { is_expected.to have_many(:scholarships).dependent(:restrict_with_error) }
+    it { is_expected.to have_many(:grant_periods).dependent(:destroy) }
+    it { is_expected.to have_many(:scholarships).through(:grant_periods) }
     it { is_expected.to have_many(:sectorable_items).dependent(:destroy) }
     it { is_expected.to have_many(:sectors).through(:sectorable_items) }
     it { is_expected.to have_many(:categorizable_items).dependent(:destroy) }
@@ -63,7 +64,14 @@ RSpec.describe Grant, type: :model do
 
   describe "validations" do
     it { is_expected.to validate_presence_of(:name) }
-    it { is_expected.to validate_numericality_of(:amount_cents).is_greater_than_or_equal_to(0) }
+
+    it "rejects a second grant with the same name from the same funder" do
+      grant = create(:grant, name: "Annual Fund")
+      duplicate = build(:grant, name: "annual fund", funder: grant.funder)
+      expect(duplicate).not_to be_valid
+      expect(duplicate.errors[:name]).to include("is already used for this funder")
+      expect(build(:grant, name: "Annual Fund")).to be_valid
+    end
 
     it "is valid with an organization funder" do
       expect(build(:grant)).to be_valid
@@ -79,49 +87,6 @@ RSpec.describe Grant, type: :model do
       expect(grant).not_to be_valid
       expect(grant.errors[:funder_sgid]).to include("must be selected")
       expect(grant.errors.full_messages).to include("Funder must be selected")
-    end
-
-    describe "amount cannot drop below scholarships already issued" do
-      it "is invalid when the amount is reduced below the total awarded" do
-        grant = create(:grant, amount_cents: 100_000)
-        create(:scholarship, grant:, amount_cents: 60_000)
-
-        grant.amount_cents = 50_000
-        expect(grant).not_to be_valid
-        expect(grant.errors[:amount_cents]).to include("can't be less than the $600 already awarded in scholarships")
-      end
-
-      it "is valid when the amount equals the total awarded" do
-        grant = create(:grant, amount_cents: 100_000)
-        create(:scholarship, grant:, amount_cents: 60_000)
-
-        grant.amount_cents = 60_000
-        expect(grant).to be_valid
-      end
-
-      it "is valid when the amount stays above the total awarded" do
-        grant = create(:grant, amount_cents: 100_000)
-        create(:scholarship, grant:, amount_cents: 60_000)
-
-        grant.amount_cents = 70_000
-        expect(grant).to be_valid
-      end
-
-      it "is valid for a new grant with no scholarships" do
-        expect(build(:grant, amount_cents: 0)).to be_valid
-      end
-    end
-  end
-
-  describe "money accessors" do
-    it "exposes the amount in dollars" do
-      expect(build(:grant, amount_cents: 250_000).amount_dollars).to eq(2_500)
-    end
-
-    it "stores dollars as cents" do
-      grant = build(:grant)
-      grant.amount_dollars = "1234.56"
-      expect(grant.amount_cents).to eq(123_456)
     end
   end
 
@@ -174,6 +139,62 @@ RSpec.describe Grant, type: :model do
     end
   end
 
+  describe "periods" do
+    let(:grant) { create(:grant, amount_cents: 100_000, funds_received_on: Date.new(2025, 1, 5)) }
+    let!(:newer) { create(:grant_period, grant:, amount_cents: 50_000, funds_received_on: Date.new(2026, 1, 5)) }
+
+    it "lists the newest period first" do
+      expect(grant.reload.grant_periods.map(&:year)).to eq([ 2026, 2025 ])
+    end
+
+    it "totals money across its periods" do
+      create(:scholarship, grant_period: newer, amount_cents: 20_000)
+      expect(grant.reload.amount_cents).to eq(150_000)
+      expect(grant.scholarships_total_cents).to eq(20_000)
+      expect(grant.remaining_cents).to eq(130_000)
+    end
+
+    it "treats the latest period with funds left as current" do
+      create(:scholarship, grant_period: newer, amount_cents: 50_000)
+      expect(grant.reload.current_period.year).to eq(2025)
+    end
+
+    it "builds a first period for a new grant" do
+      new_grant = Grant.new
+      expect(new_grant.build_first_period).to be_new_record
+      expect(new_grant.build_first_period).to equal(new_grant.grant_periods.first)
+    end
+  end
+
+  describe ".for_report" do
+    let(:funder) { create(:organization) }
+    let!(:grant) { create(:grant, funder:) }
+    let!(:other) { create(:grant, name: "Other", funder:) }
+
+    it "is nil when neither filter is set" do
+      expect(Grant.for_report).to be_nil
+    end
+
+    it "narrows to one grant, or to the funder's grants" do
+      expect(Grant.for_report(grant:)).to contain_exactly(grant)
+      expect(Grant.for_report(funder:)).to contain_exactly(grant, other)
+    end
+  end
+
+  describe "destroying" do
+    it "keeps a grant whose periods have scholarships" do
+      grant = create(:grant)
+      create(:scholarship, grant:)
+      expect(grant.destroy).to be(false)
+      expect(grant.errors[:base]).to include("Can't delete a grant that has scholarships awarded from it")
+    end
+
+    it "removes a grant and its empty periods" do
+      grant = create(:grant)
+      expect { grant.destroy }.to change(GrantPeriod, :count).by(-1)
+    end
+  end
+
   describe "budget helpers" do
     let(:grant) { create(:grant, amount_cents: 100_000) }
 
@@ -186,7 +207,7 @@ RSpec.describe Grant, type: :model do
     it "sums the preloaded association without an extra query" do
       create(:scholarship, grant:, amount_cents: 30_000)
       create(:scholarship, grant:, amount_cents: 20_000)
-      preloaded = Grant.includes(:scholarships).find(grant.id)
+      preloaded = Grant.includes(grant_periods: :scholarships).find(grant.id)
 
       queries = []
       subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
@@ -202,7 +223,6 @@ RSpec.describe Grant, type: :model do
     it "reports remaining funds" do
       create(:scholarship, grant:, amount_cents: 40_000)
       expect(grant.remaining_cents).to eq(60_000)
-      expect(grant.remaining_dollars).to eq(600)
     end
 
     it "excludes declined scholarships from the total and frees their funds" do
@@ -217,7 +237,7 @@ RSpec.describe Grant, type: :model do
     it "excludes declined scholarships from the preloaded (in-memory) total too" do
       create(:scholarship, grant:, amount_cents: 30_000)
       create(:scholarship, grant:, amount_cents: 20_000).decline_agreement!("out")
-      preloaded = Grant.includes(:scholarships).find(grant.id)
+      preloaded = Grant.includes(grant_periods: :scholarships).find(grant.id)
 
       expect(preloaded.scholarships_total_cents).to eq(30_000)
     end
@@ -261,39 +281,12 @@ RSpec.describe Grant, type: :model do
     end
 
     it "ignores grant-less scholarships when computing completion" do
-      # A grant-less, incomplete scholarship has a NULL grant_id. Left in the
-      # NOT IN subquery it would make all_tasks_completed match nothing.
+      # A grant-less, incomplete scholarship has a NULL grant_period_id.
       create(:scholarship, grant: nil, tasks_completed: false)
       all_done = create(:grant)
       create(:scholarship, grant: all_done, tasks_completed: true)
 
       expect(Grant.all_tasks_completed).to contain_exactly(all_done)
-    end
-  end
-
-  describe ".selectable_for" do
-    it "lists grants with funds remaining" do
-      with_funds = create(:grant, amount_cents: 100_000)
-      exhausted = create(:grant, amount_cents: 30_000)
-      create(:scholarship, grant: exhausted, amount_cents: 30_000)
-
-      expect(Grant.selectable_for(Scholarship.new)).to include(with_funds)
-      expect(Grant.selectable_for(Scholarship.new)).not_to include(exhausted)
-    end
-
-    it "keeps the scholarship's connected grant even when it is fully allocated" do
-      grant = create(:grant, amount_cents: 30_000)
-      scholarship = create(:scholarship, grant:, amount_cents: 30_000)
-
-      expect(grant.remaining_cents).to eq(0)
-      expect(Grant.selectable_for(scholarship)).to include(grant)
-    end
-
-    it "does not duplicate the connected grant when it still has funds" do
-      grant = create(:grant, amount_cents: 100_000)
-      scholarship = create(:scholarship, grant:, amount_cents: 10_000)
-
-      expect(Grant.selectable_for(scholarship).count(grant)).to eq(1)
     end
   end
 
