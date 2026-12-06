@@ -7,7 +7,7 @@
     <%= pf.label :amount_dollars, "Funding amount", class: "block text-sm font-medium text-gray-700 mb-1" %>
     <div class="relative">
       <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-gray-500">$</span>
-      <%= pf.number_field :amount_dollars, step: 0.01, value: period.amount_dollars, class: "pl-7 #{input_class}" %>
+      <%= pf.number_field :amount_dollars, step: 0.01, value: (period.amount_dollars unless period.new_record? && period.amount_cents.to_i.zero?), class: "pl-7 #{input_class}" %>
     </div>
     <p class="mt-1 text-xs text-gray-500">Scholarships awarded from this period can't add up to more.</p>
   </div>

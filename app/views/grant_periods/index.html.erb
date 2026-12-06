@@ -17,7 +17,7 @@
       <p class="mt-1 text-gray-600">Each round of money a grant has given, newest first.</p>
     </div>
     <% if allowed_to?(:new?, GrantPeriod) %>
-      <%= link_to new_grant_period_path(grant_id: @grant&.id, return_to: "grant_periods"), class: button_classes(:primary_outline) do %>
+      <%= link_to new_grant_period_path(return_to: "grant_periods"), class: button_classes(:primary_outline) do %>
         <i class="fa-solid fa-plus" aria-hidden="true"></i> Add grant period
       <% end %>
     <% end %>

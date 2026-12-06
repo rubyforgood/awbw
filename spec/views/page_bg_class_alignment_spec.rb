@@ -245,7 +245,6 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/scholarships/show.html.erb"             => "admin-only bg-blue-100",
     "app/views/grants/new.html.erb"                    => "admin-only bg-blue-100",
     "app/views/grant_periods/index.html.erb"           => "admin-only bg-blue-100",
-    "app/views/grant_periods/choose_grant.html.erb"    => "admin-only bg-blue-100",
     "app/views/grant_periods/new.html.erb"             => "admin-only bg-blue-100",
     "app/views/grant_periods/edit.html.erb"            => "admin-only bg-blue-100",
     "app/views/refunds/show.html.erb"                  => "admin-only bg-blue-100",

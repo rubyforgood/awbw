@@ -105,28 +105,39 @@ RSpec.describe "/grant_periods", type: :request do
   end
 
   describe "GET /grant_periods/new" do
-    it "asks for a grant first when none is picked" do
+    it "shows an empty period form with a grant picker" do
       grant
       get new_grant_period_url(return_to: "grant_periods")
 
       expect(response).to be_successful
-      expect(response.body).to include("Add a grant period", "Pick a grant", "Annual Fund")
-      expect(response.body).not_to include('name="grant_period[starts_on]"')
-    end
-
-    it "shows the prefilled form once a grant is picked, returning to the periods list" do
-      get new_grant_period_url(grant_id: grant.id, return_to: "grant_periods")
-
-      expect(response).to be_successful
-      expect(response.body).to include("Add a grant period: Annual Fund", 'value="2027-12-31"')
-      expect(response.body).to include(%(action="#{grant_grant_periods_path(grant, return_to: "grant_periods")}"))
-      expect(response.body).to include(grant_periods_path(grant_id: grant.id))
+      expect(response.body).to include("Add a grant period", 'name="grant_period[grant_id]"', "Annual Fund")
+      expect(response.body).to include(%(action="#{grant_periods_path(return_to: "grant_periods")}"))
+      expect(response.body).not_to include('value="2027-12-31"', "Send a report")
     end
 
     it "is admin-only" do
       sign_in create(:user)
       get new_grant_period_url
       expect(response).to redirect_to(root_path)
+    end
+  end
+
+  describe "POST /grant_periods" do
+    it "adds a period to the picked grant, copying its terms, and returns to the list" do
+      expect {
+        post grant_periods_url(return_to: "grant_periods"), params: { grant_period: { grant_id: grant.id, amount_dollars: "100", starts_on: "2027-01-01", ends_on: "2027-12-31", funds_allocation_deadline: "2027-11-30" } }
+      }.to change { grant.grant_periods.count }.by(1)
+
+      expect(response).to redirect_to(grant_periods_path(grant_id: grant.id))
+      expect(grant.grant_periods.reload.first.tasks).to eq("Send a report")
+    end
+
+    it "re-renders the form when no grant is picked" do
+      grant
+      post grant_periods_url(return_to: "grant_periods"), params: { grant_period: { grant_id: "", amount_dollars: "100", starts_on: "2027-01-01", ends_on: "2027-12-31", funds_allocation_deadline: "2027-11-30" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include('name="grant_period[grant_id]"', "Grant must exist")
     end
   end
 

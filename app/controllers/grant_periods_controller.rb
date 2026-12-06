@@ -19,24 +19,24 @@ class GrantPeriodsController < ApplicationController
   end
 
   def new
-    grant = Grant.find_by(id: params[:grant_id]) if params[:grant_id].present?
-    unless grant
-      authorize! GrantPeriod
-      @grant_options = authorized_scope(Grant.all).includes(:funder).by_name
-      return render :choose_grant
-    end
-
-    @grant_period = grant.grant_periods.first&.following || GrantPeriod.new(grant: grant, eligibility_criteria: grant.eligibility_criteria, tasks: grant.tasks)
+    grant = Grant.find(params[:grant_id]) if params[:grant_id].present?
+    @grant_period = grant&.grant_periods&.first&.following || GrantPeriod.new(grant: grant, eligibility_criteria: grant&.eligibility_criteria, tasks: grant&.tasks)
     authorize! @grant_period
+    set_grant_options
   end
 
   def create
-    @grant_period = Grant.find(params[:grant_id]).grant_periods.build(grant_period_params)
+    @grant_period = if params[:grant_id].present?
+      Grant.find(params[:grant_id]).grant_periods.build(grant_period_params)
+    else
+      GrantPeriod.new(grant_period_params.merge(grant_id: params.dig(:grant_period, :grant_id)))
+    end
     authorize! @grant_period
 
     if @grant_period.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
       redirect_to return_path(@grant_period.grant), notice: "Grant period added.", status: :see_other
     else
+      set_grant_options
       render :new, status: :unprocessable_content
     end
   end
@@ -71,7 +71,7 @@ class GrantPeriodsController < ApplicationController
 
   # Back to the periods list when the edit was opened from it, else the grant.
   def return_path(grant)
-    params[:return_to] == "grant_periods" ? grant_periods_path(grant_id: grant.id) : grant_path(grant)
+    params[:return_to] == "grant_periods" || grant.nil? ? grant_periods_path(grant_id: grant&.id) : grant_path(grant)
   end
   helper_method :return_path
 
@@ -93,6 +93,13 @@ class GrantPeriodsController < ApplicationController
     Date.iso8601(value) if value.present?
   rescue Date::Error
     nil
+  end
+
+  # The grant picker on a period added from the list, which has no grant yet.
+  def set_grant_options
+    return if params[:grant_id].present?
+
+    @grant_options = authorized_scope(Grant.all).includes(:funder).by_name
   end
 
   def set_grant_period
