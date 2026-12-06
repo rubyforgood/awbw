@@ -209,7 +209,8 @@ class FmRolodex < ApplicationRecord
   end
 
   # Staff often typed a nickname into MiddleName — "(Liz)", "\"JC\"" — which is no middle name.
-  NICKNAME_MARKS = /[()"]/
+  # Single quotes are left out: an apostrophe belongs to names like O'Neil.
+  NICKNAME_MARKS = /[()"“”]/
 
   def self.nickname?(middle_name)
     middle_name.to_s.match?(NICKNAME_MARKS)

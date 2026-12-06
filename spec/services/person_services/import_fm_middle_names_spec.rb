@@ -89,6 +89,18 @@ RSpec.describe PersonServices::ImportFmMiddleNames do
     expect(brito.reload.middle_name).to be_nil
   end
 
+  it "treats a value in curly quotes as a nickname and keeps an apostrophe" do
+    rolodex("00006", "“JC”")
+    rolodex("00007", "D'Arcy")
+    quoted = create(:person, filemaker_code: "00006")
+    apostrophe = create(:person, filemaker_code: "00007")
+
+    described_class.new(dry_run: false).call
+
+    expect(quoted.reload.middle_name).to be_nil
+    expect(apostrophe.reload.middle_name).to eq("D'Arcy")
+  end
+
   it "leaves people on the skip list alone" do
     rolodex("00006", "X")
     skipped = create(:person, filemaker_code: "00006")

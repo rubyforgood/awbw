@@ -12,8 +12,9 @@
 dry_run = ENV["DRY_RUN"] != "false"
 # The login the changes are credited to; required to write.
 actor_email = ENV["ACTOR_EMAIL"]
-# FileMaker Rolodex IDs to leave as is: a placeholder and two surname particles fixed by hand.
-skip_ids = ENV["SKIP"]&.split(",")&.map(&:strip) || %w[17306 34815 17677]
+# FileMaker Rolodex IDs to leave as is: a placeholder, two surname particles fixed by hand,
+# and a business name split across the name fields.
+skip_ids = ENV["SKIP"]&.split(",")&.map(&:strip) || %w[17306 34815 17677 17986]
 # -----------------------------------------------------------------------------
 
 actor = actor_email.presence && User.find_by!(email: actor_email)
