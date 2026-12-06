@@ -1,0 +1,12 @@
+name: "See who each comment or communication is about"
+area: communications
+display_status: admin_facing
+released_on: 2026-11-04
+pr_number: 2766
+summary: >-
+  Each row on comments & communications now names the person it's about with
+  their person card. Click the snapshot icon on the card to see their
+  affiliations, facilitator trainings, and membership without leaving the page.
+pro_tips:
+  - "Click a name to edit that person; the edit page links you back to the comments & communications you came from."
+  - "On a person's own feed, the card at the top opens their edit page and snapshot too."
