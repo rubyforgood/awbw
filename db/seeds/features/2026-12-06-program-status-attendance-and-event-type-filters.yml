@@ -5,9 +5,9 @@ released_on: 2026-12-06
 action_path: "/events/program_statuses"
 pr_number: 3172
 summary: >-
-  The Program status report now counts an organization at a training only when
-  someone from it attended. Use the new Attendance dropdown to include no-shows or
-  other outcomes, and the Event type dropdown to compare live and on-demand trainings.
+  A new Attendance dropdown on the Program status report picks whose registrations
+  count an organization at a training: Attended by default, or no-shows,
+  cancellations or all outcomes. An Event type dropdown compares live and on-demand.
 pro_tips:
   - Pick "All outcomes" in Attendance to count every organization that registered,
     even if no one came.
