@@ -12,9 +12,8 @@ RSpec.describe User do
     it { should belong_to(:favorite_event).class_name("Event").optional }
     it { should have_many(:workshops) }
     it { should have_many(:workshop_logs) }
-    it { should have_many(:reports) }
+    it { should have_many(:workshop_monthly_reports) }
     # Through associations require more setup, test manually if complex
-    # it { should have_many(:communal_reports).through(:organizations).source(:reports) }
     it { should have_many(:bookmarks).dependent(:destroy) }
     it { should have_many(:roles).dependent(:destroy) }
     it { should have_many(:bookmarked_workshops).through(:bookmarks).source(:bookmarkable) }
@@ -350,7 +349,7 @@ RSpec.describe User do
     end
 
     it "returns false when user has created reports" do
-      report = create(:report, workshop: create(:workshop))
+      report = create(:workshop_monthly_report, workshop: create(:workshop))
       expect(report.created_by.deletable?).to be false
     end
 

@@ -4,7 +4,7 @@ RSpec.describe WindowsType do
   describe 'associations' do
     it { should have_many(:workshops) }
     it { should have_many(:age_ranges) }
-    it { should have_many(:reports) }
+    it { should have_many(:workshop_monthly_reports) }
     it { should have_many(:form_builders) }
   end
 

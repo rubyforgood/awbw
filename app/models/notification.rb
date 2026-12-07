@@ -97,14 +97,14 @@ class Notification < ApplicationRecord
     Payment
     Person
     ProfileChangeRequest
-    Report
     Scholarship
     Story
     StoryIdea
     TopicSubscription
     User
-    WorkshopLog
     WorkshopIdea
+    WorkshopLog
+    WorkshopMonthlyReport
     WorkshopVariation
     WorkshopVariationIdea
   ].freeze

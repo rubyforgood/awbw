@@ -228,7 +228,7 @@ RSpec.describe "Comments and communications", type: :request do
     end
 
     it "offers the reports and workshop records the person is credited on" do
-      create(:monthly_report, author: person)
+      create(:workshop_monthly_report, author: person)
       create(:workshop_idea, author: person)
       create(:workshop_log, author: person)
       create(:workshop_variation, author: person)
@@ -237,7 +237,7 @@ RSpec.describe "Comments and communications", type: :request do
       get comments_and_communications_path(person_id: person.id)
 
       labels = Nokogiri::HTML(response.body).css("select#noticeable_sgid option").map(&:text)
-      expect(labels.any? { |label| label.start_with?("Report ·") }).to be(true)
+      expect(labels.any? { |label| label.start_with?("Workshop monthly report #") }).to be(true)
       expect(labels.any? { |label| label.start_with?("Workshop idea ·") }).to be(true)
       expect(labels.any? { |label| label.start_with?("Workshop log ·") }).to be(true)
       expect(labels.any? { |label| label.start_with?("Workshop variation ·") }).to be(true)

@@ -1,0 +1,11 @@
+name: "Monthly reports are now called workshop monthly reports"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-07
+action_path: "/workshop_monthly_reports"
+pr_number: 3175
+summary: >-
+  Monthly reports are renamed workshop monthly reports everywhere in the portal,
+  so they sit next to workshop logs. Old links still open the right page.
+pro_tips:
+  - "Bookmarks and links to an old monthly report page redirect to its new address."

@@ -1,4 +1,4 @@
-class MonthlyReportPolicy < ApplicationPolicy
+class WorkshopMonthlyReportPolicy < ApplicationPolicy
   def index?
     authenticated?
   end

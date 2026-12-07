@@ -1,6 +1,6 @@
-<%= turbo_stream.replace("monthly_reports_count", partial: "monthly_reports_count") %>
+<%= turbo_stream.replace("workshop_monthly_reports_count", partial: "workshop_monthly_reports_count") %>
 
-<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm <%= 'animate-fade blur-on-submit' if @monthly_reports.any? %>">
+<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm <%= 'animate-fade blur-on-submit' if @workshop_monthly_reports.any? %>">
   <table class="w-full divide-y divide-gray-200">
     <thead class="bg-gray-50">
       <tr>
@@ -15,16 +15,16 @@
     </thead>
 
     <tbody class="divide-y divide-gray-100">
-      <% if @monthly_reports.any? %>
+      <% if @workshop_monthly_reports.any? %>
         <% page_totals = { ongoing: 0, first_time: 0 } %>
-        <% @monthly_reports.each do |report| %>
+        <% @workshop_monthly_reports.each do |report| %>
           <% counts = @participant_lookup[report.id] %>
           <% page_totals[:ongoing]    += counts[:ongoing] %>
           <% page_totals[:first_time] += counts[:first_time] %>
           <tr class="transition hover:bg-gray-50">
             <td class="px-6 py-4 text-sm whitespace-nowrap">
               <%= link_to report.date&.strftime("%b %Y") || "—",
-                          monthly_report_path(report),
+                          workshop_monthly_report_path(report),
                           data: { turbo_frame: "_top" },
                           class: "font-bold text-gray-800 hover:text-indigo-800 hover:underline" %>
             </td>
@@ -41,7 +41,7 @@
 
             <td class="px-6 py-4 text-right">
               <%= link_to "View",
-                          monthly_report_path(report),
+                          workshop_monthly_report_path(report),
                           data: { turbo_frame: "_top" },
                           class: button_classes(:secondary_outline) %>
             </td>
@@ -52,9 +52,9 @@
           <td colspan="7" class="py-16 text-center">
             <h2 class="mb-2 text-lg text-gray-600">
               <% if @organization %>
-                No monthly reports for this organization yet
+                No workshop monthly reports for this organization yet
               <% else %>
-                No monthly reports found
+                No workshop monthly reports found
               <% end %>
             </h2>
           </td>
@@ -62,7 +62,7 @@
       <% end %>
     </tbody>
 
-    <% if @monthly_reports.any? %>
+    <% if @workshop_monthly_reports.any? %>
       <tfoot class="border-t-2 border-gray-300 bg-gray-50">
         <tr>
           <td colspan="4" class="px-6 py-3 text-right text-xs font-semibold tracking-wide text-gray-500 uppercase">
@@ -85,8 +85,8 @@
   </table>
 </div>
 
-<% if @monthly_reports.any? %>
+<% if @workshop_monthly_reports.any? %>
   <div class="mt-6 flex justify-center">
-    <div class="pagination mt-6"><%= tailwind_paginate @monthly_reports %></div>
+    <div class="pagination mt-6"><%= tailwind_paginate @workshop_monthly_reports %></div>
   </div>
 <% end %>

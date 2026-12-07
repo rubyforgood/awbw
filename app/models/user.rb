@@ -42,7 +42,7 @@ class User < ApplicationRecord
   end
   has_many :event_registrations, through: :person
 
-  has_many :reports, foreign_key: :created_by_id, inverse_of: :created_by
+  has_many :workshop_monthly_reports, foreign_key: :created_by_id, inverse_of: :created_by
   has_many :resources, foreign_key: :created_by_id, inverse_of: :created_by
   has_many :user_forms, dependent: :destroy
   has_many :workshops, foreign_key: :created_by_id, inverse_of: :created_by
@@ -228,11 +228,6 @@ class User < ApplicationRecord
     person&.first_name.presence || email
   end
 
-  def submitted_monthly_report(submitted_date = Date.today, windows_type, organization_id)
-    Report.where(organization_id: organization_id, type: "MonthlyReport", date: submitted_date,
-      windows_type: windows_type).last
-  end
-
   def organization_monthly_workshop_logs(date, *windows_type)
     where = windows_type.map { |wt| "windows_type_id = ?" }
 
@@ -247,7 +242,7 @@ class User < ApplicationRecord
   end
 
   def deletable?
-    !reports.exists? &&
+    !workshop_monthly_reports.exists? &&
       !workshop_logs.exists? &&
       !resources.exists? &&
       !workshops.exists? &&

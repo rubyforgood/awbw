@@ -4,7 +4,6 @@ RSpec.describe Resource do
   it_behaves_like "featureable", factory: :resource
   it_behaves_like "author_creditable", factory: :resource, org_credited: true
 
-  it { should have_many(:reports) } # As owner
 
   describe 'associations' do
     it { should belong_to(:author).class_name("Person").optional }

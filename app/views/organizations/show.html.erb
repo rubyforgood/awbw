@@ -271,7 +271,7 @@
            "workshop_ideas" => "Workshop ideas",
            "workshop_variation_ideas" => "Workshop variation ideas",
            "story_ideas" => "Story ideas",
-           "monthly_reports" => "Monthly reports"
+           "workshop_monthly_reports" => "Workshop monthly reports"
          } %>
       <div class="organization-only border-2 bg-white <%= DomainTheme.border_class_for(:user_only) %> overflow-hidden rounded-2xl shadow-sm">
         <!-- Header -->
@@ -292,7 +292,7 @@
           <% @submitted_sections.each do |section, records| %>
             <div>
               <h3 class="mb-3 font-display text-xl text-gray-900"><%= submitted_titles.fetch(section) %></h3>
-              <% partial = section == "monthly_reports" ? "organizations/sections/monthly_reports" : "organizations/sections/cards" %>
+              <% partial = section == "workshop_monthly_reports" ? "organizations/sections/workshop_monthly_reports" : "organizations/sections/cards" %>
               <%= render partial, organization: @organization, section: section, records: records %>
             </div>
           <% end %>

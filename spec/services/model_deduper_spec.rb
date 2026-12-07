@@ -129,7 +129,7 @@ RSpec.describe ModelDeduper do
     let!(:dupe) { create(:organization, name: "Dupe Org") }
 
     it "reassigns plain FK associations to the kept organization" do
-      report = create(:report, organization: dupe)
+      report = create(:workshop_monthly_report, organization: dupe)
       service.merge(keep, dupe)
       expect(report.reload.organization_id).to eq(keep.id)
     end
@@ -202,7 +202,7 @@ RSpec.describe ModelDeduper do
 
     it "is empty when every reference is reassignable" do
       create(:affiliation, organization: org)
-      create(:report, organization: org)
+      create(:workshop_monthly_report, organization: org)
 
       expect(service.unhandled_references(org)).to eq([])
     end

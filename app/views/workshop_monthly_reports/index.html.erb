@@ -3,13 +3,13 @@
   <div class="w-full">
     <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div class="pr-6">
-        <h2 class="mb-2 text-2xl font-semibold">Monthly reports</h2>
+        <h2 class="mb-2 text-2xl font-semibold">Workshop monthly reports</h2>
         <% if @organization %>
           <p class="text-gray-600">
             for <%= link_to @organization.name, edit_organization_path(@organization), class: "text-gray-700 hover:underline font-medium" %>
           </p>
         <% else %>
-          <p class="text-gray-600">Monthly reports submitted by facilitators across organizations</p>
+          <p class="text-gray-600">Workshop monthly reports submitted by facilitators across organizations</p>
         <% end %>
       </div>
 
@@ -22,11 +22,11 @@
 
     <%= render "search_boxes" %>
 
-    <%= render "monthly_reports_count" %>
+    <%= render "workshop_monthly_reports_count" %>
 
-    <% result_src = monthly_reports_path + "?" + request.query_string %>
+    <% result_src = workshop_monthly_reports_path + "?" + request.query_string %>
 
-    <%= turbo_frame_tag "monthly_reports_results", src: result_src do %>
+    <%= turbo_frame_tag "workshop_monthly_reports_results", src: result_src do %>
       <%= render "results_skeleton" %>
     <% end %>
   </div>

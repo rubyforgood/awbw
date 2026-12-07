@@ -11,7 +11,7 @@ namespace :db do
       people_profiles
       story_share_content
       workshop_logs
-      monthly_reports
+      workshop_monthly_reports
       events_management
       event_index_states
       form_submission_changes
@@ -76,9 +76,9 @@ namespace :db do
       load Rails.root.join("db/seeds/dev/workshop_logs.rb")
     end
 
-    desc "Seed dev monthly reports"
-    task monthly_reports: :environment do
-      load Rails.root.join("db/seeds/dev/monthly_reports.rb")
+    desc "Seed dev workshop monthly reports"
+    task workshop_monthly_reports: :environment do
+      load Rails.root.join("db/seeds/dev/workshop_monthly_reports.rb")
     end
 
     desc "Seed dev events, registrations, and form submissions"

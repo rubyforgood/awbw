@@ -1,13 +1,13 @@
-# MonthlyReport seeds (dev-only) - run on their own via `rake db:seed:monthly_reports`,
-# or as part of `rake db:seed:dev`. Builds monthly report history for Aisha and a few
+# WorkshopMonthlyReport seeds (dev-only) - run on their own via `rake db:seed:workshop_monthly_reports`,
+# or as part of `rake db:seed:dev`. Builds workshop monthly report history for Aisha and a few
 # admin reports. The Aisha lookups below are also performed by the workshop-log seeds;
 # they are repeated here so this file stands alone.
 
 aisha_user = User.find_by(email: "aisha.user@example.com")
 aisha_org = aisha_user&.person&.affiliations&.first&.organization || Organization.first
 
-puts "Creating MonthlyReports…"
-if MonthlyReport.none?
+puts "Creating WorkshopMonthlyReports…"
+if WorkshopMonthlyReport.none?
   adult_mr_fb    = FormBuilder.find_by(id: 4)
   children_mr_fb = FormBuilder.find_by(id: 2)
 
@@ -15,8 +15,8 @@ if MonthlyReport.none?
   # canonical wording per question is used across both form_builders so seeds
   # don't duplicate the wording variants prod accumulated over time.
   mr_question_specs = [
-    { key: :ongoing,       question: MonthlyReport::PARTICIPANT_ONGOING_QUESTION,    answer_type: :free_form_input_one_line,  answer_datatype: :number_integer,    position: 10 },
-    { key: :first_time,    question: MonthlyReport::PARTICIPANT_FIRST_TIME_QUESTION, answer_type: :free_form_input_one_line,  answer_datatype: :number_integer,    position: 9 },
+    { key: :ongoing,       question: WorkshopMonthlyReport::PARTICIPANT_ONGOING_QUESTION,    answer_type: :free_form_input_one_line,  answer_datatype: :number_integer,    position: 10 },
+    { key: :first_time,    question: WorkshopMonthlyReport::PARTICIPANT_FIRST_TIME_QUESTION, answer_type: :free_form_input_one_line,  answer_datatype: :number_integer,    position: 9 },
     { key: :highlight,     question: "Share a highlight for this month",                  answer_type: :free_form_input_paragraph, answer_datatype: :text_alphanumeric, position: 8 },
     { key: :challenges,    question: "Share challenges for this month",                   answer_type: :free_form_input_paragraph, answer_datatype: :text_alphanumeric, position: 7 },
     { key: :staff_changes, question: "List any Windows Program staff changes this month", answer_type: :free_form_input_paragraph, answer_datatype: :text_alphanumeric, position: 6 },
@@ -71,9 +71,9 @@ if MonthlyReport.none?
   mr_sector_pool = Sector.all.to_a
   mr_quote_pool  = Quote.all.to_a
 
-  create_monthly_report = ->(organization:, created_by:, date:) {
+  create_workshop_monthly_report = ->(organization:, created_by:, date:) {
     wt = organization&.windows_type || WindowsType.first
-    report = MonthlyReport.create!(
+    report = WorkshopMonthlyReport.create!(
       organization_id: organization.id,
       windows_type_id: wt.id,
       created_by_id: created_by.id,
@@ -103,14 +103,14 @@ if MonthlyReport.none?
     if mr_sector_pool.any? && rand < 0.5
       mr_sector_pool.sample(rand(1..3)).each do |sector|
         SectorableItem.find_or_create_by!(sector_id: sector.id,
-                                          sectorable_type: "Report",
+                                          sectorable_type: "WorkshopMonthlyReport",
                                           sectorable_id: report.id)
       end
     end
 
     # ~65% of MRs get a quote (matches prod's 66%)
     if mr_quote_pool.any? && rand < 0.65
-      QuotableItemQuote.find_or_create_by!(quotable_type: "Report",
+      QuotableItemQuote.find_or_create_by!(quotable_type: "WorkshopMonthlyReport",
                                            quotable_id: report.id,
                                            quote: mr_quote_pool.sample)
     end
@@ -119,9 +119,9 @@ if MonthlyReport.none?
   }
 
   if aisha_user
-    # A handful of monthly reports for Aisha (recent months of history)
+    # A handful of workshop monthly reports for Aisha (recent months of history)
     8.times do |i|
-      create_monthly_report.call(
+      create_workshop_monthly_report.call(
         organization: aisha_org,
         created_by: aisha_user,
         date: (Date.today - i.months).beginning_of_month
@@ -132,7 +132,7 @@ if MonthlyReport.none?
     report_counts = [ 4, 3, 2, 1 ]
     report_counts.each_with_index do |count, batch|
       count.times do |i|
-        create_monthly_report.call(
+        create_workshop_monthly_report.call(
           organization: aisha_org,
           created_by: aisha_user,
           date: (Date.today - (i + batch * 2).months).beginning_of_month
@@ -141,16 +141,16 @@ if MonthlyReport.none?
     end
   end
 
-  # A few monthly reports for the admin user as well
+  # A few workshop monthly reports for the admin user as well
   admin_user = User.first
   if admin_user && admin_user != aisha_user
     3.times do
-      create_monthly_report.call(
+      create_workshop_monthly_report.call(
         organization: Organization.all.sample || aisha_org,
         created_by: admin_user,
         date: (Date.today - rand(1..30).months).beginning_of_month
       )
     end
   end
-  puts "  Created #{MonthlyReport.count} monthly reports total"
+  puts "  Created #{WorkshopMonthlyReport.count} workshop monthly reports total"
 end

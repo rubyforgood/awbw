@@ -1,47 +1,47 @@
 <% content_for(:page_bg_class, "admin-or-owner-or-member") %>
-<% children_total = @monthly_report.children_ongoing.to_i + @monthly_report.children_first_time.to_i %>
-<% teens_total    = @monthly_report.teens_ongoing.to_i + @monthly_report.teens_first_time.to_i %>
-<% adults_total   = @monthly_report.adults_ongoing.to_i + @monthly_report.adults_first_time.to_i %>
+<% children_total = @workshop_monthly_report.children_ongoing.to_i + @workshop_monthly_report.children_first_time.to_i %>
+<% teens_total    = @workshop_monthly_report.teens_ongoing.to_i + @workshop_monthly_report.teens_first_time.to_i %>
+<% adults_total   = @workshop_monthly_report.adults_ongoing.to_i + @workshop_monthly_report.adults_first_time.to_i %>
 
 <div class="<%= DomainTheme.bg_class_for(:workshop_logs) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
   <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
     <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-    <% if allowed_to?(:index?, MonthlyReport) %>
-      <%= link_to "My Monthly Reports", monthly_reports_path(created_by_id: current_user.id), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-      <%= link_to "All monthly reports", monthly_reports_path, class: "text-sm bg-blue-100 text-blue-700 hover:bg-blue-200 rounded px-2 py-1" %>
+    <% if allowed_to?(:index?, WorkshopMonthlyReport) %>
+      <%= link_to "My workshop monthly reports", workshop_monthly_reports_path(created_by_id: current_user.id), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <%= link_to "All workshop monthly reports", workshop_monthly_reports_path, class: "text-sm bg-blue-100 text-blue-700 hover:bg-blue-200 rounded px-2 py-1" %>
     <% end %>
-    <%= render "bookmarks/editable_bookmark_button", resource: @monthly_report %>
+    <%= render "bookmarks/editable_bookmark_button", resource: @workshop_monthly_report %>
   </div>
 
   <div class="space-y-6 rounded-lg bg-white p-6 shadow-md">
     <div class="mb-2 font-semibold text-gray-900">
-      <h1 class="text-primary font-display text-3xl tracking-tight"><%= @monthly_report.title %></h1>
+      <h1 class="text-primary font-display text-3xl tracking-tight"><%= @workshop_monthly_report.title %></h1>
     </div>
 
     <div class="border-primary/10 rounded-2xl border bg-gray-50 p-4 text-sm text-gray-600">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div>
           <span class="font-semibold text-gray-700">Author credit:</span>
-          <%= credited_author_edit_button(@monthly_report) %>
+          <%= credited_author_edit_button(@workshop_monthly_report) %>
         </div>
         <div>
           <span class="font-semibold text-gray-700">Organization:</span>
-          <% if @monthly_report.organization && allowed_to?(:show?, @monthly_report.organization) %>
-            <%= link_to @monthly_report.organization.name,
-                        organization_path(@monthly_report.organization),
+          <% if @workshop_monthly_report.organization && allowed_to?(:show?, @workshop_monthly_report.organization) %>
+            <%= link_to @workshop_monthly_report.organization.name,
+                        organization_path(@workshop_monthly_report.organization),
                         data: { turbo_frame: "_top" },
                         class: "inline-block px-3 py-1 rounded-md text-sm font-medium #{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.text_class_for(:organizations)} #{DomainTheme.bg_class_for(:organizations, intensity: 100, hover: true)}" %>
           <% else %>
-            <%= @monthly_report.organization&.name || "—" %>
+            <%= @workshop_monthly_report.organization&.name || "—" %>
           <% end %>
         </div>
         <div>
           <span class="font-semibold text-gray-700">Windows audience:</span>
-          <%= @monthly_report.windows_type&.short_name || "—" %>
+          <%= @workshop_monthly_report.windows_type&.short_name || "—" %>
         </div>
         <div>
           <span class="font-semibold text-gray-700">Report date:</span>
-          <%= @monthly_report.date&.strftime("%B %d, %Y") || "—" %>
+          <%= @workshop_monthly_report.date&.strftime("%B %d, %Y") || "—" %>
         </div>
       </div>
     </div>
@@ -66,26 +66,26 @@
           <!-- Ongoing -->
           <tr>
             <td class="px-4 py-2 font-medium text-gray-700">Ongoing Participants</td>
-            <td class="bg-blue-100 text-center"><%= display_count(@monthly_report.children_ongoing) %></td>
-            <td class="bg-blue-100 text-center"><%= display_count(@monthly_report.teens_ongoing) %></td>
-            <td class="bg-blue-100 text-center"><%= display_count(@monthly_report.adults_ongoing) %></td>
+            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.children_ongoing) %></td>
+            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.teens_ongoing) %></td>
+            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.adults_ongoing) %></td>
             <td class="bg-blue-200 text-center font-semibold">
-              <%= display_count(@monthly_report.children_ongoing.to_i +
-                                  @monthly_report.teens_ongoing.to_i +
-                                  @monthly_report.adults_ongoing.to_i) %>
+              <%= display_count(@workshop_monthly_report.children_ongoing.to_i +
+                                  @workshop_monthly_report.teens_ongoing.to_i +
+                                  @workshop_monthly_report.adults_ongoing.to_i) %>
             </td>
           </tr>
 
           <!-- First-time -->
           <tr>
             <td class="px-4 py-2 font-medium text-gray-700">First-Time Participants</td>
-            <td class="bg-green-100 text-center"><%= display_count(@monthly_report.children_first_time) %></td>
-            <td class="bg-green-100 text-center"><%= display_count(@monthly_report.teens_first_time) %></td>
-            <td class="bg-green-100 text-center"><%= display_count(@monthly_report.adults_first_time) %></td>
+            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.children_first_time) %></td>
+            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.teens_first_time) %></td>
+            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.adults_first_time) %></td>
             <td class="bg-green-200 text-center font-semibold">
-              <%= display_count(@monthly_report.children_first_time.to_i +
-                                  @monthly_report.teens_first_time.to_i +
-                                  @monthly_report.adults_first_time.to_i) %>
+              <%= display_count(@workshop_monthly_report.children_first_time.to_i +
+                                  @workshop_monthly_report.teens_first_time.to_i +
+                                  @workshop_monthly_report.adults_first_time.to_i) %>
             </td>
           </tr>
 
@@ -108,9 +108,9 @@
     <!-- Sectors -->
     <div>
       <h2 class="mb-2 text-lg font-semibold text-gray-800">Sectors</h2>
-      <% if @monthly_report.sectors.any? %>
+      <% if @workshop_monthly_report.sectors.any? %>
         <div class="flex flex-wrap gap-1">
-          <% @monthly_report.sectors.each do |sector| %>
+          <% @workshop_monthly_report.sectors.each do |sector| %>
             <%= render "sectors/tagging_label", sector: sector %>
           <% end %>
         </div>
@@ -135,19 +135,19 @@
     </div>
 
     <!-- Uploads -->
-    <% if @monthly_report.assets.any? %>
+    <% if @workshop_monthly_report.assets.any? %>
       <div>
         <h2 class="mb-2 text-lg font-semibold text-gray-800">Uploads</h2>
-        <%= render "assets/display_assets", resource: @monthly_report, link: true, align: :start %>
+        <%= render "assets/display_assets", resource: @workshop_monthly_report, link: true, align: :start %>
       </div>
     <% end %>
 
     <!-- Quotes -->
     <div class="space-y-3">
       <h2 class="mb-2 text-lg font-semibold text-gray-800">Quotes</h2>
-      <% if @monthly_report.quotes.any? %>
+      <% if @workshop_monthly_report.quotes.any? %>
         <div class="space-y-6">
-          <% @monthly_report.quotes.decorate.each do |quote| %>
+          <% @workshop_monthly_report.quotes.decorate.each do |quote| %>
             <div>
               <div class="relative rounded-2xl bg-gray-100 p-6 leading-relaxed italic">
                 <div class="text-lg font-semibold text-gray-700 italic">
