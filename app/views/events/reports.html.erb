@@ -51,6 +51,7 @@
       <%= render "events/status_summary_card", report: @program_status_report, period: @program_status_report.period_scope(@period),
                  title: "Program status", noun: "organization", tiles: "events/program_status_tiles",
                  chart_id: "program-status-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 #a855f7 ],
+                 footnote: "Organizations, judged by their FAs (facilitator affiliations) as of each training's start date.",
                  details_path: program_statuses_events_path(hub_to_report_params.merge(attendance_status: params[:attendance_status].presence).compact) %>
     </div>
   </div>

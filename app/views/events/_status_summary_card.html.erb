@@ -19,7 +19,7 @@
     <%= render tiles, metrics: metrics %>
     <p class="mb-3 text-xs text-gray-500">
       <%= pluralize(metrics.subject_count, "#{noun}-training") %> ·
-      <span class="font-medium text-gray-700"><%= metrics.distinct_subject_count %></span> distinct <%= noun.pluralize %>
+      <span class="font-medium text-gray-700"><%= metrics.distinct_subject_count %></span> distinct <%= noun.pluralize(metrics.distinct_subject_count) %>
     </p>
     <div class="mt-auto"
          data-controller="chart-tooltip-footer"
