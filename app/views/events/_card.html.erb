@@ -6,8 +6,13 @@
 <% on_home = controller_path.start_with?("home/") %>
 <% manages_event = allowed_to?(:dashboard?, event) %>
 <% card_button_size = "px-4 py-2 text-sm uppercase leading-tight font-telefon" %>
-<% register_size = manages_event ? "px-2 py-0.5 text-xs tracking-wide uppercase font-telefon" : card_button_size %>
-<% register_class = button_classes(:accent_outline, size: nil, extra: register_size) %>
+<%# Admins and owners get a quiet text link that only turns into a button on hover. %>
+<% register_label = manages_event ? "Register myself" : "Register" %>
+<% register_class = if manages_event
+     "admin-only inline-flex items-center rounded-lg border-2 border-transparent px-2 py-0.5 text-xs font-medium text-accent transition hover:border-accent hover:bg-accent hover:text-white"
+   else
+     button_classes(:accent_outline, size: nil, extra: card_button_size)
+   end %>
 
 <%= tag.div id: dom_id(event, :card),
             class: class_names(
@@ -82,18 +87,18 @@
           <% elsif !ended && event.published? && event.registerable? %>
             <% if user_signed_in? %>
               <% if event.object.one_click_for_signed_in? %>
-                <%= button_to "Register",
+                <%= button_to register_label,
                             event_registrant_registration_path(event_id: event),
                             data: { turbo: !event.object.cost_cents.to_i.positive? },
                             class: register_class %>
               <% else %>
-                <%= link_to "Register",
+                <%= link_to register_label,
                             new_event_public_registration_path(event),
                             data: { turbo_frame: "_top" },
                             class: register_class %>
               <% end %>
             <% elsif event.object.public_registration_enabled? && event.object.event_forms.registration.exists? %>
-              <%= link_to "Register",
+              <%= link_to register_label,
                           new_event_public_registration_path(event),
                           data: { turbo_frame: "_top" },
                           class: register_class %>

@@ -70,11 +70,11 @@ RSpec.describe "Events", type: :request do
         get events_path
       end
 
-      it "shows a Dashboard button with a smaller Register under it" do
+      it "shows a Dashboard button with a quiet Register myself link under it" do
         card = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(current_event, :card)}")
-        register = card.css("a, button, input[type=submit]").find { |el| (el.text.presence || el["value"]).to_s.strip == "Register" }
+        register = card.css("a, button, input[type=submit]").find { |el| (el.text.presence || el["value"]).to_s.strip == "Register myself" }
         expect(card.to_html).to include(dashboard_event_path(current_event))
-        expect(register["class"]).to include("text-xs")
+        expect(register["class"]).to include("border-transparent", "hover:bg-accent")
       end
 
       it "shows current published events as cards" do
