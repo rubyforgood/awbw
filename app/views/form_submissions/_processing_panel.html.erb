@@ -100,5 +100,15 @@
         <%= link_to "Create user", new_user_path(person_id: person.id), class: button_classes(:secondary_outline, extra: "whitespace-nowrap") %>
       <% end %>
     </div>
+    <% blocks = person.user&.decorate&.sign_in_blocks.to_a %>
+    <% if blocks.any? %>
+      <p class="mt-2 text-sm text-red-700">
+        <i class="fa-solid fa-lock text-xs"></i>
+        Their login is <%= blocks.to_sentence %>, so they can't sign in.
+        <%= link_to "Open their login", user_path(person.user, return_to: "form_submission", form_submission_id: submission.id),
+                    class: "font-medium underline", data: { turbo_frame: "_top" } %>
+        to reactivate it before re-inviting them.
+      </p>
+    <% end %>
   </div>
 </div>

@@ -470,6 +470,24 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).not_to include("Processing")
       end
 
+      it "flags a login that can't sign in, linking to it" do
+        user = create(:user, :locked, inactive: true)
+        person.update!(user: user)
+
+        get form_submission_path(submission)
+
+        expect(response.body).to include("Their login is deactivated and locked")
+        expect(response.body).to include(CGI.escapeHTML(user_path(user, return_to: "form_submission", form_submission_id: submission.id)))
+      end
+
+      it "doesn't flag a login that can sign in" do
+        person.update!(user: create(:user))
+
+        get form_submission_path(submission)
+
+        expect(response.body).not_to include("Their login is")
+      end
+
       it "shows the scenario, submitted organization, affiliations, and account status" do
         org_field = create(:form_field, form: form, name: "Organization name", field_identifier: "organization_name")
         create(:form_answer, form_submission: submission, form_field: org_field, submitted_answer: "New Org")
