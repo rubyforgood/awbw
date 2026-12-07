@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe ResourcePolicy, type: :policy do
   let(:admin_user)        { build_stubbed(:user, super_user: true) }
-  let(:regular_user)      { build_stubbed(:user, super_user: false) }
+  let(:regular_user)      { member_user(super_user: false) }
   let(:guest_user)        { nil }
 
   let(:public_resource) do

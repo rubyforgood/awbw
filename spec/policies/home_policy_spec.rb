@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe HomePolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, super_user: true }
-  let(:regular_user) { build_stubbed :user, super_user: false }
+  let(:regular_user) { member_user(super_user: false) }
 
   def policy_for(record: nil, user:)
     described_class.new(record, user: user)

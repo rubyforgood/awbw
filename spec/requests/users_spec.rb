@@ -50,7 +50,7 @@ RSpec.describe "/users", type: :request do
       end
 
       it "links each email to the user's show page, with no Edit or View buttons" do
-        user = create(:user, email: "row-link@example.com")
+        user = create(:user, :no_basic, email: "row-link@example.com")
 
         get users_url(search: "row-link"), headers: { "Turbo-Frame" => "users_results" }
 
@@ -81,7 +81,7 @@ RSpec.describe "/users", type: :request do
       end
 
       it "offers an invite to a super user without basic access, and a check once invited" do
-        uninvited_admin = create(:user, :admin, email: "admin-uninvited@example.com")
+        uninvited_admin = create(:user, :admin, :no_basic, email: "admin-uninvited@example.com")
         invited_admin = create(:user, :admin, email: "admin-invited@example.com")
         AccountRoles.grant!(invited_admin, :basic)
 
@@ -247,12 +247,12 @@ RSpec.describe "/users", type: :request do
       end
 
       it "offers Send email invite on the timeline for an account that was never invited" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: nil)
+        never_invited = create(:user, :no_basic, confirmed_at: nil, welcome_instructions_sent_at: nil)
 
-        get user_url(user)
+        get user_url(never_invited)
 
         html = Nokogiri::HTML(response.body)
-        expect(html.css("ol form[action^='#{send_invite_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
+        expect(html.css("ol form[action^='#{send_invite_user_path(never_invited)}'] button").map(&:text)).to eq([ "Send email invite" ])
       end
 
       it "offers Revoke all access on the timeline for an account with access" do
@@ -813,7 +813,7 @@ RSpec.describe "/users", type: :request do
   # SEND INVITATION
   # ---------------------------------------
   describe "POST /send_invite" do
-    let(:user) { create(:user, confirmed_at: nil) }
+    let(:user) { create(:user, :no_basic, confirmed_at: nil) }
 
     context "as admin" do
       before { sign_in admin }
@@ -863,7 +863,7 @@ RSpec.describe "/users", type: :request do
       end
 
       it "invites a super user who has no basic access" do
-        super_user = create(:user, super_user: true)
+        super_user = create(:user, :no_basic, super_user: true)
 
         expect {
           post send_invite_user_url(super_user)

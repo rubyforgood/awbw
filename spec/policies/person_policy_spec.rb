@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe PersonPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
-  let(:facilitator_user) { create(:user, :facilitator) }
+  let(:facilitator_user) { persisted_basic_user(:facilitator) }
   let(:owner_user) { build_stubbed(:user).tap { |user| allow(user).to receive(:basic_access?).and_return(true) } }
 
   let(:searchable_person) { build_stubbed(:person, profile_is_searchable: true, user: build_stubbed(:user)) }
@@ -616,7 +616,7 @@ RSpec.describe PersonPolicy, type: :policy do
   end
 
   describe "params_filter on CE-tied licenses" do
-    let(:owner) { create(:user, :with_person) }
+    let(:owner) { persisted_basic_user(:with_person) }
     let(:person) { owner.person }
     let(:locked) { create(:professional_license, person: person, kind: "LMFT") }
     let(:unlocked) { create(:professional_license, person: person, kind: "LCSW") }

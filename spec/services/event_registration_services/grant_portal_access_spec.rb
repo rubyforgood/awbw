@@ -32,7 +32,7 @@ RSpec.describe EventRegistrationServices::GrantPortalAccess do
   end
 
   it "does not grant a locked account" do
-    person = create(:person, email: "locked@example.com")
+    person = create(:person, :without_access, email: "locked@example.com")
     person.user.update!(locked_at: Time.current)
 
     expect(call(person).status).to eq(:locked)

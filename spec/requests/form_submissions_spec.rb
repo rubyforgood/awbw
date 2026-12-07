@@ -356,7 +356,7 @@ RSpec.describe "FormSubmissions", type: :request do
 
       it "shows the person's account status with an invite or create-user action" do
         no_account = create(:form_submission, person: create(:person, user: nil))
-        with_account = create(:form_submission)
+        with_account = create(:form_submission, person: create(:person, :without_access))
         with_account.person.user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: nil)
 
         get form_submissions_path, headers: frame_headers

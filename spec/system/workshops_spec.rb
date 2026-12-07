@@ -4,7 +4,7 @@ RSpec.describe "Workshops", type: :system do
   describe 'workshop index' do
     context "When user is logged in" do
       it 'User sees overview of workshops' do
-        sign_in(create(:user))
+        sign_in(create(:user, :member))
 
         create(:sector, :other)
         adult_window = create(:windows_type, :adult)
@@ -20,7 +20,7 @@ RSpec.describe "Workshops", type: :system do
       end
 
       it 'User can search for a workshop' do
-        user = create(:user)
+        user = create(:user, :member)
         sign_in(user)
 
         create(:sector, :other)
@@ -51,7 +51,7 @@ RSpec.describe "Workshops", type: :system do
       end
 
       it 'User clears checkbox and text filters and sees all results again' do
-        user = create(:user)
+        user = create(:user, :member)
         sign_in(user)
 
         sector = create(:sector, :published, name: "Health")
@@ -111,7 +111,7 @@ RSpec.describe "Workshops", type: :system do
   describe 'view workshops' do
     context "When user is logged in" do
       it "User sees workshop details" do
-        sign_in(create(:user))
+        sign_in(create(:user, :member))
 
         workshop = create(:workshop, :published, title: 'The best workshop in the world. This is a tribute.')
 
@@ -121,7 +121,7 @@ RSpec.describe "Workshops", type: :system do
       end
 
       it "Gallery images link to full-size in a new tab" do
-        sign_in(create(:user))
+        sign_in(create(:user, :member))
 
         workshop = create(:workshop, :published)
         create(:gallery_asset, :with_file, owner: workshop)
@@ -140,7 +140,7 @@ RSpec.describe "Workshops", type: :system do
       end
 
       it "hides the gallery section when there are no gallery images" do
-        sign_in(create(:user))
+        sign_in(create(:user, :member))
 
         workshop = create(:workshop, :published)
         create(:primary_asset, :with_file, owner: workshop)
@@ -151,7 +151,7 @@ RSpec.describe "Workshops", type: :system do
       end
 
       it "does not show the primary image in the gallery" do
-        sign_in(create(:user))
+        sign_in(create(:user, :member))
 
         workshop = create(:workshop, :published)
         create(:primary_asset, :with_file, owner: workshop)

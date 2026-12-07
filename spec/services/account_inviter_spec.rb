@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe AccountInviter do
   it "grants basic, issues a code, and queues the invite email" do
-    user = create(:user)
+    user = create(:user, :no_basic)
     sender = create(:user, :admin)
 
     expect {

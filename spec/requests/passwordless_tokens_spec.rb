@@ -45,7 +45,7 @@ RSpec.describe "Passwordless tokens", type: :request do
     end
 
     it "does not issue a token to a user without access" do
-      no_access = create(:user)
+      no_access = create(:user, :no_basic)
 
       expect {
         post passwordless_tokens_path, params: { email: no_access.email }

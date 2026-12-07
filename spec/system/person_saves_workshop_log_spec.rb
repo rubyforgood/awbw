@@ -58,7 +58,7 @@ RSpec.describe "Saving a workshop log", type: :system do
   describe "as a regular user" do
     include_context "workshop log form setup"
 
-    let(:user) { create(:user) }
+    let(:user) { create(:user, :member) }
     let(:person) { create(:person, user: user) }
 
     before do

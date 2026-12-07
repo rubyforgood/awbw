@@ -152,7 +152,7 @@ RSpec.describe User do
   end
 
   describe "#basic_access?" do
-    let(:user) { create(:user) }
+    let(:user) { create(:user, :no_basic) }
 
     it "is true with an active basic role" do
       AccountRoles.grant!(user, :basic)
@@ -172,20 +172,20 @@ RSpec.describe User do
     end
 
     it "is false for a super user until the invite grants basic" do
-      expect(create(:user, :admin).basic_access?).to be(false)
+      expect(create(:user, :admin, :no_basic).basic_access?).to be(false)
     end
   end
 
   describe ".invited" do
     it "includes active basic holders and excludes ended or ungranted accounts" do
-      granted = create(:user)
+      granted = create(:user, :no_basic)
       AccountRoles.grant!(granted, :basic)
 
-      revoked = create(:user)
+      revoked = create(:user, :no_basic)
       AccountRoles.grant!(revoked, :basic)
       AccountRoles.end!(revoked, :basic, reason: "revoked")
 
-      create(:user)
+      create(:user, :no_basic)
 
       expect(User.invited).to contain_exactly(granted)
     end
@@ -193,7 +193,7 @@ RSpec.describe User do
 
   describe "#can_receive_sign_in_link?" do
     it "requires basic access" do
-      user = create(:user)
+      user = create(:user, :no_basic)
 
       expect(user.can_receive_sign_in_link?).to be(false)
 
@@ -371,7 +371,7 @@ RSpec.describe User do
 
   describe "#valid_for_authentication?" do
     let(:password) { "MyString" }
-    let(:user) { create(:user, password: password) }
+    let(:user) { create(:user, :no_basic, password: password) }
 
     it "accepts an account with basic access" do
       AccountRoles.grant!(user, :basic)
@@ -425,10 +425,10 @@ RSpec.describe User do
   end
 
   describe '.search_by_params' do
-    let!(:admin_user) { create(:user, email: 'alice@example.com', super_user: true) }
-    let!(:regular_user) { create(:user, email: 'bob@example.com', super_user: false) }
-    let!(:inactive_user) { create(:user, email: 'carol@example.com', inactive: true) }
-    let!(:locked_user) { create(:user, email: 'dave@example.com', locked_at: Time.current) }
+    let!(:admin_user) { create(:user, :no_basic, email: 'alice@example.com', super_user: true) }
+    let!(:regular_user) { create(:user, :no_basic, email: 'bob@example.com', super_user: false) }
+    let!(:inactive_user) { create(:user, :no_basic, email: 'carol@example.com', inactive: true) }
+    let!(:locked_user) { create(:user, :no_basic, email: 'dave@example.com', locked_at: Time.current) }
 
     it 'returns all when no params' do
       results = User.search_by_params({})
@@ -492,9 +492,9 @@ RSpec.describe User do
     end
 
     context 'with and without basic access' do
-      let!(:basic_user) { create(:user, confirmed_at: nil) }
-      let!(:revoked_user) { create(:user) }
-      let!(:no_access_user) { create(:user, confirmed_at: nil) }
+      let!(:basic_user) { create(:user, :no_basic, confirmed_at: nil) }
+      let!(:revoked_user) { create(:user, :no_basic) }
+      let!(:no_access_user) { create(:user, :no_basic, confirmed_at: nil) }
 
       before do
         AccountRoles.grant!(basic_user, :basic)

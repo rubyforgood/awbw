@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "/stories", type: :request do
   let(:admin)        { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
 
   let(:windows_type) { create(:windows_type) }
   let(:workshop)     { create(:workshop) }

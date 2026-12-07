@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "/workshop_logs", type: :request do
   include ActiveJob::TestHelper
 
-  let(:user)         { create(:user) }
+  let(:user)         { create(:user, :member) }
   let(:windows_type) { create(:windows_type) }
   let(:workshop)     { create(:workshop) }
   let(:organization) { create(:organization) }

@@ -6,7 +6,7 @@ class BookmarkPolicy < ApplicationPolicy
   end
 
   def personal?
-    authenticated?
+    admin? || member?
   end
 
   def tally?
@@ -14,14 +14,14 @@ class BookmarkPolicy < ApplicationPolicy
   end
 
   def create?
-    authenticated?
+    admin? || member?
   end
 
   def update?
     if record
       admin? || owner?
     else
-      authenticated?
+      admin? || member?
     end
   end
 

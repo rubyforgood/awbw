@@ -72,7 +72,7 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
     end
 
     context "send_invite" do
-      let(:person) { create(:person) }
+      let(:person) { create(:person, :without_access) }
       let(:registration) { create(:event_registration, event: event, registrant: person) }
 
       it "sends a sign-in invite to existing user" do
@@ -318,7 +318,7 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
     end
 
     context "send_invite without create_user for unconfirmed user" do
-      let(:person) { create(:person) }
+      let(:person) { create(:person, :without_access) }
       let(:registration) { create(:event_registration, event: event, registrant: person) }
 
       it "sends invite to existing unconfirmed user" do

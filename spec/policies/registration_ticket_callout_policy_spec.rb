@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe RegistrationTicketCalloutPolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, :admin }
   let(:regular_user) { build_stubbed :user }
-  let(:owner) { build_stubbed :user }
+  let(:owner) { basic_user }
   let(:event) { build_stubbed :event, :unpublished, created_by: owner }
   let(:callout) { build_stubbed :registration_ticket_callout, event: event }
 

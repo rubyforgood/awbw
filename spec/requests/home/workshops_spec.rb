@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "/home/workshops", type: :request do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :member) }
   let!(:windows_type) { create(:windows_type) }
 
   before { sign_in user }

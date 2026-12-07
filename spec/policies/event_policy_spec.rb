@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe EventPolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, :admin }
-  let(:regular_user) { build_stubbed :user }
+  let(:regular_user) { member_user }
   let(:published_event) { build_stubbed :event, :published }
   let(:public_event) { build_stubbed :event, publicly_visible: true  }
   let(:unpublished_event) { build_stubbed :event, :unpublished }
@@ -99,7 +99,7 @@ RSpec.describe EventPolicy, type: :policy do
       end
 
       context "with a facilitator who didn't register" do
-        let(:facilitator) { create(:user, :facilitator) }
+        let(:facilitator) { persisted_member_user(:facilitator) }
 
         it "allows a published event" do
           expect(policy_for(record: create(:event, :published, :ended), user: facilitator)).to be_allowed_to(:show?)
@@ -472,7 +472,7 @@ RSpec.describe EventPolicy, type: :policy do
   # The report suite's rows: what the viewer may aggregate over, regardless of the
   # filter params they send.
   describe "relation_scope(:reportable)" do
-    let!(:owner) { create(:user) }
+    let!(:owner) { persisted_basic_user }
     let!(:owned) { create(:event, created_by: owner) }
     let!(:other) { create(:event) }
 
@@ -499,7 +499,7 @@ RSpec.describe EventPolicy, type: :policy do
   end
 
   describe "#cross_event_reports?" do
-    let!(:owner) { create(:user) }
+    let!(:owner) { persisted_basic_user }
 
     before { create(:event, created_by: owner) }
 

@@ -23,7 +23,7 @@ RSpec.describe PersonInviter do
     end
 
     it "invites an existing unconfirmed user without creating a second account" do
-      person = create(:person, user: create(:user, :unconfirmed, email: "pending@example.com"))
+      person = create(:person, user: create(:user, :unconfirmed, :no_basic, email: "pending@example.com"))
 
       expect {
         result = described_class.call(person: person, sender: sender)
@@ -33,7 +33,7 @@ RSpec.describe PersonInviter do
     end
 
     it "forwards the bulk flag" do
-      user = create(:user, :unconfirmed, email: "pending@example.com")
+      user = create(:user, :unconfirmed, :no_basic, email: "pending@example.com")
       person = create(:person, user: user)
 
       expect(AccountInviter).to receive(:call).with(user, sender: sender, bulk: true)
@@ -53,7 +53,7 @@ RSpec.describe PersonInviter do
     end
 
     it "invites a confirmed person who does not have access yet" do
-      person = create(:person) # factory associates a confirmed user
+      person = create(:person, :without_access) # factory associates a confirmed user
 
       expect {
         result = described_class.call(person: person, sender: sender)
@@ -62,7 +62,7 @@ RSpec.describe PersonInviter do
     end
 
     it "invites a super user who has not been granted basic access" do
-      person = create(:person)
+      person = create(:person, :without_access)
       person.user.update!(super_user: true)
 
       expect {

@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Taggings multiselect filter', type: :system, js: true do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :member) }
   let!(:person) { create(:person, user: user) }
 
   # Create sectors

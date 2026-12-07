@@ -56,7 +56,7 @@ RSpec.describe "users/show", type: :view do
   context "when user is unconfirmed" do
     let(:admin) { create(:user, :admin) }
     let(:unconfirmed_user) do
-      create(:user, :unconfirmed, email: "unconfirmed@example.com")
+      create(:user, :unconfirmed, :no_basic, email: "unconfirmed@example.com")
     end
 
     before do
@@ -91,6 +91,7 @@ RSpec.describe "users/show", type: :view do
 
   context "when user is confirmed without access" do
     let(:admin) { create(:user, :admin) }
+    let(:user) { create(:user, :no_basic) }
 
     before do
       assign(:user, user)

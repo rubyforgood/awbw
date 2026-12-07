@@ -155,6 +155,14 @@ RSpec.describe "/workshop_ideas", type: :request do
         post workshop_ideas_path, params: { workshop_idea: valid_attributes }
       end
 
+      it "does not create and returns 422 with invalid params" do
+        expect {
+          post workshop_ideas_path, params: { workshop_idea: invalid_attributes }
+        }.not_to change(WorkshopIdea, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
       it "handles RecordNotUnique gracefully" do
         allow_any_instance_of(WorkshopIdea).to receive(:save).and_raise(
           ActiveRecord::RecordNotUnique.new("Duplicate entry")
@@ -293,43 +301,13 @@ RSpec.describe "/workshop_ideas", type: :request do
     end
 
     describe "POST /create" do
-      context "with valid params" do
-        it "creates a WorkshopIdea" do
-          expect {
-            post workshop_ideas_path,
-                 params: { workshop_idea: valid_attributes }
-          }.to change(WorkshopIdea, :count).by(1)
-        end
+      it "is admin-only until stakeholders are ready" do
+        expect {
+          post workshop_ideas_path,
+               params: { workshop_idea: valid_attributes }
+        }.not_to change(WorkshopIdea, :count)
 
-        it "creates a WorkshopIdea with an organization" do
-          org = create(:organization)
-          expect {
-            post workshop_ideas_path,
-                 params: { workshop_idea: valid_attributes.merge(organization_id: org.id) }
-          }.to change(WorkshopIdea, :count).by(1)
-
-          expect(WorkshopIdea.last.organization).to eq(org)
-        end
-
-        it "creates a WorkshopIdea without an organization" do
-          expect {
-            post workshop_ideas_path,
-                 params: { workshop_idea: valid_attributes.merge(organization_id: "") }
-          }.to change(WorkshopIdea, :count).by(1)
-
-          expect(WorkshopIdea.last.organization).to be_nil
-        end
-      end
-
-      context "with invalid params" do
-        it "does not create and returns 422" do
-          expect {
-            post workshop_ideas_path,
-                 params: { workshop_idea: invalid_attributes }
-          }.not_to change(WorkshopIdea, :count)
-
-          expect(response).to have_http_status(:unprocessable_content)
-        end
+        expect(response).to redirect_to(root_path)
       end
     end
 

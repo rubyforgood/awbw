@@ -7,7 +7,7 @@ RSpec.describe BulkInviteService do
 
   describe ".call" do
     it "delegates to a new instance" do
-      user = create(:user, :unconfirmed)
+      user = create(:user, :unconfirmed, :no_basic)
       results = described_class.call(ids: [ user.id ], dry_run: true)
 
       expect(results[:missing_ids]).to be_empty
@@ -27,7 +27,7 @@ RSpec.describe BulkInviteService do
 
     context "with dry_run" do
       it "does not grant access or enqueue mail" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
 
         expect {
           described_class.call(ids: [ user.id ], dry_run: true)
@@ -39,7 +39,7 @@ RSpec.describe BulkInviteService do
       end
 
       it "returns user IDs that would be sent in dry_run_would_send" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
         results = described_class.call(ids: [ user.id ], dry_run: true)
 
         expect(results[:dry_run_would_send_ids]).to eq([ user.id ])
@@ -50,7 +50,7 @@ RSpec.describe BulkInviteService do
 
     context "with valid users" do
       it "grants basic and issues a sign-in code" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
         described_class.call(ids: [ user.id ])
 
         user.reload
@@ -59,7 +59,7 @@ RSpec.describe BulkInviteService do
       end
 
       it "enqueues the sign-in email per user" do
-        users = create_list(:user, 3, :unconfirmed)
+        users = create_list(:user, 3, :unconfirmed, :no_basic)
 
         expect {
           described_class.call(ids: users.map(&:id))
@@ -67,14 +67,14 @@ RSpec.describe BulkInviteService do
       end
 
       it "returns sent user IDs in results" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
         results = described_class.call(ids: [ user.id ])
 
         expect(results[:sent_ids]).to eq([ user.id ])
       end
 
       it "threads the sender through for attribution" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
         sender = create(:user)
 
         expect(AccountInviter).to receive(:call).with(user, sender: sender, bulk: true)
@@ -83,7 +83,7 @@ RSpec.describe BulkInviteService do
       end
 
       it "passes a nil sender when none is given" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
 
         expect(AccountInviter).to receive(:call).with(user, sender: nil, bulk: true)
 
@@ -94,7 +94,7 @@ RSpec.describe BulkInviteService do
     context "with users who already have portal access" do
       it "skips them and reports them" do
         invited_user = create(:user)
-        uninvited_user = create(:user, :unconfirmed)
+        uninvited_user = create(:user, :unconfirmed, :no_basic)
         AccountRoles.grant!(invited_user, :basic)
 
         results = described_class.call(ids: [ invited_user.id, uninvited_user.id ])
@@ -113,7 +113,7 @@ RSpec.describe BulkInviteService do
       end
 
       it "sends to a super user who has no basic access" do
-        super_user = create(:user, super_user: true)
+        super_user = create(:user, :no_basic, super_user: true)
 
         results = described_class.call(ids: [ super_user.id ])
 
@@ -124,7 +124,7 @@ RSpec.describe BulkInviteService do
 
     context "with a mix of valid and invalid IDs" do
       it "reports missing IDs and still processes valid ones" do
-        user = create(:user, :unconfirmed)
+        user = create(:user, :unconfirmed, :no_basic)
         results = described_class.call(ids: [ user.id, 999_999 ])
 
         expect(results[:missing_ids]).to eq([ 999_999 ])
@@ -134,7 +134,7 @@ RSpec.describe BulkInviteService do
 
     context "when a user fails" do
       it "records the failure and continues processing remaining users" do
-        bad_user, good_user = create_list(:user, 2, :unconfirmed)
+        bad_user, good_user = create_list(:user, 2, :unconfirmed, :no_basic)
 
         call_count = 0
         allow(AccountInviter).to receive(:call).and_wrap_original do |method, *args, **kwargs|
@@ -151,7 +151,7 @@ RSpec.describe BulkInviteService do
       end
 
       it "does not roll back other users' transactions" do
-        bad_user, good_user = create_list(:user, 2, :unconfirmed)
+        bad_user, good_user = create_list(:user, 2, :unconfirmed, :no_basic)
 
         call_count = 0
         allow(AccountInviter).to receive(:call).and_wrap_original do |method, *args, **kwargs|

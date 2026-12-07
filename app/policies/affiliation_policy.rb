@@ -18,8 +18,6 @@ class AffiliationPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    if authenticated?
-      relation.active
-    end
+    basic? ? relation.active : relation.none
   end
 end

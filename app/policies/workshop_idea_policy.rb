@@ -6,12 +6,11 @@ class WorkshopIdeaPolicy < ApplicationPolicy
   end
 
   def new?
-    # authenticated?
     admin? # Temp block until stakeholders are ready
   end
 
   def create?
-    authenticated?
+    admin? # Temp block until stakeholders are ready
   end
 
   def update?

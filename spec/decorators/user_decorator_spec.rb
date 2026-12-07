@@ -218,7 +218,7 @@ RSpec.describe UserDecorator do
     end
 
     it "keeps an admin change ahead of steps not reached yet" do
-      user = create(:user, :unconfirmed, created_at: Time.zone.local(2026, 10, 3, 12))
+      user = create(:user, :unconfirmed, :no_basic, created_at: Time.zone.local(2026, 10, 3, 12))
       create(:ahoy_event, name: "auth.admin_granted", time: Time.zone.local(2026, 10, 4, 12),
                           properties: { resource_type: "User", resource_id: user.id })
 

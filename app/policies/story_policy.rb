@@ -8,7 +8,7 @@ class StoryPolicy < ApplicationPolicy
   def show?
     return true if admin? || own_story?
     return false if record.funder_only?
-    record.publicly_visible? || (authenticated? && record.published?)
+    record.publicly_visible? || (member? && record.published?)
   end
 
   # Bulk import from a WordPress export CSV — admins only.
@@ -17,7 +17,7 @@ class StoryPolicy < ApplicationPolicy
   end
 
   def search?
-    authenticated?
+    admin? || member?
   end
 
   # Scoping
@@ -39,7 +39,7 @@ class StoryPolicy < ApplicationPolicy
 
   def viewable(relation)
     scope = relation.not_funder_only
-    authenticated? ? scope.published : scope.publicly_visible
+    member? ? scope.published : scope.publicly_visible
   end
 
   # A spotlight is not an author credit, so anonymity never hides it.

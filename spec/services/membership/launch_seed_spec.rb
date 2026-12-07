@@ -92,11 +92,11 @@ RSpec.describe Membership::LaunchSeed do
     it "skips active facilitators without portal access and reports why" do
       no_user = create(:person, :without_user)
       unconfirmed = create(:person, :without_user)
-      create(:user, :unconfirmed, person: unconfirmed)
+      create(:user, :unconfirmed, :no_basic, person: unconfirmed)
       locked = create(:person, :without_user)
-      create(:user, :locked, person: locked)
+      create(:user, :locked, :no_basic, person: locked)
       inactive = create(:person, :without_user)
-      create(:user, person: inactive, inactive: true)
+      create(:user, :no_basic, person: inactive, inactive: true)
 
       [ no_user, unconfirmed, locked, inactive ].each do |person|
         facilitator(person:, organization: zero_org)

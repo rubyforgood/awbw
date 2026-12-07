@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe MembershipInvoicePolicy, type: :policy do
   let(:owner) { create(:user, :with_person, :invited) }
-  let(:non_basic_owner) { create(:user, :with_person) }
+  let(:non_basic_owner) { create(:user, :with_person, :no_basic) }
   let(:admin) { create(:user, :admin) }
   let(:other) { create(:user, :with_person) }
   let(:membership) { create(:membership, person: owner.person) }

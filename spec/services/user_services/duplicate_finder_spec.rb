@@ -18,7 +18,7 @@ RSpec.describe UserServices::DuplicateFinder do
     it "leads with an invited login over a more recently updated uninvited one" do
       person = create(:person, user: nil)
       usable = create(:user, :invited, person: person, updated_at: 1.week.ago)
-      uninvited = create(:user, :unconfirmed, person: person, updated_at: 1.hour.ago)
+      uninvited = create(:user, :unconfirmed, :no_basic, person: person, updated_at: 1.hour.ago)
 
       expect(described_class.new.groups.first.records).to eq([ usable, uninvited ])
     end

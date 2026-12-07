@@ -31,6 +31,11 @@ FactoryBot.define do
     trait :invited do
       after(:create) { |person| AccountRoles.grant!(person.user, :basic) if person.user }
     end
+
+    # An account row that exists but has not been granted portal access.
+    trait :without_access do
+      user { email.present? ? association(:user, :no_basic, email: email) : association(:user, :no_basic) }
+    end
   end
 
   factory :person_without_audit, parent: :person do

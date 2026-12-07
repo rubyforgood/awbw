@@ -77,7 +77,7 @@ RSpec.describe UserPolicy, type: :policy do
     end
 
     it "denies an account without basic access" do
-      user = create(:user)
+      user = create(:user, :no_basic)
 
       expect(policy_for(record: user, user: user)).not_to be_allowed_to(:change_password?)
       expect(policy_for(record: user, user: user)).not_to be_allowed_to(:update_password?)
