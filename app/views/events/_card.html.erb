@@ -56,7 +56,8 @@
       </div>
 
       <!-- Actions -->
-      <% show_dashboard = !on_home && allowed_to?(:dashboard?, event) %>
+      <% manages_event = allowed_to?(:dashboard?, event) %>
+      <% show_dashboard = !on_home && manages_event %>
       <div class="flex shrink-0 flex-col items-end gap-1.5">
         <% if show_dashboard && local_assigns[:unreconciled_count].to_i.positive? %>
           <%= render "events/unreconciled_chip", event: event, count: unreconciled_count %>
@@ -85,7 +86,7 @@
                           data: { turbo_frame: "_top" },
                           class: button_classes(:success, size: nil, extra: card_button_size) %>
             <% end %>
-          <% elsif !ended && event.published? && event.registerable? %>
+          <% elsif !manages_event && !ended && event.published? && event.registerable? %>
             <% if user_signed_in? %>
               <% if event.object.one_click_for_signed_in? %>
                 <%= button_to "Register",

@@ -70,6 +70,12 @@ RSpec.describe "Events", type: :request do
         get events_path
       end
 
+      it "shows a Dashboard button instead of Register on open events" do
+        expect(response.body).to include(dashboard_event_path(current_event))
+        expect(response.body).not_to include(new_event_public_registration_path(current_event))
+        expect(response.body).not_to include(event_registrant_registration_path(event_id: current_event.id))
+      end
+
       it "shows current published events as cards" do
         expect(response.body).to include(ActionView::RecordIdentifier.dom_id(current_event, :card))
       end
