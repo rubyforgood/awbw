@@ -22,6 +22,10 @@
         <dd>
           <% if @user.nil? %>
             <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">No user account</span>
+          <% elsif @user.basic_revoked_at.present? %>
+            <span class="inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Revoked</span>
+          <% elsif @user.locked_at.present? %>
+            <span class="inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Locked</span>
           <% elsif !@user.basic_access? %>
             <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Not invited</span>
           <% elsif @user.confirmed_at.present? %>
@@ -41,7 +45,14 @@
 
       <p class="text-sm font-medium text-gray-700">Optional follow-up actions:</p>
 
-      <% if @user.nil? && @person.preferred_email.present? %>
+      <% email_conflict = person_email_account_conflict(@person) %>
+
+      <% if @user.nil? && email_conflict %>
+        <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+          <p class="font-medium">This email belongs to another account</p>
+          <p class="mt-1">Update <%= link_to "the person's email", edit_person_path(@person), class: "underline" %> to a unique address, then create their user and send the invite.</p>
+        </div>
+      <% elsif @user.nil? && @person.preferred_email.present? %>
         <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
           <%= check_box_tag :create_user, "1", false, class: "mt-0.5" %>
           <div>
@@ -51,7 +62,7 @@
         </label>
       <% end %>
 
-      <% if @user.nil? || !@user.basic_access? %>
+      <% if (@user.nil? && email_conflict.nil? && @person.preferred_email.present?) || (@user.present? && !@user.basic_access? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) %>
         <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
           <%= check_box_tag :send_invite, "1", false, class: "mt-0.5" %>
           <div>

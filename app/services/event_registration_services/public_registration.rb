@@ -93,6 +93,8 @@ module EventRegistrationServices
           form_params: @form_params
         )
 
+        GrantPortalAccess.call(person: person)
+
         if existing
           before_resubmission = ResubmissionChanges.snapshot(existing)
           existing.update!(scholarship_requested: true) if @scholarship_requested

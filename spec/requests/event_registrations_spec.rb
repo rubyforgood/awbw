@@ -544,6 +544,16 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(response).to redirect_to(confirm_event_registration_path(registration, return_to: "registrants"))
       end
 
+      it "gives the registrant a user account with basic access" do
+        person = create(:person, :without_user, email: "admin-created@example.com")
+
+        post event_registrations_path,
+             params: { event_registration: { event_id: event.id, registrant_id: person.id } }
+
+        expect(person.reload.user).to be_present
+        expect(person.user.basic_access?).to be(true)
+      end
+
       it "handles a concurrent duplicate insert without raising" do
         # Simulate the race where two requests both pass the uniqueness
         # validation before either inserts, so the DB unique index rejects the

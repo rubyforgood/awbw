@@ -422,6 +422,18 @@
                 <td class="hidden px-4 py-2 text-center align-top" data-column-toggle-col="confirmed">
                   <% if person.user.present? %>
                     <%= render "users/confirmed_status", user: person.user, invite_params: {} %>
+                  <% elsif (conflict = person_email_account_conflict(person)) %>
+                    <%= link_to edit_person_path(person),
+                                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                                title: "This email belongs to #{conflict.email}. Update the person's email, then create a user.",
+                                data: { turbo_frame: "_top" } do %>
+                      <i class="fa-solid fa-triangle-exclamation text-warning"></i> Email on another account
+                    <% end %>
+                  <% elsif person.preferred_email.blank? %>
+                    <%= link_to "No email",
+                                edit_person_path(person),
+                                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                                data: { turbo_frame: "_top" } %>
                   <% else %>
                     <%= link_to "Create user",
                                 new_user_path(person_id: person.id),

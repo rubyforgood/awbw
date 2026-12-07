@@ -82,6 +82,10 @@ class EventRegistrationsController < ApplicationController
     authorize! @event_registration
 
     if @event_registration.save
+      EventRegistrationServices::GrantPortalAccess.call(
+        person: @event_registration.registrant
+      )
+
       respond_to do |format|
         format.html {
           redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
