@@ -63,6 +63,13 @@
           <%= render "events/unreconciled_chip", event: event, count: unreconciled_count %>
         <% end %>
 
+        <% if show_dashboard %>
+          <%= link_to "Dashboard",
+                      dashboard_event_path(event),
+                      data: { turbo_frame: "_top" },
+                      class: admin_button_classes(size: nil, extra: card_button_size) %>
+        <% end %>
+
         <% if ended %>
           <span class="text-sm text-gray-500 italic">Event ended</span>
         <% elsif !registered && !event.published? %>
@@ -72,13 +79,6 @@
         <% end %>
 
         <div class="flex flex-col items-end gap-1.5">
-          <% if show_dashboard %>
-            <%= link_to "Dashboard",
-                        dashboard_event_path(event),
-                        data: { turbo_frame: "_top" },
-                        class: admin_button_classes(size: nil, extra: card_button_size) %>
-          <% end %>
-
           <% if registered %>
             <% registration = event.active_registration_for(current_user.person) %>
             <% if registration&.slug.present? %>
