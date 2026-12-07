@@ -1,0 +1,13 @@
+name: "Show all events from past 12 months on events index"
+area: events
+display_status: admin_facing
+released_on: 2026-12-06
+pr_number: 3064
+summary: >-
+  Everyone who can see an event now sees it from when it's posted until 12 months
+  after it ends, even once registration closes. Closed and ended events are marked,
+  with no way to register; registrants keep their "View ticket" button.
+pro_tips:
+  - "Admins: after 12 months an ended event moves to the \"Drafts and events over 12 months old\" list."
+  - "Logged-out visitors only see events that are publicly visible."
+  - "Event pages hide the registration close date once the event has ended."

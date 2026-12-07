@@ -972,6 +972,17 @@ RSpec.describe "Events::Registrations", type: :request do
   describe "POST /events/:event_id/registrations" do
     let(:event) { create(:event, cost_cents: 0) }
 
+    context "when the event has ended" do
+      let(:event) { create(:event, :published, :ended, cost_cents: 0) }
+
+      it "does not register" do
+        expect {
+          post event_registrant_registration_path(event_id: event.id)
+        }.not_to change(EventRegistration, :count)
+        expect(response).to redirect_to(event_path(event))
+      end
+    end
+
     context "with credit card payment" do
       let(:event) { create(:event, cost_cents: 15_00) }
       let(:fake_session) { double(url: "https://checkout.stripe.com/test", id: "cs_test_123") }
