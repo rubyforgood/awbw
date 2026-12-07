@@ -26,7 +26,7 @@
          data-chart-tooltip-footer-chart-id-value="<%= chart_id %>"
          data-chart-tooltip-footer-total-value="true">
       <%= column_chart report.chart_series, id: chart_id, stacked: true, thousands: ",",
-            colors: chart_colors, height: "120px", legend: false,
+            colors: chart_colors, height: "160px", legend: false,
             library: { borderRadius: 3 } %>
     </div>
     <% if local_assigns[:footnote] %>
