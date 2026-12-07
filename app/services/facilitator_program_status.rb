@@ -7,8 +7,8 @@ class FacilitatorProgramStatus
 
   # Reads the already-loaded affiliations, so a page can classify many orgs
   # without an N+1.
-  def self.for(organization, as_of: nil)
-    new(organization.affiliations, as_of: as_of)
+  def self.for(record, as_of: nil)
+    new(record.affiliations, as_of: as_of)
   end
 
   attr_reader :as_of

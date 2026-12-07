@@ -7,6 +7,7 @@
 # #distinct_status_counts counts it once for the period, at its earliest training.
 class EventProgramStatusReport
   STATUSES = FacilitatorProgramStatus::STATUSES
+  STATUS_LABELS = { new: "New", ongoing: "Ongoing", reinstated: "Reinstated" }.freeze
 
   # One training's organizations and their statuses, keyed by organization id.
   Column = Struct.new(:event, :statuses, keyword_init: true) do
@@ -78,15 +79,15 @@ class EventProgramStatusReport
     @featured_year_value = featured_year
   end
 
-  # Loads every training's org links, then those orgs with their affiliations, and
+  # Loads every training's links, then those records with their affiliations, and
   # classifies in memory — a fixed number of queries however many trainings.
   def columns
     @columns ||= begin
-      links = organization_ids_by_event
-      organizations = Organization.where(id: links.values.flatten.uniq).includes(:affiliations).index_by(&:id)
+      links = subject_ids_by_event
+      subjects = subject_class.where(id: links.values.flatten.uniq).includes(:affiliations).index_by(&:id)
       @events.map do |event|
-        statuses = (links[event.id] || []).to_h do |organization_id|
-          [ organization_id, organizations.fetch(organization_id).facilitator_program_status(as_of: event.starts_on) ]
+        statuses = (links[event.id] || []).to_h do |subject_id|
+          [ subject_id, FacilitatorProgramStatus.for(subjects.fetch(subject_id), as_of: event.starts_on) ]
         end
         Column.new(event: event, statuses: statuses)
       end
@@ -99,7 +100,7 @@ class EventProgramStatusReport
   def years
     @years ||= columns
       .group_by(&:year)
-      .map { |year, year_columns| YearGroup.new(year: year, columns: sorted(year_columns), in_progress: year == @current_year) }
+      .map { |year, year_columns| self.class::YearGroup.new(year: year, columns: sorted(year_columns), in_progress: year == @current_year) }
       .sort_by { |group| [ group.year ? 0 : 1, -(group.year || 0) ] }
   end
 
@@ -110,7 +111,7 @@ class EventProgramStatusReport
   end
 
   def all_trainings_group
-    @all_trainings_group ||= YearGroup.new(year: nil, columns: columns, in_progress: false)
+    @all_trainings_group ||= self.class::YearGroup.new(year: nil, columns: columns, in_progress: false)
   end
 
   # The most recent year older than the featured one, for a year-over-year delta.
@@ -122,26 +123,29 @@ class EventProgramStatusReport
   # Stacked-column series by year, oldest to newest, for the hub card's mini chart.
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
-    {
-      "New" => :new_count,
-      "Ongoing" => :ongoing_count,
-      "Reinstated" => :reinstated_count
-    }.map do |name, attribute|
-      { name: name, data: ascending.map { |group| [ group.year.to_s, group.public_send(attribute) ] } }
+    self.class::STATUS_LABELS.map do |status, name|
+      { name: name, data: ascending.map { |group| [ group.year.to_s, group.public_send(:"#{status}_count") ] } }
     end
   end
 
   private
 
-  def organization_ids_by_event
+  def subject_class = Organization
+
+  def subject_ids_by_event
+    pairs_by_event(
+      EventRegistrationOrganization.joins(:event_registration).merge(registrations),
+      :organization_id
+    )
+  end
+
+  def pairs_by_event(scope, subject_column)
     event_ids = @events.map(&:id)
     return {} if event_ids.empty?
 
-    EventRegistrationOrganization
-      .joins(:event_registration)
-      .merge(registrations)
+    scope
       .where(event_registrations: { event_id: event_ids })
-      .pluck(Arel.sql("event_registrations.event_id"), :organization_id)
+      .pluck(Arel.sql("event_registrations.event_id"), subject_column)
       .group_by(&:first)
       .transform_values { |rows| rows.map(&:last).uniq }
   end
@@ -153,7 +157,7 @@ class EventProgramStatusReport
 
   # Lets the summary card render 0 rather than blank for a trainingless period.
   def empty_year_group(year)
-    YearGroup.new(year: year, columns: [], in_progress: false)
+    self.class::YearGroup.new(year: year, columns: [], in_progress: false)
   end
 
   def years_by_value

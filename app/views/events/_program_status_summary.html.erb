@@ -1,39 +1,43 @@
-<%# Reports-hub headline. Expects `report` (an EventProgramStatusReport) and
-    `period` (its resolved PeriodScope). The tiles count organizations once per
-    training; the footnote gives the distinct-organization figure. %>
+<%# Reports-hub headline for a status report — organizations (EventProgramStatusReport)
+    or people (EventAffiliationStatusReport). Expects `report`, `period` (its resolved
+    PeriodScope), `title`, `noun` ("organization" or "person"), `chart_id`, and an
+    optional `details_path`. The tiles count once per training; the footnote gives
+    the distinct figure. %>
+<% labels = report.class::STATUS_LABELS %>
+<% tiles = {
+     new: "border-indigo-200 bg-indigo-50 text-indigo-700",
+     ongoing: "border-blue-200 bg-blue-50 text-blue-700",
+     reinstated: "border-purple-200 bg-purple-50 text-purple-700"
+   } %>
 <div class="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
   <div class="mb-4 flex items-start justify-between">
-    <h3 class="text-base font-semibold text-gray-900">Program status</h3>
-    <%= link_to "Details →", program_statuses_events_path(hub_to_report_params),
-          class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
+    <h3 class="text-base font-semibold text-gray-900"><%= title %></h3>
+    <% if local_assigns[:details_path] %>
+      <%= link_to "Details →", details_path,
+            class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
+    <% end %>
   </div>
 
   <% if report.any? %>
     <% metrics = period.metrics %>
     <div class="mb-2 text-xs font-semibold tracking-wide text-gray-400 uppercase"><%= period.label %></div>
     <div class="mb-4 grid grid-cols-3 gap-3">
-      <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
-        <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">New</div>
-        <div class="mt-1 text-xl font-bold text-indigo-700 tabular-nums"><%= number_with_delimiter(metrics.new_count) %></div>
-      </div>
-      <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
-        <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Ongoing</div>
-        <div class="mt-1 text-xl font-bold text-blue-700 tabular-nums"><%= number_with_delimiter(metrics.ongoing_count) %></div>
-      </div>
-      <div class="rounded-lg border border-purple-200 bg-purple-50 p-3">
-        <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Reinstated</div>
-        <div class="mt-1 text-xl font-bold text-purple-700 tabular-nums"><%= number_with_delimiter(metrics.reinstated_count) %></div>
-      </div>
+      <% tiles.each do |status, tile_class| %>
+        <div class="rounded-lg border p-3 <%= tile_class %>">
+          <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase"><%= labels[status] %></div>
+          <div class="mt-1 text-xl font-bold tabular-nums"><%= number_with_delimiter(metrics.public_send(:"#{status}_count")) %></div>
+        </div>
+      <% end %>
     </div>
     <p class="mb-3 text-xs text-gray-500">
-      <%= pluralize(metrics.organization_count, "organization-training") %> ·
-      <span class="font-medium text-gray-700"><%= metrics.distinct_organization_count %></span> distinct organizations
+      <%= pluralize(metrics.public_send(:"#{noun}_count"), "#{noun}-training") %> ·
+      <span class="font-medium text-gray-700"><%= metrics.public_send(:"distinct_#{noun}_count") %></span> distinct <%= noun.pluralize %>
     </p>
     <div class="mt-auto"
          data-controller="chart-tooltip-footer"
-         data-chart-tooltip-footer-chart-id-value="program-status-hub-chart"
+         data-chart-tooltip-footer-chart-id-value="<%= chart_id %>"
          data-chart-tooltip-footer-total-value="true">
-      <%= column_chart report.chart_series, id: "program-status-hub-chart", stacked: true, thousands: ",",
+      <%= column_chart report.chart_series, id: chart_id, stacked: true, thousands: ",",
             colors: [ "#6366f1", "#3b82f6", "#a855f7" ], height: "120px", legend: false,
             library: { borderRadius: 3 } %>
     </div>

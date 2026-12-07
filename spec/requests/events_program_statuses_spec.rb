@@ -70,6 +70,13 @@ RSpec.describe "Events program-status report", type: :request do
     expect(report).to have_no_text("QOD1")
   end
 
+  it "shows people's affiliation status beside the program status card on the reports hub" do
+    get reports_events_path(period: "all_time")
+
+    expect(response.body).to include("Affiliation status", "First-timer", "Refresher", "Returnee")
+    expect(response.body.index("Affiliation status")).to be < response.body.index("program-status-hub-chart")
+  end
+
   it "is reachable from the reports hub" do
     get reports_events_path
 

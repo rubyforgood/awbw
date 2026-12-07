@@ -43,7 +43,11 @@
       <%= render "events/participation_summary", report: @participation_report, period: @participation_report.period_scope(@period) %>
       <%= render "events/scholarship_summary", report: @scholarship_report, period: @scholarship_report.period_scope(@period) %>
       <%= render "events/revenue_summary", report: @revenue_report, period: @revenue_report.period_scope(@period) %>
-      <%= render "events/program_status_summary", report: @program_status_report, period: @program_status_report.period_scope(@period) %>
+      <%= render "events/program_status_summary", report: @affiliation_status_report, period: @affiliation_status_report.period_scope(@period),
+                 title: "Affiliation status", noun: "person", chart_id: "affiliation-status-hub-chart" %>
+      <%= render "events/program_status_summary", report: @program_status_report, period: @program_status_report.period_scope(@period),
+                 title: "Program status", noun: "organization", chart_id: "program-status-hub-chart",
+                 details_path: program_statuses_events_path(hub_to_report_params) %>
     </div>
   </div>
 </div>

@@ -83,8 +83,10 @@ class EventsController < ApplicationController
     @period = params[:period].presence_in(%w[ this_year last_year all_time ]) || "this_year"
     @revenue_report = EventRevenueReport.new(report_events(Event.paid))
     @participation_report = EventParticipationReport.new(report_events(Event.all))
-    @scholarship_report = EventScholarshipReport.new(report_events(Event.facilitator_trainings))
-    @program_status_report = EventProgramStatusReport.new(report_events(Event.facilitator_trainings))
+    trainings = report_events(Event.facilitator_trainings)
+    @scholarship_report = EventScholarshipReport.new(trainings)
+    @affiliation_status_report = EventAffiliationStatusReport.new(trainings)
+    @program_status_report = EventProgramStatusReport.new(trainings)
   end
 
   # Cross-event scholarship report: scholarship dollars and award counts (funded
