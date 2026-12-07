@@ -5,8 +5,8 @@ class PasswordlessTokensController < ApplicationController
   rate_limit to: 20, within: 1.minute, only: :update
 
   def create
-    @email = params[:email].to_s.strip.downcase
-    user = User.find_by(email: @email)
+    email = params[:email].to_s.strip.downcase
+    user = User.find_by(email: email)
     record = nil
 
     if user&.can_receive_sign_in_link?
@@ -20,7 +20,7 @@ class PasswordlessTokensController < ApplicationController
       end
     end
 
-    redirect_to passwordless_token_path(identifier: record&.identifier || SecureRandom.uuid, email: @email)
+    redirect_to passwordless_token_path(identifier: record&.identifier || SecureRandom.uuid)
   end
 
   def show
@@ -29,10 +29,7 @@ class PasswordlessTokensController < ApplicationController
     end
 
     @identifier = params[:identifier]
-    @record = PasswordlessToken.find_by(identifier: @identifier)
-    @email = params[:email].presence || @record&.user&.email
     @token_value = params[:token].presence
-    @valid = @record&.available? && @record.authenticate(@token_value) && @record.user.can_receive_sign_in_link? if @token_value
 
     render :show
   end
@@ -45,7 +42,6 @@ class PasswordlessTokensController < ApplicationController
     if @record&.user&.can_receive_sign_in_link? && @record.claim!(token)
       complete_sign_in(@record)
     else
-      @email = @record&.user&.email
       @token_value = nil
       flash.now[:alert] = "That sign-in code is invalid or expired. Request a new one."
       render :show, status: :unprocessable_content

@@ -1,22 +1,12 @@
 <% content_for(:page_bg_class, "public") %>
 <% if @token_value.present? %>
   <%= render layout: "devise/auth_card", locals: { title: "Sign in", subtitle: "Confirm this sign-in link to continue.", links: false } do %>
-    <% if @record && @valid %>
-      <p class="mb-6 text-center text-gray-700">
-        Sign in as <strong><%= @record.user.email.sub(/\A(.).*?(@.*)\z/, '\1***\2') %></strong>?
-      </p>
-      <div class="text-center">
-        <%= button_to "Sign in",
-                      submit_passwordless_token_path(identifier: @identifier, token: @token_value),
-                      method: :patch,
-                      class: button_classes(:primary, extra: "w-full justify-center") %>
-      </div>
-    <% else %>
-      <p class="mb-6 text-center text-gray-700">This sign-in link is invalid or has expired.</p>
-      <div class="text-center">
-        <%= link_to "Request a new code", new_user_session_path, class: button_classes(:primary, extra: "w-full justify-center") %>
-      </div>
-    <% end %>
+    <div class="text-center">
+      <%= button_to "Sign in",
+                    submit_passwordless_token_path(identifier: @identifier, token: @token_value),
+                    method: :patch,
+                    class: button_classes(:primary, extra: "w-full justify-center") %>
+    </div>
   <% end %>
 <% else %>
   <%= render layout: "devise/auth_card", locals: { title: "Check your email", subtitle: "If that email has access to the portal, we sent a sign-in link and a 6-digit code.", links: false } do %>
@@ -48,15 +38,8 @@
       </div>
     <% end %>
 
-    <div class="mt-6 flex flex-wrap items-center justify-center gap-4 border-t border-gray-200 pt-5 text-sm">
-      <% if @email.present? %>
-        <%= button_to "Send a new code",
-                      passwordless_tokens_path,
-                      params: { email: @email },
-                      form_class: "inline",
-                      class: button_classes(:secondary_outline, size: nil, extra: "px-3 py-1.5") %>
-      <% end %>
-      <%= link_to "Back to sign in", new_user_session_path, class: "font-medium text-gray-600 hover:text-gray-800" %>
+    <div class="mt-6 border-t border-gray-200 pt-5 text-center text-sm">
+      <%= link_to "Start over", new_user_session_path, class: "font-medium text-gray-600 hover:text-gray-800" %>
     </div>
   <% end %>
 <% end %>

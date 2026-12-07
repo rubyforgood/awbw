@@ -59,7 +59,7 @@ RSpec.describe "Passwordless tokens", type: :request do
     it "renders the waiting page for a guest" do
       token = PasswordlessToken.issue!(user: user)
 
-      get passwordless_token_path(identifier: token.identifier, email: user.email)
+      get passwordless_token_path(identifier: token.identifier)
 
       expect(response).to be_successful
       expect(response.body).to include("Check your email")
@@ -70,7 +70,7 @@ RSpec.describe "Passwordless tokens", type: :request do
       user.update!(confirmed_at: Time.current)
       sign_in user
 
-      get passwordless_token_path(identifier: token.identifier, email: user.email)
+      get passwordless_token_path(identifier: token.identifier)
 
       expect(response).to redirect_to(root_path)
     end
@@ -85,53 +85,8 @@ RSpec.describe "Passwordless tokens", type: :request do
       patch submit_passwordless_token_path(identifier: token.identifier, token: token.token)
       expect(response).to redirect_to(change_password_path)
 
-      get passwordless_token_path(identifier: token.identifier, email: user.email)
+      get passwordless_token_path(identifier: token.identifier)
       expect(response).to redirect_to(change_password_path)
-    end
-  end
-
-  describe "GET /passwordless_tokens/:identifier/:token" do
-    it "renders the confirmation page without signing in" do
-      token = PasswordlessToken.issue!(user: user)
-
-      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
-
-      expect(response).to be_successful
-      expect(response.body).to include("Sign in as")
-      expect(controller.current_user).to be_nil
-    end
-
-    it "still renders the confirmation page for a signed-in user" do
-      token = PasswordlessToken.issue!(user: user)
-      user.update!(confirmed_at: Time.current)
-      sign_in user
-
-      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
-
-      expect(response).to be_successful
-      expect(response.body).to include("Sign in as")
-    end
-
-    it "renders the expired page for an already-claimed token" do
-      token = PasswordlessToken.issue!(user: user)
-      token.claim!(token.token)
-
-      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
-
-      expect(response).to be_successful
-      expect(response.body).to include("invalid or has expired")
-      expect(response.body).not_to include("Sign in as")
-      expect(controller.current_user).to be_nil
-    end
-
-    it "rejects an invalid token without signing in" do
-      token = PasswordlessToken.issue!(user: user)
-
-      get confirm_passwordless_token_path(identifier: token.identifier, token: "AAAAAA")
-
-      expect(response).to be_successful
-      expect(response.body).to include("invalid or has expired")
-      expect(controller.current_user).to be_nil
     end
   end
 
