@@ -131,20 +131,10 @@ module EventRegistrationServices
 
     def create_form_submission(person)
       submission = FormSubmission.create!(person: person, form: @form, event: @event, role: "bulk_payment")
-      save_form_answers(submission)
+      submission.persist_answers(@form_params)
       OtherResponses::CaptureFromSubmission.call(submission)
       Quotes::CaptureFromSubmission.call(submission)
       submission
-    end
-
-    def save_form_answers(submission)
-      @form_params.each do |field_id, raw_value|
-        field = @form.form_fields.find_by(id: field_id)
-        next unless field
-        next if field.group_header?
-
-        submission.persist_answer(field, raw_value)
-      end
     end
   end
 end
