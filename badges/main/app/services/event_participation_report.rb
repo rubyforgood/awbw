@@ -144,18 +144,7 @@ class EventParticipationReport
   # Distinct people who attended across every event in scope. Its own query, not
   # a sum of the year subtotals, because people aren't additive across years.
   def unique_people
-    @unique_people ||= unique_attended_people
-  end
-
-  # Distinct person ids behind the People-attended and Registrations headline
-  # figures — used to link those totals into the training-attendees index. Scoped
-  # to a calendar year (nil = every year in scope).
-  def attended_person_ids(year: nil)
-    attended_registrations(year: year).distinct.pluck(:registrant_id)
-  end
-
-  def active_registrant_ids(year: nil)
-    active_registrations(year: year).distinct.pluck(:registrant_id)
+    @unique_people ||= EventRegistration.attended.where(event_id: event_ids).distinct.count(:registrant_id)
   end
 
   # The group whose figures lead the KPI strip: the filtered/navigated-from year,
@@ -180,15 +169,15 @@ class EventParticipationReport
     years.find { |group| group.year && group.year < featured_year.year }
   end
 
-  # The reach of the scoped registrants: how many distinct organizations,
-  # sectors, states, countries and cities they span, for a given calendar year
-  # (nil = every year in scope). Read "via registrants", like the event
+  # The reach of the scoped registrants with the given attendance outcome: how many
+  # distinct organizations, sectors, states, countries and cities they span, for a
+  # given calendar year (nil = every year in scope). Read "via registrants", like the event
   # dashboard's breakdown cards. States, countries, and cities are where each
   # registrant is today (PersonLocations — work, else home).
   Demographics = Struct.new(:organizations, :sectors, :states, :countries, :cities, keyword_init: true)
 
-  def demographics(year: nil)
-    registrations = active_registrations(year: year)
+  def demographics(year: nil, attendance_status: EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS)
+    registrations = outcome_registrations(year, attendance_status)
     person_ids = registrations.distinct.pluck(:registrant_id)
     organization_ids = EventRegistrationOrganization
       .where(event_registration_id: registrations.select(:id))
@@ -204,28 +193,21 @@ class EventParticipationReport
     )
   end
 
-  # Distinct attended people split by whether the event is a facilitator
-  # training, for a given calendar year (nil = every year in scope). Someone who
-  # attends both a training and a non-training in the period is counted in each
-  # bucket, so the two can sum to more than the combined unique_people total.
-  def training_split(year: nil)
-    {
-      trainings: unique_attended_people(year: year, trainings: true),
-      non_trainings: unique_attended_people(year: year, trainings: false)
-    }
+  # Registrations and distinct people with the given attendance outcome, each split by
+  # whether the event is a facilitator training, for a calendar year (nil = every year in
+  # scope). Someone at both a training and another event counts on each side, so the
+  # people splits can sum to more than the total.
+  Outcome = Struct.new(:registrations, :people, :person_ids, :inactive_registrations, keyword_init: true)
+
+  def outcome(year: nil, attendance_status: EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS)
+    tally(outcome_registrations(year, attendance_status))
   end
 
-  # Active registration counts split by whether the event is a facilitator
-  # training, for a given calendar year (nil = every year in scope). Matches the
-  # headline (active only); registrations are additive, so this is a plain sum
-  # over the already-loaded rows.
-  def registrations_split(year: nil)
-    scoped = year ? rows.select { |row| row.year == year } : rows
-    trainings, non_trainings = scoped.partition { |row| row.event.facilitator_training? }
-    {
-      trainings: trainings.sum(&:active_registration_count),
-      non_trainings: non_trainings.sum(&:active_registration_count)
-    }
+  # The same tally over active registrations (registered / attended / partial), with
+  # the inactive ones counted alongside — the Registrations headline.
+  def active_outcome(year: nil)
+    tally(in_year(EventRegistration.active.where(event_id: event_ids), year),
+          inactive: in_year(EventRegistration.inactive.where(event_id: event_ids), year).count)
   end
 
   # Stacked-column series by year, oldest to newest — every registration status
@@ -246,30 +228,29 @@ class EventParticipationReport
     YearGroup.new(year: year, rows: [], unique_people: 0, in_progress: false)
   end
 
-  # Active registrations among the scoped events, optionally narrowed to a
-  # calendar year — the people counted in the demographics breakdown.
-  def active_registrations(year: nil)
-    scope = EventRegistration.active.where(event_id: event_ids)
-    scope = scope.joins(:event).where("YEAR(events.start_date) = ?", year) if year
-    scope
+  def tally(registrations, inactive: registrations.inactive.count)
+    scope = registrations.joins(:event)
+    by_kind = scope.group("events.facilitator_training")
+    registration_counts = by_kind.count
+    people_counts = by_kind.distinct.count(:registrant_id)
+    person_ids = scope.distinct.pluck(:registrant_id)
+    Outcome.new(
+      registrations: { total: registration_counts.values.sum, trainings: registration_counts[true].to_i, non_trainings: registration_counts[false].to_i },
+      people: { total: person_ids.size, trainings: people_counts[true].to_i, non_trainings: people_counts[false].to_i },
+      person_ids: person_ids,
+      inactive_registrations: inactive
+    )
   end
 
-  # Distinct attended registrants among the scoped events, optionally narrowed to
-  # a calendar year and/or facilitator-training status.
-  def unique_attended_people(year: nil, trainings: nil)
-    attended_registrations(year: year, trainings: trainings).distinct.count(:registrant_id)
+  def outcome_registrations(year, attendance_status)
+    scope = in_year(EventRegistration.where(event_id: event_ids), year)
+    return scope if attendance_status == EventRegistration::FILTER_ALL
+    scope.attendance_status(attendance_status)
   end
 
-  # Attended registrations among the scoped events, optionally narrowed to a
-  # calendar year and/or facilitator-training status.
-  def attended_registrations(year: nil, trainings: nil)
-    scope = EventRegistration.attended.where(event_id: event_ids)
-    if year || !trainings.nil?
-      scope = scope.joins(:event)
-      scope = scope.where("YEAR(events.start_date) = ?", year) if year
-      scope = scope.where(events: { facilitator_training: trainings }) unless trainings.nil?
-    end
-    scope
+  def in_year(scope, year)
+    return scope unless year
+    scope.joins(:event).where("YEAR(events.start_date) = ?", year)
   end
 
   def event_ids

@@ -54,7 +54,7 @@
          data-chart-tooltip-footer-chart-id-value="revenue-hub-chart"
          data-chart-tooltip-footer-lines-value="<%= revenue_tooltip_lines.to_json %>">
       <%= column_chart report.chart_series, id: "revenue-hub-chart", stacked: true, prefix: "$", thousands: ",",
-            colors: [ "#2563eb", "#c026d3", "#dc2626" ], height: "120px", legend: false,
+            colors: [ "#2563eb", "#c026d3", "#dc2626" ], height: "160px", legend: false,
             library: { borderRadius: 3 } %>
     </div>
   <% else %>

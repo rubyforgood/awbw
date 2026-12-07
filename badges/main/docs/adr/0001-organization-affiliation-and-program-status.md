@@ -306,6 +306,11 @@ calendar year:
 Both are shown, always labelled, because they answer different questions and only
 coincide when no organization attended twice.
 
+An organization counts at a training when an **attended** registration lists it
+(revised 2026-12-06; it was any active registration). The report's Attendance
+dropdown widens or narrows that to any outcome, using the attendees index's
+vocabulary.
+
 ## The classifiers (map)
 
 | Method | Role |
