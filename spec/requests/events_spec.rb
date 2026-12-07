@@ -160,6 +160,17 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("Registration closed")
       end
 
+      it "still says Registration closed under View ticket" do
+        registrant = create(:user, :with_person)
+        closed_event = create(:event, :published, start_date: 3.days.from_now, end_date: 4.days.from_now,
+          registration_close_date: 1.day.ago)
+        create(:event_registration, event: closed_event, registrant: registrant.person, status: "registered")
+        sign_in registrant
+        get events_path
+        card = Nokogiri::HTML(response.body).at_css("##{ActionView::RecordIdentifier.dom_id(closed_event, :card)}")
+        expect(card.text).to include("View ticket", "Registration closed")
+      end
+
       it "hides events that ended over 12 months ago" do
         old_event = create(:event, :published, :publicly_visible,
           start_date: 14.months.ago, end_date: 14.months.ago + 1.day, registration_close_date: 14.months.ago)
