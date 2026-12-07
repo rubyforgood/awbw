@@ -70,11 +70,11 @@ RSpec.describe "Events program-status report", type: :request do
     expect(report).to have_no_text("QOD1")
   end
 
-  it "shows registrant engagement beside the program status card on the reports hub" do
+  it "shows new vs returning attendees beside the program status card on the reports hub" do
     get reports_events_path(period: "all_time")
 
-    expect(response.body).to include("Registrant engagement", "First-timer", "Returnee", "after a break")
-    expect(response.body.index("Registrant engagement")).to be < response.body.index("program-status-hub-chart")
+    expect(response.body).to include("New vs returning attendees", "First-timer", "Returnee", "after a break")
+    expect(response.body.index("New vs returning attendees")).to be < response.body.index("program-status-hub-chart")
   end
 
   it "narrows only the status cards on the reports hub by attendance" do
