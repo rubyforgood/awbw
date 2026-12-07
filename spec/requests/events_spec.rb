@@ -56,7 +56,7 @@ RSpec.describe "Events", type: :request do
 
     it "notes that only the past 12 months of ended events are shown" do
       get events_path
-      expect(response.body).to include("events that ended in the past 12 months")
+      expect(response.body).to include("Past events stay listed for 12 months.")
     end
 
     context "as an admin with unpublished and long-past events" do
