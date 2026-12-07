@@ -149,29 +149,6 @@
       "note": "Admin only — FormsController inherits manage? (super-admin), so role/slug/published and the nested form_field_resources link (resource_id) are only mass-assignable by admins editing a form."
     },
     {
-      "warning_type": "Mass Assignment",
-      "warning_code": 70,
-      "fingerprint": "abea946803acd0f0fe12c3bcd54e9b5b04d04f78ff6672e38a6cb8db02e3b5eb",
-      "check_name": "MassAssignment",
-      "message": "Specify exact keys allowed for mass assignment instead of using `permit!` which allows any keys",
-      "file": "app/controllers/reports_controller.rb",
-      "line": 263,
-      "link": "https://brakemanscanner.org/docs/warning_types/mass_assignment/",
-      "code": "params[:quotes].permit!",
-      "render_path": null,
-      "location": {
-        "type": "method",
-        "class": "ReportsController",
-        "method": "quotes_params"
-      },
-      "user_input": null,
-      "confidence": "Medium",
-      "cwe_id": [
-        915
-      ],
-      "note": ""
-    },
-    {
       "warning_type": "Cross-Site Scripting",
       "warning_code": 2,
       "fingerprint": "cb7f2b64b6a3f1ac5ad1ebdcf54b9e93efedf16267a1b26153b4aafbcaeec5c5",

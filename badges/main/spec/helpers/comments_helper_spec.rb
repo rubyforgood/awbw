@@ -13,5 +13,11 @@ RSpec.describe CommentsHelper, type: :helper do
 
       expect(helper.record_edit_path(person)).to eq(edit_person_path(person))
     end
+
+    it "opens a monthly report's show page" do
+      report = create(:monthly_report)
+
+      expect(helper.record_edit_path(report)).to eq(monthly_report_path(report))
+    end
   end
 end
