@@ -86,7 +86,7 @@ class EventsController < ApplicationController
     trainings = report_events(Event.facilitator_trainings)
     @scholarship_report = EventScholarshipReport.new(trainings)
     @attendance_status = attendee_attendance_status
-    @attendee_history_report = EventAttendeeHistoryReport.new(trainings, attendance_status: @attendance_status)
+    @attendee_history_report = EventAttendeeHistoryReport.new(report_events(Event.all), attendance_status: @attendance_status)
     @program_status_report = EventProgramStatusReport.new(trainings, attendance_status: @attendance_status)
   end
 

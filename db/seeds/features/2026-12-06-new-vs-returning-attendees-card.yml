@@ -1,4 +1,4 @@
-name: "New vs returning attendees at facilitator trainings"
+name: "New vs returning attendees at events and trainings"
 area: reporting
 display_status: admin_facing
 released_on: 2026-12-06
@@ -6,8 +6,10 @@ action_path: "/events/reports"
 pr_number: 3172
 summary: >-
   A new "New vs returning attendees" card on Event reports splits the people at
-  facilitator trainings into First-timers and Returnees.
+  events into First-timers and Returnees — whether they'd attended any AWBW event
+  before. Pick a training event type to also see first trainings vs returning trainees.
 pro_tips:
-  - A returnee had an earlier registration (any year, matching the Attendance
-    filter) or an earlier facilitator affiliation before the training date.
-  - The Attendance filter on Event reports changes this card; it defaults to Attended.
+  - A facilitator affiliation counts as a past training, so trainees from before the
+    portal still read as returning.
+  - The Attendance filter picks who is counted at each event; past attendance always
+    means attended.

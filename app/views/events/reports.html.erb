@@ -44,12 +44,15 @@
       <%= render "events/participation_summary", report: @participation_report, period: @participation_report.period_scope(@period) %>
       <%= render "events/scholarship_summary", report: @scholarship_report, period: @scholarship_report.period_scope(@period) %>
       <%= render "events/revenue_summary", report: @revenue_report, period: @revenue_report.period_scope(@period) %>
+      <% training_split = @event_type.in?(%w[ trainings live on_demand ]) %>
       <%= render "events/status_summary_card", report: @attendee_history_report, period: @attendee_history_report.period_scope(@period),
-                 title: "New vs returning attendees", noun: "person", tiles: "events/attendee_history_tiles",
+                 title: "New vs returning attendees", noun: "person", unit: "event", tiles: "events/attendee_history_tiles",
+                 tile_options: { training_split: training_split },
                  chart_id: "attendee-history-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 ],
-                 footnote: "* Returnee = a registration (matching the Attendance filter, any year) or FA (facilitator affiliation) before the training date." %>
+                 empty_text: "No events match these filters.",
+                 footnote: training_split ? "* Returnee / returning trainee: attended an AWBW event / training before. A facilitator affiliation counts as a past training." : "* Returnee: attended an AWBW event before, any year. A facilitator affiliation counts as a past training." %>
       <%= render "events/status_summary_card", report: @program_status_report, period: @program_status_report.period_scope(@period),
-                 title: "Program status", noun: "organization", tiles: "events/program_status_tiles",
+                 title: "Program status", noun: "organization", unit: "training", tiles: "events/program_status_tiles",
                  chart_id: "program-status-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 #a855f7 ],
                  footnote: "Organizations, judged by their FAs (facilitator affiliations) as of each training's start date.",
                  details_path: program_statuses_events_path(hub_to_report_params.merge(attendance_status: params[:attendance_status].presence).compact) %>

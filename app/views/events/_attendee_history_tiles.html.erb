@@ -1,4 +1,5 @@
-<%# New vs returning attendees card tiles: First-timer vs Returnee. Expects `metrics`. %>
+<%# New vs returning attendees card tiles. Expects `metrics`; `training_split: true`
+    adds the same question asked of trainings alone. %>
 <div class="mb-4 grid grid-cols-2 gap-3">
   <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
     <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">First-timer*</div>
@@ -8,4 +9,14 @@
     <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Returnee*</div>
     <div class="mt-1 text-xl font-bold text-blue-700 tabular-nums"><%= number_with_delimiter(metrics.returnee_count) %></div>
   </div>
+  <% if local_assigns[:training_split] %>
+    <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+      <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">First training*</div>
+      <div class="mt-1 text-xl font-bold text-indigo-700 tabular-nums"><%= number_with_delimiter(metrics.new_trainee_count) %></div>
+    </div>
+    <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
+      <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Returning trainee*</div>
+      <div class="mt-1 text-xl font-bold text-blue-700 tabular-nums"><%= number_with_delimiter(metrics.returning_trainee_count) %></div>
+    </div>
+  <% end %>
 </div>

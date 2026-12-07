@@ -73,7 +73,7 @@ RSpec.describe "Events program-status report", type: :request do
   it "shows new vs returning attendees beside the program status card on the reports hub" do
     get reports_events_path(period: "all_time")
 
-    expect(response.body).to include("New vs returning attendees", "First-timer", "Returnee", "FA (facilitator affiliation)")
+    expect(response.body).to include("New vs returning attendees", "First-timer", "Returnee", "counts as a past training")
     expect(response.body.index("New vs returning attendees")).to be < response.body.index("program-status-hub-chart")
   end
 
@@ -84,7 +84,7 @@ RSpec.describe "Events program-status report", type: :request do
 
     get reports_events_path(period: "all_time", attendance_status: EventRegistration::FILTER_ALL)
 
-    expect(response.body).to include("2 organization-trainings", "2 person-trainings")
+    expect(response.body).to include("2 organization-trainings", "2 person-events")
     expect(response.body).to include(CGI.escapeHTML(program_statuses_events_path(attendance_status: EventRegistration::FILTER_ALL, time_period: "all_time")))
     attendees_links = Capybara.string(response.body).all(:link, "Attendees →").map { |link| link[:href] }
     expect(attendees_links).to be_present
@@ -106,6 +106,14 @@ RSpec.describe "Events program-status report", type: :request do
 
     participation = Capybara.string(response.body).find("h3", text: "Participation").ancestor("div.rounded-xl")
     expect(participation).to have_text("Registrations 1 no show", normalize_ws: true)
+  end
+
+  it "adds the training split to new vs returning attendees when trainings are chosen" do
+    get reports_events_path(period: "all_time")
+    expect(response.body).not_to include("Returning trainee")
+
+    get reports_events_path(period: "all_time", event_type: "trainings")
+    expect(response.body).to include("First training", "Returning trainee")
   end
 
   it "is reachable from the reports hub" do
