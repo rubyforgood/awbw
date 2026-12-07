@@ -35,6 +35,7 @@ namespace :db do
       address_duplicates
       organization_duplicates
       transfers
+      report_history
     ]
 
     desc "Generate representative sample data for development"
@@ -198,6 +199,11 @@ namespace :db do
     desc "Seed transferred registrants covering paid, intends-to-pay, and partial balances"
     task transfers: :environment do
       load Rails.root.join("db/seeds/dev/transfers.rb")
+    end
+
+    desc "Seed last year's and this year's trainings and other events with mixed attendance for the reports hub"
+    task report_history: :environment do
+      load Rails.root.join("db/seeds/dev/report_history.rb")
     end
 
     # Dev runs jobs on the async adapter, and every job execution reloads app code
