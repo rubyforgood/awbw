@@ -2,7 +2,8 @@ class EventsController < ApplicationController
   include AhoyTracking, TagAssignable
   skip_before_action :authenticate_user!, only: [ :index, :show, :staff ]
   skip_before_action :verify_authenticity_token, only: [ :preview ]
-  before_action :set_event, only: %i[ show edit update destroy preview dashboard attendance sample_ticket registrants roster onboarding staff edit_staff update_staff recipients preview_reminder confirm_reminder send_reminder copy_registration_form feature_recipient_shoutout ]
+  before_action :set_event, only: %i[ show edit update destroy reset_invite_link preview dashboard attendance sample_ticket registrants roster onboarding staff edit_staff update_staff recipients preview_reminder confirm_reminder send_reminder copy_registration_form feature_recipient_shoutout ]
+  before_action :remember_event_invite, only: %i[ show staff ]
   before_action :set_report_filters, only: %i[ revenue participation reports scholarships program_statuses signins ]
   # The cross-event report suite is visible to admins and event owners alike; what
   # differs is the rows, which EventPolicy's :reportable scope narrows to the
@@ -689,6 +690,13 @@ class EventsController < ApplicationController
         format.json { render json: { errors: @event.errors.full_messages }, status: :unprocessable_content }
       end
     end
+  end
+
+  def reset_invite_link
+    authorize! @event
+
+    @event.reset_invite_link!
+    redirect_to edit_event_path(@event, anchor: "display_settings"), notice: "Invite link reset. The old link no longer works."
   end
 
   def copy_registration_form

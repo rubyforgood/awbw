@@ -4,6 +4,8 @@ module Events
     skip_before_action :authenticate_user!, only: [ :new, :create, :show ]
     before_action :noindex!, only: [ :new, :create, :show ]
     before_action :set_event
+    before_action :remember_event_invite, only: [ :new ]
+    before_action :authorize_invite, only: [ :new, :create ]
     before_action :ensure_registerable, only: [ :new, :create ]
     before_action :set_discount, only: [ :new, :create ]
     rate_limit to: 10, within: 1.minute, only: :create,
@@ -354,6 +356,10 @@ module Events
       end
 
       scope.reorder(position: :asc)
+    end
+
+    def authorize_invite
+      authorize! @event, to: :access?
     end
 
     def ensure_registerable

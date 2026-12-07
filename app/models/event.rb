@@ -93,6 +93,7 @@ class Event < ApplicationRecord
   after_commit :build_public_registration_form, if: :public_registration_just_enabled?
   before_validation :merge_date_time_fields
   before_validation :apply_custom_daily_times
+  before_save :ensure_invite_token, if: :invite_only?
 
   # Validations
   validates_presence_of :title, :start_date, :end_date
@@ -141,8 +142,9 @@ class Event < ApplicationRecord
 
   # Scopes
   # See Featureable, Publishable, TagFilterable, Trendable, WindowsTypeFilterable
-  scope :featured, -> { registerable.where(published: true, featured: true) } # overrides Publishable
-  scope :publicly_featured, -> { where(published: true, publicly_visible: true, publicly_featured: true) } # overrides Featureable
+  scope :listed, -> { where(invite_only: false) }
+  scope :featured, -> { registerable.listed.where(published: true, featured: true) } # overrides Publishable
+  scope :publicly_featured, -> { listed.where(published: true, publicly_visible: true, publicly_featured: true) } # overrides Featureable
   scope :registerable, -> { where("registration_close_date IS NULL OR registration_close_date >= ?", Time.current) }
   scope :using_form, ->(form_id) { joins(:event_forms).where(event_forms: { form_id: form_id }).distinct }
   # Events flagged as facilitator trainings (the "TAC" a scholarship recipient
@@ -327,6 +329,14 @@ class Event < ApplicationRecord
       if callout && !callout.hidden?
         callout.registration_ticket_callout_forms.min_by { |link| [ link.position || 0, link.id ] }
       end
+  end
+
+  def invite_token_matches?(token)
+    invite_token.present? && token.present? && ActiveSupport::SecurityUtils.secure_compare(token.to_s, invite_token)
+  end
+
+  def reset_invite_link!
+    update!(invite_token: self.class.generate_unique_secure_token)
   end
 
   def registerable?
@@ -669,6 +679,10 @@ class Event < ApplicationRecord
 
     Allocation.where(allocatable_type: "EventRegistration", allocatable_id: event_registrations.select(:id)).exists? ||
       Allocation.where(allocatable_type: "ContinuingEducationRegistration", allocatable_id: ce_registrations.select(:id)).exists?
+  end
+
+  def ensure_invite_token
+    self.invite_token ||= self.class.generate_unique_secure_token
   end
 
   def merge_date_time_fields

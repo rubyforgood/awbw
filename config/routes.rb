@@ -282,6 +282,7 @@ Rails.application.routes.draw do
       get :staff
       get "staff/edit", action: :edit_staff, as: :edit_staff
       patch "staff", action: :update_staff
+      patch :reset_invite_link
       get :recipients
       post :feature_recipient_shoutout
       get :bulk_payments, to: "events/bulk_payments#index"

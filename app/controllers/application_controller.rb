@@ -1,5 +1,6 @@
 class ApplicationController < ActionController::Base
   include StripeMetadata
+  include EventInvitable
 
   before_action :authenticate_user! # ensures only logged-in users can access pages
   before_action :track_user_with_ahoy, unless: :devise_controller?
