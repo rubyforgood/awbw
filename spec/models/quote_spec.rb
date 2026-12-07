@@ -12,8 +12,7 @@ RSpec.describe Quote do
 
   describe 'validations' do
     subject { build(:quote) }
-    # it { should validate_presence_of(:quote) } # Model missing validation
-    # Add other validations if needed (e.g., age, gender format)
+    it { should validate_presence_of(:body) }
   end
 
   describe 'scopes' do

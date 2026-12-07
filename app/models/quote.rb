@@ -24,7 +24,7 @@ class Quote < ApplicationRecord
   has_many :categories, through: :categorizable_items
   has_many :sectors, through: :sectorable_items
 
-  validates :body, presence: true, unless: -> { body.blank? }
+  validates :body, presence: true
   validates :age, length: { maximum: 255 }
   validates :speaker_name, length: { maximum: 255 }
 

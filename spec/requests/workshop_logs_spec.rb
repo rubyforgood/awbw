@@ -519,6 +519,23 @@ RSpec.describe "/workshop_logs", type: :request do
         expect(workshop_log.reload.author).to eq(new_author)
       end
 
+      it "does not save a quote whose text was cleared" do
+        quote = create(:quote, body: "Coming here makes me feel happy!")
+        qiq = create(:quotable_item_quote, quote: quote, quotable: workshop_log)
+
+        patch workshop_log_path(workshop_log), params: {
+          workshop_log: valid_attributes.merge(
+            windows_type_id: combined_windows_type.id,
+            quotable_item_quotes_attributes: {
+              "0" => { id: qiq.id, quote_attributes: { id: quote.id, body: "" } }
+            }
+          )
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(quote.reload.body).to eq("Coming here makes me feel happy!")
+      end
+
       it "renders the author picker on the edit form" do
         get edit_workshop_log_path(workshop_log)
 
