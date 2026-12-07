@@ -1,5 +1,7 @@
 class RenameReportsToWorkshopMonthlyReports < ActiveRecord::Migration[8.1]
   LEGACY_COLUMNS = {
+    owner_id: [ :integer, {} ],
+    owner_type: [ :string, {} ],
     workshop_id: [ :integer, {} ],
     workshop_name: [ :string, {} ],
     external_workshop_title: [ :string, {} ],
