@@ -91,6 +91,13 @@ RSpec.describe "Events program-status report", type: :request do
     expect(attendees_links).to all(satisfy { |href| href.exclude?("attendance_status") })
   end
 
+  it "opens the Attendees tab on the same attendance outcome the report counts" do
+    get program_statuses_events_path
+
+    attendees_tab = Capybara.string(response.body).find("nav[aria-label='Report views']").find_link("Attendees")[:href]
+    expect(Rack::Utils.parse_query(URI(attendees_tab).query)["attendance_status"]).to eq("attended")
+  end
+
   it "is reachable from the reports hub" do
     get reports_events_path
 
