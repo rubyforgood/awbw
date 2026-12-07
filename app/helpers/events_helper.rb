@@ -313,6 +313,14 @@ module EventsHelper
     EventRegistration::ATTENDANCE_FILTER_OPTIONS.rassoc(status)&.first.to_s.sub(/\s*\(.*\)\z/, "").downcase
   end
 
+  # A people tile's title for the Attendance filter's choice ("Attended", "No shows",
+  # "People" for every outcome).
+  def attendance_outcome_title(status)
+    return "People" if status == EventRegistration::FILTER_ALL
+    return "No shows" if status == "no_show"
+    attendance_outcome_label(status).upcase_first
+  end
+
   # Those of the above that are actually set, ready to merge into a sub-nav link.
   def report_subnav_params
     params.permit(*REPORT_SUBNAV_PARAMS).to_h.symbolize_keys.compact_blank

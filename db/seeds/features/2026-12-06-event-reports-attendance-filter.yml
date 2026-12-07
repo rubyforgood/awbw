@@ -5,9 +5,9 @@ released_on: 2026-12-06
 action_path: "/events/reports"
 pr_number: 3172
 summary: >-
-  An Attendance dropdown on Event reports narrows every count of registrations and
-  people (participation, scholarship recipients, reach and both status cards) to one
-  outcome. It defaults to Attended; dollar amounts and charts stay the same.
+  An Attendance dropdown on Event reports narrows every count of people (the
+  participation people tile, scholarship recipients, reach and both status cards) to
+  one outcome. It defaults to Attended; registrations, dollars and charts stay the same.
 pro_tips:
-  - Pick "All outcomes" to see every registration, with how many are inactive.
+  - The participation people tile is named for your pick, e.g. "Attended" or "No shows".
   - Pick "No show" or "Cancelled" to see who dropped off, and where they're from.

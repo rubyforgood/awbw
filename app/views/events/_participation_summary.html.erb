@@ -23,27 +23,29 @@
 
   <% if report.any? %>
     <% metrics = period.metrics %>
+    <% everyone = report.outcome(year: period.year, attendance_status: EventRegistration::FILTER_ALL) %>
     <% outcome = report.outcome(year: period.year, attendance_status: @attendance_status) %>
     <% reach = report.demographics(year: period.year, attendance_status: @attendance_status) %>
-    <% outcome_link = ->(extra) { attendees_events_path({ attendance_status: @attendance_status, event_type: EventRegistration::FILTER_ALL, event_year: period.year, event_id: params[:event_id].presence, return_to: "reports" }.merge(extra)) } %>
+    <% attendees_link = ->(status, extra) { attendees_events_path({ attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: period.year, event_id: params[:event_id].presence, return_to: "reports" }.merge(extra)) } %>
     <div class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2"><%= period.label %></div>
+    <%# Registrations always counts every registration; the people tile is named for,
+        and counts, the Attendance filter's outcome. %>
     <div class="grid grid-cols-2 gap-3 mb-4">
-      <% [ [ "Registrations", outcome.registrations, "border-gray-200 bg-gray-50", "text-gray-900" ],
-           [ "People", outcome.people, "border-blue-200 bg-blue-50", "text-blue-700" ] ].each do |title, counts, tile_class, number_class| %>
+      <% [ [ "Registrations", everyone.registrations, everyone, EventRegistration::FILTER_ALL, "border-gray-200 bg-gray-50", "text-gray-900" ],
+           [ attendance_outcome_title(@attendance_status), outcome.people, outcome, @attendance_status, "border-blue-200 bg-blue-50", "text-blue-700" ] ].each do |title, counts, source, status, tile_class, number_class| %>
         <div class="rounded-lg border p-3 <%= tile_class %>">
           <div class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= title %></div>
           <div class="mt-1 tabular-nums">
             <%= link_to number_with_delimiter(counts[:total]),
-                  outcome_link.(registrant_ids: outcome.person_ids.join("-").presence || "0"),
+                  attendees_link.(status, registrant_ids: source.person_ids.join("-").presence || "0"),
                   class: "text-xl font-bold #{number_class} hover:underline" %>
-            <span class="text-xs text-gray-400"><%= attendance_outcome_label(@attendance_status) %></span>
-            <% if title == "Registrations" && @attendance_status == EventRegistration::FILTER_ALL && outcome.inactive_registrations.positive? %>
-              <span class="text-xs text-gray-400">(<%= number_with_delimiter(outcome.inactive_registrations) %> inactive)</span>
+            <% if source == everyone && everyone.inactive_registrations.positive? %>
+              <span class="text-xs text-gray-400">(<%= number_with_delimiter(everyone.inactive_registrations) %> inactive)</span>
             <% end %>
           </div>
           <div class="mt-1 text-xs text-gray-500 tabular-nums">
-            <%= link_to "#{number_with_delimiter(counts[:trainings])} trainings", outcome_link.(event_type: "trainings"), class: "hover:underline" %>
-            · <%= link_to "#{number_with_delimiter(counts[:non_trainings])} other", outcome_link.(event_type: "other"), class: "hover:underline" %>
+            <%= link_to "#{number_with_delimiter(counts[:trainings])} trainings", attendees_link.(status, event_type: "trainings"), class: "hover:underline" %>
+            · <%= link_to "#{number_with_delimiter(counts[:non_trainings])} other", attendees_link.(status, event_type: "other"), class: "hover:underline" %>
           </div>
         </div>
       <% end %>
