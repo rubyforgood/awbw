@@ -1,8 +1,8 @@
 <% content_for(:page_bg_class, "public") %>
 <% if @token_value.present? %>
-  <%= render layout: "devise/auth_card", locals: { title: "Sign in", subtitle: "Confirm this sign-in link to continue.", links: false } do %>
+  <%= render layout: "devise/auth_card", locals: { title: "Welcome!", links: false } do %>
     <div class="text-center">
-      <%= button_to "Sign in",
+      <%= button_to "Sign in to AWBW",
                     submit_passwordless_token_path(identifier: @identifier, token: @token_value),
                     method: :patch,
                     class: button_classes(:primary, extra: "w-full justify-center") %>
