@@ -13,6 +13,7 @@ namespace :db do
       workshop_logs
       monthly_reports
       events_management
+      event_index_states
       form_submission_changes
       resources
       faqs
@@ -34,6 +35,7 @@ namespace :db do
       address_duplicates
       organization_duplicates
       transfers
+      report_history
     ]
 
     desc "Generate representative sample data for development"
@@ -82,6 +84,11 @@ namespace :db do
     desc "Seed dev events, registrations, and form submissions"
     task events_management: :environment do
       load Rails.root.join("db/seeds/dev/events_management.rb")
+    end
+
+    desc "Seed one dev event per events-index card state"
+    task event_index_states: :environment do
+      load Rails.root.join("db/seeds/dev/event_index_states.rb")
     end
 
     desc "Seed dev resources"
@@ -192,6 +199,11 @@ namespace :db do
     desc "Seed transferred registrants covering paid, intends-to-pay, and partial balances"
     task transfers: :environment do
       load Rails.root.join("db/seeds/dev/transfers.rb")
+    end
+
+    desc "Seed last year's and this year's trainings and other events with mixed attendance for the reports hub"
+    task report_history: :environment do
+      load Rails.root.join("db/seeds/dev/report_history.rb")
     end
 
     # Dev runs jobs on the async adapter, and every job execution reloads app code

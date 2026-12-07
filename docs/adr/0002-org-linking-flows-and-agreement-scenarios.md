@@ -56,7 +56,7 @@ in both editors belongs in the core, not a wrapper.
 | Scenario | Confers Facilitator | End-dating |
 |---|---|---|
 | `on_demand` (registration for an on-demand facilitator-training event; the standalone public registration-role form is the fallback, which auto-registers) | yes — once marked attended, dated to that day (ADR-0003 D6e); with no current on-demand training to register for, never | none |
-| `reinstatement` (form role) | yes — a new row dated to submission, only when no active one exists; an ended row is never reopened | none |
+| `reinstatement` (form role) | yes — a new row dated to submission; an ended row is never reopened | that org's open Facilitator row, and its job under a different title (D3, updated 2026-12-06) |
 | `new_job` (form role) | yes — dated to submission; the job affiliation is start-dated too | other orgs' affiliations |
 | `facilitator_training` (scheduled facilitator-training event) | yes — once marked attended, dated to event start (ADR-0003 D6e) | none |
 | `non_facilitator_training` (any other event) | no — job affiliation only | none |
@@ -83,10 +83,15 @@ agreement, never by merely attending an org-linked event.
   rows are spared, and the fresh job + Facilitator affiliations both start on
   the submission date (the one case where a job affiliation gets a start date —
   the job demonstrably starts with the agreement).
-- **Reinstatement** — nothing ends: it reconciles registration-style, creating
-  the Facilitator (and, from the submitted position, job) affiliation only
-  where no active one exists; an already-active row means nothing to do.
-  It **never reopens an ended Facilitator affiliation** (decided 2026-12-01):
+- **Reinstatement** (updated 2026-12-06, `AffiliationServices::Reinstate`) — at
+  the linked org, any open Facilitator affiliation ends the day before (D4) and
+  a new one starts on the submission date, so every reinstatement leaves its
+  own row. The job they hold is kept when the submitted title matches (or none
+  is given); an untitled one takes the new title; otherwise the open jobs there
+  end the day before and the new title starts. A Facilitator row already
+  starting on or after the submission date is this reinstatement's own, so
+  arrival plus a later admin link change nothing the second time. Other orgs
+  are untouched. It **never reopens an ended Facilitator affiliation** (decided 2026-12-01):
   an ended row is intentional history — the lapse that makes the organization
   read Reinstated — so a returning facilitator always gets a new row dated to
   the submission, beside the ended one ([ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) D6a).
@@ -159,3 +164,11 @@ per-scenario end-dating and the processing panel's "Ended by this agreement"
 flag and one-click End no longer apply. A job change or program closure is
 handled through a `ProfileChangeRequest` (`AffiliationServices::EndOtherOrganizations`
 / `AffiliationServices::CloseProgram`), which keeps D4's day-before dating.
+
+## Amendment (2026-12-06) — reinstatement renews the org's rows
+
+A reinstatement now ends rows at linking time again, but only at the linked
+organization: its open Facilitator affiliation, and its job when the submitted
+title differs, end the day before the submission (D4) and new ones start. See
+D3's Reinstatement bullet. Other organizations are still untouched — leaving a
+job elsewhere stays a `ProfileChangeRequest`.

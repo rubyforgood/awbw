@@ -120,6 +120,24 @@ agreement_forms = [
   }
 ]
 
+write_agreement_answers = lambda do |form, person, data|
+  submission = FormSubmission.find_or_create_by!(form: form, person: person, role: "public")
+  answers = {
+    "first_name" => data[:first_name],
+    "last_name" => data[:last_name],
+    "primary_email" => data[:email],
+    "organization_name" => data[:organization],
+    "organization_position" => data[:position]
+  }
+  answers.each do |identifier, value|
+    field = form.form_fields.find_by(field_identifier: identifier)
+    next unless field
+    next if submission.form_answers.where(form_field: field).any?
+    submission.form_answers.create!(form_field: field, submitted_answer: value,
+                                    question_name_when_answered: field.name)
+  end
+end
+
 agreement_forms.each do |spec|
   form = Form.standalone.find_by(slug: spec[:slug])
   unless form
@@ -143,20 +161,30 @@ agreement_forms.each do |spec|
     end
   end
 
-  submission = FormSubmission.find_or_create_by!(form: form, person: person, role: "public")
-
-  answers = {
-    "first_name" => data[:first_name],
-    "last_name" => data[:last_name],
-    "primary_email" => data[:email],
-    "organization_name" => data[:organization],
-    "organization_position" => data[:position]
-  }
-  answers.each do |identifier, value|
-    field = form.form_fields.find_by(field_identifier: identifier)
-    next unless field
-    next if submission.form_answers.where(form_field: field).any?
-    submission.form_answers.create!(form_field: field, submitted_answer: value,
-                                    question_name_when_answered: field.name)
-  end
+  write_agreement_answers.call(form, person, data)
 end
+
+# A returning facilitator who never lapsed: an open Facilitator affiliation and a job
+# under an old title at the submitted org, a job elsewhere, and a deactivated, locked
+# login. Linking the org ends the old rows and starts new ones; the panel flags the login.
+renewing = { first_name: "Rosa", last_name: "Renewing", email: "rosa.renewing@example.com",
+             organization: "Harbor Family Shelter", position: "Program Director" }
+renewing_person = Person.find_or_create_by!(email: renewing[:email]) do |p|
+  p.first_name = renewing[:first_name]
+  p.last_name = renewing[:last_name]
+end
+harbor = Organization.find_or_create_by!(name: renewing[:organization]) { |org| org.organization_status = active_status }
+northside = Organization.find_or_create_by!(name: "Northside Community Services") { |org| org.organization_status = active_status }
+unless renewing_person.affiliations.exists?
+  renewing_person.affiliations.create!(organization: harbor, type: Affiliation::TYPE_FACILITATOR, start_date: Date.new(2021, 3, 1))
+  renewing_person.affiliations.create!(organization: harbor, type: Affiliation::TYPE_JOB, title: "Counselor")
+  renewing_person.affiliations.create!(organization: northside, type: Affiliation::TYPE_JOB, title: "Volunteer")
+end
+User.find_or_create_by!(email: renewing[:email]) do |user|
+  user.password = "password"
+  user.confirmed_at = 2.years.ago
+  user.person = renewing_person
+  user.inactive = true
+  user.locked_at = 1.year.ago
+end
+write_agreement_answers.call(Form.standalone.find_by!(slug: "collab-agreement-reinstatement"), renewing_person, renewing)

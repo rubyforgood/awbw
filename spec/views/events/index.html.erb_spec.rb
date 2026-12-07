@@ -55,7 +55,7 @@ RSpec.describe "events/index", type: :view do
     end
 
     it "lists archived events instead of the empty message" do
-      expect(rendered).to include("Drafts and past events")
+      expect(rendered).to include("Drafts and events over 12 months old")
       expect(rendered).to include("Draft Event")
       expect(rendered).not_to include("No events available")
     end

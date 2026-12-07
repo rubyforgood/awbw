@@ -11,7 +11,6 @@ Rails.application.routes.draw do
   get "/addresses/dedupe_index", to: "addresses#dedupe_index", as: :dedupe_index_addresses
   post "/addresses/dedupe_perform", to: "addresses#dedupe_perform", as: :dedupe_perform_addresses
 
-  # mount Ckeditor::Engine, at: '/admin/ckeditor', as: 'ckeditor'
   authenticate :user, ->(user) { user.super_user? } do
     mount Blazer::Engine, at: "blazer"
   end
@@ -436,13 +435,6 @@ Rails.application.routes.draw do
   resources :quotes
 
   resources :monthly_reports, only: [ :index, :show ], constraints: { id: /\d+/ }
-  get "reports/:id/edit_story", to: "reports#edit_story", as: "reports_edit_story"
-  put "reports/update_story/:id", to: "reports#update_story", as: "reports_update_story"
-  post "reports/share_story", to: "reports#create_story", as: "create_story"
-  get "reports/share_story", to: "reports#share_story"
-
-  get "reports/annual", to: "reports#annual"
-  resources :reports
 
   resources :resources do
     get :download

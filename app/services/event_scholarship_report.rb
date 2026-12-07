@@ -59,19 +59,18 @@ class EventScholarshipReport
     def live_attended_count = columns.reject(&:on_demand?).sum(&:attended_count)
     def on_demand_attended_count = columns.select(&:on_demand?).sum(&:attended_count)
 
-    # Distinct scholarship recipients who attended (registration status
-    # "attended") — people, not seats: someone who holds a scholarship across two
-    # of these trainings counts once. Split by delivery format (a person attending
-    # both formats counts in each split, so the two need not sum to the total).
-    def recipients_attended_count = distinct_attended_recipient_count(columns.map { |column| column.event.id })
-    def live_recipients_attended_count = distinct_attended_recipient_count(columns.reject(&:on_demand?).map { |column| column.event.id })
-    def on_demand_recipients_attended_count = distinct_attended_recipient_count(columns.select(&:on_demand?).map { |column| column.event.id })
-
-    private
-
-    def distinct_attended_recipient_count(event_ids)
+    # Distinct scholarship recipients with the given attendance outcome — people, not
+    # seats: someone who holds a scholarship across two of these trainings counts once.
+    # on_demand narrows to one delivery format (a person attending both formats counts
+    # in each, so the two need not sum to the total).
+    def recipient_count(attendance_status = EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS, on_demand: nil)
+      scoped = on_demand.nil? ? columns : columns.select { |column| column.on_demand? == on_demand }
+      event_ids = scoped.map { |column| column.event.id }
       return 0 if event_ids.empty?
-      EventRegistration.attended.with_scholarship.where(event_id: event_ids).distinct.count(:registrant_id)
+
+      registrations = EventRegistration.with_scholarship.where(event_id: event_ids)
+      registrations = registrations.attendance_status(attendance_status) unless attendance_status == EventRegistration::FILTER_ALL
+      registrations.distinct.count(:registrant_id)
     end
   end
 

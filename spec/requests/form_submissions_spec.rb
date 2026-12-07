@@ -470,6 +470,43 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).not_to include("Processing")
       end
 
+      it "groups affiliations by organization, the submitted one first, each active, then undated, then ended" do
+        org_field = create(:form_field, form: form, name: "Organization name", field_identifier: "organization_name")
+        create(:form_answer, form_submission: submission, form_field: org_field, submitted_answer: "Harbor Family Shelter")
+        harbor = create(:organization, name: "Harbor Family Shelter")
+        create(:affiliation, person: person, organization: create(:organization, name: "Bayview Center"), type: "job",
+                             title: "Ended elsewhere", start_date: Date.new(2019, 5, 1), end_date: Date.new(2020, 6, 30))
+        create(:affiliation, person: person, organization: create(:organization, name: "Northside Services"), type: "job",
+                             title: "Open elsewhere")
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Ended here",
+                             start_date: Date.new(2021, 3, 1), end_date: Date.new(2023, 1, 1))
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Undated here")
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Active here", start_date: Date.new(2024, 1, 1))
+
+        get form_submission_path(submission)
+
+        order = [ "Active here", "Undated here", "Ended here", "Open elsewhere", "Ended elsewhere" ]
+        expect(order.map { |title| response.body.index(title) }).to eq(order.map { |title| response.body.index(title) }.sort)
+      end
+
+      it "flags a login that can't sign in, linking to it" do
+        user = create(:user, :locked, inactive: true)
+        person.update!(user: user)
+
+        get form_submission_path(submission)
+
+        expect(response.body).to include("Their login is deactivated and locked")
+        expect(response.body).to include(CGI.escapeHTML(user_path(user, return_to: "form_submission", form_submission_id: submission.id)))
+      end
+
+      it "doesn't flag a login that can sign in" do
+        person.update!(user: create(:user))
+
+        get form_submission_path(submission)
+
+        expect(response.body).not_to include("Their login is")
+      end
+
       it "shows the scenario, submitted organization, affiliations, and account status" do
         org_field = create(:form_field, form: form, name: "Organization name", field_identifier: "organization_name")
         create(:form_answer, form_submission: submission, form_field: org_field, submitted_answer: "New Org")
@@ -649,12 +686,12 @@ RSpec.describe "FormSubmissions", type: :request do
           add_answer("organization_state", "TX")
           organization = create(:organization, name: "Harbor Family Shelter")
           dallas = create(:address, addressable: organization, street_address: "9 Elm St", city: "Dallas", state: "TX", zip_code: "75201", primary: true)
-          facilitator = create(:affiliation, person: person, organization: organization, type: "facilitator", organization_address: dallas)
+          job = create(:affiliation, person: person, organization: organization, type: "job", title: "Counselor", organization_address: dallas)
 
           post select_organization_form_submission_path(submission, organization_id: organization.id)
 
-          expect(facilitator.reload.organization_address).to have_attributes(street_address: "1 Main St", city: "Austin")
-          expect(flash[:warning]).to include("Facilitator affiliation address", "was “9 Elm St, Dallas, TX 75201”", "Primary work address")
+          expect(job.reload.organization_address).to have_attributes(street_address: "1 Main St", city: "Austin")
+          expect(flash[:warning]).to include("Counselor affiliation address", "was “9 Elm St, Dallas, TX 75201”", "Primary work address")
         end
 
         it "lists the link's changes on the submission's changes page, marked as from linking" do

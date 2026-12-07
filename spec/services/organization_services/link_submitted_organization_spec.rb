@@ -115,16 +115,17 @@ RSpec.describe OrganizationServices::LinkSubmittedOrganization do
       expect(facilitators.last).to be_active
     end
 
-    it "on a reinstatement, leaves an already-active Facilitator affiliation alone and adds nothing" do
-      active = create(:affiliation, person: person, organization: organization, type: "facilitator",
-                      start_date: Date.new(2022, 3, 1))
+    it "on a reinstatement, ends an open Facilitator affiliation the day before and starts a new one" do
+      open = create(:affiliation, person: person, organization: organization, type: "facilitator",
+                    start_date: Date.new(2022, 3, 1))
 
       described_class.call(person: person, organization: organization, entry: entry,
                            training_date: Date.new(2026, 8, 14),
                            scenario: "reinstatement")
 
-      expect(active.reload.end_date).to be_nil
-      expect(person.affiliations.facilitators.where(organization: organization).count).to eq(1)
+      expect(open.reload.end_date).to eq(Date.new(2026, 8, 13))
+      expect(person.affiliations.facilitators.where(organization: organization, end_date: nil).pluck(:start_date))
+        .to eq([ Date.new(2026, 8, 14) ])
     end
 
     it "anchors the affiliation to the org's sole address when none was submitted" do

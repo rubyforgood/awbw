@@ -83,8 +83,11 @@ class EventsController < ApplicationController
     @period = params[:period].presence_in(%w[ this_year last_year all_time ]) || "this_year"
     @revenue_report = EventRevenueReport.new(report_events(Event.paid))
     @participation_report = EventParticipationReport.new(report_events(Event.all))
-    @scholarship_report = EventScholarshipReport.new(report_events(Event.facilitator_trainings))
-    @program_status_report = EventProgramStatusReport.new(report_events(Event.facilitator_trainings))
+    trainings = report_events(Event.facilitator_trainings)
+    @scholarship_report = EventScholarshipReport.new(trainings)
+    @attendance_status = attendee_attendance_status
+    @attendee_history_report = EventAttendeeHistoryReport.new(report_events(Event.all), attendance_status: @attendance_status)
+    @program_status_report = EventProgramStatusReport.new(trainings, attendance_status: @attendance_status)
   end
 
   # Cross-event scholarship report: scholarship dollars and award counts (funded
@@ -104,7 +107,8 @@ class EventsController < ApplicationController
   # annual-reporting figures. Sibling of the other cross-event reports.
   def program_statuses
     events, selected_year = filtered_report_events(Event.facilitator_trainings)
-    @report = EventProgramStatusReport.new(events, featured_year: selected_year)
+    @attendance_status = attendee_attendance_status
+    @report = EventProgramStatusReport.new(events, featured_year: selected_year, attendance_status: @attendance_status)
   end
 
   # Cross-event index of the people behind event registrations, deduped to one row

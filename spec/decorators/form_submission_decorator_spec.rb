@@ -79,7 +79,8 @@ RSpec.describe FormSubmissionDecorator do
 
       expect(submission.link_organization_effects).to eq([
         "Links it to this submission",
-        "Records it in #{person.first_name}'s affiliations as “Counselor” and as a Facilitator"
+        "Records it in #{person.first_name}'s affiliations as “Counselor” and as a Facilitator",
+        "Ends any open Facilitator affiliation there, and a job under a different title, the day before it was submitted"
       ])
     end
 

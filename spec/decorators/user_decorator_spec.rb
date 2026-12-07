@@ -13,6 +13,13 @@ RSpec.describe UserDecorator do
     end
   end
 
+  describe "#sign_in_blocks" do
+    it "names what staff must undo before the login can sign in, leaving confirmation to the invite" do
+      expect(build(:user, :unconfirmed, :locked, inactive: true).decorate.sign_in_blocks).to eq(%w[deactivated locked])
+      expect(build(:user, :unconfirmed).decorate.sign_in_blocks).to eq([])
+    end
+  end
+
   describe "#last_login_label" do
     it "dates the last sign-in" do
       user = build(:user, last_sign_in_at: Time.zone.local(2026, 10, 3, 12))

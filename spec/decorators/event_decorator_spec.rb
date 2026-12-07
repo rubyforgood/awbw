@@ -22,6 +22,45 @@ RSpec.describe EventDecorator do
     end
   end
 
+  describe "#registration_close_visible?" do
+    it "is true for an upcoming event with a close date shown" do
+      event = build(:event, autoshow_registration_close: true, registration_close_date: 1.day.from_now,
+        start_date: 2.days.from_now, end_date: 3.days.from_now).decorate
+      expect(event.registration_close_visible?).to be true
+    end
+
+    it "is false once the event has ended" do
+      event = build(:event, :ended, autoshow_registration_close: true).decorate
+      expect(event.registration_close_visible?).to be false
+    end
+  end
+
+  describe "#cta_align_class" do
+    it "left-aligns actions on the hero" do
+      expect(build(:event, template: "hero").decorate.cta_align_class).to eq("items-start")
+    end
+
+    it "centers actions elsewhere" do
+      expect(build(:event, template: "centered").decorate.cta_align_class).to eq("items-center")
+    end
+  end
+
+  describe "#ended_notice_classes" do
+    it "uses the legacy look on the none template" do
+      event = build(:event, template: "none").decorate
+      expect(event.ended_notice_classes).to include("text-brand-rust")
+      expect(event.ended_notice_classes).not_to include("font-display")
+    end
+
+    it "uses the display font on a light branded template" do
+      expect(build(:event, template: "editorial").decorate.ended_notice_classes).to include("font-display", "text-brand-rust")
+    end
+
+    it "uses gold on the navy hero" do
+      expect(build(:event, template: "hero").decorate.ended_notice_classes).to include("text-brand-yellow-400")
+    end
+  end
+
   describe "#display_template" do
     it "returns the event's own template when it is a known key" do
       expect(build(:event, template: "editorial").decorate.display_template).to eq("editorial")

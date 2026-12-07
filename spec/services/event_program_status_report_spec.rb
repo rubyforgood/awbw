@@ -6,7 +6,7 @@ RSpec.describe EventProgramStatusReport do
                    facilitator_training: true, start_date: start_date, end_date: start_date)
   end
 
-  def represent(organization, event, status: "registered")
+  def represent(organization, event, status: "attended")
     registration = create(:event_registration, event: event, registrant: create(:person), status: status)
     registration.event_registration_organizations.create!(organization: organization)
     registration
@@ -72,18 +72,32 @@ RSpec.describe EventProgramStatusReport do
       expect(column.ongoing_count).to eq(2)
     end
 
-    it "counts only organizations on active registrations, whatever the inactive status" do
-      # A no-show / cancelled / transferred-out registration never became
-      # facilitation, so an org that only ever registered inactively stays out of
-      # the counts (ADR-0001 D8a).
-      EventRegistration::INACTIVE_STATUSES.each do |status|
-        inactive_org = create(:organization, name: "Inactive #{status}")
-        represent(inactive_org, spring, status: status)
+    it "counts only organizations on attended registrations by default" do
+      (EventRegistration::ATTENDANCE_STATUSES - [ "attended" ]).each do |status|
+        represent(create(:organization, name: "Not attended #{status}"), spring, status: status)
       end
 
       column = report.years.first.columns.first
       expect(column.organization_count).to eq(3)
       expect(column.statuses.keys).to match_array([ brand_new.id, established.id, lapsed.id ])
+    end
+
+    it "counts the organizations on registrations with the chosen attendance outcome" do
+      registered = create(:organization, name: "Registered only")
+      represent(registered, spring, status: "registered")
+
+      column = described_class.new([ spring.decorate ], attendance_status: "registered").columns.first
+
+      expect(column.statuses.keys).to eq([ registered.id ])
+    end
+
+    it "counts every registration's organizations for all outcomes" do
+      no_show = create(:organization, name: "No show")
+      represent(no_show, spring, status: "no_show")
+
+      column = described_class.new([ spring.decorate ], attendance_status: EventRegistration::FILTER_ALL).columns.first
+
+      expect(column.organization_count).to eq(4)
     end
 
     it "reads each organization as of the training it attended, not as of today" do
@@ -154,7 +168,7 @@ RSpec.describe EventProgramStatusReport do
 
     expect(empty).not_to be_any
     expect(empty.organization_count).to eq(0)
-    expect(empty.distinct_status_counts).to eq(new: 0, ongoing: 0, reinstated: 0)
+    expect([ empty.distinct_new_count, empty.distinct_ongoing_count, empty.distinct_reinstated_count ]).to eq([ 0, 0, 0 ])
   end
 
   it "loads the organizations and their affiliations in a fixed number of queries" do
