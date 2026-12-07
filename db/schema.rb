@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_131718) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -2459,6 +2459,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_131718) do
   end
 
   create_table "video_recordings", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "author_credit_preference"
+    t.bigint "author_id"
     t.text "body"
     t.datetime "created_at", null: false
     t.integer "created_by_id"
@@ -2473,8 +2475,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_131718) do
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.string "youtube_url"
-    t.bigint "author_id"
-    t.string "author_credit_preference"
     t.index ["author_id"], name: "index_video_recordings_on_author_id"
     t.index ["created_by_id"], name: "index_video_recordings_on_created_by_id"
     t.index ["featured"], name: "index_video_recordings_on_featured"
