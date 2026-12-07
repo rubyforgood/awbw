@@ -107,6 +107,24 @@ RSpec.describe "Person profile events section", type: :request do
     expect(response.body).not_to include("Draft Event")
   end
 
+  it "shows an invite-only event only to the person and admins" do
+    create(:affiliation, :facilitator, person: person)
+    person.update!(profile_is_searchable: true, profile_show_events_registered: true)
+    event = create(:event, :published, :invite_only, title: "Private Retreat")
+    create(:event_registration, registrant: person, event: event, status: "attended")
+
+    get_events_section
+    expect(response.body).to include("Private Retreat")
+
+    sign_in owner_user
+    get_events_section
+    expect(response.body).to include("Private Retreat")
+
+    sign_in create(:user, :facilitator)
+    get_events_section
+    expect(response.body).not_to include("Private Retreat")
+  end
+
   it "links other viewers to the event page, never the registrant's ticket" do
     create(:affiliation, :facilitator, person: person)
     person.update!(profile_is_searchable: true, profile_show_events_registered: true)
