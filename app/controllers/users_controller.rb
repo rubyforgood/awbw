@@ -327,9 +327,9 @@ class UsersController < ApplicationController
   def revoke_access
     authorize! @user, to: :revoke_access?
 
-    AccountRoles.end!(@user, :basic, reason: "revoked", by: current_user)
+    AccountRoles.end_all!(@user, reason: "revoked", by: current_user)
 
-    redirect_to user_path(@user), notice: "Access revoked for #{@user.email}."
+    redirect_to user_path(@user), notice: "All access revoked for #{@user.email}."
   end
 
   # =========================================================

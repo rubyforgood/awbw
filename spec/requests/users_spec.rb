@@ -255,12 +255,12 @@ RSpec.describe "/users", type: :request do
         expect(html.css("ol form[action^='#{send_invite_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
       end
 
-      it "offers Revoke access on the timeline for an account with access" do
+      it "offers Revoke all access on the timeline for an account with access" do
         AccountRoles.grant!(user, :basic)
 
         get user_url(user)
 
-        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to include("Revoke access")
+        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to include("Revoke all access")
       end
 
       it "offers Confirm or resend email under an unconfirmed step" do
@@ -903,23 +903,26 @@ RSpec.describe "/users", type: :request do
     context "as admin" do
       before { sign_in admin }
 
-      it "ends basic access" do
+      it "ends all access" do
         AccountRoles.grant!(user, :basic)
+        AccountRoles.grant!(user, :member)
 
         post revoke_access_user_url(user)
 
-        expect(user.reload.has_role?(:basic)).to be(false)
+        expect(user.reload.roles.active).to be_empty
         expect(response).to redirect_to(user_path(user))
       end
 
-      it "refuses to revoke a super user's basic access" do
+      it "revokes a super user's access and clears the admin flag" do
         super_user = create(:user, super_user: true)
         AccountRoles.grant!(super_user, :basic)
 
         post revoke_access_user_url(super_user)
 
-        expect(super_user.reload.has_role?(:basic)).to be(true)
-        expect(response).to redirect_to(root_path)
+        super_user.reload
+        expect(super_user.roles.active).to be_empty
+        expect(super_user.super_user?).to be(false)
+        expect(response).to redirect_to(user_path(super_user))
       end
     end
 

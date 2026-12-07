@@ -41,22 +41,22 @@ RSpec.describe UserPolicy, type: :policy do
       expect(policy_for(record: target, user: admin)).to be_allowed_to(:revoke_access?)
     end
 
-    it "denies an account without basic access" do
-      expect(policy_for(record: create(:user), user: admin)).not_to be_allowed_to(:revoke_access?)
+    it "allows an admin to revoke an account without basic access" do
+      expect(policy_for(record: create(:user), user: admin)).to be_allowed_to(:revoke_access?)
     end
 
-    it "denies a super user, whose access does not come from basic" do
+    it "allows an admin to revoke a super user" do
       target = create(:user, :admin)
       AccountRoles.grant!(target, :basic)
 
-      expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
+      expect(policy_for(record: target, user: admin)).to be_allowed_to(:revoke_access?)
     end
 
-    it "denies an account with a higher role" do
+    it "allows an admin to revoke an account with a higher role" do
       target = create(:user)
       AccountRoles.grant!(target, :member)
 
-      expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
+      expect(policy_for(record: target, user: admin)).to be_allowed_to(:revoke_access?)
     end
 
     it "denies a regular user" do

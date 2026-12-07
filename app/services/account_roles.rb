@@ -7,6 +7,10 @@ class AccountRoles
     new(user, role, on: on, by: by).end!(reason: reason)
   end
 
+  def self.end_all!(user, reason:, by: nil)
+    new(user, nil, by: by).end_all!(reason: reason)
+  end
+
   def initialize(user, role, on: nil, by: nil)
     @user_id = user.is_a?(User) ? user.id : user
     @role = role.to_s
@@ -51,6 +55,23 @@ class AccountRoles
 
     user.track_auth_event("auth.access_revoked") if role && @role == "basic"
     role
+  end
+
+  def end_all!(reason:)
+    user = nil
+    ended = []
+
+    User.transaction do
+      user = User.lock.find(@user_id)
+      user.roles.active.each do |role|
+        role.update!(ended_at: Time.current, ended_reason: reason, ended_by: @by, updated_by: @by)
+        ended << role
+      end
+      user.update!(super_user: false) if user.super_user?
+    end
+
+    user.track_auth_event("auth.access_revoked") if ended.any? { |role| role.role == "basic" }
+    ended
   end
 
   private

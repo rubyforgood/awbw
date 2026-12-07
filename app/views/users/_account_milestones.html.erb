@@ -33,9 +33,9 @@
                       send_invite_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm)) %>
       <% elsif step.key == :access_granted_at && allowed_to?(:revoke_access?, account) %>
-        <%= button_to "Revoke access", revoke_access_user_path(account, return_to: "user"),
+        <%= button_to "Revoke all access", revoke_access_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2",
-                      data: { turbo_confirm: "Revoke access for #{account.email}?" },
+                      data: { turbo_confirm: "Revoke all access for #{account.email}?" },
                       class: button_classes(:warning_outline, size: :sm) %>
       <% elsif step.key == :confirmed_at && account.confirmed_at.nil? %>
         <%= link_to "Confirm or resend email", confirm_email_manual_user_path(account),
