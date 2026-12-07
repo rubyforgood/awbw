@@ -1,0 +1,14 @@
+name: "Program status report: filter by attendance and by live or on-demand"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-06
+action_path: "/events/program_statuses"
+pr_number: 3172
+summary: >-
+  The Program status report now counts an organization at a training only when
+  someone from it attended. Use the new Attendance dropdown to include no-shows or
+  other outcomes, and the Event type dropdown to compare live and on-demand trainings.
+pro_tips:
+  - Pick "All outcomes" in Attendance to count every organization that registered,
+    even if no one came.
+  - Pick "Live trainings" in Event type to leave on-demand trainings out.
