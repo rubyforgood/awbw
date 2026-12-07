@@ -1,0 +1,10 @@
+name: "Merge keeps a duplicate's preferred and other first names in order"
+area: people
+display_status: admin_facing
+released_on: 2026-12-07
+summary: >-
+  When the duplicate lists the keeper's first name as its other first name (e.g. Jenny,
+  other first name Jennifer), the merged person takes that order instead of swapping them.
+  The preview shows both names changing.
+pro_tips:
+  - "If the keeper already has a different other first name, the keeper's names stay as they are; edit them on the preview to change them."
