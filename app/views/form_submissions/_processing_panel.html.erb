@@ -6,7 +6,17 @@
 <% answers = submission.answers_by_identifier %>
 <% submitted_org = answers["organization_name"].presence %>
 <% submitted_position = answers["organization_position"].presence %>
-<% affiliations = person.affiliations.includes(:organization).order(Arel.sql("end_date IS NOT NULL, end_date DESC, start_date DESC")) %>
+<%# Grouped by organization — the submitted one, then those with open rows, then the rest — and
+    within one: active (newest start first), undated, then ended (latest end first). %>
+<% linked_ids = submission.linked_organization_ids %>
+<% affiliations = person.affiliations.includes(:organization)
+     .order(Arel.sql("end_date IS NOT NULL, start_date IS NULL, start_date DESC, end_date DESC")).to_a
+     .group_by(&:organization)
+     .sort_by do |organization, rows|
+       submitted = (submitted_org.present? && organization.name.casecmp?(submitted_org)) || linked_ids.include?(organization.id)
+       [ submitted ? 0 : 1, rows.any? { |row| row.end_date.nil? } ? 0 : 1, organization.name.downcase ]
+     end
+     .flat_map(&:last) %>
 <% guidance = {
      "on_demand" => "New facilitator from the on-demand training — link their organization below, then invite them to the portal.",
      "reinstatement" => "Returning facilitator — link their organization below: linking ends any open Facilitator affiliation there the day before this submission and adds a fresh one dated to it. Then invite or re-invite them to the portal."
@@ -61,7 +71,7 @@
           <% affiliations.each do |affiliation| %>
             <%# Name match, or the org an admin explicitly linked to this submission. %>
             <% matches_submitted = (submitted_org.present? && affiliation.organization.name.casecmp?(submitted_org)) ||
-                 submission.linked_organization_ids.include?(affiliation.organization_id) %>
+                 linked_ids.include?(affiliation.organization_id) %>
             <tr class="border-b border-gray-100 last:border-0">
               <td class="py-2 pr-3 font-medium text-gray-900">
                 <%= link_to affiliation.organization.name, edit_organization_path(affiliation.organization), class: "hover:underline" %>

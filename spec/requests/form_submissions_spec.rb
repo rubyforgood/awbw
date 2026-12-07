@@ -470,6 +470,25 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).not_to include("Processing")
       end
 
+      it "groups affiliations by organization, the submitted one first, each active, then undated, then ended" do
+        org_field = create(:form_field, form: form, name: "Organization name", field_identifier: "organization_name")
+        create(:form_answer, form_submission: submission, form_field: org_field, submitted_answer: "Harbor Family Shelter")
+        harbor = create(:organization, name: "Harbor Family Shelter")
+        create(:affiliation, person: person, organization: create(:organization, name: "Bayview Center"), type: "job",
+                             title: "Ended elsewhere", start_date: Date.new(2019, 5, 1), end_date: Date.new(2020, 6, 30))
+        create(:affiliation, person: person, organization: create(:organization, name: "Northside Services"), type: "job",
+                             title: "Open elsewhere")
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Ended here",
+                             start_date: Date.new(2021, 3, 1), end_date: Date.new(2023, 1, 1))
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Undated here")
+        create(:affiliation, person: person, organization: harbor, type: "job", title: "Active here", start_date: Date.new(2024, 1, 1))
+
+        get form_submission_path(submission)
+
+        order = [ "Active here", "Undated here", "Ended here", "Open elsewhere", "Ended elsewhere" ]
+        expect(order.map { |title| response.body.index(title) }).to eq(order.map { |title| response.body.index(title) }.sort)
+      end
+
       it "flags a login that can't sign in, linking to it" do
         user = create(:user, :locked, inactive: true)
         person.update!(user: user)
