@@ -71,6 +71,12 @@ RSpec.describe "/workshop_monthly_reports", type: :request do
       expect(response).to be_successful
     end
 
+    it "shows the described other sector under the sectors" do
+      report.update!(other_sector_description: "Foster youth")
+      get workshop_monthly_report_url(report)
+      expect(response.body).to include("Foster youth")
+    end
+
     it "renders sections for associated data" do
       get workshop_monthly_report_url(report)
       expect(response.body).to include("Author credit")

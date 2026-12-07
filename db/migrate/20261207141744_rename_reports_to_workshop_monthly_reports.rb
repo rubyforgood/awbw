@@ -27,12 +27,14 @@ class RenameReportsToWorkshopMonthlyReports < ActiveRecord::Migration[8.1]
     add_index :workshop_monthly_reports, :date unless index_exists?(:workshop_monthly_reports, :date)
     rename_column :report_form_field_answers, :report_id, :workshop_monthly_report_id
     remove_column :assets, :report_id if column_exists?(:assets, :report_id)
+    rename_column :workshop_monthly_reports, :other_description, :other_sector_description if column_exists?(:workshop_monthly_reports, :other_description)
     LEGACY_COLUMNS.each_key do |column|
       remove_column :workshop_monthly_reports, column if column_exists?(:workshop_monthly_reports, column)
     end
   end
 
   def down
+    rename_column :workshop_monthly_reports, :other_sector_description, :other_description if column_exists?(:workshop_monthly_reports, :other_sector_description)
     LEGACY_COLUMNS.each do |column, (type, options)|
       add_column :workshop_monthly_reports, column, type, **options if table_exists?(:workshop_monthly_reports) && !column_exists?(:workshop_monthly_reports, column)
     end

@@ -37,7 +37,7 @@ class WorkshopMonthlyReport < ApplicationRecord
   has_many :quotes, through: :all_quotable_item_quotes, dependent: :nullify
   has_many :sectors, through: :sectorable_items, dependent: :destroy
 
-  validates :other_description, length: { maximum: 255 }
+  validates :other_sector_description, length: { maximum: 255 }
 
   after_create :set_windows_type
 

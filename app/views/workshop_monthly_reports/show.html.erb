@@ -52,8 +52,13 @@
             <%= render "sectors/tagging_label", sector: sector %>
           <% end %>
         </div>
-      <% else %>
+      <% elsif @workshop_monthly_report.other_sector_text.blank? %>
         <p class="text-sm text-gray-500">—</p>
+      <% end %>
+      <% if @workshop_monthly_report.other_sector_text %>
+        <p class="mt-2 text-sm text-gray-700">
+          <span class="font-semibold">Other:</span> <%= @workshop_monthly_report.other_sector_text %>
+        </p>
       <% end %>
     </div>
 

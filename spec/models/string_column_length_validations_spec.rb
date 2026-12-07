@@ -35,7 +35,7 @@ RSpec.describe "varchar(255) length validations" do
     Sector => %i[name],
     RegistrationTicketCallout => %i[title subtitle],
     RegistrationTicketCalloutResource => %i[subtitle],
-    WorkshopMonthlyReport => %i[other_description],
+    WorkshopMonthlyReport => %i[other_sector_description],
     WindowsType => %i[name],
     EventStaff => %i[title]
   }.freeze

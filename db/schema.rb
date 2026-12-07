@@ -2549,7 +2549,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
     t.integer "created_by_id"
     t.date "date"
     t.integer "organization_id"
-    t.string "other_description"
+    t.string "other_sector_description"
     t.datetime "updated_at", precision: nil, null: false
     t.integer "updated_by_id"
     t.integer "windows_type_id"
