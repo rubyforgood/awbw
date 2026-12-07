@@ -81,6 +81,18 @@ module Admin
                            status: :see_other
       end
 
+      if params[:frame_id].present? && params[:frame_id] == params[:signature_id]
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+                           alert: "Pick a different resource for the background and the signature.",
+                           status: :see_other
+      end
+
+      picks = { role => params[:frame_id], config[:signature_role] => params[:signature_id] }
+      if (alert = held_elsewhere_alert(picks))
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+                           alert:, status: :see_other
+      end
+
       Resource.transaction do
         assign_slot(role, params[:frame_id])
         assign_slot(config[:signature_role], params[:signature_id]) if config[:signature_role]
@@ -102,6 +114,9 @@ module Admin
 
       resource = Resource.find_by(id: params[:resource_id])
       return redirect_to(admin_resource_roles_path, alert: "We couldn't find that resource.", status: :see_other) unless resource
+      if (alert = held_elsewhere_alert(role => resource.id))
+        return redirect_to(admin_resource_roles_path, alert:, status: :see_other)
+      end
 
       connect(resource, role)
       redirect_to admin_resource_roles_path, notice: "#{config[:label]} connected to “#{resource.title}”.", status: :see_other
@@ -151,6 +166,21 @@ module Admin
 
         match = Resource.legacy_role_match(role)
         return match if match
+      end
+      nil
+    end
+
+    # One resource fills one role, so connecting a resource another slot holds would
+    # silently empty that slot. Returns an alert for the first such pick, else nil.
+    def held_elsewhere_alert(picks)
+      picks.each do |role, resource_id|
+        next if role.nil? || resource_id.blank?
+
+        resource = Resource.find_by(id: resource_id)
+        next unless resource&.role.present? && resource.role != role
+
+        other = SLOTS.dig(resource.role, :label) || resource.role
+        return "“#{resource.title}” already fills #{other}. Disconnect it there first, then save again."
       end
       nil
     end

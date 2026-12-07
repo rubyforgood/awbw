@@ -189,6 +189,26 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
       expect(legacy.reload.role).to eq("training_frame")
     end
 
+    it "refuses one resource as both the frame and the signature" do
+      resource = create(:resource)
+
+      patch admin_resource_role_preview_path("training_frame"), params: { frame_id: resource.id, signature_id: resource.id }
+
+      expect(flash[:alert]).to include("different resource")
+      expect(resource.reload.role).to be_nil
+    end
+
+    it "refuses a resource another slot holds, changing nothing" do
+      ce_frame = create(:resource, title: "CE art", role: "ce_frame")
+      signature = create(:resource)
+
+      patch admin_resource_role_preview_path("training_frame"), params: { frame_id: ce_frame.id, signature_id: signature.id }
+
+      expect(flash[:alert]).to include("CE art", "CE certificate frame")
+      expect(ce_frame.reload.role).to eq("ce_frame")
+      expect(signature.reload.role).to be_nil
+    end
+
     it "leaves the signature alone for a certificate without one" do
       signature = create(:resource, role: "training_signatures")
 
@@ -352,6 +372,15 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
       patch admin_resource_roles_path, params: { slot: "training_frame", resource_id: "0" }
 
       expect(flash[:alert]).to eq("We couldn't find that resource.")
+    end
+
+    it "refuses a resource another slot holds and leaves that slot connected" do
+      resource = create(:resource, title: "CE art", role: "ce_frame")
+
+      patch admin_resource_roles_path, params: { slot: "training_frame", resource_id: resource.id }
+
+      expect(flash[:alert]).to include("CE art", "CE certificate frame")
+      expect(resource.reload.role).to eq("ce_frame")
     end
   end
 
