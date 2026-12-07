@@ -8,6 +8,6 @@ summary: >-
   after it ends, even once registration closes. Closed and ended events are marked,
   with no way to register; registrants keep their "View ticket" button.
 pro_tips:
-  - "Admins: after 12 months an ended event moves to the \"Drafts and past events\" list."
+  - "Admins: after 12 months an ended event moves to the \"Drafts and events over 12 months old\" list."
   - "Logged-out visitors only see events that are publicly visible."
   - "Event pages hide the registration close date once the event has ended."

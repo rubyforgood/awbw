@@ -82,7 +82,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "lists unpublished and long-ended events instead of carding them" do
-        expect(response.body).to include("Drafts and past events")
+        expect(response.body).to include("Drafts and events over 12 months old")
         expect(response.body).not_to include(ActionView::RecordIdentifier.dom_id(draft_event, :card))
         expect(response.body).not_to include(ActionView::RecordIdentifier.dom_id(old_event, :card))
         expect(response.body).to include("Draft workshop")
@@ -124,7 +124,7 @@ RSpec.describe "Events", type: :request do
       it "never shows the drafts and past events list" do
         sign_in user
         get events_path
-        expect(response.body).not_to include("Drafts and past events")
+        expect(response.body).not_to include("Drafts and events over 12 months old")
       end
 
       it "never shows the unreconciled chip" do
