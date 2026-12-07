@@ -54,6 +54,11 @@ RSpec.describe "Events", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "notes that only the past 12 months of ended events are shown" do
+      get events_path
+      expect(response.body).to include("events that ended in the past 12 months")
+    end
+
     context "as an admin with unpublished and long-past events" do
       let!(:current_event) do
         create(:event, :published, title: "Current workshop",

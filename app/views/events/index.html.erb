@@ -19,8 +19,9 @@
                      actions: actions } do %>
   <!-- Divider -->
   <div class="mt-6 w-full">
-    <hr class="mb-6 border-gray-300">
+    <hr class="mb-4 border-gray-300">
   </div>
+  <p class="mb-6 text-sm text-gray-500 italic">Showing upcoming events and events that ended in the past <%= Event::CARD_ARCHIVE_AGE.inspect %>.</p>
 
   <% if params[:form_id].present? && (filtered_form = Form.find_by(id: params[:form_id])) %>
     <div class="mb-6 flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800">
