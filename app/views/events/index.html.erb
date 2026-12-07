@@ -47,7 +47,7 @@
     </div>
   <% end %>
 
-  <p class="mt-6 text-sm text-gray-500 italic">Past events stay listed for <%= Event::CARD_ARCHIVE_AGE.inspect %>.</p>
+  <p class="mt-6 text-sm text-gray-500 italic">Showing events from the past <%= Event::CARD_ARCHIVE_AGE.inspect %>.</p>
 
   <% if archived_events.any? %>
     <%= render "archived_events", events: archived_events, unreconciled_counts: @unreconciled_counts %>
