@@ -6,15 +6,21 @@
 # the row and year totals count an org once PER training, while
 # #distinct_status_counts counts it once for the period, at its earliest training.
 class EventProgramStatusReport
-  STATUSES = FacilitatorProgramStatus::STATUSES
   STATUS_LABELS = { new: "New", ongoing: "Ongoing", reinstated: "Reinstated" }.freeze
 
-  # One training's organizations and their statuses, keyed by organization id.
-  Column = Struct.new(:event, :statuses, keyword_init: true) do
+  # The org-named figures the program-status views read.
+  module OrganizationCounts
     def new_count = count_of(:new)
     def ongoing_count = count_of(:ongoing)
     def reinstated_count = count_of(:reinstated)
-    def organization_count = statuses.size
+    def organization_count = subject_count
+  end
+
+  # One training's organizations and their statuses, keyed by organization id.
+  Column = Struct.new(:event, :statuses, keyword_init: true) do
+    include OrganizationCounts
+
+    def subject_count = statuses.size
 
     def label = event.compact_label
     def date_label = event.start_date? ? event.short_date_range : nil
@@ -24,34 +30,34 @@ class EventProgramStatusReport
     def count_of(status) = statuses.count { |_id, program_status| program_status.status == status }
   end
 
-  # The additive figures — summed across a year's columns for its totals, and
-  # across every column for the all-time total.
-  SUMMABLE = %i[ new_count ongoing_count reinstated_count organization_count ].freeze
-
+  # Summed across a year's columns for its totals, and across every column for the
+  # all-time total; the distinct figures count each subject once, at its earliest training.
   module Aggregates
-    SUMMABLE.each do |attribute|
-      define_method(attribute) { columns.sum(&attribute) }
-    end
+    include OrganizationCounts
 
-    def distinct_status_counts
-      @distinct_status_counts ||= first_status_by_organization
-        .values
-        .each_with_object(STATUSES.index_with(0)) { |status, counts| counts[status.status] += 1 }
-    end
+    def count_of(status) = columns.sum { |column| column.count_of(status) }
+    def subject_count = columns.sum(&:subject_count)
 
-    def distinct_organization_count = first_status_by_organization.size
-    def distinct_new_count = distinct_status_counts[:new]
-    def distinct_ongoing_count = distinct_status_counts[:ongoing]
-    def distinct_reinstated_count = distinct_status_counts[:reinstated]
+    def distinct_count_of(status) = distinct_status_counts.fetch(status, 0)
+    def distinct_subject_count = first_status_by_subject.size
+
+    def distinct_organization_count = distinct_subject_count
+    def distinct_new_count = distinct_count_of(:new)
+    def distinct_ongoing_count = distinct_count_of(:ongoing)
+    def distinct_reinstated_count = distinct_count_of(:reinstated)
 
     # The two ways of adding up disagree, which is when the view needs to say so.
     def repeat_organizations? = organization_count != distinct_organization_count
 
     private
 
-    def first_status_by_organization
-      @first_status_by_organization ||= chronological_columns.each_with_object({}) do |column, statuses|
-        column.statuses.each { |organization_id, status| statuses[organization_id] ||= status }
+    def distinct_status_counts
+      @distinct_status_counts ||= first_status_by_subject.values.map(&:status).tally
+    end
+
+    def first_status_by_subject
+      @first_status_by_subject ||= chronological_columns.each_with_object({}) do |column, statuses|
+        column.statuses.each { |subject_id, status| statuses[subject_id] ||= status }
       end
     end
 
@@ -83,13 +89,13 @@ class EventProgramStatusReport
   # classifies in memory — a fixed number of queries however many trainings.
   def columns
     @columns ||= begin
-      links = subject_ids_by_event
+      links = subject_links
       subjects = subject_class.where(id: links.values.flatten.uniq).includes(:affiliations).index_by(&:id)
       @events.map do |event|
         statuses = (links[event.id] || []).to_h do |subject_id|
-          [ subject_id, FacilitatorProgramStatus.for(subjects.fetch(subject_id), as_of: event.starts_on) ]
+          [ subject_id, classify(subjects.fetch(subject_id), event) ]
         end
-        Column.new(event: event, statuses: statuses)
+        self.class::Column.new(event: event, statuses: statuses)
       end
     end
   end
@@ -124,13 +130,21 @@ class EventProgramStatusReport
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
     self.class::STATUS_LABELS.map do |status, name|
-      { name: name, data: ascending.map { |group| [ group.year.to_s, group.public_send(:"#{status}_count") ] } }
+      { name: name, data: ascending.map { |group| [ group.year.to_s, group.count_of(status) ] } }
     end
   end
 
   private
 
   def subject_class = Organization
+
+  def subject_links
+    @subject_links ||= subject_ids_by_event
+  end
+
+  def classify(organization, event)
+    FacilitatorProgramStatus.for(organization, as_of: event.starts_on)
+  end
 
   def subject_ids_by_event
     pairs_by_event(

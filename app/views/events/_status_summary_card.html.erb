@@ -1,0 +1,35 @@
+<%# Reports-hub headline for a status report — organizations (EventProgramStatusReport)
+    or people (EventAttendeeHistoryReport). Locals: `report`, `period` (its resolved
+    PeriodScope), `title`, `noun` ("organization" or "person"), `tiles` (the partial
+    rendering the headline tiles from `metrics`), `chart_id`, `chart_colors`, and an
+    optional `details_path`. Figures count once per training; the footnote gives the
+    distinct figure. %>
+<div class="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+  <div class="mb-4 flex items-start justify-between">
+    <h3 class="text-base font-semibold text-gray-900"><%= title %></h3>
+    <% if local_assigns[:details_path] %>
+      <%= link_to "Details →", details_path,
+            class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
+    <% end %>
+  </div>
+
+  <% if report.any? %>
+    <% metrics = period.metrics %>
+    <div class="mb-2 text-xs font-semibold tracking-wide text-gray-400 uppercase"><%= period.label %></div>
+    <%= render tiles, metrics: metrics %>
+    <p class="mb-3 text-xs text-gray-500">
+      <%= pluralize(metrics.subject_count, "#{noun}-training") %> ·
+      <span class="font-medium text-gray-700"><%= metrics.distinct_subject_count %></span> distinct <%= noun.pluralize %>
+    </p>
+    <div class="mt-auto"
+         data-controller="chart-tooltip-footer"
+         data-chart-tooltip-footer-chart-id-value="<%= chart_id %>"
+         data-chart-tooltip-footer-total-value="true">
+      <%= column_chart report.chart_series, id: chart_id, stacked: true, thousands: ",",
+            colors: chart_colors, height: "120px", legend: false,
+            library: { borderRadius: 3 } %>
+    </div>
+  <% else %>
+    <p class="my-auto text-sm text-gray-500">No facilitator trainings match these filters.</p>
+  <% end %>
+</div>

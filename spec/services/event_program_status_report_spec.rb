@@ -168,7 +168,7 @@ RSpec.describe EventProgramStatusReport do
 
     expect(empty).not_to be_any
     expect(empty.organization_count).to eq(0)
-    expect(empty.distinct_status_counts).to eq(new: 0, ongoing: 0, reinstated: 0)
+    expect([ empty.distinct_new_count, empty.distinct_ongoing_count, empty.distinct_reinstated_count ]).to eq([ 0, 0, 0 ])
   end
 
   it "loads the organizations and their affiliations in a fixed number of queries" do
