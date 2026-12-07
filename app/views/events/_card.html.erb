@@ -6,7 +6,7 @@
 <% on_home = controller_path.start_with?("home/") %>
 <% manages_event = allowed_to?(:dashboard?, event) %>
 <% card_button_size = "px-4 py-2 text-sm uppercase leading-tight font-telefon" %>
-<% register_size = manages_event ? "px-2.5 py-1 text-xs uppercase leading-tight font-telefon" : card_button_size %>
+<% register_size = manages_event ? "px-2 py-0.5 text-xs tracking-wide uppercase font-telefon" : card_button_size %>
 <% register_class = button_classes(:accent_outline, size: nil, extra: register_size) %>
 
 <%= tag.div id: dom_id(event, :card),
