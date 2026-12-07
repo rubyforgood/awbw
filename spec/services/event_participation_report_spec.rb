@@ -166,6 +166,15 @@ RSpec.describe EventParticipationReport do
       expect(reach.countries).to eq(2)
       expect(reach.cities).to eq(2)
     end
+
+    it "counts the registrants with the chosen attendance outcome, attended by default" do
+      cancelled = create(:event_registration, event: event, registrant: create(:person), status: "cancelled")
+      create(:event_registration_organization, event_registration: cancelled, organization: create(:organization))
+
+      expect(report.demographics.organizations).to eq(1)
+      expect(report.demographics(attendance_status: "cancelled").organizations).to eq(1)
+      expect(report.demographics(attendance_status: EventRegistration::FILTER_ALL).organizations).to eq(2)
+    end
   end
 
   describe "#period_scope" do

@@ -180,15 +180,16 @@ class EventParticipationReport
     years.find { |group| group.year && group.year < featured_year.year }
   end
 
-  # The reach of the scoped registrants: how many distinct organizations,
-  # sectors, states, countries and cities they span, for a given calendar year
-  # (nil = every year in scope). Read "via registrants", like the event
+  # The reach of the scoped registrants with the given attendance outcome: how many
+  # distinct organizations, sectors, states, countries and cities they span, for a
+  # given calendar year (nil = every year in scope). Read "via registrants", like the event
   # dashboard's breakdown cards. States, countries, and cities are where each
   # registrant is today (PersonLocations — work, else home).
   Demographics = Struct.new(:organizations, :sectors, :states, :countries, :cities, keyword_init: true)
 
-  def demographics(year: nil)
-    registrations = active_registrations(year: year)
+  def demographics(year: nil, attendance_status: EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS)
+    registrations = in_year(EventRegistration.where(event_id: event_ids), year)
+    registrations = registrations.attendance_status(attendance_status) unless attendance_status == EventRegistration::FILTER_ALL
     person_ids = registrations.distinct.pluck(:registrant_id)
     organization_ids = EventRegistrationOrganization
       .where(event_registration_id: registrations.select(:id))
@@ -247,11 +248,14 @@ class EventParticipationReport
   end
 
   # Active registrations among the scoped events, optionally narrowed to a
-  # calendar year — the people counted in the demographics breakdown.
+  # calendar year.
   def active_registrations(year: nil)
-    scope = EventRegistration.active.where(event_id: event_ids)
-    scope = scope.joins(:event).where("YEAR(events.start_date) = ?", year) if year
-    scope
+    in_year(EventRegistration.active.where(event_id: event_ids), year)
+  end
+
+  def in_year(scope, year)
+    return scope unless year
+    scope.joins(:event).where("YEAR(events.start_date) = ?", year)
   end
 
   # Distinct attended registrants among the scoped events, optionally narrowed to

@@ -10,5 +10,5 @@ summary: >-
 pro_tips:
   - A returnee had an earlier registration (any year, matching the Attendance
     filter) or an earlier facilitator affiliation before the training date.
-  - The Attendance filter on Event reports changes only the "New vs returning
-    attendees" and Program status cards; it defaults to Attended.
+  - The Attendance filter on Event reports changes the Orgs, Sectors, Cities, States
+    and Countries counts and the two status cards; it defaults to Attended.

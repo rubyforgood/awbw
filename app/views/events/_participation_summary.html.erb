@@ -25,7 +25,7 @@
     <% metrics = period.metrics %>
     <% people = report.training_split(year: period.year) %>
     <% registrations = report.registrations_split(year: period.year) %>
-    <% reach = report.demographics(year: period.year) %>
+    <% reach = report.demographics(year: period.year, attendance_status: @attendance_status) %>
     <%# Person ids behind each headline, so the totals link into the training-
         attendees index (which shows the training-attendee subset of them). %>
     <% attended_ids = report.attended_person_ids(year: period.year) %>
@@ -60,7 +60,7 @@
         </div>
       </div>
     </div>
-    <%# Reach of the scoped registrants, like the dashboard's breakdown cards. %>
+    <%# Reach of the registrants with the Attendance filter's outcome, like the dashboard's breakdown cards. %>
     <div class="grid grid-cols-5 gap-2 mb-4">
       <% [ [ "Orgs", reach.organizations ], [ "Sectors", reach.sectors ], [ "Cities", reach.cities ], [ "States", reach.states ], [ "Countries", reach.countries ] ].each do |label, value| %>
         <div class="rounded-lg border border-gray-200 bg-gray-50 p-2 text-center">
