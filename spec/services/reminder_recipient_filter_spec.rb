@@ -220,7 +220,11 @@ RSpec.describe ReminderRecipientFilter do
 
     context "account status" do
       let!(:no_account) { registration(first_name: "None", user: nil) }
-      let!(:has_access) { registration(first_name: "Open") }
+      let!(:has_access) do
+        registration(first_name: "Open").tap do |r|
+          AccountRoles.grant!(r.registrant.user, :basic)
+        end
+      end
       let!(:invited) do
         registration(first_name: "Invited").tap do |r|
           r.registrant.user.update!(confirmed_at: nil)
@@ -238,16 +242,16 @@ RSpec.describe ReminderRecipientFilter do
         expect(matched({ account_status: "none" }, regs)).to eq([ no_account.id ].to_set)
       end
 
-      it "filters has access" do
-        expect(matched({ account_status: "has_access" }, regs)).to eq([ has_access.id ].to_set)
+      it "filters confirmed" do
+        expect(matched({ account_status: "confirmed" }, regs)).to eq([ has_access.id ].to_set)
       end
 
       it "filters invited" do
         expect(matched({ account_status: "invited" }, regs)).to eq([ invited.id ].to_set)
       end
 
-      it "filters no access" do
-        expect(matched({ account_status: "no_access" }, regs)).to eq([ no_access.id ].to_set)
+      it "filters not invited" do
+        expect(matched({ account_status: "not_invited" }, regs)).to eq([ no_account.id, no_access.id ].to_set)
       end
     end
 

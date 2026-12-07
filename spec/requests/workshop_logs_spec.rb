@@ -80,7 +80,8 @@ RSpec.describe "/workshop_logs", type: :request do
       page = Capybara.string(response.body)
       expect(page).to have_text(organization.name)
       expect(page).not_to have_link(organization.name)
-      expect(page).to have_link(user.name, href: person_path(person))
+      expect(page).to have_text(user.name)
+      expect(page).not_to have_link(user.name, href: person_path(person))
     end
 
     it "shows the facilitator author credit, not the submitting account, when the creator has no person record" do
