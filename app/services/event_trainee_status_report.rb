@@ -2,7 +2,7 @@
 # its start date: First-timer (none before), Refresher (one still active) or
 # Returnee (all had ended). The person-level twin of EventProgramStatusReport —
 # same rule, judged on the person's affiliations at any organization.
-class EventAffiliationStatusReport < EventProgramStatusReport
+class EventTraineeStatusReport < EventProgramStatusReport
   STATUS_LABELS = { new: "First-timer", ongoing: "Refresher", reinstated: "Returnee" }.freeze
 
   module PersonCounts

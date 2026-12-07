@@ -85,8 +85,9 @@ class EventsController < ApplicationController
     @participation_report = EventParticipationReport.new(report_events(Event.all))
     trainings = report_events(Event.facilitator_trainings)
     @scholarship_report = EventScholarshipReport.new(trainings)
-    @affiliation_status_report = EventAffiliationStatusReport.new(trainings)
-    @program_status_report = EventProgramStatusReport.new(trainings)
+    @attendance_status = attendee_attendance_status
+    @trainee_status_report = EventTraineeStatusReport.new(trainings, attendance_status: @attendance_status)
+    @program_status_report = EventProgramStatusReport.new(trainings, attendance_status: @attendance_status)
   end
 
   # Cross-event scholarship report: scholarship dollars and award counts (funded
@@ -106,7 +107,7 @@ class EventsController < ApplicationController
   # annual-reporting figures. Sibling of the other cross-event reports.
   def program_statuses
     events, selected_year = filtered_report_events(Event.facilitator_trainings)
-    @attendance_status = params[:attendance_status].presence || EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS
+    @attendance_status = attendee_attendance_status
     @report = EventProgramStatusReport.new(events, featured_year: selected_year, attendance_status: @attendance_status)
   end
 

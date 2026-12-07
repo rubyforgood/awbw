@@ -70,11 +70,25 @@ RSpec.describe "Events program-status report", type: :request do
     expect(report).to have_no_text("QOD1")
   end
 
-  it "shows people's affiliation status beside the program status card on the reports hub" do
+  it "shows trainee status beside the program status card on the reports hub" do
     get reports_events_path(period: "all_time")
 
-    expect(response.body).to include("Affiliation status", "First-timer", "Refresher", "Returnee")
-    expect(response.body.index("Affiliation status")).to be < response.body.index("program-status-hub-chart")
+    expect(response.body).to include("Trainee status", "First-timer", "Refresher", "Returnee")
+    expect(response.body.index("Trainee status")).to be < response.body.index("program-status-hub-chart")
+  end
+
+  it "narrows only the status cards on the reports hub by attendance" do
+    registered_only = create(:organization, name: "Registered Only")
+    registration = create(:event_registration, event: training, registrant: create(:person), status: "registered")
+    registration.event_registration_organizations.create!(organization: registered_only)
+
+    get reports_events_path(period: "all_time", attendance_status: EventRegistration::FILTER_ALL)
+
+    expect(response.body).to include("2 organization-trainings", "2 person-trainings")
+    expect(response.body).to include(CGI.escapeHTML(program_statuses_events_path(attendance_status: EventRegistration::FILTER_ALL, time_period: "all_time")))
+    attendees_links = Capybara.string(response.body).all(:link, "Attendees →").map { |link| link[:href] }
+    expect(attendees_links).to be_present
+    expect(attendees_links).to all(satisfy { |href| href.exclude?("attendance_status") })
   end
 
   it "is reachable from the reports hub" do

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe EventAffiliationStatusReport do
+RSpec.describe EventTraineeStatusReport do
   let(:training) do
     create(:event, title: "Spring Training", abbreviation: "SPR26", facilitator_training: true,
                    start_date: Date.new(2026, 3, 1), end_date: Date.new(2026, 3, 1))

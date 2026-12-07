@@ -1,14 +1,16 @@
-name: "See first-timers, refreshers and returnees at facilitator trainings"
+name: "Trainee status: first-timers, refreshers and returnees at facilitator trainings"
 area: reporting
 display_status: admin_facing
 released_on: 2026-12-06
 action_path: "/events/reports"
 pr_number: 3172
 summary: >-
-  A new Affiliation status card on Event reports counts the people who attended
+  A new Trainee status card on Event reports counts the people who attended
   facilitator trainings as First-timers, Refreshers or Returnees, based on each
   person's own facilitator history on the training date.
 pro_tips:
   - First-timer means no facilitator history before; Refresher means already active;
     Returnee means facilitating before, then lapsed.
   - Use Event type to compare live and on-demand trainings.
+  - The Attendance filter on Event reports changes only the Trainee status and
+    Program status cards; it defaults to Attended.
