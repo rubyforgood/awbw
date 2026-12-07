@@ -169,6 +169,26 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
       expect(signature.reload.role).to eq("training_signatures")
     end
 
+    it "refuses to blank a slot a legacy title still fills, changing nothing" do
+      frame = create(:resource, role: "training_frame")
+      legacy = create(:resource, title: Resource::LEGACY_ROLE_TITLES["training_signatures"])
+
+      patch admin_resource_role_preview_path("training_frame"), params: { frame_id: frame.id, signature_id: "" }
+
+      expect(response).to redirect_to(admin_resource_role_preview_path("training_frame", frame_id: frame.id, signature_id: ""))
+      expect(flash[:alert]).to include(legacy.title)
+      expect(frame.reload.role).to eq("training_frame")
+    end
+
+    it "refuses to blank a frame whose legacy title would keep it in use" do
+      legacy = create(:resource, title: Resource::LEGACY_ROLE_TITLES["training_frame"], role: "training_frame")
+
+      patch admin_resource_role_preview_path("training_frame"), params: { frame_id: "", signature_id: "" }
+
+      expect(flash[:alert]).to include(legacy.title)
+      expect(legacy.reload.role).to eq("training_frame")
+    end
+
     it "leaves the signature alone for a certificate without one" do
       signature = create(:resource, role: "training_signatures")
 

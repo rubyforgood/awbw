@@ -75,6 +75,12 @@ module Admin
       config = SLOTS[role]
       return redirect_to(admin_resource_roles_path, alert: "Unknown setting.", status: :see_other) unless config&.dig(:preview_partial)
 
+      if (stuck = legacy_blocking_blank(role => params[:frame_id], config[:signature_role] => params[:signature_id]))
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+                           alert: "“#{stuck.title}” still fills this by its title, so it can't be removed here. Rename it in the resource library, then save again.",
+                           status: :see_other
+      end
+
       Resource.transaction do
         assign_slot(role, params[:frame_id])
         assign_slot(config[:signature_role], params[:signature_id]) if config[:signature_role]
@@ -135,6 +141,18 @@ module Admin
 
       resource = Resource.find_by(id: resource_id)
       connect(resource, role) if resource
+    end
+
+    # Clearing a role can't beat a legacy title match: lookups fall back to it, so the
+    # certificate would keep showing it. Returns that resource for the first blank pick.
+    def legacy_blocking_blank(picks)
+      picks.each do |role, resource_id|
+        next if role.nil? || resource_id.present?
+
+        match = Resource.legacy_role_match(role)
+        return match if match
+      end
+      nil
     end
 
     def chosen_resource(key, saved)
