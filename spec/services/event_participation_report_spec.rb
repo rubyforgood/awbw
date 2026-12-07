@@ -79,7 +79,7 @@ RSpec.describe EventParticipationReport do
     end
   end
 
-  describe "#training_split" do
+  describe "#outcome" do
     let(:person_both) { create(:person) }
     let(:training) { create(:event, facilitator_training: true, start_date: Date.new(2026, 4, 1)) }
     let(:webinar) { create(:event, facilitator_training: false, start_date: Date.new(2026, 4, 1)) }
@@ -87,47 +87,43 @@ RSpec.describe EventParticipationReport do
     subject(:report) { described_class.new([ training, webinar ], current_year: 2026) }
 
     before do
-      # person_both attends a training and a non-training; two others attend one each.
       create(:event_registration, event: training, registrant: person_both, status: "attended")
       create(:event_registration, event: webinar, registrant: person_both, status: "attended")
-      create(:event_registration, event: training, status: "attended")
-      create(:event_registration, event: webinar, status: "attended")
-    end
-
-    it "counts distinct attendees on each side, counting cross-attenders in both" do
-      split = report.training_split
-      expect(split[:trainings]).to eq(2)
-      expect(split[:non_trainings]).to eq(2)
-      # Only three distinct people overall — the cross-attender is in both buckets.
-      expect(report.unique_people).to eq(3)
-    end
-
-    it "narrows the split to a calendar year" do
-      older = create(:event, facilitator_training: true, start_date: Date.new(2025, 4, 1))
-      create(:event_registration, event: older, status: "attended")
-      scoped = described_class.new([ training, webinar, older ], current_year: 2026)
-
-      expect(scoped.training_split[:trainings]).to eq(3)
-      expect(scoped.training_split(year: 2026)[:trainings]).to eq(2)
-    end
-  end
-
-  describe "#registrations_split" do
-    let(:training) { create(:event, facilitator_training: true, start_date: Date.new(2026, 4, 1)) }
-    let(:webinar) { create(:event, facilitator_training: false, start_date: Date.new(2026, 4, 1)) }
-
-    subject(:report) { described_class.new([ training, webinar ], current_year: 2026) }
-
-    before do
       create(:event_registration, event: training, status: "attended")
       create(:event_registration, event: training, status: "no_show")
       create(:event_registration, event: webinar, status: "registered")
     end
 
-    it "sums only active registrations on each side (no-show excluded)" do
-      split = report.registrations_split
-      expect(split[:trainings]).to eq(1) # attended is active; no_show is not
-      expect(split[:non_trainings]).to eq(1)
+    it "counts attended registrations and people by default, a cross-attender on each side" do
+      outcome = report.outcome
+
+      expect(outcome.registrations).to eq(total: 3, trainings: 2, non_trainings: 1)
+      expect(outcome.people).to eq(total: 2, trainings: 2, non_trainings: 1)
+      expect(outcome.person_ids).to include(person_both.id)
+    end
+
+    it "counts the chosen outcome, or every registration with its inactive share" do
+      expect(report.outcome(attendance_status: "no_show").registrations[:total]).to eq(1)
+
+      everything = report.outcome(attendance_status: EventRegistration::FILTER_ALL)
+      expect(everything.registrations[:total]).to eq(5)
+      expect(everything.inactive_registrations).to eq(1)
+    end
+
+    it "counts active registrations with the inactive alongside for the headline" do
+      active = report.active_outcome
+
+      expect(active.registrations).to eq(total: 4, trainings: 2, non_trainings: 2)
+      expect(active.inactive_registrations).to eq(1)
+    end
+
+    it "narrows to a calendar year" do
+      older = create(:event, facilitator_training: true, start_date: Date.new(2025, 4, 1))
+      create(:event_registration, event: older, status: "attended")
+      scoped = described_class.new([ training, webinar, older ], current_year: 2026)
+
+      expect(scoped.outcome.people[:trainings]).to eq(3)
+      expect(scoped.outcome(year: 2026).people[:trainings]).to eq(2)
     end
   end
 
@@ -165,6 +161,15 @@ RSpec.describe EventParticipationReport do
       expect(reach.states).to eq(2)
       expect(reach.countries).to eq(2)
       expect(reach.cities).to eq(2)
+    end
+
+    it "counts the registrants with the chosen attendance outcome, attended by default" do
+      cancelled = create(:event_registration, event: event, registrant: create(:person), status: "cancelled")
+      create(:event_registration_organization, event_registration: cancelled, organization: create(:organization))
+
+      expect(report.demographics.organizations).to eq(1)
+      expect(report.demographics(attendance_status: "cancelled").organizations).to eq(1)
+      expect(report.demographics(attendance_status: EventRegistration::FILTER_ALL).organizations).to eq(2)
     end
   end
 

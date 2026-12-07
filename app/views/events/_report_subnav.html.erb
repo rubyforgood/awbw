@@ -19,9 +19,9 @@
     translated rather than passed through. %>
 <% attendee_filters = carried.merge(
      event_year: params[:event_year].presence || time_period_to_event_year(params[:time_period].presence || "all_time"),
-     # The index defaults to attended registrants on trainings; a report that hasn't
-     # narrowed either dimension means "all of them", so say so explicitly.
-     attendance_status: carried[:attendance_status] || EventRegistration::FILTER_ALL,
+     # The index defaults to attended registrants on trainings; a report without its
+     # own attendance default means "all of them", so say so explicitly.
+     attendance_status: carried[:attendance_status] || @attendance_status || EventRegistration::FILTER_ALL,
      event_type: carried[:event_type] || EventRegistration::FILTER_ALL,
      return_to: "participation"
    ).compact %>

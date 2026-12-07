@@ -1,0 +1,13 @@
+name: "Program status report: filter by attendance and by live or on-demand"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-06
+action_path: "/events/program_statuses"
+pr_number: 3172
+summary: >-
+  A new Attendance dropdown on the Program status report picks whose registrations
+  count an organization at a training: Attended by default, or no-shows,
+  cancellations or all outcomes. Use the Event type dropdown to compare live and on-demand.
+pro_tips:
+  - Pick "No show" to see which programs signed people up who didn't come.
+  - The Attendees tab opens on the same Attendance pick, so the people match the counts.

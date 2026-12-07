@@ -3,11 +3,12 @@
     splits, and non-trainings. Options come from
     EventRegistration::EVENT_TYPE_FILTER_OPTIONS, shared with the attendees index
     these reports drill into, so a value means the same thing on both. `all_label`
-    overrides the blank option (revenue lists paid events only). %>
+    overrides the blank option (revenue lists paid events only); `options` narrows
+    the choices (program status lists trainings only). %>
 <div class="w-full sm:w-52">
   <label class="mb-1 block text-xs font-semibold tracking-wide text-gray-500 uppercase" for="event_type">Event type</label>
   <%= select_tag :event_type,
-        options_for_select(EventRegistration::EVENT_TYPE_FILTER_OPTIONS, @event_type),
+        options_for_select(local_assigns.fetch(:options, EventRegistration::EVENT_TYPE_FILTER_OPTIONS), @event_type),
         include_blank: local_assigns.fetch(:all_label, "All events"),
         class: "w-full bg-white border border-gray-300 rounded-lg px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
         onchange: "this.form.submit()" %>
