@@ -284,7 +284,7 @@ class UsersController < ApplicationController
   # SEND INVITATION
   # ---------------------------------------------------------
   def send_invite
-    authorize! @user, to: :send_invite?
+    authorize! @user
 
     if @user.basic_access?
       redirect_to user_path(@user), notice: "#{@user.email} already has access."
