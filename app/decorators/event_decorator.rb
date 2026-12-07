@@ -2,9 +2,9 @@ class EventDecorator < ApplicationDecorator
   decorates_association :bookmarkable
 
   LEGACY_CTA_FONT = "font-family: 'Telefon Bold', sans-serif;".freeze
-  ENDED_NOTICE_BASE = "inline-flex items-center justify-center gap-3 rounded-xl border-2 px-6 py-3 text-center text-xl font-bold uppercase tracking-wide shadow-sm sm:text-2xl".freeze
-  ENDED_NOTICE_ON_LIGHT = "border-brand-rust bg-white text-brand-rust".freeze
-  ENDED_NOTICE_ON_DARK = "border-brand-yellow-400 bg-brand-navy-950/40 text-brand-yellow-400".freeze
+  ENDED_NOTICE_BASE = "text-2xl font-bold italic".freeze
+  ENDED_NOTICE_ON_LIGHT = "text-brand-rust".freeze
+  ENDED_NOTICE_ON_DARK = "text-brand-yellow-400".freeze
 
   def videoconference_domain
     URI.parse(videoconference_url).host&.split(".")&.[](-2)&.capitalize rescue "video call"

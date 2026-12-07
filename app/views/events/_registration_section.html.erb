@@ -7,10 +7,7 @@
 <%= tag.div id: dom_id(event.object, "registration_section_#{instance}"), class: "registration-section flex flex-col #{event.cta_align_class} gap-4 mb-6" do %>
   <div class="flex flex-col <%= event.cta_align_class %> justify-center gap-3">
     <% if event.ended? %>
-      <p class="<%= event.ended_notice_classes %>" style="<%= event.cta_style %>">
-        <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
-        Event ended
-      </p>
+      <p class="<%= event.ended_notice_classes %>" style="<%= event.cta_style %>">Event ended</p>
     <% elsif !registered && !slug_registered %>
       <% if slug_cancelled && event.registerable? %>
         <%= button_to "Register again", registration_reactivate_path(slug_registration.slug),

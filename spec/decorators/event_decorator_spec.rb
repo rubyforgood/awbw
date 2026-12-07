@@ -48,12 +48,12 @@ RSpec.describe EventDecorator do
   describe "#ended_notice_classes" do
     it "uses the legacy look on the none template" do
       event = build(:event, template: "none").decorate
-      expect(event.ended_notice_classes).to include("border-brand-rust")
+      expect(event.ended_notice_classes).to include("text-brand-rust")
       expect(event.ended_notice_classes).not_to include("font-display")
     end
 
     it "uses the display font on a light branded template" do
-      expect(build(:event, template: "editorial").decorate.ended_notice_classes).to include("font-display", "border-brand-rust")
+      expect(build(:event, template: "editorial").decorate.ended_notice_classes).to include("font-display", "text-brand-rust")
     end
 
     it "uses gold on the navy hero" do
