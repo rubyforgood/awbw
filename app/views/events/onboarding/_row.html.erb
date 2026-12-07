@@ -16,8 +16,8 @@
          # highlight border on the cell itself (same ring utility as the row).
          td_classes << (highlighted ? "sticky left-0 bg-yellow-50 ring-2 ring-inset ring-yellow-500" : "sticky left-0 bg-white")
        end %>
-    <% case column[:kind]
-       when :first_name %>
+    <% case column[:kind] %>
+    <% when :first_name %>
       <td class="<%= td_classes.join(" ") %> text-gray-800" data-sort-value="<%= person.first_name.to_s.downcase %>">
         <%= link_to person.first_name.presence || "—", edit_person_path(person, **onboarding_back), class: "font-medium text-gray-800 hover:underline", data: { turbo_prefetch: false, turbo_frame: "_top" } %>
       </td>
