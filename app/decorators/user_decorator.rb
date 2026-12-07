@@ -38,6 +38,11 @@ class UserDecorator < ApplicationDecorator
     [ ("Inactive" if inactive?), ("Locked" if locked_at.present?), ("Unconfirmed" if confirmed_at.nil?) ].compact
   end
 
+  # What staff must undo before this login can sign in; confirming is the invite's job.
+  def sign_in_blocks
+    [ ("deactivated" if inactive?), ("locked" if locked_at.present?) ].compact
+  end
+
   def search_label_with_status
     { id: id, label: [ full_name_with_email, access_statuses.join(", ").presence ].compact.join(" · ") }
   end
