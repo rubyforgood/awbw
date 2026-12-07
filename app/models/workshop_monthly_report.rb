@@ -21,7 +21,6 @@ class WorkshopMonthlyReport < ApplicationRecord
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
   has_many :notifications, as: :noticeable, dependent: :nullify, autosave: false
   has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
-  accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
   has_many :quotable_item_quotes, as: :quotable, dependent: :nullify, inverse_of: :quotable
   has_many :report_form_field_answers,
            foreign_key: :workshop_monthly_report_id, inverse_of: :workshop_monthly_report,
@@ -47,24 +46,13 @@ class WorkshopMonthlyReport < ApplicationRecord
   has_many :quotes, through: :all_quotable_item_quotes, dependent: :nullify
   has_many :sectors, through: :sectorable_items, dependent: :destroy
 
-  # Nested attributes
-  accepts_nested_attributes_for :primary_asset, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :gallery_assets, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :all_quotable_item_quotes, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :quotable_item_quotes, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :report_form_field_answers,
-                                reject_if: proc { |object|
-                                  object["_create"].to_i == 0 && object["answer"].nil? }
-
   validates :form_file, content_type: FORM_FILE_CONTENT_TYPES
   validates :other_description, length: { maximum: 255 }
   validates :workshop_name, length: { maximum: 255 }
 
-  before_save :set_has_attachment
   after_create :set_windows_type
 
   # Scopes
-  scope :in_month, ->(date) { where(created_at: date.beginning_of_month..date.end_of_month) }
   scope :organization_id, ->(organization_id) { where(organization_id: organization_id) if organization_id.present? }
   scope :organization_ids, ->(organization_ids) { where(organization_id: organization_ids) }
   scope :created_by_id, ->(created_by_id) { where(created_by_id: created_by_id.to_i) if created_by_id.present? }
@@ -94,10 +82,6 @@ class WorkshopMonthlyReport < ApplicationRecord
     logs.ordered_by_date
   end
 
-  def month
-    date.strftime("%B")
-  end
-
   def title
     name
   end
@@ -111,10 +95,6 @@ class WorkshopMonthlyReport < ApplicationRecord
   end
 
   private
-
-  def set_has_attachment
-    self.has_attachment = image&.file&.attached? || form_file&.attached?
-  end
 
   def set_windows_type
     return unless organization && windows_type.nil?

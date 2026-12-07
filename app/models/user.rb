@@ -228,19 +228,6 @@ class User < ApplicationRecord
     person&.first_name.presence || email
   end
 
-  def organization_monthly_workshop_logs(date, *windows_type)
-    where = windows_type.map { |wt| "windows_type_id = ?" }
-
-    logs = organizations.map do |organization|
-      organization.workshop_logs.where(where.join(" OR "), *windows_type)
-    end.flatten
-    logs = logs.select do |log|
-      log.workshop_held_on && log.workshop_held_on.month == date.month.to_i &&
-        log.workshop_held_on.year == date.year.to_i
-    end.flatten
-    logs.uniq.group_by { |log| log.workshop_held_on }
-  end
-
   def deletable?
     !workshop_monthly_reports.exists? &&
       !workshop_logs.exists? &&

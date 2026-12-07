@@ -3,24 +3,8 @@ class WorkshopMonthlyReportPolicy < ApplicationPolicy
     authenticated?
   end
 
-  def new?
-    authenticated?
-  end
-
-  def create?
-    authenticated?
-  end
-
   def show?
     admin? || owner? || affiliated_with?
-  end
-
-  def update?
-    admin? || owner? || affiliated_with?
-  end
-
-  def destroy?
-    record.persisted? && (admin? || owner? || affiliated_with?)
   end
 
   relation_scope do |relation|
