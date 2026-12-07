@@ -453,7 +453,9 @@ class PeopleController < ApplicationController
           keep.notes = notes
         end
         email_type_fills(keep, delete).each { |column, fill| keep[column] = fill[:type] }
-        if (name = other_first_name_fallback(keep, delete))
+        if (name = duplicate_first_name_order(keep, delete))
+          keep.assign_attributes(first_name: name, legal_first_name: keep.first_name)
+        elsif (name = other_first_name_fallback(keep, delete))
           keep.legal_first_name = name
         end
         if (column = email_2_fallback(keep, delete))
@@ -552,18 +554,23 @@ class PeopleController < ApplicationController
     fields = held.each_with_object({}) do |(column, names), outcomes|
       outcomes[column] = { delete: :matches } if delete[column].present? && names.any? { |name| Person.same_name?(delete[column], name) }
     end
-    if (name = other_first_name_fallback(keep, delete))
+    if (name = duplicate_first_name_order(keep, delete))
+      fields["first_name"] = { keep: "becomes #{name}", delete: "becomes the keeper's first name" }
+      fields["legal_first_name"] = { keep: "becomes #{keep.first_name}", delete: "becomes the keeper's other first name" }
+    elsif (name = other_first_name_fallback(keep, delete))
       fields["first_name"] = { delete: "saved to Other first name" }
       fields["legal_first_name"] = { keep: "becomes #{name}" }
     end
-    fields.merge(legal_first_name_merge_outcome(keep, delete))
+    fields
   end
 
-  def legal_first_name_merge_outcome(keep, delete)
-    return {} if keep.legal_first_name.present? || delete.legal_first_name.blank?
-    return {} if keep.legal_first_name_differs?(delete.legal_first_name)
+  # The duplicate already holds the keeper's first name as its other first name, so its order wins.
+  def duplicate_first_name_order(keep, delete)
+    name = delete.first_name.presence
+    return unless name && keep.legal_first_name_differs?(name) && keep.other_first_name_blank_or_same?
+    return unless delete.legal_first_name.present? && !keep.legal_first_name_differs?(delete.legal_first_name)
 
-    { "legal_first_name" => { delete: { text: "matches the keeper's first name, so it won't be kept. To keep both, change the keeper's first name.", loss: true } } }
+    name
   end
 
   # The duplicate's differing first name fills the keeper's open other first name, after
