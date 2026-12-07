@@ -1,7 +1,4 @@
 <% content_for(:page_bg_class, "admin-or-owner-or-member") %>
-<% children_total = @workshop_monthly_report.children_ongoing.to_i + @workshop_monthly_report.children_first_time.to_i %>
-<% teens_total    = @workshop_monthly_report.teens_ongoing.to_i + @workshop_monthly_report.teens_first_time.to_i %>
-<% adults_total   = @workshop_monthly_report.adults_ongoing.to_i + @workshop_monthly_report.adults_first_time.to_i %>
 
 <div class="<%= DomainTheme.bg_class_for(:workshop_logs) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
   <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
@@ -45,65 +42,6 @@
         </div>
       </div>
     </div>
-
-    <!-- Participant counts -->
-    <% if children_total > 0 || teens_total > 0 || adults_total > 0 %>
-      <div>
-        <h2 class="mb-2 text-lg font-semibold text-gray-800">Participant counts</h2>
-        <div class="overflow-x-auto">
-          <table class="min-w-full overflow-hidden rounded-lg border border-gray-300">
-          <thead>
-          <tr class="bg-gray-100">
-            <th class="px-4 py-2 text-left text-sm font-semibold text-gray-700">Category</th>
-            <th class="bg-gray-200 px-4 py-2 text-center text-sm font-semibold text-gray-700">Children</th>
-            <th class="bg-gray-200 px-4 py-2 text-center text-sm font-semibold text-gray-700">Teens</th>
-            <th class="bg-gray-200 px-4 py-2 text-center text-sm font-semibold text-gray-700">Adults</th>
-            <th class="bg-gray-300 px-4 py-2 text-center text-sm font-bold text-gray-800 uppercase">Total</th>
-          </tr>
-          </thead>
-
-          <tbody class="divide-y divide-gray-200">
-          <!-- Ongoing -->
-          <tr>
-            <td class="px-4 py-2 font-medium text-gray-700">Ongoing Participants</td>
-            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.children_ongoing) %></td>
-            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.teens_ongoing) %></td>
-            <td class="bg-blue-100 text-center"><%= display_count(@workshop_monthly_report.adults_ongoing) %></td>
-            <td class="bg-blue-200 text-center font-semibold">
-              <%= display_count(@workshop_monthly_report.children_ongoing.to_i +
-                                  @workshop_monthly_report.teens_ongoing.to_i +
-                                  @workshop_monthly_report.adults_ongoing.to_i) %>
-            </td>
-          </tr>
-
-          <!-- First-time -->
-          <tr>
-            <td class="px-4 py-2 font-medium text-gray-700">First-Time Participants</td>
-            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.children_first_time) %></td>
-            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.teens_first_time) %></td>
-            <td class="bg-green-100 text-center"><%= display_count(@workshop_monthly_report.adults_first_time) %></td>
-            <td class="bg-green-200 text-center font-semibold">
-              <%= display_count(@workshop_monthly_report.children_first_time.to_i +
-                                  @workshop_monthly_report.teens_first_time.to_i +
-                                  @workshop_monthly_report.adults_first_time.to_i) %>
-            </td>
-          </tr>
-
-          <!-- Subtotals -->
-          <tr class="font-semibold">
-            <td class="px-4 py-2 text-right text-sm font-bold text-gray-800 uppercase">Subtotal</td>
-            <td class="bg-purple-100 text-center text-md font-bold"><%= display_count(children_total) %></td>
-            <td class="bg-purple-100 text-center text-md font-bold"><%= display_count(teens_total) %></td>
-            <td class="bg-purple-100 text-center text-md font-bold"><%= display_count(adults_total) %></td>
-            <td class="bg-purple-200 text-center text-lg font-bold">
-              <%= display_count(children_total + teens_total + adults_total) %>
-            </td>
-          </tr>
-          </tbody>
-          </table>
-        </div>
-      </div>
-    <% end %>
 
     <!-- Sectors -->
     <div>

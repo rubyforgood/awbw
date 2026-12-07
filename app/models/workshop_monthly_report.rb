@@ -7,17 +7,12 @@ class WorkshopMonthlyReport < ApplicationRecord
   PARTICIPANT_ONGOING_QUESTION = "Total # On-going Participants"
   PARTICIPANT_FIRST_TIME_QUESTION = "Total # First-Time Participants"
 
-  FORM_FILE_CONTENT_TYPES = %w[application/pdf application/msword
-    application/vnd.openxmlformats-officedocument.wordprocessingml.document application/vnd.ms-excel
-    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet]
-
   # Associations
   belongs_to :created_by, class_name: "User"
   belongs_to :updated_by, class_name: "User", optional: true
   belongs_to :author, class_name: "Person", optional: true
   belongs_to :organization
   belongs_to :windows_type
-  belongs_to :workshop, optional: true
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
   has_many :notifications, as: :noticeable, dependent: :nullify, autosave: false
   has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
@@ -26,10 +21,6 @@ class WorkshopMonthlyReport < ApplicationRecord
            foreign_key: :workshop_monthly_report_id, inverse_of: :workshop_monthly_report,
            dependent: :destroy
   has_many :sectorable_items, as: :sectorable, dependent: :destroy
-
-  # Images (legacy paperclip; TODO convert to MainImage / GalleryImage records)
-  has_one_attached :image
-  has_one_attached :form_file
 
   # Asset associations
   has_one :primary_asset, -> { where(type: "PrimaryAsset") },
@@ -46,9 +37,7 @@ class WorkshopMonthlyReport < ApplicationRecord
   has_many :quotes, through: :all_quotable_item_quotes, dependent: :nullify
   has_many :sectors, through: :sectorable_items, dependent: :destroy
 
-  validates :form_file, content_type: FORM_FILE_CONTENT_TYPES
   validates :other_description, length: { maximum: 255 }
-  validates :workshop_name, length: { maximum: 255 }
 
   after_create :set_windows_type
 

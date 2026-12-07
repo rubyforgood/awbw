@@ -2543,40 +2543,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
   end
 
   create_table "workshop_monthly_reports", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "adults_first_time", default: 0
-    t.integer "adults_ongoing", default: 0
     t.string "author_credit_preference"
     t.bigint "author_id"
-    t.integer "children_first_time", default: 0
-    t.integer "children_ongoing", default: 0
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
     t.date "date"
-    t.string "external_workshop_title"
-    t.string "form_file_content_type"
-    t.string "form_file_file_name"
-    t.integer "form_file_file_size"
-    t.datetime "form_file_updated_at", precision: nil
-    t.boolean "has_attachment", default: false
     t.integer "organization_id"
     t.string "other_description"
     t.integer "owner_id"
     t.string "owner_type"
-    t.integer "rating", default: 0
-    t.integer "teens_first_time", default: 0
-    t.integer "teens_ongoing", default: 0
     t.datetime "updated_at", precision: nil, null: false
     t.integer "updated_by_id"
     t.integer "windows_type_id"
-    t.integer "workshop_id"
-    t.string "workshop_name"
     t.index ["author_id"], name: "index_workshop_monthly_reports_on_author_id"
     t.index ["created_by_id"], name: "index_workshop_monthly_reports_on_created_by_id"
     t.index ["date"], name: "index_workshop_monthly_reports_on_date"
     t.index ["organization_id"], name: "index_workshop_monthly_reports_on_organization_id"
     t.index ["updated_by_id"], name: "index_workshop_monthly_reports_on_updated_by_id"
     t.index ["windows_type_id"], name: "index_workshop_monthly_reports_on_windows_type_id"
-    t.index ["workshop_id"], name: "index_workshop_monthly_reports_on_workshop_id"
   end
 
   create_table "workshop_series_memberships", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|

@@ -349,7 +349,7 @@ RSpec.describe User do
     end
 
     it "returns false when user has created reports" do
-      report = create(:workshop_monthly_report, workshop: create(:workshop))
+      report = create(:workshop_monthly_report)
       expect(report.created_by.deletable?).to be false
     end
 
