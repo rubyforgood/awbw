@@ -9,6 +9,5 @@ summary: >-
   count an organization at a training: Attended by default, or no-shows,
   cancellations or all outcomes. An Event type dropdown compares live and on-demand.
 pro_tips:
-  - Pick "All outcomes" in Attendance to count every organization that registered,
-    even if no one came.
-  - Pick "Live trainings" in Event type to leave on-demand trainings out.
+  - Pick "No show" to see which programs signed people up who didn't come.
+  - The Attendees tab opens on the same Attendance pick, so the people match the counts.
