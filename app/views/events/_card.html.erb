@@ -102,10 +102,7 @@
         </div>
 
         <% if ended %>
-          <span class="text-brand-rust inline-flex items-center gap-1.5 text-sm font-semibold">
-            <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
-            Event ended
-          </span>
+          <span class="text-brand-rust text-sm font-medium italic">Event ended</span>
         <% elsif !registered && !event.published? %>
           <span class="admin-only bg-blue-100 p-1 text-sm text-gray-500 italic">Not published</span>
         <% elsif !registered && !event.registerable? %>
