@@ -300,12 +300,17 @@ RSpec.describe EventScholarshipReport do
     it "counts distinct recipients who attended — once across trainings, recipients only" do
       # 3 attended seats (recipient ×2 + the no-scholarship attendee), but 1 recipient person.
       expect(report.attended_count).to eq(3)
-      expect(report.recipients_attended_count).to eq(1)
+      expect(report.recipient_count).to eq(1)
     end
 
     it "splits by delivery format (a cross-format person counts in each)" do
-      expect(report.live_recipients_attended_count).to eq(1)
-      expect(report.on_demand_recipients_attended_count).to eq(1)
+      expect(report.recipient_count(on_demand: false)).to eq(1)
+      expect(report.recipient_count(on_demand: true)).to eq(1)
+    end
+
+    it "counts recipients with the chosen attendance outcome" do
+      expect(report.recipient_count("registered")).to eq(1)
+      expect(report.recipient_count(EventRegistration::FILTER_ALL)).to eq(2)
     end
   end
 

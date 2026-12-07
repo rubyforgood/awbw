@@ -98,6 +98,16 @@ RSpec.describe "Events program-status report", type: :request do
     expect(Rack::Utils.parse_query(URI(attendees_tab).query)["attendance_status"]).to eq("attended")
   end
 
+  it "counts registrations and people on the reports hub by the attendance filter" do
+    registration = create(:event_registration, event: training, registrant: create(:person), status: "no_show")
+    registration.event_registration_organizations.create!(organization: create(:organization))
+
+    get reports_events_path(period: "all_time", attendance_status: "no_show")
+
+    participation = Capybara.string(response.body).find("h3", text: "Participation").ancestor("div.rounded-xl")
+    expect(participation).to have_text("Registrations 1 no show", normalize_ws: true)
+  end
+
   it "is reachable from the reports hub" do
     get reports_events_path
 

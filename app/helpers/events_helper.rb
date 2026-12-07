@@ -306,6 +306,13 @@ module EventsHelper
     age_group life_experience country school_district program_status
   ].freeze
 
+  # The Attendance filter's choice as a lowercase word for beside a count ("attended",
+  # "no show", "all outcomes").
+  def attendance_outcome_label(status)
+    return "all outcomes" if status == EventRegistration::FILTER_ALL
+    EventRegistration::ATTENDANCE_FILTER_OPTIONS.rassoc(status)&.first.to_s.sub(/\s*\(.*\)\z/, "").downcase
+  end
+
   # Those of the above that are actually set, ready to merge into a sub-nav link.
   def report_subnav_params
     params.permit(*REPORT_SUBNAV_PARAMS).to_h.symbolize_keys.compact_blank
