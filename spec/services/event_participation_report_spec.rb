@@ -110,6 +110,13 @@ RSpec.describe EventParticipationReport do
       expect(everything.inactive_registrations).to eq(1)
     end
 
+    it "counts active registrations with the inactive alongside for the headline" do
+      active = report.active_outcome
+
+      expect(active.registrations).to eq(total: 4, trainings: 2, non_trainings: 2)
+      expect(active.inactive_registrations).to eq(1)
+    end
+
     it "narrows to a calendar year" do
       older = create(:event, facilitator_training: true, start_date: Date.new(2025, 4, 1))
       create(:event_registration, event: older, status: "attended")

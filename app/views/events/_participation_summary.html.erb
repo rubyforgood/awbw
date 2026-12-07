@@ -23,13 +23,13 @@
 
   <% if report.any? %>
     <% metrics = period.metrics %>
-    <% everyone = report.outcome(year: period.year, attendance_status: EventRegistration::FILTER_ALL) %>
+    <% everyone = report.active_outcome(year: period.year) %>
     <% outcome = report.outcome(year: period.year, attendance_status: @attendance_status) %>
     <% reach = report.demographics(year: period.year, attendance_status: @attendance_status) %>
     <% attendees_link = ->(status, extra) { attendees_events_path({ attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: period.year, event_id: params[:event_id].presence, return_to: "reports" }.merge(extra)) } %>
     <div class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2"><%= period.label %></div>
-    <%# Registrations always counts every registration; the people tile is named for,
-        and counts, the Attendance filter's outcome. %>
+    <%# Registrations always counts active registrations, with the inactive alongside;
+        the people tile is named for, and counts, the Attendance filter's outcome. %>
     <div class="grid grid-cols-2 gap-3 mb-4">
       <% [ [ "Registrations", everyone.registrations, everyone, EventRegistration::FILTER_ALL, "border-gray-200 bg-gray-50", "text-gray-900" ],
            [ attendance_outcome_title(@attendance_status), outcome.people, outcome, @attendance_status, "border-blue-200 bg-blue-50", "text-blue-700" ] ].each do |title, counts, source, status, tile_class, number_class| %>

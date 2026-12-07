@@ -200,16 +200,14 @@ class EventParticipationReport
   Outcome = Struct.new(:registrations, :people, :person_ids, :inactive_registrations, keyword_init: true)
 
   def outcome(year: nil, attendance_status: EventProgramStatusReport::DEFAULT_ATTENDANCE_STATUS)
-    scope = outcome_registrations(year, attendance_status).joins(:event)
-    registrations = scope.group("events.facilitator_training").count
-    people = scope.group("events.facilitator_training").distinct.count(:registrant_id)
-    person_ids = scope.distinct.pluck(:registrant_id)
-    Outcome.new(
-      registrations: { total: registrations.values.sum, trainings: registrations[true].to_i, non_trainings: registrations[false].to_i },
-      people: { total: person_ids.size, trainings: people[true].to_i, non_trainings: people[false].to_i },
-      person_ids: person_ids,
-      inactive_registrations: scope.inactive.count
-    )
+    tally(outcome_registrations(year, attendance_status))
+  end
+
+  # The same tally over active registrations (registered / attended / partial), with
+  # the inactive ones counted alongside — the Registrations headline.
+  def active_outcome(year: nil)
+    tally(in_year(EventRegistration.active.where(event_id: event_ids), year),
+          inactive: in_year(EventRegistration.inactive.where(event_id: event_ids), year).count)
   end
 
   # Stacked-column series by year, oldest to newest — every registration status
@@ -228,6 +226,20 @@ class EventParticipationReport
   # 0 rather than blank.
   def empty_year_group(year)
     YearGroup.new(year: year, rows: [], unique_people: 0, in_progress: false)
+  end
+
+  def tally(registrations, inactive: registrations.inactive.count)
+    scope = registrations.joins(:event)
+    by_kind = scope.group("events.facilitator_training")
+    registration_counts = by_kind.count
+    people_counts = by_kind.distinct.count(:registrant_id)
+    person_ids = scope.distinct.pluck(:registrant_id)
+    Outcome.new(
+      registrations: { total: registration_counts.values.sum, trainings: registration_counts[true].to_i, non_trainings: registration_counts[false].to_i },
+      people: { total: person_ids.size, trainings: people_counts[true].to_i, non_trainings: people_counts[false].to_i },
+      person_ids: person_ids,
+      inactive_registrations: inactive
+    )
   end
 
   def outcome_registrations(year, attendance_status)
