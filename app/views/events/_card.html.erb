@@ -21,7 +21,7 @@
               "bg-white border #{DomainTheme.border_class_for(:events, intensity: 200)} hover:-translate-y-1 hover:shadow-lg": !ended
             ) do %>
   <!-- Image banner -->
-  <div class="relative aspect-video w-full overflow-hidden <%= DomainTheme.bg_class_for(:events, intensity: 50) %>">
+  <div class="<%= class_names("relative aspect-video w-full overflow-hidden", DomainTheme.bg_class_for(:events, intensity: 50), "grayscale": ended) %>">
     <%= link_to event_path(event),
                 class: "block h-full w-full",
                 data: { turbo_frame: "_top", turbo_prefetch: false, turbo: false } do %>
