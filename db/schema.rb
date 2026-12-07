@@ -660,8 +660,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_052104) do
     t.boolean "ce_timesheets_enabled", default: true, null: false
     t.integer "ce_timesheet_opens_offset_minutes", default: -30, null: false
     t.datetime "ce_timesheet_closes_at"
+    t.boolean "invite_only", default: false, null: false
+    t.string "invite_token"
     t.index ["created_by_id"], name: "index_events_on_created_by_id"
     t.index ["facilitator_training"], name: "index_events_on_facilitator_training"
+    t.index ["invite_token"], name: "index_events_on_invite_token", unique: true
     t.index ["location_id"], name: "index_events_on_location_id"
     t.index ["published"], name: "index_events_on_published"
     t.index ["updated_by_id"], name: "index_events_on_updated_by_id"
