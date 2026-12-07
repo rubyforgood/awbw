@@ -3,9 +3,11 @@
 <% registered = current_user && event.actively_registered?(current_user.person) %>
 <% location_text = [ event.location&.name, (event.videoconference_label if event.autoshow_videoconference_label) ].compact_blank.join(" · ") %>
 <% datetime = event.card_datetime %>
-<% card_button_size = "px-4 py-2 text-sm uppercase leading-tight font-telefon" %>
-<% register_class = button_classes(:accent_outline, size: nil, extra: card_button_size) %>
 <% on_home = controller_path.start_with?("home/") %>
+<% manages_event = allowed_to?(:dashboard?, event) %>
+<% card_button_size = "px-4 py-2 text-sm uppercase leading-tight font-telefon" %>
+<% register_size = manages_event ? "px-2.5 py-1 text-xs uppercase leading-tight font-telefon" : card_button_size %>
+<% register_class = button_classes(:accent_outline, size: nil, extra: register_size) %>
 
 <%= tag.div id: dom_id(event, :card),
             class: class_names(
@@ -56,7 +58,6 @@
       </div>
 
       <!-- Actions -->
-      <% manages_event = allowed_to?(:dashboard?, event) %>
       <% show_dashboard = !on_home && manages_event %>
       <div class="flex shrink-0 flex-col items-end gap-1.5">
         <% if show_dashboard && local_assigns[:unreconciled_count].to_i.positive? %>
@@ -78,7 +79,7 @@
                           data: { turbo_frame: "_top" },
                           class: button_classes(:success, size: nil, extra: card_button_size) %>
             <% end %>
-          <% elsif !manages_event && !ended && event.published? && event.registerable? %>
+          <% elsif !ended && event.published? && event.registerable? %>
             <% if user_signed_in? %>
               <% if event.object.one_click_for_signed_in? %>
                 <%= button_to "Register",
