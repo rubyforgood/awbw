@@ -13,6 +13,7 @@ namespace :db do
       workshop_logs
       monthly_reports
       events_management
+      event_index_states
       form_submission_changes
       resources
       faqs
@@ -82,6 +83,11 @@ namespace :db do
     desc "Seed dev events, registrations, and form submissions"
     task events_management: :environment do
       load Rails.root.join("db/seeds/dev/events_management.rb")
+    end
+
+    desc "Seed one dev event per events-index card state"
+    task event_index_states: :environment do
+      load Rails.root.join("db/seeds/dev/event_index_states.rb")
     end
 
     desc "Seed dev resources"
