@@ -9,8 +9,7 @@
     }
   </style>
 <% end %>
-<% frame_file = @frame&.signature_file %>
-<% frame_file = nil unless frame_file&.image? %>
+<% frame_file = @frame&.frame_file %>
 <% signature_file = @signature&.signature_file %>
 <% signature_role = @slot[:signature_role] %>
 

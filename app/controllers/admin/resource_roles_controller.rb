@@ -184,7 +184,7 @@ module Admin
         connected_resource: connected,
         resource: effective,
         connected: connected.present?,
-        file: effective&.signature_file
+        file: config[:preview_partial] ? effective&.frame_file : effective&.signature_file
       )
     end
   end
