@@ -341,6 +341,13 @@ RSpec.describe "/workshop_logs", type: :request do
         expect(response.body).to include("Admin Form Org B")
       end
     end
+
+    it "renders one blank quote on first load" do
+      get new_workshop_log_path
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("workshop_log[all_quotable_item_quotes_attributes][0][quote_attributes][body]")
+    end
   end
 
   describe "POST /create" do

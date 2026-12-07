@@ -145,15 +145,13 @@ class WorkshopLogsController < ApplicationController
                           .distinct
                           .order(title: :asc)
 
-    # Build one blank quote if none exists
-    @workshop_log.quotable_item_quotes.each do |qiq|
+    @workshop_log.all_quotable_item_quotes.each do |qiq|
       qiq.build_quote unless qiq.quote
       qiq.quotable = @workshop_log
     end
 
-    # Always build at least one new blank quotable_item_quote
-    if @workshop_log.quotable_item_quotes.empty?
-      qiq = @workshop_log.quotable_item_quotes.build
+    if @workshop_log.all_quotable_item_quotes.empty?
+      qiq = @workshop_log.all_quotable_item_quotes.build
       qiq.build_quote
       qiq.quotable = @workshop_log
     end
