@@ -93,7 +93,7 @@ if WorkshopMonthlyReport.none?
         help:          help_samples.sample
       }
       answers.each do |key, value|
-        ReportFormFieldAnswer.create!(report_id: report.id,
+        ReportFormFieldAnswer.create!(workshop_monthly_report_id: report.id,
                                       form_field: fields[key],
                                       answer: value)
       end

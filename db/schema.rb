@@ -231,7 +231,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
     t.integer "created_by_id"
     t.integer "owner_id"
     t.string "owner_type"
-    t.integer "report_id"
     t.string "title"
     t.string "type", default: "PrimaryAsset", null: false
     t.datetime "updated_at", null: false
