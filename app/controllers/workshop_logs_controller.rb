@@ -145,13 +145,13 @@ class WorkshopLogsController < ApplicationController
                           .distinct
                           .order(title: :asc)
 
-    @workshop_log.all_quotable_item_quotes.each do |qiq|
+    @workshop_log.quotable_item_quotes.each do |qiq|
       qiq.build_quote unless qiq.quote
       qiq.quotable = @workshop_log
     end
 
-    if @workshop_log.all_quotable_item_quotes.empty?
-      qiq = @workshop_log.all_quotable_item_quotes.build
+    if @workshop_log.quotable_item_quotes.empty?
+      qiq = @workshop_log.quotable_item_quotes.build
       qiq.build_quote
       qiq.quotable = @workshop_log
     end
@@ -199,9 +199,6 @@ class WorkshopLogsController < ApplicationController
       :workshop_id, :windows_type_id, :external_workshop_title,
       :author_id, :author_credit_preference,
       quotable_item_quotes_attributes: [
-        :id, :quotable_type, :quotable_id, :_destroy,
-        quote_attributes: [ :id, :body, :age, :workshop_id, :_destroy ] ],
-      all_quotable_item_quotes_attributes: [
         :id, :quotable_type, :quotable_id, :_destroy,
         quote_attributes: [ :id, :body, :age, :workshop_id, :_destroy ] ],
       report_form_field_answers_attributes: [ :id, :form_field_id, :answer_option_id,

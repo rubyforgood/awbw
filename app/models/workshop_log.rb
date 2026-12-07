@@ -27,18 +27,14 @@ class WorkshopLog < ApplicationRecord
   has_many :assets, as: :owner, dependent: :destroy
 
   # has_many through
-  has_many :all_quotable_item_quotes,
-           ->(wl) { where(quotable_id: wl.id, quotable_type: "WorkshopLog") },
-           class_name: "QuotableItemQuote",
-           inverse_of: :quotable
-  has_many :quotes, through: :all_quotable_item_quotes, dependent: :nullify
+  has_many :quotes, through: :quotable_item_quotes, dependent: :nullify
   has_many :sectors, through: :sectorable_items, dependent: :destroy
 
   # Nested attributes
   accepts_nested_attributes_for :primary_asset, allow_destroy: true, reject_if: :all_blank
   accepts_nested_attributes_for :gallery_assets, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :all_quotable_item_quotes, allow_destroy: true, reject_if: :all_blank
-  accepts_nested_attributes_for :quotable_item_quotes, allow_destroy: true, reject_if: :all_blank
+  accepts_nested_attributes_for :quotable_item_quotes, allow_destroy: true,
+                                reject_if: ->(attrs) { attrs["id"].blank? && attrs.dig("quote_attributes", "body").blank? }
   accepts_nested_attributes_for :report_form_field_answers,
                                 reject_if: proc { |object|
                                   object["_create"].to_i == 0 && object["answer"].nil? }
@@ -146,8 +142,6 @@ class WorkshopLog < ApplicationRecord
     workshop_held_on ? workshop_held_on.strftime("%m/%d/%Y") : created_at.strftime("%m/%d/%Y")
   end
 
-  # Same rows as all_quotable_item_quotes (WorkshopLog isn't STI), but preloadable,
-  # so a list of logs checks quotes without a query per log.
   def has_quotes?
     quotable_item_quotes.any?
   end

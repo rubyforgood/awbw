@@ -346,7 +346,14 @@ RSpec.describe "/workshop_logs", type: :request do
       get new_workshop_log_path
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include("workshop_log[all_quotable_item_quotes_attributes][0][quote_attributes][body]")
+      expect(response.body).to include("workshop_log[quotable_item_quotes_attributes][0][quote_attributes][body]")
+    end
+
+    it "adds quotes under the same association the form renders" do
+      get new_workshop_log_path
+
+      template = Nokogiri::HTML(response.body).at_css("a.add_fields")["data-association-insertion-template"]
+      expect(template).to include("workshop_log[quotable_item_quotes_attributes][new_quotable_item_quotes][quote_attributes][body]")
     end
   end
 
@@ -387,7 +394,7 @@ RSpec.describe "/workshop_logs", type: :request do
       it "credits nested quotes to the current user without setting the quote author" do
         post workshop_logs_path, params: {
           workshop_log: valid_attributes.merge(
-            all_quotable_item_quotes_attributes: {
+            quotable_item_quotes_attributes: {
               "0" => {
                 quotable_type: "WorkshopLog",
                 quote_attributes: { body: "Coming here makes me feel happy!", age: "child" }
@@ -399,6 +406,21 @@ RSpec.describe "/workshop_logs", type: :request do
         quote = WorkshopLog.last.quotes.last
         expect(quote.created_by).to eq(user)
         expect(quote.author).to be_nil
+      end
+
+      it "skips a starter quote left blank" do
+        post workshop_logs_path, params: {
+          workshop_log: valid_attributes.merge(
+            quotable_item_quotes_attributes: {
+              "0" => {
+                quotable_type: "WorkshopLog", _destroy: "false",
+                quote_attributes: { workshop_id: "", body: "", age: "" }
+              }
+            }
+          )
+        }
+
+        expect(WorkshopLog.last.quotes).to be_empty
       end
 
       it "creates admin and submitter notifications and enqueues mail" do
@@ -437,6 +459,26 @@ RSpec.describe "/workshop_logs", type: :request do
           workshop_log: invalid_attributes
         }
         expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it "keeps added quotes when the form re-renders" do
+        combined = create(:windows_type, :combined)
+        FormBuilder.create!(windows_type_id: combined.id, name: "Combined form").forms.create!
+
+        post workshop_logs_path, params: {
+          workshop_log: valid_attributes.merge(
+            workshop_held_on: nil,
+            windows_type_id: combined.id,
+            quotable_item_quotes_attributes: {
+              "0" => { quotable_type: "WorkshopLog", quote_attributes: { body: "First quote" } },
+              "1712345678901" => { quotable_type: "WorkshopLog", quote_attributes: { body: "Added quote" } }
+            }
+          )
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("First quote")
+        expect(response.body).to include("Added quote")
       end
     end
   end
