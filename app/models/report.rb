@@ -106,18 +106,6 @@ class Report < ApplicationRecord
     "#{date ? date.strftime("%m/%d/%y") : "[ EMPTY ]"}"
   end
 
-  def delete_and_update_all(quotes_params, log_fields, image = nil)
-    # self.quotes.delete_all # TODO - figure out why this was deleting quotes and quote_item_quotes
-    # self.report_form_field_answers.delete_all # TODO - figure out why this was deleting quotes and quote_item_quotes
-
-    # self.quotes.build( quotes_params )
-    # self.report_form_field_answers.build( log_fields )
-
-    self.image = image if image.present?
-
-    save
-  end
-
   def log_fields
     if form_builder
       form_builder.forms[0].form_fields.where("position is not null and status = 1")

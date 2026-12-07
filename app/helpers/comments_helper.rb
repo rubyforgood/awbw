@@ -135,7 +135,7 @@ module CommentsHelper
     when StoryIdea then edit_story_idea_path(record)
     when Affiliation then edit_affiliation_path(record)
     when StaffTagging then edit_staff_tagging_path(record)
-    when Report then edit_report_path(record)
+    when Report then monthly_report_path(record)
     when WorkshopIdea then edit_workshop_idea_path(record)
     when WorkshopLog then edit_workshop_log_path(record)
     when WorkshopVariationIdea then edit_workshop_variation_idea_path(record)

@@ -433,13 +433,6 @@ Rails.application.routes.draw do
   resources :quotes
 
   resources :monthly_reports, only: [ :index, :show ], constraints: { id: /\d+/ }
-  get "reports/:id/edit_story", to: "reports#edit_story", as: "reports_edit_story"
-  put "reports/update_story/:id", to: "reports#update_story", as: "reports_update_story"
-  post "reports/share_story", to: "reports#create_story", as: "create_story"
-  get "reports/share_story", to: "reports#share_story"
-
-  get "reports/annual", to: "reports#annual"
-  resources :reports
 
   resources :resources do
     get :download
