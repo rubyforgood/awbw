@@ -70,17 +70,6 @@
                       class: admin_button_classes(size: nil, extra: card_button_size) %>
         <% end %>
 
-        <% if ended %>
-          <span class="border-brand-rust text-brand-rust inline-flex items-center gap-1.5 rounded-lg border-2 bg-white px-2 py-0.5 text-xs font-bold tracking-wide uppercase">
-            <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
-            Event ended
-          </span>
-        <% elsif !registered && !event.published? %>
-          <span class="admin-only bg-blue-100 p-1 text-sm text-gray-500 italic">Not published</span>
-        <% elsif !registered && !event.registerable? %>
-          <span class="text-sm text-gray-500 italic">Registration closed</span>
-        <% end %>
-
         <div class="flex flex-col items-end gap-1.5">
           <% if registered %>
             <% registration = event.active_registration_for(current_user.person) %>
@@ -110,6 +99,17 @@
             <% end %>
           <% end %>
         </div>
+
+        <% if ended %>
+          <span class="border-brand-rust text-brand-rust inline-flex items-center gap-1.5 rounded-lg border-2 bg-white px-2 py-0.5 text-xs font-bold tracking-wide uppercase">
+            <i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i>
+            Event ended
+          </span>
+        <% elsif !registered && !event.published? %>
+          <span class="admin-only bg-blue-100 p-1 text-sm text-gray-500 italic">Not published</span>
+        <% elsif !registered && !event.registerable? %>
+          <span class="text-sm text-gray-500 italic">Registration closed</span>
+        <% end %>
       </div>
     </div>
   </div>
