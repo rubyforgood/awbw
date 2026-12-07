@@ -15,14 +15,18 @@ module EventRegistrationServices
     end
 
     def call
+      digest = IdenticalResubmission.digest(@event.id, @form_params)
       ActiveRecord::Base.transaction do
         person = find_or_create_person
+        resubmitted = IdenticalResubmission.find(person:, form: @form, digest:)
+        return Result.new(success?: true, form_submission: resubmitted, errors: []) if resubmitted
+
         # Backfill after the phone-contact guard: create_phone_contact should only
         # fire for a phone the payer actually typed, not one we copied from their
         # own profile (which would needlessly rewrite their contact methods).
         create_phone_contact(person) if field_value("phone").present?
         backfill_payer_fields(person)
-        submission = create_form_submission(person)
+        submission = create_form_submission(person, digest)
         send_notifications(submission, person)
         Current.form_submission_id = submission.id
         Result.new(success?: true, form_submission: submission, errors: [])
@@ -129,8 +133,9 @@ module EventRegistrationServices
       )
     end
 
-    def create_form_submission(person)
-      submission = FormSubmission.create!(person: person, form: @form, event: @event, role: "bulk_payment")
+    def create_form_submission(person, digest)
+      submission = FormSubmission.create!(person: person, form: @form, event: @event, role: "bulk_payment",
+                                          metadata: { IdenticalResubmission::DIGEST_KEY => digest })
       submission.persist_answers(@form_params)
       OtherResponses::CaptureFromSubmission.call(submission)
       Quotes::CaptureFromSubmission.call(submission)

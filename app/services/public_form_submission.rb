@@ -34,6 +34,10 @@ class PublicFormSubmission
 
   private
 
+  def answers_digest
+    @answers_digest ||= IdenticalResubmission.digest(@form_params, @event&.id)
+  end
+
   def identified?
     @form.identified_by?(@form_params) || (@person.present? && !@form.anonymous?)
   end
@@ -44,7 +48,11 @@ class PublicFormSubmission
       person = on_file&.lock! || create_person
       return Result.new(success?: false, errors: [ IDENTITY_REQUIRED_MESSAGE ]) if @form.requires_identity? && person.nil?
 
-      submission = FormSubmission.create!(person: person, form: @form, role: ROLE, event: @event)
+      resubmitted = IdenticalResubmission.find(person:, form: @form, digest: answers_digest)
+      return Result.new(success?: true, form_submission: resubmitted, person: person, errors: []) if resubmitted
+
+      submission = FormSubmission.create!(person: person, form: @form, role: ROLE, event: @event,
+                                          metadata: { IdenticalResubmission::DIGEST_KEY => answers_digest })
       # Answers first: the agreement linking core reads the submitted org off
       # them, and a rejected answer (too long, unreadable upload) then aborts
       # before any of the person's own records have been written.
