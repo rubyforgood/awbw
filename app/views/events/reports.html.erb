@@ -46,7 +46,8 @@
       <%= render "events/revenue_summary", report: @revenue_report, period: @revenue_report.period_scope(@period) %>
       <%= render "events/status_summary_card", report: @attendee_history_report, period: @attendee_history_report.period_scope(@period),
                  title: "New vs returning attendees", noun: "person", tiles: "events/attendee_history_tiles",
-                 chart_id: "attendee-history-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 #a855f7 #94a3b8 ] %>
+                 chart_id: "attendee-history-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 ],
+                 footnote: "* FA = facilitator affiliation. \"Existing\" means before the training's start date; registrations count when they match the Attendance filter, in any year." %>
       <%= render "events/status_summary_card", report: @program_status_report, period: @program_status_report.period_scope(@period),
                  title: "Program status", noun: "organization", tiles: "events/program_status_tiles",
                  chart_id: "program-status-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 #a855f7 ],

@@ -1,18 +1,13 @@
-<%# New vs returning attendees card tiles: First-timer vs Returnee, with the returnees
-    split by facilitation history. Expects `metrics`. %>
+<%# New vs returning attendees card tiles: First-timer vs Returnee. Expects `metrics`. %>
 <div class="mb-4 grid grid-cols-2 gap-3">
   <div class="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
     <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">First-timer</div>
     <div class="mt-1 text-xl font-bold text-indigo-700 tabular-nums"><%= number_with_delimiter(metrics.first_timer_count) %></div>
-    <div class="mt-1 text-xs text-gray-500">no earlier event or facilitation</div>
+    <div class="mt-1 text-xs text-gray-500">No existing registration or FA*</div>
   </div>
   <div class="rounded-lg border border-blue-200 bg-blue-50 p-3">
     <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Returnee</div>
     <div class="mt-1 text-xl font-bold text-blue-700 tabular-nums"><%= number_with_delimiter(metrics.returnee_count) %></div>
-    <div class="mt-1 text-xs text-gray-500">
-      <span title="Still facilitating on the training date"><%= number_with_delimiter(metrics.count_of(:active)) %> active</span> ·
-      <span title="Facilitated before, but it had ended by the training date"><%= number_with_delimiter(metrics.count_of(:lapsed)) %> after a break</span> ·
-      <span title="Attended earlier events, never facilitated"><%= number_with_delimiter(metrics.count_of(:other_events)) %> other events</span>
-    </div>
+    <div class="mt-1 text-xs text-gray-500">Existing registration or FA*</div>
   </div>
 </div>

@@ -31,11 +31,11 @@ RSpec.describe EventAttendeeHistoryReport do
     [ first_timer, active, lapsed, other_events ].each { |person| register(person, training) }
   end
 
-  it "splits the people at a training into first-timers and returnees by their history on its start date" do
+  it "splits the people at a training into first-timers and returnees by their history before its start date" do
     statuses = report.columns.first.statuses.transform_values(&:status)
 
     expect(statuses).to eq(
-      first_timer.id => :first_timer, active.id => :active, lapsed.id => :lapsed, other_events.id => :other_events
+      first_timer.id => :first_timer, active.id => :returnee, lapsed.id => :returnee, other_events.id => :returnee
     )
     expect([ report.first_timer_count, report.returnee_count ]).to eq([ 1, 3 ])
   end
@@ -48,7 +48,7 @@ RSpec.describe EventAttendeeHistoryReport do
     expect(report.columns.first.statuses[no_show_before.id].status).to eq(:first_timer)
 
     everything = described_class.new([ training.decorate ], attendance_status: EventRegistration::FILTER_ALL)
-    expect(everything.columns.first.statuses[no_show_before.id].status).to eq(:other_events)
+    expect(everything.columns.first.statuses[no_show_before.id].status).to eq(:returnee)
   end
 
   it "reads history from every year, not just the events in the report" do
@@ -56,7 +56,7 @@ RSpec.describe EventAttendeeHistoryReport do
     register(first_timer, later)
     fall_only = described_class.new([ later.decorate ])
 
-    expect(fall_only.columns.first.statuses[first_timer.id].status).to eq(:active)
+    expect(fall_only.columns.first.statuses[first_timer.id].status).to eq(:returnee)
   end
 
   it "leaves people whose only registrations aren't attended out by default" do

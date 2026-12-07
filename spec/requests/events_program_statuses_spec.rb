@@ -73,7 +73,7 @@ RSpec.describe "Events program-status report", type: :request do
   it "shows new vs returning attendees beside the program status card on the reports hub" do
     get reports_events_path(period: "all_time")
 
-    expect(response.body).to include("New vs returning attendees", "First-timer", "Returnee", "after a break")
+    expect(response.body).to include("New vs returning attendees", "First-timer", "Returnee", "FA = facilitator affiliation")
     expect(response.body.index("New vs returning attendees")).to be < response.body.index("program-status-hub-chart")
   end
 

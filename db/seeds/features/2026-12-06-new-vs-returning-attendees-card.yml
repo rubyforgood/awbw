@@ -1,4 +1,4 @@
-name: "New vs returning attendees: first-timers and returnees at facilitator trainings"
+name: "New vs returning attendees at facilitator trainings"
 area: reporting
 display_status: admin_facing
 released_on: 2026-12-06
@@ -6,10 +6,9 @@ action_path: "/events/reports"
 pr_number: 3172
 summary: >-
   A new "New vs returning attendees" card on Event reports splits the people at
-  facilitator trainings into First-timers and Returnees, and shows whether each
-  returnee is still facilitating, back after a break, or known from other events.
+  facilitator trainings into First-timers and Returnees.
 pro_tips:
   - A returnee had an earlier registration (any year, matching the Attendance
     filter) or an earlier facilitator affiliation before the training date.
-  - The Attendance filter on Event reports changes only the "New vs returning attendees"
-    and Program status cards; it defaults to Attended.
+  - The Attendance filter on Event reports changes only the "New vs returning
+    attendees" and Program status cards; it defaults to Attended.
