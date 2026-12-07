@@ -65,6 +65,16 @@ RSpec.describe EventAttendeeHistoryReport do
     expect(report.person_count).to eq(4)
   end
 
+  it "counts the people on registrations matching the attendance filter" do
+    register(create(:person), training, status: "no_show")
+    register(create(:person), training, status: "registered")
+
+    everyone = described_class.new([ training.decorate ], attendance_status: EventRegistration::FILTER_ALL)
+    no_shows = described_class.new([ training.decorate ], attendance_status: "no_show")
+
+    expect([ report.person_count, everyone.person_count, no_shows.person_count ]).to eq([ 4, 6, 1 ])
+  end
+
   it "counts a person once for the period in the distinct figure" do
     fall = event_on("Fall Training", Date.new(2026, 9, 1))
     register(first_timer, fall)
