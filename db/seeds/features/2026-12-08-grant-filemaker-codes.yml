@@ -1,12 +1,12 @@
-name: "Record FileMaker funding codes on grants and grant periods"
+name: "Record FileMaker funding codes on grant periods"
 area: scholarships
 display_status: admin_facing
 released_on: 2026-12-08
 pr_number: 3186
 summary: >-
-  Grants and grant periods now take FileMaker funding codes (like F1581). Each code links
-  to its FileMaker archive record, and the archive record links back to the grant.
+  Each grant period now takes the FileMaker funding code for that round (like F1581). The code
+  links to its FileMaker archive record, and the archive record links back to the period.
 pro_tips:
-  - "A period holds the one funding row for that round; the grant can list every year's code."
+  - "A FileMaker funding row is one round of money, so it matches one grant period."
   - "Separate several codes with commas."
-action_path: /grants
+action_path: /grant_periods

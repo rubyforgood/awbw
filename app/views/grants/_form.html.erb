@@ -50,14 +50,6 @@
       </div>
     </div>
 
-    <div>
-      <%= f.input :filemaker_code,
-                  as: :text,
-                  label: "FileMaker code",
-                  hint: filemaker_code_hint(f.object, kind: "Funding records"),
-                  input_html: { rows: 1, class: "w-full resize-y rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
-    </div>
-
     <% if @grant.new_record? %>
       <div class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
         <h3 class="mb-3 text-base font-semibold text-gray-800">First grant period</h3>

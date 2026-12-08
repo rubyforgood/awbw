@@ -408,16 +408,15 @@ RSpec.describe "FM archives", type: :request do
       expect(response.body.scan(%r{href="/organizations/\d+"}).size).to eq(2)
     end
 
-    it "links an archived funding row back to the grant and grant period carrying its code" do
+    it "links an archived funding row back to the grant period carrying its code" do
       FmFunding.create!(fm_id: "F1581")
-      grant = create(:grant, name: "Annual Fund", filemaker_code: "F1580, F1581")
+      grant = create(:grant, name: "Annual Fund")
       period = grant.grant_periods.first
       period.update!(filemaker_code: "F1581")
 
       get fm_archive_path("F1581", table: "fundings")
 
-      expect(response.body).to include(grant_path(grant), "Annual Fund")
-      expect(response.body).to include(grant_path(grant, anchor: ActionView::RecordIdentifier.dom_id(period)))
+      expect(response.body).to include(grant_path(grant, anchor: ActionView::RecordIdentifier.dom_id(period)), "Annual Fund")
     end
 
     it "links an archived project back to the affiliations carrying its code" do

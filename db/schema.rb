@@ -1265,7 +1265,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
     t.datetime "updated_at", null: false
     t.bigint "updated_by_id"
     t.string "funder_display_name"
-    t.text "filemaker_code"
     t.index ["created_by_id"], name: "index_grants_on_created_by_id"
     t.index ["funder_type", "funder_id"], name: "index_grants_on_funder"
     t.index ["updated_by_id"], name: "index_grants_on_updated_by_id"
