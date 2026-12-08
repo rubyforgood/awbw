@@ -5,7 +5,7 @@ class PersonPolicy < ApplicationPolicy
   ADMIN_ONLY_FIELDS = %i[
     email email_type email_2 email_2_type
     filemaker_code blog_contributor notes member_since racial_ethnic_identity
-    created_by_id updated_by_id
+    created_by_id updated_by_id deceased deceased_on
     staff_taggings_attributes affiliations_attributes comments_attributes
     notifications_attributes
   ].freeze
@@ -147,6 +147,7 @@ class PersonPolicy < ApplicationPolicy
       :profile_show_workshops,
       :profile_show_resources,
       :member_since,
+      :deceased, :deceased_on,
       :linked_in_url,
       :facebook_url,
       :instagram_url,

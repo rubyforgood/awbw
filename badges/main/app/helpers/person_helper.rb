@@ -4,7 +4,7 @@ module PersonHelper
     person = record.is_a?(User) ? record.person : record
     return record&.name unless person.is_a?(Person)
 
-    allowed_to?(:full_name?, person) ? person.full_name : person.name
+    allowed_to?(:full_name?, person) ? person.full_name_noting_deceased : person.name
   end
 
   def person_profile_button(person, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false)
@@ -51,11 +51,13 @@ module PersonHelper
 
       display_name = display_name || person_name(person).to_s
       display_name = truncate(display_name, length: truncate_at) if truncate_at
+      # A deceased name wraps so a narrow card never cuts off "(deceased)".
+      overflow = person.deceased? ? "break-words" : "truncate"
 
       name = content_tag(
         :span,
         display_name,
-        class: "font-semibold #{name_text_size} #{palette[:text]} truncate"
+        class: "font-semibold #{name_text_size} #{palette[:text]} #{overflow}"
       )
 
       text_block = content_tag(
