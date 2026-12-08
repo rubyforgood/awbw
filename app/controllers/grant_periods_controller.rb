@@ -1,11 +1,8 @@
 class GrantPeriodsController < ApplicationController
-  FUNDER_NAME_SQL = "COALESCE(NULLIF(grants.funder_display_name, ''), " \
-                    "(SELECT organizations.name FROM organizations WHERE grants.funder_type = 'Organization' AND organizations.id = grants.funder_id), " \
-                    "(SELECT CONCAT(people.first_name, ' ', people.last_name) FROM people WHERE grants.funder_type = 'Person' AND people.id = grants.funder_id))".freeze
   SORTS = {
     "period" => "#{GrantPeriod::STARTS_SQL} %{dir}",
     "grant" => "grants.name %{dir}",
-    "funder" => "#{FUNDER_NAME_SQL} %{dir}",
+    "funder" => "#{Grant::FUNDER_NAME_SQL} %{dir}",
     "amount" => "grant_periods.amount_cents %{dir}",
     "awarded" => "#{GrantPeriod::ALLOCATED_CENTS_SUBQUERY} %{dir}",
     "remaining" => "(grant_periods.amount_cents - #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY}) %{dir}",

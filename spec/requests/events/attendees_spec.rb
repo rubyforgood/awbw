@@ -271,6 +271,44 @@ RSpec.describe "Events attendees", type: :request do
           expect(response.body).to include(edit_event_registration_path(attendee_registration))
         end
 
+        describe "sorting across every page" do
+          let!(:older_attendee) { create(:person, first_name: "Zed", last_name: "Aardvark") }
+
+          before do
+            create(:event_registration, event: older_training, registrant: older_attendee, status: "attended")
+            create(:sectorable_item, sectorable: older_attendee, sector: create(:sector, name: "Arts"), is_primary: true)
+          end
+
+          def expect_first_page(sort, direction, shows:, hides:)
+            get attendees_events_url(sort:, direction:, number_of_items_per_page: 1), headers: frame_headers
+            expect(response.body).to include(shows)
+            expect(response.body).not_to include(hides)
+          end
+
+          it "sorts by last name" do
+            expect_first_page("last", "asc", shows: "Zed Aardvark", hides: "Ada Lovelace")
+            expect_first_page("last", "desc", shows: "Ada Lovelace", hides: "Zed Aardvark")
+          end
+
+          it "sorts by most recent event attended" do
+            expect_first_page("events", "asc", shows: "Zed Aardvark", hides: "Ada Lovelace")
+            expect_first_page("events", "desc", shows: "Ada Lovelace", hides: "Zed Aardvark")
+          end
+
+          it "puts people without a primary sector at the top or bottom" do
+            expect_first_page("sector", "asc", shows: "Ada Lovelace", hides: "Zed Aardvark")
+            expect_first_page("sector", "desc", shows: "Zed Aardvark", hides: "Ada Lovelace")
+          end
+
+          it "sorts by every server-sorted header" do
+            EventsController::ATTENDEE_SORTS.each do |sort|
+              get attendees_events_url(sort:, direction: "asc"), headers: frame_headers
+              expect(response).to have_http_status(:ok)
+              expect(response.body).to include("Ada Lovelace", CGI.escapeHTML(attendees_events_path(sort:, direction: "desc")))
+            end
+          end
+        end
+
         it "excludes non-training attendees and no-shows" do
           get attendees_events_url, headers: frame_headers
           expect(response.body).not_to include("Grace Hopper")

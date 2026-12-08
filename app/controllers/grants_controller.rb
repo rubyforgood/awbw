@@ -1,4 +1,24 @@
 class GrantsController < ApplicationController
+  PERIOD_AMOUNT_SQL = "(SELECT COALESCE(SUM(grant_periods.amount_cents), 0) FROM grant_periods WHERE grant_periods.grant_id = grants.id)".freeze
+  ALLOCATED_SQL = "(SELECT COALESCE(SUM(scholarships.amount_cents), 0) FROM scholarships " \
+                  "JOIN grant_periods ON grant_periods.id = scholarships.grant_period_id " \
+                  "WHERE grant_periods.grant_id = grants.id AND scholarships.agreement_response_status <> 'declined')".freeze
+  # The deadline the row shows: the latest period with funds left, else the latest period.
+  CURRENT_DEADLINE_SQL = "(SELECT grant_periods.funds_allocation_deadline FROM grant_periods WHERE grant_periods.grant_id = grants.id " \
+                         "ORDER BY grant_periods.amount_cents > #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY} DESC, " \
+                         "#{GrantPeriod::STARTS_SQL} DESC, grant_periods.id DESC LIMIT 1)".freeze
+  SORTS = {
+    "name" => "grants.name %{dir}",
+    "funder" => "#{Grant::FUNDER_NAME_SQL} %{dir}",
+    "periods" => "(SELECT COUNT(*) FROM grant_periods WHERE grant_periods.grant_id = grants.id) %{dir}",
+    "amount" => "#{PERIOD_AMOUNT_SQL} %{dir}",
+    "remaining" => "(#{PERIOD_AMOUNT_SQL} - #{ALLOCATED_SQL}) %{dir}",
+    "allocated" => "#{ALLOCATED_SQL} %{dir}",
+    "scholarships" => "(SELECT COUNT(*) FROM scholarships JOIN grant_periods ON grant_periods.id = scholarships.grant_period_id " \
+                      "WHERE grant_periods.grant_id = grants.id AND scholarships.agreement_response_status <> 'declined') %{dir}",
+    "deadline" => "#{CURRENT_DEADLINE_SQL} %{dir}"
+  }.freeze
+
   include AhoyTracking
   before_action :set_grant, only: [ :show, :edit, :update, :destroy ]
 
@@ -17,10 +37,12 @@ class GrantsController < ApplicationController
     # The full page renders only the header, filters, and an empty results frame;
     # the frame's src request (turbo_frame_request?) loads the filtered rows.
     if turbo_frame_request?
-      @grants = filter_grants(authorized_scope(Grant.all))
-                  .includes(:funder, grant_periods: { scholarships: { allocation: :allocatable } })
-                  .funds_remaining_first
-                  .paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 50)
+      @sort = params[:sort].presence_in(SORTS.keys)
+      @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+      scope = filter_grants(authorized_scope(Grant.all)).includes(:funder, grant_periods: { scholarships: { allocation: :allocatable } })
+      scope = scope.order(Arel.sql(format(SORTS[@sort], dir: @sort_direction))) if @sort
+      @grants = scope.funds_remaining_first.order(:id)
+                     .paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 50)
       track_index_intent(Grant, @grants, params)
       render :grants_results
     else

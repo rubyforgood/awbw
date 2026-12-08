@@ -70,8 +70,31 @@ RSpec.describe "/grants", type: :request do
       it "renders each grant as one card linking to the grant, with its funder" do
         grant = create(:grant)
         get grants_url, headers: frame_headers
-        expect(response.body).to include(grant_path(grant), grant.funder_name, 'data-sort-funder="')
+        expect(response.body).to include(grant_path(grant), grant.funder_name)
         expect(response.body).not_to include(edit_grant_path(grant))
+      end
+
+      it "sorts grants without a deadline to the top or bottom across every page" do
+        12.times { |i| create(:grant, name: "Dated #{i}", funds_allocation_deadline: Date.new(2030, 1, 1) + i.days) }
+        create(:grant, name: "Undated grant", funds_allocation_deadline: nil)
+
+        get grants_url(sort: "deadline", direction: "asc", number_of_items_per_page: 12), headers: frame_headers
+        expect(response.body).to include("Undated grant", "Dated 0")
+        expect(response.body).not_to include("Dated 11")
+
+        get grants_url(sort: "deadline", direction: "desc", number_of_items_per_page: 12), headers: frame_headers
+        expect(response.body).to include("Dated 11")
+        expect(response.body).not_to include("Undated grant")
+      end
+
+      it "sorts by every column header" do
+        create(:scholarship, grant: create(:grant, name: "Sorted grant"))
+
+        GrantsController::SORTS.each_key do |sort|
+          get grants_url(sort:, direction: "asc"), headers: frame_headers
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include("Sorted grant", CGI.escapeHTML(grants_path(sort:, direction: "desc")))
+        end
       end
 
       it "filters by funds remaining" do

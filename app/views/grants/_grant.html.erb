@@ -1,9 +1,6 @@
 <% grant = grant.decorate %>
-<%# Cell order matches the sortable column indexes in index.html.erb. Money/date
-    cells expose a numeric/ISO data-sort-value so table-sort orders them by value
-    rather than their formatted text. %>
 <tr class="group hover:bg-green-50/60 transition-colors duration-150">
-  <td class="px-4 py-3.5 align-middle" data-sort-name="<%= grant.object.name.to_s.downcase %>" data-sort-funder="<%= grant.object.funder_name.to_s.downcase %>">
+  <td class="px-4 py-3.5 align-middle">
     <%= link_to grant_path(grant),
                 title: grant.object.name,
                 class: "flex w-80 max-w-full items-center gap-2 overflow-hidden rounded-lg border #{DomainTheme.border_class_for(:grants, intensity: 200)} #{DomainTheme.bg_class_for(:grants)} #{DomainTheme.bg_class_for(:grants, hover: true)} px-2 py-1 leading-tight shadow-sm transition-colors duration-200",
@@ -21,15 +18,15 @@
       </div>
     <% end %>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm" data-sort-value="<%= grant.object.grant_periods.size %>">
+  <td class="px-4 py-3.5 align-middle text-sm">
     <% if (summary = grant.periods_summary).present? %>
       <%= link_to summary, grant_periods_path(grant_id: grant.id), class: "whitespace-nowrap text-gray-700 hover:underline", data: { turbo_frame: "_top" } %>
     <% else %>
       <span class="text-gray-400">—</span>
     <% end %>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm font-medium text-gray-900 text-right tabular-nums" data-sort-value="<%= grant.object.amount_cents.to_i %>"><%= grant.amount %></td>
-  <td class="px-4 py-3.5 align-middle text-sm text-gray-700" data-sort-value="<%= grant.object.remaining_cents.to_i %>">
+  <td class="px-4 py-3.5 align-middle text-sm font-medium text-gray-900 text-right tabular-nums"><%= grant.amount %></td>
+  <td class="px-4 py-3.5 align-middle text-sm text-gray-700">
     <%# Bar tracks funds left: green shrinks as the grant is awarded, fully grey
         once nothing remains (fully allocated is expected, so no alarming red). %>
     <div class="flex flex-col gap-1 min-w-[7rem]">
@@ -39,10 +36,10 @@
       </div>
     </div>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm font-medium text-gray-900 text-right tabular-nums" data-sort-value="<%= grant.object.scholarships_total_cents.to_i %>"><%= grant.allocated %></td>
+  <td class="px-4 py-3.5 align-middle text-sm font-medium text-gray-900 text-right tabular-nums"><%= grant.allocated %></td>
   <%# Awarded scholarships as completed/total; links to the grant's scholarship
-      list on its show page. Sorts by total count. %>
-  <td class="px-4 py-3.5 align-middle text-sm text-center" data-sort-value="<%= grant.scholarships_count %>">
+      list on its show page. %>
+  <td class="px-4 py-3.5 align-middle text-sm text-center">
     <% if grant.scholarships_count.positive? %>
       <%= link_to grant.scholarships_link, class: "font-medium text-gray-900 tabular-nums hover:underline", title: "#{grant.completed_scholarships_count} of #{grant.scholarships_count} with tasks completed", data: { turbo_frame: "_top" } do %>
         <%= grant.completed_scholarships_count %>/<%= grant.scholarships_count %>
@@ -51,5 +48,5 @@
       <span class="text-gray-400">0</span>
     <% end %>
   </td>
-  <td class="px-4 py-3.5 align-middle text-sm text-gray-700 whitespace-nowrap" data-sort-value="<%= grant.funds_allocation_deadline_date&.iso8601 %>"><%= grant.funds_allocation_deadline_compact %></td>
+  <td class="px-4 py-3.5 align-middle text-sm text-gray-700 whitespace-nowrap"><%= grant.funds_allocation_deadline_compact %></td>
 </tr>
