@@ -335,20 +335,10 @@ module EventRegistrationServices
 
     def create_form_submission(person)
       submission = FormSubmission.create!(person: person, form: @registration_form, event: @event, role: "registration")
-      save_form_answers(submission)
+      submission.persist_answers(@form_params, skip_identifiers: [ "confirm_email" ])
       OtherResponses::CaptureFromSubmission.call(submission)
       Quotes::CaptureFromSubmission.call(submission)
       submission
-    end
-
-    def save_form_answers(submission)
-      @form_params.each do |field_id, raw_value|
-        field = @registration_form.form_fields.find_by(id: field_id)
-        next unless field
-        next if field.group_header? || field.field_identifier == "confirm_email"
-
-        submission.persist_answer(field, raw_value)
-      end
     end
 
     # Persist the answers to the separate scholarship form (when one is asked and a
@@ -358,14 +348,7 @@ module EventRegistrationServices
       return unless @scholarship_requested && @scholarship_form && @scholarship_params.present?
 
       submission = FormSubmission.create!(person: person, form: @scholarship_form, role: "scholarship", event: @event)
-
-      @scholarship_params.each do |field_id, raw_value|
-        field = @scholarship_form.form_fields.find_by(id: field_id)
-        next unless field
-        next if field.group_header?
-
-        submission.persist_answer(field, raw_value)
-      end
+      submission.persist_answers(@scholarship_params)
 
       OtherResponses::CaptureFromSubmission.call(submission)
       Quotes::CaptureFromSubmission.call(submission)
@@ -377,14 +360,7 @@ module EventRegistrationServices
       submission = FormSubmission.create!(
         person: person, form: @continuing_education_form, role: "continuing_education", event: @event
       )
-
-      @continuing_education_params.each do |field_id, raw_value|
-        field = @continuing_education_form.form_fields.find_by(id: field_id)
-        next unless field
-        next if field.group_header?
-
-        submission.persist_answer(field, raw_value)
-      end
+      submission.persist_answers(@continuing_education_params)
     end
 
     def send_notifications(event_registration)
