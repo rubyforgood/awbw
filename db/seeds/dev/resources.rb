@@ -125,6 +125,33 @@ hidden_resources.each do |attrs|
   asset.save!
 end
 
+# Sample certificate artwork to try on the Resource roles preview pages. Left
+# unconnected so the slots keep their built-in design until an admin picks one.
+# The signatures are fake names in a script font — never real signatures.
+puts "Creating sample certificate artwork Resources…"
+[
+  { title: "Sample certificate frame — teal", filename: "sample_certificate_frame_teal.png" },
+  { title: "Sample certificate frame — purple and gold", filename: "sample_certificate_frame_purple_gold.png" },
+  { title: "Sample training signatures", filename: "sample_training_signatures.png" },
+  { title: "Sample CE signature", filename: "sample_ce_signature.png" }
+].each do |attrs|
+  resource = Resource.where(title: attrs[:title]).first_or_create!(
+    kind: "Handout",
+    published: true,
+    hidden_from_search: true,
+    created_by_id: User.all.sample&.id
+  )
+  next if resource.primary_asset&.file&.attached?
+
+  asset = resource.primary_asset || resource.build_primary_asset
+  asset.file.attach(
+    io: File.open(Rails.root.join("db/seeds/dev/files", attrs[:filename])),
+    filename: attrs[:filename],
+    content_type: "image/png"
+  )
+  asset.save!
+end
+
 # The training-topic resources the survey clarity questions fan out over. In prod
 # these already exist; locally we create minimal records so the seeded links form.
 puts "Creating survey clarity topic resources…"
