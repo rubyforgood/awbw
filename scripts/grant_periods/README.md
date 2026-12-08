@@ -29,8 +29,12 @@ Until it runs, grants show no money and their scholarships show no grant.
 
 ## Afterwards
 
-- Fold grants that were really the yearly rounds of one grant (the year-in-the-name ones) by
-  moving their periods onto one grant — a separate, reviewed console step.
+- Fold grants that were really the yearly rounds of one grant (the year-in-the-name ones) with
+  `fold_yearly_grants.rb` (dry run by default, `DRY_RUN=false` to write). `FOLDS` names each kept
+  grant, the grants folded into it, and its new year-free name. `ModelDeduper` moves the folded
+  grants' periods, comments, tags and history onto the kept grant, then deletes them. A fold is
+  skipped when its grants have different funders or one has no period yet. The kept grant keeps its
+  own description and terms; the dry run lists where a folded grant's differ.
 - A follow-up migration drops `grants.amount_cents`, `grants.funds_received_on`,
   `grants.funds_allocation_deadline` and `scholarships.grant_id`, and the models' `ignored_columns`.
 - Remove this folder once it has run, like earlier one-off scripts.
