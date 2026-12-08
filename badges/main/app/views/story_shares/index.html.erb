@@ -1,10 +1,7 @@
 <% content_for(:page_bg_class, "public") %>
-</div><!-- Break out of layout container -->
 
 <% if browsing? %>
   <%= render "browse" %>
 <% else %>
   <%= render "home" %>
 <% end %>
-
-<div><!-- Restore layout container -->
