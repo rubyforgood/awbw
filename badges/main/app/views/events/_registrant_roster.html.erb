@@ -16,13 +16,16 @@
       registrants: - override the rows shown, for a page that filters its own table
         from a breakdown drill-in. Defaults to every registrant the roster holds.
       program_status_event: - the event the Program status column was judged at, so
-        the header can name it. Omit on a cross-event list. %>
+        the header can name it. Omit on a cross-event list.
+      sort_link: - a sort_header_link for a paginated list; columns with a `sort:`
+        key sort on the server through it, the rest within the page. %>
 <% program_status_event = local_assigns[:program_status_event] %>
 <% show_event_column = local_assigns.fetch(:show_event_column, false) %>
 <% show_affiliation_status = local_assigns.fetch(:show_affiliation_status, false) %>
 <% show_attendance_status = local_assigns.fetch(:show_attendance_status, false) %>
 <% clickable_rows = local_assigns.fetch(:clickable_rows, true) %>
 <% row_return_to = local_assigns[:row_return_to] %>
+<% sort_link = local_assigns[:sort_link] %>
 <% registrants = local_assigns.fetch(:registrants, roster.registrants) %>
 <% affiliation_status_classes = {
      "Active" => "border-green-300 bg-green-100 text-green-800",
@@ -38,8 +41,8 @@
       <thead class="hidden bg-gray-100 sm:table-header-group">
         <tr>
           <% columns = [
-               { index: 0, align: "text-left", parts: [ { label: "First", key: "first" }, { label: "Last", key: "last" } ] },
-               { index: 1, align: "text-left", parts: [ { label: "Primary sector", key: "sector" }, { label: "Primary age group", key: "age" } ] },
+               { index: 0, align: "text-left", parts: [ { label: "First", key: "first", sort: "first" }, { label: "Last", key: "last", sort: "last" } ] },
+               { index: 1, align: "text-left", parts: [ { label: "Primary sector", key: "sector", sort: "sector" }, { label: "Primary age group", key: "age", sort: "age" } ] },
                { label: "Organization", index: 2, align: "text-left" },
                { label: program_status_column_label(program_status_event), note: program_status_column_note(program_status_event), index: 3, align: "text-left" },
                { label: "Location", index: 4, align: "text-left" },
@@ -47,16 +50,20 @@
                { label: "CE", index: 6, align: "text-center" }
              ] %>
           <% columns.insert(4, { label: "Affiliation status", index: 8, align: "text-left" }) if show_affiliation_status %>
-          <% columns << { label: "Events attended", index: 7, align: "text-left" } if show_event_column %>
+          <% columns << { label: "Events attended", index: 7, sort: "events", align: "text-left" } if show_event_column %>
           <%# Single-event roster only, so it never coexists with the cross-event
               "Events attended" column — both are the row's last cell (index 7). %>
           <% columns << { label: "Attendance", index: 7, align: "text-left" } if show_attendance_status %>
           <% columns.each do |col| %>
             <th class="px-4 py-2 <%= col[:align] %> text-xs font-semibold text-gray-700" aria-sort="none">
               <span class="inline-flex items-center gap-1.5">
-                <% (col[:parts] || [ { label: col[:label] } ]).each_with_index do |part, i| %>
+                <% (col[:parts] || [ { label: col[:label], sort: col[:sort] } ]).each_with_index do |part, i| %>
                   <% if i.positive? %><span class="text-gray-300" aria-hidden="true">/</span><% end %>
-                  <%= render "shared/sortable_header", label: part[:label], index: col[:index], key: part[:key] %>
+                  <% if sort_link && part[:sort] %>
+                    <%= sort_link.call(part[:sort], part[:label]) %>
+                  <% else %>
+                    <%= render "shared/sortable_header", label: part[:label], index: col[:index], key: part[:key] %>
+                  <% end %>
                 <% end %>
                 <% if col[:note] %>
                   <i class="fa-solid fa-circle-info text-gray-400 text-[0.65rem]" title="<%= col[:note] %>"></i>
