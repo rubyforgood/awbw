@@ -716,17 +716,12 @@ RuboCop linting on PRs and pushes to main.
 
 ## Rake Tasks
 
-Located in `lib/tasks/` (24 files):
+Located in `lib/tasks/` (19 files):
 - `dev.rake` — Development database seeding from XML/CSV
 - `rhino_migrator.rake` — Rich text editor migration
 - `attachment_report.rake` — Attachment reporting
-- `migrate_internal_id_to_filemaker_code.rake` — FileMaker code migration
-- `convert_age_ranges.rake` — Age range data conversion
 - `convert_profile_categories_to_sectors.rake` — Add people's profile-specific category tags (retired workshop settings) as additional sectors via tag aliases (`data:convert_profile_categories_to_sectors`, via `ProfileCategoriesToSectors`, idempotent, DRY_RUN; run `data:seed_tag_aliases` first)
-- `legacy_user_permissions_to_comments.rake` — Migrate legacy user permissions into comments
-- `migrate_sectors.rake` — Sector data migration
 - `import_stories.rake` — Imports stories from the curated stories spreadsheet CSV (`StoryImporter`)
-- `migrate_workshop_logs.rake` — Workshop log migration
 - `backfill_user_stamps.rake` — Backfill `created_by_id`/`updated_by_id` on legacy rows from the Ahoy trail (`data:backfill_user_stamps`)
 - `backfill_notification_stamps.rake` — Backfill notifications' `created_by_id`/`updated_by_id` from `sender_id`, nil-only (`data:backfill_notification_stamps`)
 - `fm_import.rake` — Load the FileMaker CSV exports into the `fm_*` archive tables (`fm:import`, reads each CSV from the `FM Archive` resources, batch `insert_all`, skips rows whose key is already stored)
