@@ -39,6 +39,10 @@ class FormSubmissionPolicy < ApplicationPolicy
     admin?
   end
 
+  def show_created_by?
+    admin?
+  end
+
   def link_organization?
     admin?
   end
