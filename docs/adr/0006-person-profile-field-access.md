@@ -119,6 +119,7 @@ read-only with a "Request a change" link · 🔵 admin-only (admin styling) · �
 | Staff tags, mailing lists | Admin-only | — | filter only | — | — | 🔵 | — | 🔵 |
 | Racial/ethnic identity, FileMaker code | Admin-only | — | — | — | — | 🔵 | — | 🔵 |
 | Comments, notes | Admin-only | — | — | — | — | 🔵 | — | 🔵 |
+| Deceased, date of death (hides like an unsearchable profile) | Admin-only | — | — | — | — | 🔵 | — | 🔵 |
 | Login account flags (admin, inactive, linked person, login email, notes) | Admin-only | — | — | — | — | — | — | 🔵 on the user |
 
 Admin-only index filters are `PersonPolicy::ADMIN_ONLY_FILTERS`: role, facilitator status,

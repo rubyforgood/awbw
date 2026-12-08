@@ -16,7 +16,7 @@ class PersonDecorator < ApplicationDecorator
   def page_title_label
     return h.person_name(object) unless h.allowed_to?(:full_name?, object)
 
-    [ full_name, (email unless PlaceholderEmail.match?(email)) ].compact_blank.join(" · ")
+    [ full_name_noting_deceased, (email unless PlaceholderEmail.match?(email)) ].compact_blank.join(" · ")
   end
 
   def detail(length: nil)

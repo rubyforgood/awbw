@@ -25,6 +25,12 @@ RSpec.describe "People with profiles enabled", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "hides a deceased person who chose to be searchable" do
+      published_person.update!(deceased: true)
+      get person_path(published_person)
+      expect(response).not_to have_http_status(:ok)
+    end
+
     it "still hides an unpublished person" do
       hidden = create(:person, profile_is_searchable: false)
       get person_path(hidden)
@@ -113,6 +119,7 @@ RSpec.describe "People with profiles enabled", type: :request do
         filemaker_code: "HACK-999",
         notes: "self-added note",
         racial_ethnic_identity: "self-set identity",
+        deceased: "1",
         sectorable_items_attributes: [ { sector_id: create(:sector).id, is_leader: true } ],
         staff_taggings_attributes: [ { staff_tag_id: create(:staff_tag).id } ],
         user_attributes: { id: owner_user.id, super_user: true }
@@ -125,6 +132,7 @@ RSpec.describe "People with profiles enabled", type: :request do
       expect(person.filemaker_code).to eq(original_code)
       expect(person.notes).not_to eq("self-added note")
       expect(person.racial_ethnic_identity).not_to eq("self-set identity")
+      expect(person).not_to be_deceased
       expect(person.sectorable_items.sole.is_leader).to be(false)
       expect(person.staff_taggings).to be_empty
       expect(owner_user.reload.super_user?).to be(false)

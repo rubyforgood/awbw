@@ -121,6 +121,10 @@ class Person < ApplicationRecord
   validates :twitter_url, length: { maximum: 255 }
   validate :unique_name_and_email_combination
   validate :locked_name_is_fixed, on: :update
+  validates :deceased_on, absence: { message: "needs Deceased checked" }, unless: :deceased?
+  validates :deceased_on, comparison: { less_than_or_equal_to: -> { Date.current }, message: "can't be in the future" }, allow_nil: true
+
+  after_commit :lock_login_accounts, on: [ :create, :update ], if: -> { saved_change_to_deceased?(to: true) }
 
   # Autocorrect and pasted text swap in look-alike dashes; storing a plain hyphen keeps "Smith-Jones" one person.
   DASH_VARIANTS = /[\u2010-\u2015\u2212]/
@@ -326,7 +330,8 @@ class Person < ApplicationRecord
   scope :organization_ids, ->(organization_ids)  { joins(:affiliations)
                                                      .where(affiliations: { organization_id: organization_ids }) }
   scope :published, -> { searchable.with_active_facilitator_affiliations }
-  scope :searchable, ->(searchable = nil) { searchable ? where(profile_is_searchable: searchable) : where(profile_is_searchable: true) }
+  scope :searchable, -> { where(profile_is_searchable: true, deceased: false) }
+  scope :deceased, -> { where(deceased: true) }
   # The public people directory is a directory of *active facilitators*, so only
   # a currently-active Facilitator affiliation makes a person publicly visible —
   # a non-facilitator role (Counselor, Board Member) or a lapsed/upcoming
@@ -493,7 +498,7 @@ class Person < ApplicationRecord
   # affiliations so the people index pays no per-row query. A non-facilitator
   # role or a lapsed/upcoming facilitator is not published (admin-only).
   def published?
-    profile_is_searchable? && affiliations.any? { |a| a.facilitator? && a.active? }
+    profile_is_searchable? && !deceased? && affiliations.any? { |a| a.facilitator? && a.active? }
   end
 
   def sector_list
@@ -563,6 +568,10 @@ class Person < ApplicationRecord
 
   def full_name
     "#{first_name} #{last_name}"
+  end
+
+  def full_name_noting_deceased
+    deceased? ? "#{full_name} (deceased)" : full_name
   end
 
   # pay gem falls back to person.name without this. `name` returns display preference which we do not want
@@ -776,8 +785,8 @@ class Person < ApplicationRecord
     {
       id: id,
       label: preferred_email.present? ?
-        "#{full_name} (#{preferred_email})" :
-        full_name
+        "#{full_name_noting_deceased} (#{preferred_email})" :
+        full_name_noting_deceased
     }
   end
 
@@ -798,6 +807,12 @@ class Person < ApplicationRecord
   end
 
   private
+
+  def lock_login_accounts
+    User.where(person_id: id).find_each do |user|
+      user.lock_access!(send_instructions: false) unless user.access_locked?
+    end
+  end
 
   # Count the in-memory set (not a DB query): nested attributes build the items in
   # one transaction, so a row-level check would see none persisted yet.

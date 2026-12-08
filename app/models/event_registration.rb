@@ -1410,7 +1410,7 @@ class EventRegistration < ApplicationRecord
   def remote_search_label
     {
       id: id,
-      label: "#{registrant.full_name} - #{event.title} (##{id}#{remote_search_status_hint})"
+      label: "#{registrant.full_name_noting_deceased} - #{event.title} (##{id}#{remote_search_status_hint})"
     }
   end
 

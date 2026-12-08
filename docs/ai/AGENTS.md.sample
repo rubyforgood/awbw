@@ -512,6 +512,7 @@ end
 - `NotificationMailer` — Notification delivery
 - `ContactUsMailer` — Contact form submissions
 - `ScholarshipMailer` — Trainings-team FYI on a recipient's agreement response (accept / decline / request additional support)
+- `DeceasedRecipientFilter` (`app/services/`) — Mail interceptor registered in `config/application.rb`: drops any to/cc/bcc address held only by deceased people (person email, secondary email, or login email; a living person sharing it keeps it) and cancels the send when none remain. `NotificationServices::PersistDeliveredEmail` asks `.blocked?` and records "Not sent: recipient is deceased" instead of marking the notification delivered
 - All use premailer-rails for inline CSS
 - **Previews** live in `test/mailers/previews/` (viewable at `/rails/mailers/` in development)
 
