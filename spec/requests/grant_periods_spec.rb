@@ -78,6 +78,30 @@ RSpec.describe "/grant_periods", type: :request do
       expect(response.body).to include("1 grant period")
     end
 
+    it "sorts undated periods to the top or bottom across every page" do
+      grant
+      12.times { |i| create(:grant_period, grant:, funds_received_on: Date.new(2020, 1, 1) + i.days) }
+      create(:grant_period, grant:, funds_received_on: nil, amount_cents: 123_456)
+
+      get grant_periods_url(sort: "received", direction: "asc"), headers: frame
+      expect(response.body).to include("$1,234.56", "Jan 1, 2020")
+      expect(response.body).not_to include("Jan 10, 2026")
+
+      get grant_periods_url(sort: "received", direction: "desc"), headers: frame
+      expect(response.body).to include("Jan 10, 2026")
+      expect(response.body).not_to include("$1,234.56", "Jan 1, 2020")
+    end
+
+    it "sorts by every column header" do
+      create(:scholarship, grant:)
+
+      GrantPeriodsController::SORTS.each_key do |sort|
+        get grant_periods_url(sort:, direction: "asc"), headers: frame
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Annual Fund", CGI.escapeHTML(grant_periods_path(sort:, direction: "desc")))
+      end
+    end
+
     it "is admin-only" do
       sign_in create(:user)
       get grant_periods_url

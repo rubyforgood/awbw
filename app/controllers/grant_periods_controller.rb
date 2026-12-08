@@ -1,4 +1,20 @@
 class GrantPeriodsController < ApplicationController
+  FUNDER_NAME_SQL = "COALESCE(NULLIF(grants.funder_display_name, ''), " \
+                    "(SELECT organizations.name FROM organizations WHERE grants.funder_type = 'Organization' AND organizations.id = grants.funder_id), " \
+                    "(SELECT CONCAT(people.first_name, ' ', people.last_name) FROM people WHERE grants.funder_type = 'Person' AND people.id = grants.funder_id))".freeze
+  SORTS = {
+    "period" => "#{GrantPeriod::STARTS_SQL} %{dir}",
+    "grant" => "grants.name %{dir}",
+    "funder" => "#{FUNDER_NAME_SQL} %{dir}",
+    "amount" => "grant_periods.amount_cents %{dir}",
+    "awarded" => "#{GrantPeriod::ALLOCATED_CENTS_SUBQUERY} %{dir}",
+    "remaining" => "(grant_periods.amount_cents - #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY}) %{dir}",
+    "scholarships" => "(SELECT COUNT(*) FROM scholarships WHERE scholarships.grant_period_id = grant_periods.id " \
+                      "AND scholarships.agreement_response_status <> 'declined') %{dir}",
+    "received" => "grant_periods.funds_received_on %{dir}",
+    "deadline" => "grant_periods.funds_allocation_deadline %{dir}"
+  }.freeze
+
   before_action :set_grant_period, only: %i[edit update destroy]
 
   def index
@@ -7,10 +23,11 @@ class GrantPeriodsController < ApplicationController
     @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
 
     if turbo_frame_request?
-      @grant_periods = filter_grant_periods(authorized_scope(GrantPeriod.all))
-                         .includes(:scholarships, grant: :funder)
-                         .latest_first
-                         .page(params[:page])
+      @sort = params[:sort].presence_in(SORTS.keys)
+      @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+      scope = filter_grant_periods(authorized_scope(GrantPeriod.all)).joins(:grant).includes(:scholarships, grant: :funder)
+      scope = scope.order(Arel.sql(format(SORTS[@sort], dir: @sort_direction))) if @sort
+      @grant_periods = scope.latest_first.page(params[:page])
       render :grant_periods_results
     else
       @grant_options = authorized_scope(Grant.all).includes(:funder).by_name
