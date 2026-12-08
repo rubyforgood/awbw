@@ -201,6 +201,13 @@ RSpec.describe "/grant_periods", type: :request do
       expect(period.reload.amount_cents).to eq(90_000)
       expect(response).to redirect_to(grant_url(grant))
     end
+
+    it "saves the period's FileMaker code" do
+      period = grant.grant_periods.first
+      patch grant_period_url(period), params: { grant_period: { filemaker_code: " F1581 ", starts_on: "2026-01-01", ends_on: "2026-12-31" } }
+
+      expect(period.reload.filemaker_code).to eq("F1581")
+    end
   end
 
   describe "DELETE /grant_periods/:id" do

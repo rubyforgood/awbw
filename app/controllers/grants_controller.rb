@@ -158,7 +158,7 @@ class GrantsController < ApplicationController
   def grant_params
     params.require(:grant).permit(
       :name, :description, :funder_sgid, :funder_display_name, :eligibility_criteria, :tasks,
-      :planned_giving, :in_memoriam,
+      :planned_giving, :in_memoriam, :filemaker_code,
       grant_periods_attributes: GrantPeriod::FORM_ATTRIBUTES,
       sector_ids: [], category_ids: [],
       primary_asset_attributes: [ :id, :file, :_destroy ],

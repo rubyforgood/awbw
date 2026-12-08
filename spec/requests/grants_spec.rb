@@ -180,6 +180,18 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "links the grant's and each period's FileMaker codes to the archive" do
+        FmFunding.create!(fm_id: "F1580")
+        FmFunding.create!(fm_id: "F1581")
+        grant = create(:grant, filemaker_code: "F1580, F1581")
+        grant.grant_periods.first.update!(filemaker_code: "F1581")
+
+        get grant_url(grant)
+
+        expect(response.body).to include(fm_archive_path("F1580", table: "fundings"))
+        expect(response.body.scan(fm_archive_path("F1581", table: "fundings")).size).to eq(2)
+      end
+
       it "shows an uploaded primary photo" do
         grant = create(:grant)
         grant.create_primary_asset!.file.attach(
@@ -367,6 +379,12 @@ RSpec.describe "/grants", type: :request do
         patch grant_url(grant), params: { grant: valid_attributes.merge(name: "Renamed Grant") }
         expect(grant.reload.name).to eq("Renamed Grant")
         expect(response).to redirect_to(grant_url(grant))
+      end
+
+      it "saves the grant's FileMaker codes as a sorted list" do
+        grant = create(:grant)
+        patch grant_url(grant), params: { grant: valid_attributes.merge(filemaker_code: "F1581,F1580") }
+        expect(grant.reload.filemaker_code).to eq("F1580, F1581")
       end
 
       it "renders a 422 response with invalid parameters" do

@@ -26,6 +26,9 @@
           <%= grant.legacy_scholarship_badge %>
         </div>
         <p class="mt-1 text-gray-600"><%= grant_funder_badge(grant) %></p>
+        <% if (codes = filemaker_code_links(@grant, link_class: "text-primary hover:underline")) %>
+          <p class="mt-1 text-xs text-gray-500">FileMaker: <%= codes %></p>
+        <% end %>
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <% if allowed_to?(:new?, GrantPeriod) %>

@@ -2,8 +2,9 @@ class Grant < ApplicationRecord
   # Money now lives on grant periods; these stay until scripts/grant_periods has run in production.
   self.ignored_columns += %w[amount_cents funds_received_on funds_allocation_deadline]
 
-  include TagFilterable
+  include FilemakerCoded, TagFilterable
   include Communicable
+  filemaker_archived_in FmFunding
 
   belongs_to :funder, polymorphic: true, optional: true
   belongs_to :created_by, class_name: "User", optional: true

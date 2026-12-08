@@ -48,6 +48,8 @@ module FilemakerHelper
     when Address then [ "#{record.addressable.name}: #{record.street_address}", polymorphic_path(record.addressable) ]
     when ContactMethod then [ "#{record.contactable.name}: #{record.value}", polymorphic_path(record.contactable) ]
     when EventRegistration then [ "#{record.registrant&.full_name} — #{record.event&.title}", edit_event_registration_path(record) ]
+    when Grant then [ record.name, grant_path(record) ]
+    when GrantPeriod then [ record.name_with_label, grant_path(record.grant, anchor: dom_id(record)) ]
     end
 
     link_to text, path, class: button_classes(:primary)
