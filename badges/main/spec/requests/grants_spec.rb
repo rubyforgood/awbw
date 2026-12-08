@@ -40,6 +40,26 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "lists grants with money left first, then the rest, each A–Z" do
+        create(:grant, name: "Zeta Fund")
+        create(:grant, name: "alpha Fund")
+        create(:grant, name: "Awarded Fund", amount_cents: 0)
+        create(:grant, name: "Beta Spent", amount_cents: 0)
+
+        get grants_url, headers: frame_headers
+
+        order = [ "alpha Fund", "Zeta Fund", "Awarded Fund", "Beta Spent" ].map { |name| response.body.index(name) }
+        expect(order).to eq(order.sort)
+      end
+
+      it "lists 50 grants per page" do
+        create_list(:grant, 51)
+
+        get grants_url, headers: frame_headers
+
+        expect(response.body.scan(%r{href="/grants/\d+"}).uniq.size).to eq(50)
+      end
+
       it "shows a back link to the scholarship when opened from one" do
         scholarship = create(:scholarship)
         get grants_url(from_scholarship: scholarship.id)
@@ -372,6 +392,18 @@ RSpec.describe "/grants", type: :request do
     end
 
     describe "PATCH /update" do
+      it "holds a name with a year in it until it's confirmed" do
+        grant = create(:grant, name: "Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" } }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("has a year in it", 'name="year_in_name_confirmed"', "data-turbo-confirm")
+        expect(grant.reload.name).to eq("Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" }, year_in_name_confirmed: "1" }
+        expect(grant.reload.name).to eq("Annual Fund 2027")
+      end
+
       it "updates the requested grant" do
         grant = create(:grant)
         patch grant_url(grant), params: { grant: valid_attributes.merge(name: "Renamed Grant") }

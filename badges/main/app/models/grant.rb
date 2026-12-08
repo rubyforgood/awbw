@@ -1,7 +1,4 @@
 class Grant < ApplicationRecord
-  # Money now lives on grant periods; these stay until scripts/grant_periods has run in production.
-  self.ignored_columns += %w[amount_cents funds_received_on funds_allocation_deadline]
-
   include TagFilterable
   include Communicable
 
@@ -44,6 +41,7 @@ class Grant < ApplicationRecord
   after_create :assign_pending_associations
 
   FUNDER_TYPES = %w[Organization Person].freeze
+  YEAR_IN_NAME = /\b(19|20)\d{2}\b/
 
   validates :name, presence: true, uniqueness: { scope: [ :funder_type, :funder_id ], case_sensitive: false, message: "is already used for this funder" }
   validates :funder_type, inclusion: { in: FUNDER_TYPES }, allow_nil: true
@@ -60,6 +58,10 @@ class Grant < ApplicationRecord
   end
 
   scope :by_name, -> { order(:name) }
+  scope :funds_remaining_first, -> {
+    order(Arel.sql("EXISTS (SELECT 1 FROM grant_periods WHERE grant_periods.grant_id = grants.id " \
+                   "AND grant_periods.amount_cents > #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY}) DESC"), :name)
+  }
   scope :by_deadline, -> {
     order(Arel.sql("(SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) IS NULL, (SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) ASC"))
   }
@@ -107,6 +109,10 @@ class Grant < ApplicationRecord
 
   # Address a logged communication is "to" — the funder (a Person has a
   # preferred_email; an Organization has a plain email).
+  def year_in_name?
+    name.to_s.match?(YEAR_IN_NAME)
+  end
+
   def communications_email
     funder&.try(:preferred_email) || funder&.try(:email)
   end

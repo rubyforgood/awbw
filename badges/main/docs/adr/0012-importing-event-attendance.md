@@ -3,7 +3,8 @@
 - **Status:** Proposed
 - **Date:** 2026-11-27
 - **Updated:** 2026-11-28 — March 2026 attendance and scholarships, the 2026 facilitator-affiliation
-  cleanup, and test data; 2026-11-30 — July 2026, FA ties, and transfers and scholarships
+  cleanup, and test data; 2026-11-30 — July 2026, FA ties, and transfers and scholarships;
+  2026-12-08 — overflow money is another grant period, per ADR-0013
 - **Builds on:** [ADR-0003](0003-affiliations-as-the-record-of-two-relationships.md) (what an
   affiliation records), [ADR-0005](0005-filemaker-code-archive-mapping.md) (FileMaker codes),
   [ADR-0011](0011-filemaker-affiliations-import-one-table-at-a-time.md) (Personnel as facilitator
@@ -226,11 +227,12 @@ added to any already there, never replacing them (decided 2026-11-27).
   say "Full Scholarship" beside a fee of 1000, and some fees are negative.
   - "$400 Funder B/$1100 Funder B" is two awards.
   - With no amount there, use the registration row's note ("Scholarship granted 750 [funder]").
-- **Funder to grant is mapped by hand.** Portal grants carry no FileMaker code, so each funder
-  name is matched to a portal grant before the run. "Unfunded" means no grant.
+- **Funder to grant is mapped by hand.** These awards name a funder, not a FileMaker funding row,
+  so each funder name is matched to a portal grant before the run (only grant periods carry a
+  FileMaker code, ADR-0013). "Unfunded" means no grant.
 - **A grant can't pay past its amount.** Check every grant's room in the dry run and stop if any
-  is over. When a grant is short, staff add an overflow grant; awards fill the first grant
-  exactly and the rest goes to the overflow, splitting an award in two where needed.
+  is over. When a grant is short, staff add another period to it (ADR-0013 D3); awards fill the
+  first period exactly and the rest goes to the new one, splitting an award in two where needed.
 - **Each award is** accepted and capped at what the registration still owes. An award nobody
   answered is accepted on the person's behalf once the training is over (2026-11-30).
 - **An import never marks tasks complete** (2026-12-02). Admins mark them done by hand once the

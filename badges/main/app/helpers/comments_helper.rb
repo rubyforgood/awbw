@@ -74,6 +74,7 @@ module CommentsHelper
     when WorkshopVariationIdea then "Workshop variation idea · #{record.title}"
     when WorkshopVariation then "Workshop variation · #{record.title}"
     when Grant then "Grant · #{record.name}"
+    when GrantPeriod then "Grant period · #{record.name_with_label}"
     when Payment then payment_label(record)
     else record.class.name.underscore.humanize
     end
@@ -141,6 +142,7 @@ module CommentsHelper
     when WorkshopVariationIdea then edit_workshop_variation_idea_path(record)
     when WorkshopVariation then edit_workshop_variation_path(record)
     when Grant then edit_grant_path(record)
+    when GrantPeriod then edit_grant_period_path(record)
     when Payment then payment_path(record) # a payment's comments live on its show page
     end
   end
@@ -165,7 +167,7 @@ module CommentsHelper
     when WorkshopLog then :workshop_logs
     when WorkshopVariationIdea then :workshop_variation_ideas
     when WorkshopVariation then :workshop_variations
-    when Grant then :grants
+    when Grant, GrantPeriod then :grants
     when Payment then :payments
     else :comments
     end

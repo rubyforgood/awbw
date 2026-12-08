@@ -1,0 +1,9 @@
+name: "Confirm before saving a year in a grant's name"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-12-08
+pr_number: 3187
+summary: >-
+  A grant name with a year in it (like "2026" or "2025/2026") now asks you to confirm before it saves,
+  since each grant period already shows its own year.
+action_path: /grants
