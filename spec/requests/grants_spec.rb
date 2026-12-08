@@ -40,6 +40,14 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "lists 50 grants per page" do
+        create_list(:grant, 51)
+
+        get grants_url, headers: frame_headers
+
+        expect(response.body.scan(%r{href="/grants/\d+"}).uniq.size).to eq(50)
+      end
+
       it "shows a back link to the scholarship when opened from one" do
         scholarship = create(:scholarship)
         get grants_url(from_scholarship: scholarship.id)
