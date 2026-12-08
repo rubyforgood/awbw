@@ -112,13 +112,13 @@ class Resource < ApplicationRecord
   end
 
   def self.ce_certificate_frame_file
-    for_role("ce_frame")&.signature_file
+    for_role("ce_frame")&.frame_file
   end
 
   # The frame image for a certificate category (:training, :on_demand, :other), or nil.
   def self.certificate_frame_file(category)
     role = CERTIFICATE_FRAME_ROLES[category&.to_sym]
-    for_role(role)&.signature_file if role
+    for_role(role)&.frame_file if role
   end
 
   # The role this resource fills — its connected role, else the role its legacy
@@ -133,6 +133,13 @@ class Resource < ApplicationRecord
     [ primary_asset, downloadable_asset ].compact.map(&:file).find(&:attached?)
   end
 
+  # signature_file when it's an image a certificate can draw as its frame — a PDF
+  # or other file would render as a broken image, so the built-in design is used.
+  def frame_file
+    file = signature_file
+    file if file&.image?
+  end
+
   has_rich_text :rhino_body
 
   belongs_to :created_by, class_name: "User"
@@ -143,7 +150,6 @@ class Resource < ApplicationRecord
   has_one :form, as: :owner
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
   has_many :categorizable_items, dependent: :destroy, as: :categorizable
-  has_many :reports, as: :owner
   has_many :sectorable_items, dependent: :destroy, as: :sectorable
 
   # has_many through

@@ -150,7 +150,7 @@ delivery_problem_samples = [
   { kind: "idea_submitted_fyi", hours_ago: 2, state: :failed },
   { kind: "workshop_log_submitted_fyi", hours_ago: 3, state: :pending },
   { kind: "event_registration_confirmation_fyi", hours_ago: 4, state: :pending },
-  { kind: "report_submitted_fyi", hours_ago: 5, state: :archived }
+  { kind: "story_promoted_fyi", hours_ago: 5, state: :archived }
 ]
 
 delivery_problem_samples.each do |sample|

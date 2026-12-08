@@ -1,4 +1,17 @@
 class GrantPeriodsController < ApplicationController
+  SORTS = {
+    "period" => "#{GrantPeriod::STARTS_SQL} %{dir}",
+    "grant" => "grants.name %{dir}",
+    "funder" => "#{Grant::FUNDER_NAME_SQL} %{dir}",
+    "amount" => "grant_periods.amount_cents %{dir}",
+    "awarded" => "#{GrantPeriod::ALLOCATED_CENTS_SUBQUERY} %{dir}",
+    "remaining" => "(grant_periods.amount_cents - #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY}) %{dir}",
+    "scholarships" => "(SELECT COUNT(*) FROM scholarships WHERE scholarships.grant_period_id = grant_periods.id " \
+                      "AND scholarships.agreement_response_status <> 'declined') %{dir}",
+    "received" => "grant_periods.funds_received_on %{dir}",
+    "deadline" => "grant_periods.funds_allocation_deadline %{dir}"
+  }.freeze
+
   before_action :set_grant_period, only: %i[edit update destroy]
 
   def index
@@ -7,10 +20,11 @@ class GrantPeriodsController < ApplicationController
     @filter_funder = GlobalID::Locator.locate_signed(params[:funder_sgid]) if params[:funder_sgid].present?
 
     if turbo_frame_request?
-      @grant_periods = filter_grant_periods(authorized_scope(GrantPeriod.all))
-                         .includes(:scholarships, grant: :funder)
-                         .latest_first
-                         .page(params[:page])
+      @sort = params[:sort].presence_in(SORTS.keys)
+      @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+      scope = filter_grant_periods(authorized_scope(GrantPeriod.all)).joins(:grant).includes(:scholarships, grant: :funder)
+      scope = scope.order(Arel.sql(format(SORTS[@sort], dir: @sort_direction))) if @sort
+      @grant_periods = scope.latest_first.page(params[:page])
       render :grant_periods_results
     else
       @grant_options = authorized_scope(Grant.all).includes(:funder).by_name
@@ -107,6 +121,10 @@ class GrantPeriodsController < ApplicationController
   end
 
   def grant_period_params
-    params.require(:grant_period).permit(*GrantPeriod::FORM_ATTRIBUTES.without(:id), :eligibility_criteria, :tasks)
+    params.require(:grant_period).permit(
+      *GrantPeriod::FORM_ATTRIBUTES.without(:id), :eligibility_criteria, :tasks,
+      comments_attributes: [ :id, :topic, :body, :flagged, :_destroy ],
+      notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES
+    )
   end
 end

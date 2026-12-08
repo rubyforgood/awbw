@@ -12,8 +12,15 @@ RSpec.describe Quote do
 
   describe 'validations' do
     subject { build(:quote) }
-    # it { should validate_presence_of(:quote) } # Model missing validation
-    # Add other validations if needed (e.g., age, gender format)
+    it { should validate_presence_of(:body) }
+
+    it "allows a blank body when the quote has an attached file" do
+      quote = create(:quote)
+      create(:gallery_asset, :with_file, owner: quote)
+
+      quote.body = ""
+      expect(quote).to be_valid
+    end
   end
 
   describe 'scopes' do

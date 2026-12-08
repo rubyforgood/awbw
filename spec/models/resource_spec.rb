@@ -4,7 +4,6 @@ RSpec.describe Resource do
   it_behaves_like "featureable", factory: :resource
   it_behaves_like "author_creditable", factory: :resource, org_credited: true
 
-  it { should have_many(:reports) } # As owner
 
   describe 'associations' do
     it { should belong_to(:author).class_name("Person").optional }
@@ -213,6 +212,13 @@ RSpec.describe Resource do
 
       expect(Resource.certificate_frame_file(:training)).to be_attached
       expect(Resource.certificate_frame_file(:other)).to be_nil
+    end
+
+    it "skips a frame whose only file isn't an image, so the built-in design shows" do
+      resource = create(:resource, role: "training_frame")
+      create(:downloadable_asset, owner: resource)
+
+      expect(Resource.certificate_frame_file(:training)).to be_nil
     end
   end
 

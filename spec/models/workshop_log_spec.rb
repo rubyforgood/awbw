@@ -213,7 +213,7 @@ RSpec.describe WorkshopLog do
   end
 
   describe "is a standalone model" do
-    it "inherits from ApplicationRecord, not Report" do
+    it "inherits from ApplicationRecord" do
       expect(WorkshopLog.superclass).to eq(ApplicationRecord)
     end
 

@@ -1,0 +1,10 @@
+name: "Anonymous submissions hide who submitted them"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-07
+summary: >-
+  On an anonymous form, a submission without a name and email no longer shows a "Submitted by"
+  or "Created by" line, even to admins, so the response stays anonymous.
+pro_tips:
+  - "If the person typed their name and email, the submission is tied to them and both lines show as usual."
+action_path: /form_submissions

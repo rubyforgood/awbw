@@ -24,7 +24,7 @@ class Quote < ApplicationRecord
   has_many :categories, through: :categorizable_items
   has_many :sectors, through: :sectorable_items
 
-  validates :body, presence: true, unless: -> { body.blank? }
+  validates :body, presence: true, unless: -> { assets.exists? }
   validates :age, length: { maximum: 255 }
   validates :speaker_name, length: { maximum: 255 }
 
@@ -38,7 +38,7 @@ class Quote < ApplicationRecord
   end
 
   # Filter by the polymorphic source a quote was submitted through
-  # (Workshop, WorkshopLog, Report, …) via quotable_item_quotes.
+  # (Workshop, WorkshopLog, WorkshopMonthlyReport, …) via quotable_item_quotes.
   scope :source_type, ->(type) do
     joins(:quotable_item_quotes).where(quotable_item_quotes: { quotable_type: type }).distinct
   end

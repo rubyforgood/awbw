@@ -1,0 +1,9 @@
+name: "Grants list shows grants with money left first, 50 per page"
+area: scholarships
+display_status: admin_facing
+released_on: 2026-12-08
+pr_number: 3187
+summary: >-
+  The grants list now opens with the grants that still have money to award, A–Z, followed by the
+  fully awarded ones, A–Z. It shows 50 grants per page, so most of them fit on one page.
+action_path: /grants

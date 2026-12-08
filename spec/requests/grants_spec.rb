@@ -40,6 +40,26 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "lists grants with money left first, then the rest, each A–Z" do
+        create(:grant, name: "Zeta Fund")
+        create(:grant, name: "alpha Fund")
+        create(:grant, name: "Awarded Fund", amount_cents: 0)
+        create(:grant, name: "Beta Spent", amount_cents: 0)
+
+        get grants_url, headers: frame_headers
+
+        order = [ "alpha Fund", "Zeta Fund", "Awarded Fund", "Beta Spent" ].map { |name| response.body.index(name) }
+        expect(order).to eq(order.sort)
+      end
+
+      it "lists 50 grants per page" do
+        create_list(:grant, 51)
+
+        get grants_url, headers: frame_headers
+
+        expect(response.body.scan(%r{href="/grants/\d+"}).uniq.size).to eq(50)
+      end
+
       it "shows a back link to the scholarship when opened from one" do
         scholarship = create(:scholarship)
         get grants_url(from_scholarship: scholarship.id)
@@ -50,8 +70,31 @@ RSpec.describe "/grants", type: :request do
       it "renders each grant as one card linking to the grant, with its funder" do
         grant = create(:grant)
         get grants_url, headers: frame_headers
-        expect(response.body).to include(grant_path(grant), grant.funder_name, 'data-sort-funder="')
+        expect(response.body).to include(grant_path(grant), grant.funder_name)
         expect(response.body).not_to include(edit_grant_path(grant))
+      end
+
+      it "sorts grants without a deadline to the top or bottom across every page" do
+        12.times { |i| create(:grant, name: "Dated #{i}", funds_allocation_deadline: Date.new(2030, 1, 1) + i.days) }
+        create(:grant, name: "Undated grant", funds_allocation_deadline: nil)
+
+        get grants_url(sort: "deadline", direction: "asc", number_of_items_per_page: 12), headers: frame_headers
+        expect(response.body).to include("Undated grant", "Dated 0")
+        expect(response.body).not_to include("Dated 11")
+
+        get grants_url(sort: "deadline", direction: "desc", number_of_items_per_page: 12), headers: frame_headers
+        expect(response.body).to include("Dated 11")
+        expect(response.body).not_to include("Undated grant")
+      end
+
+      it "sorts by every column header" do
+        create(:scholarship, grant: create(:grant, name: "Sorted grant"))
+
+        GrantsController::SORTS.each_key do |sort|
+          get grants_url(sort:, direction: "asc"), headers: frame_headers
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include("Sorted grant", CGI.escapeHTML(grants_path(sort:, direction: "desc")))
+        end
       end
 
       it "filters by funds remaining" do
@@ -178,6 +221,16 @@ RSpec.describe "/grants", type: :request do
       it "renders a successful response" do
         get grant_url(create(:grant))
         expect(response).to be_successful
+      end
+
+      it "links each period's FileMaker code to the archive" do
+        FmFunding.create!(fm_id: "F1581")
+        grant = create(:grant)
+        grant.grant_periods.first.update!(filemaker_code: "F1581")
+
+        get grant_url(grant)
+
+        expect(response.body).to include(fm_archive_path("F1581", table: "fundings"))
       end
 
       it "shows an uploaded primary photo" do
@@ -362,6 +415,18 @@ RSpec.describe "/grants", type: :request do
     end
 
     describe "PATCH /update" do
+      it "holds a name with a year in it until it's confirmed" do
+        grant = create(:grant, name: "Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" } }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("has a year in it", 'name="year_in_name_confirmed"', "data-turbo-confirm")
+        expect(grant.reload.name).to eq("Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" }, year_in_name_confirmed: "1" }
+        expect(grant.reload.name).to eq("Annual Fund 2027")
+      end
+
       it "updates the requested grant" do
         grant = create(:grant)
         patch grant_url(grant), params: { grant: valid_attributes.merge(name: "Renamed Grant") }

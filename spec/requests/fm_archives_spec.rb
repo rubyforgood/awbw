@@ -167,7 +167,7 @@ RSpec.describe "FM archives", type: :request do
       frame = ->(table) { response.body[/<turbo-frame[^>]*id="backlink_#{table}".*?<\/turbo-frame>/m] }
       expect(frame.call("fm_workshop_logs")).to include("bg-orange-100", "In the portal as workshop logs")
       expect(frame.call("fm_addresses")).to include("bg-orange-100", "In the portal as addresses")
-      expect(frame.call("fm_fundings")).to include("bg-orange-100", "In the portal as scholarships")
+      expect(frame.call("fm_fundings")).to include("bg-orange-100", "In the portal as grant periods")
       expect(frame.call("fm_activities")).to include("bg-orange-100", "In the portal as communications")
       expect(frame.call("fm_notes")).to include("bg-orange-100", "In the portal as comments")
       expect(frame.call("fm_volunteers")).not_to include("bg-orange-100", "In the portal")
@@ -177,7 +177,7 @@ RSpec.describe "FM archives", type: :request do
       expect(reference).to match(%r{>Personnel</a>\s*<span[^>]*>\(Affiliations\)</span>})
       expect(reference).not_to include("(Workshop logs)")
       expect(reference).to match(%r{>Contacts</a>.*ContacteeID</span>\s*<span[^>]*>Data from 2003–2018</span>}m)
-      expect(reference).to match(%r{>Funding</a>\s*<span[^>]*>\(Scholarships\)</span>})
+      expect(reference).to match(%r{>Funding</a>\s*<span[^>]*>\(Grant periods\)</span>})
       expect(reference).not_to match(%r{<li class="[^"]*bg-orange-100[^"]*">\s*<a[^>]*>Volunteer Records</a>})
     end
 
@@ -323,6 +323,23 @@ RSpec.describe "FM archives", type: :request do
       expect(associations).to match(%r{>Personnel</a>\s*<span[^>]*>\(Affiliations\)</span>})
     end
 
+    it "groups a funding record's fields and references every one, with none marked as imported" do
+      FmFunding.create!(fm_id: "F1581", data: { "NameTemp" => "Annual Fund", "AmountGranted" => "20000", "StartDate" => "01/01/2019",
+                                                "EnteredBy" => "Sample Staff", "zcTotal" => "1" })
+
+      get fm_archive_path("F1581", table: "fundings")
+
+      cards, reference = response.body.split("Available fields &amp; associations")
+      fields, associations = reference.split("Linked from this record")
+      expect(cards).to match(/>Funding<.*Annual Fund.*>Amounts &amp; budget<.*20000.*>Dates<.*01\/01\/2019.*>Record keeping<.*Sample Staff/m)
+      expect(cards).not_to include("ReportDueDate")
+      expect(fields).to match(/<span class="[^"]*bg-white[^"]*text-gray-700[^"]*"[^>]*>AmountGranted</)
+      expect(fields).to match(/<span class="[^"]*bg-white[^"]*text-gray-400[^"]*"[^>]*>ReportDueDate</)
+      expect(fields).to match(/Other fields.*zcTotal/m)
+      expect(fields).not_to include("bg-orange-100")
+      expect(associations).to match(/Records pointing here.*Allocations.*FundingRecID/m)
+    end
+
     it "groups a personnel record's fields and references every one, marking what the import fills" do
       FmPersonnel.create!(fm_id: "PS1", data: { "Name" => "Archie Coded", "Role" => "Leader", "DateEntered" => "2019-03-30", "EnteredBy" => "Sample Staff" })
 
@@ -406,6 +423,17 @@ RSpec.describe "FM archives", type: :request do
 
       expect(response.body).to include(organization_path(via_project), organization_path(via_both))
       expect(response.body.scan(%r{href="/organizations/\d+"}).size).to eq(2)
+    end
+
+    it "links an archived funding row back to the grant period carrying its code" do
+      FmFunding.create!(fm_id: "F1581")
+      grant = create(:grant, name: "Annual Fund")
+      period = grant.grant_periods.first
+      period.update!(filemaker_code: "F1581")
+
+      get fm_archive_path("F1581", table: "fundings")
+
+      expect(response.body).to include(grant_path(grant, anchor: ActionView::RecordIdentifier.dom_id(period)), "Annual Fund")
     end
 
     it "links an archived project back to the affiliations carrying its code" do

@@ -11,9 +11,9 @@ RSpec.describe Bookmark, type: :model do
     describe "BOOKMARKABLE_MODELS" do
       it "includes all expected model names" do
         expect(Bookmark::BOOKMARKABLE_MODELS).to include(
-          "CommunityNews", "Event", "Organization", "Person", "Report",
+          "CommunityNews", "Event", "Organization", "Person",
           "Resource", "Story", "StoryIdea", "VideoRecording", "Workshop",
-          "WorkshopIdea", "WorkshopLog", "WorkshopVariation", "WorkshopVariationIdea"
+          "WorkshopIdea", "WorkshopLog", "WorkshopMonthlyReport", "WorkshopVariation", "WorkshopVariationIdea"
         )
       end
 
@@ -23,8 +23,8 @@ RSpec.describe Bookmark, type: :model do
     end
 
     describe "DROPDOWN_MODELS" do
-      it "excludes Report" do
-        expect(Bookmark::DROPDOWN_MODELS).not_to include("Report")
+      it "excludes WorkshopMonthlyReport" do
+        expect(Bookmark::DROPDOWN_MODELS).not_to include("WorkshopMonthlyReport")
       end
 
       it "is a subset of BOOKMARKABLE_MODELS" do
@@ -38,10 +38,10 @@ RSpec.describe Bookmark, type: :model do
   end
 
   describe ".bookmarkable_type_options" do
-    it "never includes Report" do
+    it "never includes WorkshopMonthlyReport" do
       options = Bookmark.bookmarkable_type_options
       type_values = options.map(&:last)
-      expect(type_values).not_to include("Report")
+      expect(type_values).not_to include("WorkshopMonthlyReport")
     end
 
     it "includes WorkshopVariationIdea" do

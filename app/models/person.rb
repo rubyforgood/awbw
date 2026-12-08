@@ -21,7 +21,6 @@ class Person < ApplicationRecord
            dependent: :restrict_with_error
   has_many :attention_membership_invoices, class_name: "MembershipInvoice",
            foreign_key: :attention_person_id, dependent: :nullify
-  has_many :communal_reports, through: :organizations, source: :reports
   has_many :windows_types, through: :organizations
 
   has_many :addresses, as: :addressable, dependent: :destroy
@@ -64,7 +63,7 @@ class Person < ApplicationRecord
            foreign_key: :author_id, dependent: :restrict_with_error
   has_many :workshop_logs_as_author, inverse_of: :author, class_name: "WorkshopLog", foreign_key: :author_id,
            dependent: :restrict_with_error
-  has_many :monthly_reports_as_author, inverse_of: :author, class_name: "MonthlyReport", foreign_key: :author_id,
+  has_many :workshop_monthly_reports_as_author, inverse_of: :author, class_name: "WorkshopMonthlyReport", foreign_key: :author_id,
            dependent: :restrict_with_error
   # has_many through
   has_many :event_registrations, foreign_key: :registrant_id, dependent: :destroy
@@ -121,6 +120,10 @@ class Person < ApplicationRecord
   validates :twitter_url, length: { maximum: 255 }
   validate :unique_name_and_email_combination
   validate :locked_name_is_fixed, on: :update
+  validates :deceased_on, absence: { message: "needs Deceased checked" }, unless: :deceased?
+  validates :deceased_on, comparison: { less_than_or_equal_to: -> { Date.current }, message: "can't be in the future" }, allow_nil: true
+
+  after_commit :lock_login_accounts, on: [ :create, :update ], if: -> { saved_change_to_deceased?(to: true) }
 
   # Autocorrect and pasted text swap in look-alike dashes; storing a plain hyphen keeps "Smith-Jones" one person.
   DASH_VARIANTS = /[\u2010-\u2015\u2212]/
@@ -326,7 +329,8 @@ class Person < ApplicationRecord
   scope :organization_ids, ->(organization_ids)  { joins(:affiliations)
                                                      .where(affiliations: { organization_id: organization_ids }) }
   scope :published, -> { searchable.with_active_facilitator_affiliations }
-  scope :searchable, ->(searchable = nil) { searchable ? where(profile_is_searchable: searchable) : where(profile_is_searchable: true) }
+  scope :searchable, -> { where(profile_is_searchable: true, deceased: false) }
+  scope :deceased, -> { where(deceased: true) }
   # The public people directory is a directory of *active facilitators*, so only
   # a currently-active Facilitator affiliation makes a person publicly visible —
   # a non-facilitator role (Counselor, Board Member) or a lapsed/upcoming
@@ -493,7 +497,7 @@ class Person < ApplicationRecord
   # affiliations so the people index pays no per-row query. A non-facilitator
   # role or a lapsed/upcoming facilitator is not published (admin-only).
   def published?
-    profile_is_searchable? && affiliations.any? { |a| a.facilitator? && a.active? }
+    profile_is_searchable? && !deceased? && affiliations.any? { |a| a.facilitator? && a.active? }
   end
 
   def sector_list
@@ -565,6 +569,10 @@ class Person < ApplicationRecord
     "#{first_name} #{last_name}"
   end
 
+  def full_name_noting_deceased
+    deceased? ? "#{full_name} (deceased)" : full_name
+  end
+
   # pay gem falls back to person.name without this. `name` returns display preference which we do not want
   def pay_customer_name = full_name
 
@@ -600,11 +608,11 @@ class Person < ApplicationRecord
     [ name, visible_credentials ].compact_blank.join(", ")
   end
 
-  # Monthly reports are deprecated. Only surface the profile section and its
+  # Workshop monthly reports are deprecated. Only surface the profile section and its
   # visibility toggle for people who already have some (explicit author, or the
   # legacy fallback to their user's creations) — newer users never see it.
-  def any_monthly_reports?
-    MonthlyReport.credited_to_person(self).exists?
+  def any_workshop_monthly_reports?
+    WorkshopMonthlyReport.credited_to_person(self).exists?
   end
 
   def full_name_with_email
@@ -776,8 +784,8 @@ class Person < ApplicationRecord
     {
       id: id,
       label: preferred_email.present? ?
-        "#{full_name} (#{preferred_email})" :
-        full_name
+        "#{full_name_noting_deceased} (#{preferred_email})" :
+        full_name_noting_deceased
     }
   end
 
@@ -798,6 +806,12 @@ class Person < ApplicationRecord
   end
 
   private
+
+  def lock_login_accounts
+    User.where(person_id: id).find_each do |user|
+      user.lock_access!(send_instructions: false) unless user.access_locked?
+    end
+  end
 
   # Count the in-memory set (not a DB query): nested attributes build the items in
   # one transaction, so a row-level check would see none persisted yet.

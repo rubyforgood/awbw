@@ -77,6 +77,8 @@ Rails.application.routes.draw do
     post "data_health/retry_interrupted_jobs", to: "data_health#retry_interrupted_jobs", as: "data_health_retry_interrupted_jobs"
     get "resource_roles",            to: "resource_roles#show", as: "resource_roles"
     patch "resource_roles",          to: "resource_roles#update"
+    get "resource_roles/:slot/preview", to: "resource_roles#preview", as: "resource_role_preview"
+    patch "resource_roles/:slot/preview", to: "resource_roles#save_preview"
     get "certificate_settings",      to: redirect("/admin/resource_roles")
   end
 
@@ -376,7 +378,7 @@ Rails.application.routes.draw do
       get :workshop_logs
     end
     resources :comments, only: [ :create, :update ]
-    resources :monthly_reports, only: :index
+    resources :workshop_monthly_reports, only: :index
   end
   resources :payments, only: [ :new, :create, :show, :index, :edit, :update ] do
     collection do
@@ -434,7 +436,9 @@ Rails.application.routes.draw do
   end
   resources :quotes
 
-  resources :monthly_reports, only: [ :index, :show ], constraints: { id: /\d+/ }
+  resources :workshop_monthly_reports, only: [ :index, :show ], constraints: { id: /\d+/ }
+  get "monthly_reports", to: redirect(path: "/workshop_monthly_reports")
+  get "monthly_reports/:id", to: redirect("/workshop_monthly_reports/%{id}"), constraints: { id: /\d+/ }
 
   resources :resources do
     get :download

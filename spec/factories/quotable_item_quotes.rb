@@ -4,7 +4,6 @@ FactoryBot.define do
     association :quote
 
     # Polymorphic association: belongs_to :quotable
-    # Needs a quotable instance, e.g., a Report
-    association :quotable, factory: :report
+    association :quotable, factory: :workshop_monthly_report
   end
 end

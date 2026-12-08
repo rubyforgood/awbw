@@ -59,7 +59,6 @@ class Form < ApplicationRecord
   has_many :form_completions, dependent: :destroy
   has_many :registration_ticket_callout_forms
   has_many :registration_ticket_callouts, through: :registration_ticket_callout_forms
-  has_many :reports, as: :owner
   # has_many through
   has_many :events, through: :event_forms
 

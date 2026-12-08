@@ -51,6 +51,8 @@ RSpec.describe "Saving a workshop log", type: :system do
       fill_in "workshop_log_teens_first_time", with: "0"
       fill_in "workshop_log[adults_first_time]", with: "5"
 
+      yield if block_given?
+
       click_button "Submit"
     end
   end
@@ -83,6 +85,23 @@ RSpec.describe "Saving a workshop log", type: :system do
       expect(log.teens_first_time).to eq(0)
       expect(log.adults_first_time).to eq(5)
       expect(log.total_attendance).to eq(19)
+    end
+
+    it "saves the starter quote and an added quote" do
+      fill_and_submit_workshop_log do
+        quote_fields = all("textarea[name$='[quote_attributes][body]']")
+        expect(quote_fields.size).to eq(1)
+        quote_fields.first.fill_in(with: "Coming here makes me feel happy!")
+
+        click_link "Add Quote"
+        expect(page).to have_css("textarea[name$='[quote_attributes][body]']", count: 2)
+        all("textarea[name$='[quote_attributes][body]']").last.fill_in(with: "I love painting with friends.")
+      end
+
+      expect(page).to have_content("Thank you for submitting a workshop log")
+      expect(WorkshopLog.last.quotes.pluck(:body)).to contain_exactly(
+        "Coming here makes me feel happy!", "I love painting with friends."
+      )
     end
   end
 

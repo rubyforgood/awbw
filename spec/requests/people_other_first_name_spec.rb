@@ -45,14 +45,28 @@ RSpec.describe "Person other first name", type: :request do
       create(:person, user: nil, first_name: "Jenny", legal_first_name: "Jennifer", last_name: "Rivera", email: "dupe@example.test")
     end
 
-    it "warns on the preview that a matching other first name won't be kept" do
-      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: duplicate.id)
-
-      expect(response.body).to include("matches the keeper&#39;s first name, so it won&#39;t be kept")
-    end
-
     def row_for(label)
       Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='#{label}']/..").text.squish
+    end
+
+    it "takes the duplicate's name order when its other first name is the keeper's first name" do
+      get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: duplicate.id)
+
+      expect(row_for("First/preferred name")).to include("On merge: becomes the keeper's first name")
+      expect(row_for("Other first name")).to include("On merge: becomes the keeper's other first name")
+      expect(response.body).to include("On merge: becomes Jenny").and include("On merge: becomes Jennifer")
+
+      post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: duplicate.id }
+
+      expect(keep.reload).to have_attributes(first_name: "Jenny", legal_first_name: "Jennifer")
+    end
+
+    it "keeps the keeper's name order when the two records disagree" do
+      keep.update!(legal_first_name: "Jenny")
+
+      post dedupe_perform_people_path, params: { person_to_keep_id: keep.id, person_to_delete_id: duplicate.id }
+
+      expect(keep.reload).to have_attributes(first_name: "Jennifer", legal_first_name: "Jenny")
     end
 
     it "saves a duplicate's different first name in the keeper's empty other first name" do

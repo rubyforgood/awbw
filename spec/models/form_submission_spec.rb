@@ -501,4 +501,40 @@ RSpec.describe FormSubmission do
       end
     end
   end
+
+  describe "#persist_answers" do
+    let(:submission) { create(:form_submission) }
+    let!(:fields) { create_list(:form_field, 4, form: submission.form) }
+
+    def lookups
+      queries = []
+      callback = ->(*, payload) { queries << payload[:sql] if payload[:sql].match?(/\ASELECT .* FROM `form_(fields|answers)`/) }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+      queries
+    end
+
+    it "saves each posted answer, skipping section headers, unknown ids, and the given identifiers" do
+      header = create(:form_field, form: submission.form, answer_type: :group_header)
+      confirm = create(:form_field, form: submission.form, field_identifier: "confirm_email")
+      posted = { fields.first.id.to_s => "Hello", header.id.to_s => "x", confirm.id.to_s => "a@b.co", "0" => "stray" }
+
+      submission.persist_answers(posted, skip_identifiers: [ "confirm_email" ])
+
+      expect(submission.form_answers.reload.pluck(:form_field_id, :submitted_answer)).to eq([ [ fields.first.id, "Hello" ] ])
+    end
+
+    it "reads the fields and existing answers once, however many questions are posted" do
+      posted = fields.to_h { |field| [ field.id.to_s, "answer" ] }
+
+      expect(lookups { submission.persist_answers(posted) }.size).to eq(2)
+      expect(submission.form_answers.reload.count).to eq(4)
+    end
+
+    it "updates answers already on file rather than duplicating them" do
+      submission.persist_answers({ fields.first.id.to_s => "first" })
+      FormSubmission.find(submission.id).persist_answers({ fields.first.id.to_s => "second" })
+
+      expect(submission.form_answers.reload.pluck(:submitted_answer)).to eq([ "second" ])
+    end
+  end
 end

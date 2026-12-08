@@ -180,6 +180,11 @@
       <% end %>
     <% end %>
     <%= link_to "Cancel", grants_path, class: button_classes(:secondary_outline) %>
-    <%= f.button :submit, class: button_classes(:primary) %>
+    <% save_data = {} %>
+    <% if f.object.year_in_name? %>
+      <%= hidden_field_tag :year_in_name_confirmed, "1" %>
+      <% save_data = { turbo_confirm: "This grant's name has a year in it, but each grant period shows its own year. Save with the year in the name?" } %>
+    <% end %>
+    <%= f.button :submit, f.object.new_record? ? "Add grant" : "Save", class: button_classes(:primary), data: save_data %>
   </div>
 <% end %>

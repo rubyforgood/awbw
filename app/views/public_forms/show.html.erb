@@ -39,7 +39,7 @@
           so a stale or disallowed id never rides along, and the ?event_id= alias
           normalizes to ?event=). Carried in the query and as a field, so a
           re-render after an error keeps it either way. %>
-      <%= form_with url: public_form_path(@form.slug, event: @event&.id), method: :post, local: true, class: "space-y-2", data: { turbo: false, controller: "submit-once", "submit-once-submitting-text-value": "Submitting…" } do %>
+      <%= form_with url: public_form_path(@form.slug, event: @event&.id), method: :post, class: "space-y-2" do %>
         <%= hidden_field_tag :event, @event.id if @event %>
         <%= render "shared/honeypot", scope: "public_registration" %>
 
@@ -59,7 +59,7 @@
         </div>
 
         <div class="pt-7">
-          <%= button_tag type: "submit",
+          <%= button_tag type: "submit", data: { turbo_submits_with: "Submitting…" },
                 class: "w-full inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-6 py-3.5 text-white font-semibold text-lg shadow-lg shadow-primary/20 transition hover:bg-primary/90 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 cursor-pointer" do %>
             <i class="fa-regular fa-circle-check"></i>Submit
           <% end %>

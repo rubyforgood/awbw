@@ -125,8 +125,14 @@
       <% end %>
     </section>
 
-    <section class="rounded-xl border border-gray-200 bg-white p-6">
-      <h2 class="mb-1 text-lg font-semibold text-gray-800">CE certificates</h2>
+    <section id="ce_certificates" class="scroll-mt-24 rounded-xl border border-gray-200 bg-white p-6">
+      <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-lg font-semibold text-gray-800">CE certificates</h2>
+        <%= link_to admin_resource_roles_path(return_to: "settings", anchor: "ce_frame"),
+              class: "inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 underline hover:text-gray-900" do %>
+          CE certificate backgrounds <i class="fa-solid fa-arrow-right text-xs"></i>
+        <% end %>
+      </div>
       <p class="mb-4 text-sm text-gray-600">
         Who signs CE confirmations of attendance, and how they name this portal as an approved provider.
       </p>
