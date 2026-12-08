@@ -1,5 +1,5 @@
 class Scholarship < ApplicationRecord
-  # Replaced by grant_period_id; stays until scripts/grant_periods has run in production.
+  # Replaced by grant_period_id; a follow-up migration drops it.
   self.ignored_columns += %w[grant_id]
 
   include Communicable

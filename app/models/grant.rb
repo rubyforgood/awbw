@@ -1,5 +1,5 @@
 class Grant < ApplicationRecord
-  # Money now lives on grant periods; these stay until scripts/grant_periods has run in production.
+  # Money now lives on grant periods; a follow-up migration drops these.
   self.ignored_columns += %w[amount_cents funds_received_on funds_allocation_deadline]
 
   include TagFilterable

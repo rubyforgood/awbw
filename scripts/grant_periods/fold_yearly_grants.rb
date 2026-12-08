@@ -2,7 +2,7 @@
 # grant. Each folded grant's periods (and their scholarships), comments, tags and
 # history move onto the kept grant via ModelDeduper; its name and any terms that
 # differ are kept in a comment on the kept grant before the emptied row goes. The
-# kept grant takes the year-free name. Run after backfill_grant_periods.rb.
+# kept grant takes the year-free name.
 #
 # Every change is logged in Ahoy (each deleted grant's destroy event keeps a snapshot of
 # its attributes) and credited to the import user, or to the user whose email
@@ -54,7 +54,7 @@ Current.set(user: user, source: "fold_yearly_grants") do
       elsif group.map { |grant| [ grant.funder_type, grant.funder_id ] }.uniq.many?
         "the grants have different funders"
       elsif group.any? { |grant| grant.grant_periods.empty? }
-        "a grant has no period yet — run backfill_grant_periods.rb first"
+        "a grant has no period yet"
       elsif Grant.where(funder_type: keep.funder_type, funder_id: keep.funder_id)
                  .where.not(id: group.map(&:id)).where("LOWER(name) = ?", fold[:name].downcase).exists?
         "another grant from this funder is already named #{fold[:name]}"
