@@ -33,6 +33,7 @@ module Awbw
       Rails.root.join("spec/mailers/previews"),
       Rails.root.join("lib/mailer_previews")
     ]
+    config.action_mailer.interceptors = %w[DeceasedRecipientFilter]
 
     config.generators do |g| # scaffold generator settings
       # g.orm :active_record             # Use ActiveRecord (default)

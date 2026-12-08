@@ -85,6 +85,10 @@
           <dd class="text-gray-900">
             <%= filemaker_code_links(person, link_class: "text-blue-600 underline hover:text-blue-800") || "—" %>
           </dd>
+          <% if person.deceased? %>
+            <dt class="font-medium text-gray-500">Deceased</dt>
+            <dd class="text-gray-900"><%= person.deceased_on&.strftime("%b %-d, %Y") || "Yes, date unknown" %></dd>
+          <% end %>
           <dt class="font-medium text-gray-500">Racial/ethnic identity</dt>
           <dd class="text-gray-900"><%= person.racial_ethnic_identity.presence || "—" %></dd>
           <dt class="font-medium text-gray-500">Staff tags</dt>
