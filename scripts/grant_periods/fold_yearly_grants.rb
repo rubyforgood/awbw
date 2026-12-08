@@ -72,7 +72,7 @@ Current.set(user: user, source: "fold_yearly_grants") do
       others.each do |other|
         puts "  moves from grant #{other.id} (#{other.name.inspect}):"
         other.grant_periods.each { |period| puts "    #{period_line(period)}" }
-        differing = GRANT_TERMS.select { |attribute| other.public_send(attribute).presence != keep.public_send(attribute).presence }
+        differing = GRANT_TERMS.select { |attribute| other.public_send(attribute).present? && other.public_send(attribute) != keep.public_send(attribute) }
         notes[other.id] = folded_grant_note(other, differing)
         puts "    comment on grant #{keep.id}:"
         notes[other.id].each_line { |line| puts "      #{line.chomp}" }

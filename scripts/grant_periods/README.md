@@ -17,7 +17,7 @@ DRY_RUN=false CREDIT_EMAIL=you@example.org bin/rails runner scripts/grant_period
 - `FOLDS` names each kept grant, the grants folded into it, and the kept grant's name.
 - `ModelDeduper` moves the folded grants' periods (and their scholarships), comments, tags and
   history onto the kept grant.
-- Each folded grant's name, and any description, terms or flags that differ from the kept grant's,
+- Each folded grant's name, and any filled-in description, terms or flags that differ from the kept grant's,
   are saved as a "Folded grant" comment on the kept grant before the emptied row is deleted.
 - A fold is skipped when its grants have different funders or one has no period.
 - Every change is logged in Ahoy (a deleted grant's `destroy.grant` event keeps a snapshot of its
