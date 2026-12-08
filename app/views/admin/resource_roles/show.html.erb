@@ -88,7 +88,7 @@
                     <% if slot[:file] %>
                       <p class="mt-2 text-center text-xs text-gray-400">Preview</p>
                     <% elsif slot[:resource] %>
-                      <p class="mt-2 text-center text-xs text-amber-700">“<%= slot[:resource].title %>” has no image attached — showing the built-in design</p>
+                      <p class="mt-2 text-center text-xs text-amber-700">“<%= slot[:resource].title %>” has no image, so certificates use the built-in design. Only a PNG or JPG works — not a PDF.</p>
                     <% else %>
                       <p class="mt-2 text-center text-xs text-gray-400">Built-in design — none connected</p>
                     <% end %>

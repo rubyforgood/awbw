@@ -51,7 +51,7 @@
             <% end %>
           </select>
           <% if @frame && frame_file.nil? %>
-            <p class="mt-1 text-xs text-amber-700">“<%= @frame.title %>” has no image attached — showing the built-in design.</p>
+            <p class="mt-1 text-xs text-amber-700">“<%= @frame.title %>” has no image, so certificates use the built-in design. Only a PNG or JPG works — not a PDF.</p>
           <% elsif @frame.nil? %>
             <p class="mt-1 text-xs text-gray-500">Using the built-in design.</p>
           <% end %>
@@ -73,7 +73,7 @@
             <% if @signature.nil? %>
               <p class="mt-1 text-xs text-amber-700">No signature connected — the certificate prints without one.</p>
             <% elsif !signature_file&.variable? %>
-              <p class="mt-1 text-xs text-amber-700">“<%= @signature.title %>” has no image the certificate can show — attach a PNG or JPG.</p>
+              <p class="mt-1 text-xs text-amber-700">“<%= @signature.title %>” has no image, so certificates print without a signature. Only a PNG or JPG works — not a PDF.</p>
             <% end %>
           </div>
         <% end %>

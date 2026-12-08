@@ -83,7 +83,7 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
 
       get admin_resource_roles_path
 
-      expect(response.body).to include("“Frame as a PDF” has no image attached — showing the built-in design")
+      expect(response.body).to include("“Frame as a PDF” has no image, so certificates use the built-in design. Only a PNG or JPG works — not a PDF.")
     end
 
     it "returns to Settings when opened from there" do
@@ -166,6 +166,18 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
 
       expect(response.body).to include("certificate-training-border")
       expect(response.body).to include("Previewing unsaved choices")
+    end
+
+    it "says only an image works for a frame or signature with no image" do
+      frame = create(:resource, title: "Frame as a PDF")
+      create(:downloadable_asset, owner: frame)
+      signature = create(:resource, title: "Signature as a PDF")
+      create(:downloadable_asset, owner: signature)
+
+      get admin_resource_role_preview_path("training_frame", frame_id: frame.id, signature_id: signature.id)
+
+      expect(response.body).to include("“Frame as a PDF” has no image, so certificates use the built-in design. Only a PNG or JPG works — not a PDF.")
+      expect(response.body).to include("“Signature as a PDF” has no image, so certificates print without a signature. Only a PNG or JPG works — not a PDF.")
     end
 
     it "keeps the way back to Settings" do
