@@ -93,6 +93,7 @@ class Notification < ApplicationRecord
     EventRegistration
     FormSubmission
     Grant
+    GrantPeriod
     Membership
     Payment
     Person
