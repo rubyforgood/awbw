@@ -524,6 +524,22 @@ RSpec.describe Person, type: :model do
     end
   end
 
+  describe "#full_name_noting_deceased" do
+    it "adds (deceased) for a deceased person" do
+      expect(build(:person, first_name: "Jane", last_name: "Doe", deceased: true).full_name_noting_deceased).to eq("Jane Doe (deceased)")
+    end
+
+    it "is the plain full name otherwise" do
+      expect(build(:person, first_name: "Jane", last_name: "Doe").full_name_noting_deceased).to eq("Jane Doe")
+    end
+
+    it "labels admin search results" do
+      person = build(:person, first_name: "Jane", last_name: "Doe", email: "jane@example.com", deceased: true)
+
+      expect(person.remote_search_label[:label]).to eq("Jane Doe (deceased) (jane@example.com)")
+    end
+  end
+
   describe "#phone_number" do
     let(:person) { create(:person) }
 

@@ -570,6 +570,10 @@ class Person < ApplicationRecord
     "#{first_name} #{last_name}"
   end
 
+  def full_name_noting_deceased
+    deceased? ? "#{full_name} (deceased)" : full_name
+  end
+
   # pay gem falls back to person.name without this. `name` returns display preference which we do not want
   def pay_customer_name = full_name
 
@@ -781,8 +785,8 @@ class Person < ApplicationRecord
     {
       id: id,
       label: preferred_email.present? ?
-        "#{full_name} (#{preferred_email})" :
-        full_name
+        "#{full_name_noting_deceased} (#{preferred_email})" :
+        full_name_noting_deceased
     }
   end
 
