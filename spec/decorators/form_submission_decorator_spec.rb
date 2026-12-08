@@ -34,6 +34,35 @@ RSpec.describe FormSubmissionDecorator do
     end
   end
 
+  describe "#created_by_someone_else?" do
+    let(:person) { create(:person) }
+
+    it "is false when no one was signed in" do
+      submission = build(:form_submission, person: person, created_by: nil).decorate
+
+      expect(submission.created_by_someone_else?).to be(false)
+    end
+
+    it "is false when the submitter filled it in themselves" do
+      user = create(:user, person: person)
+      submission = build(:form_submission, person: person, created_by: user).decorate
+
+      expect(submission.created_by_someone_else?).to be(false)
+    end
+
+    it "is true when a different signed-in person filled it in" do
+      submission = build(:form_submission, person: person, created_by: create(:user, person: create(:person))).decorate
+
+      expect(submission.created_by_someone_else?).to be(true)
+    end
+
+    it "is true when the signed-in account has no person" do
+      submission = build(:form_submission, person: nil, created_by: create(:user, person: nil)).decorate
+
+      expect(submission.created_by_someone_else?).to be(true)
+    end
+  end
+
   describe "#link_organization_effects" do
     let(:person) { create(:person, user: nil) }
 

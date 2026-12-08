@@ -96,4 +96,10 @@ RSpec.describe FormSubmissionPolicy, type: :policy do
       it { is_expected.not_to be_allowed_to(:ticket?) }
     end
   end
+
+  describe "#show_created_by?" do
+    it { expect(policy_for(user: admin_user)).to be_allowed_to(:show_created_by?) }
+    it { expect(policy_for(user: regular_user)).not_to be_allowed_to(:show_created_by?) }
+    it { expect(policy_for(user: nil)).not_to be_allowed_to(:show_created_by?) }
+  end
 end

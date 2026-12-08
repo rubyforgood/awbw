@@ -436,6 +436,24 @@ RSpec.describe "FormSubmissions", type: :request do
         )
       end
 
+      it "shows an admin-only Created by when someone else filled in the submission" do
+        creator = create(:user, email: "staff-filer@example.com", person: create(:person))
+        submission.update_columns(created_by_id: creator.id)
+
+        get form_submission_path(submission)
+
+        expect(response.body).to include("Created by", "staff-filer@example.com")
+      end
+
+      it "omits Created by when the submitter filled it in themselves" do
+        creator = create(:user, person: submission.person)
+        submission.update_columns(created_by_id: creator.id)
+
+        get form_submission_path(submission)
+
+        expect(response.body).not_to include("Created by")
+      end
+
       it "resolves the sector/age-group ids stored behind the professional fields to names" do
         sector = create(:sector, :published, name: "Mental Health")
         sector_field = create(:form_field, form: submission.form, name: "Additional sectors",

@@ -40,6 +40,14 @@
       <% end %>
     </dd>
   </div>
+  <% if allowed_to?(:show_created_by?, submission) && submission.decorate.created_by_someone_else? %>
+    <div class="<%= admin_only_card_bg_class %> my-1 rounded-md px-3 py-2">
+      <dt class="text-xs font-medium tracking-wide text-gray-500 uppercase">Created by</dt>
+      <dd class="mt-1 text-sm text-gray-900">
+        <%= person_name(submission.created_by) %> &lt;<%= submission.created_by.email %>&gt;
+      </dd>
+    </div>
+  <% end %>
   <% if attendees.any? %>
     <div class="pt-6 pb-2 border-b border-gray-200 mb-4">
       <h3 class="text-lg font-semibold text-gray-800">Attendees</h3>
