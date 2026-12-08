@@ -158,6 +158,15 @@ RSpec.describe "Admin::Settings", type: :request do
       expect(picker["data-remote-select-model-value"]).to eq(SearchController::USER_ANY_STATUS_MODEL)
     end
 
+    it "links to the CE certificate backgrounds with a way back" do
+      sign_in admin
+
+      get admin_settings_path
+
+      expect(response.body).to include(admin_resource_roles_path(return_to: "settings", anchor: "ce_frame"))
+      expect(response.body).to include('id="ce_certificates"')
+    end
+
     it "is denied to a non-admin" do
       sign_in create(:user)
 

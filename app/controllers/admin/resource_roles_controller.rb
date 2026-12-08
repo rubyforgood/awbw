@@ -44,6 +44,11 @@ module Admin
                                description: "Letter trainees share to secure time to fully engage in the training." }
     }.freeze
 
+    # Pages that link here with a return_to, so the eyebrow can lead back to them.
+    RETURN_TOS = %w[settings].freeze
+
+    helper_method :return_params
+
     def show
       authorize! :resource_roles
       @sections = SLOTS.map { |role, config| slot_view(role, config) }.group_by { |slot| slot[:section] }
@@ -56,7 +61,7 @@ module Admin
       authorize! :resource_roles
       role = params[:slot].to_s
       config = SLOTS[role]
-      return redirect_to(admin_resource_roles_path, alert: "Unknown setting.", status: :see_other) unless config&.dig(:preview_partial)
+      return redirect_to(admin_resource_roles_path(**return_params), alert: "Unknown setting.", status: :see_other) unless config&.dig(:preview_partial)
 
       @slot = slot_view(role, config)
       @frame = chosen_resource(:frame_id, @slot[:resource])
@@ -73,23 +78,23 @@ module Admin
       authorize! :resource_roles, to: :update?
       role = params[:slot].to_s
       config = SLOTS[role]
-      return redirect_to(admin_resource_roles_path, alert: "Unknown setting.", status: :see_other) unless config&.dig(:preview_partial)
+      return redirect_to(admin_resource_roles_path(**return_params), alert: "Unknown setting.", status: :see_other) unless config&.dig(:preview_partial)
 
       if (stuck = legacy_blocking_blank(role => params[:frame_id], config[:signature_role] => params[:signature_id]))
-        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id).merge(return_params)),
                            alert: "“#{stuck.title}” still fills this by its title, so it can't be removed here. Rename it in the resource library, then save again.",
                            status: :see_other
       end
 
       if params[:frame_id].present? && params[:frame_id] == params[:signature_id]
-        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id).merge(return_params)),
                            alert: "Pick a different resource for the background and the signature.",
                            status: :see_other
       end
 
       picks = { role => params[:frame_id], config[:signature_role] => params[:signature_id] }
       if (alert = held_elsewhere_alert(picks))
-        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id)),
+        return redirect_to admin_resource_role_preview_path(role, params.permit(:frame_id, :signature_id).merge(return_params)),
                            alert:, status: :see_other
       end
 
@@ -97,34 +102,38 @@ module Admin
         assign_slot(role, params[:frame_id])
         assign_slot(config[:signature_role], params[:signature_id]) if config[:signature_role]
       end
-      redirect_to admin_resource_role_preview_path(role), notice: "#{config[:label]} saved.", status: :see_other
+      redirect_to admin_resource_role_preview_path(role, **return_params), notice: "#{config[:label]} saved.", status: :see_other
     rescue ActiveRecord::RecordNotUnique
-      redirect_to admin_resource_role_preview_path(role), alert: "That slot just changed. Please try again.", status: :see_other
+      redirect_to admin_resource_role_preview_path(role, **return_params), alert: "That slot just changed. Please try again.", status: :see_other
     end
 
     def update
       authorize! :resource_roles
       role = params[:slot].to_s
       config = SLOTS[role]
-      return redirect_to(admin_resource_roles_path, alert: "Unknown setting.", status: :see_other) unless config
+      return redirect_to(admin_resource_roles_path(**return_params), alert: "Unknown setting.", status: :see_other) unless config
 
       # Clearing the picker (the ✕) submits a blank resource_id — treat it, and the
       # explicit remove, as a disconnect.
       return disconnect(role, config) if params[:remove] == "1" || params[:resource_id].blank?
 
       resource = Resource.find_by(id: params[:resource_id])
-      return redirect_to(admin_resource_roles_path, alert: "We couldn't find that resource.", status: :see_other) unless resource
+      return redirect_to(admin_resource_roles_path(**return_params), alert: "We couldn't find that resource.", status: :see_other) unless resource
       if (alert = held_elsewhere_alert(role => resource.id))
-        return redirect_to(admin_resource_roles_path, alert:, status: :see_other)
+        return redirect_to(admin_resource_roles_path(**return_params), alert:, status: :see_other)
       end
 
       connect(resource, role)
-      redirect_to admin_resource_roles_path, notice: "#{config[:label]} connected to “#{resource.title}”.", status: :see_other
+      redirect_to admin_resource_roles_path(**return_params), notice: "#{config[:label]} connected to “#{resource.title}”.", status: :see_other
     rescue ActiveRecord::RecordNotUnique
-      redirect_to admin_resource_roles_path, alert: "That slot just changed. Please try again.", status: :see_other
+      redirect_to admin_resource_roles_path(**return_params), alert: "That slot just changed. Please try again.", status: :see_other
     end
 
     private
+
+    def return_params
+      params[:return_to].in?(RETURN_TOS) ? { return_to: params[:return_to] } : {}
+    end
 
     def set_preview_sample
       @preview_event = Event.new(title: "Spring Facilitator Training",
@@ -143,7 +152,7 @@ module Admin
 
     def disconnect(role, config)
       clear_role(role)
-      redirect_to admin_resource_roles_path, notice: "#{config[:label]} disconnected.", status: :see_other
+      redirect_to admin_resource_roles_path(**return_params), notice: "#{config[:label]} disconnected.", status: :see_other
     end
 
     def clear_role(role)

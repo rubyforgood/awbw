@@ -20,7 +20,7 @@
 <div class="px-4 pt-4 sm:px-8 print:hidden">
   <div class="mx-auto <%= width_class %> space-y-4">
     <div class="flex flex-wrap items-center gap-2">
-      <%= link_to admin_resource_roles_path(anchor: @slot[:role]), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} px-2 py-1" do %>
+      <%= link_to admin_resource_roles_path(**return_params, anchor: @slot[:role]), class: "inline-flex items-center gap-1.5 text-sm #{eyebrow_link_class} px-2 py-1" do %>
         <i class="fa-solid fa-arrow-left text-xs"></i> Resource roles
       <% end %>
       <button onclick="window.print();"
@@ -35,6 +35,9 @@
       <p class="mb-3 text-sm text-gray-600">Pick a resource to try it on the sample below. Nothing changes until you save.</p>
       <%= form_with url: admin_resource_role_preview_path(@slot[:role]), method: :get,
             class: "grid gap-4 #{"sm:grid-cols-2" if signature_role}" do %>
+        <% return_params.each do |key, value| %>
+          <%= hidden_field_tag key, value %>
+        <% end %>
         <div>
           <label class="mb-1 block text-xs font-semibold text-gray-700">Background</label>
           <select name="frame_id"
@@ -82,9 +85,9 @@
       <% if @unsaved %>
         <div class="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
           <p class="text-sm text-amber-800">Previewing unsaved choices.</p>
-          <%= link_to "Discard", admin_resource_role_preview_path(@slot[:role]),
+          <%= link_to "Discard", admin_resource_role_preview_path(@slot[:role], **return_params),
                 class: "ml-auto text-sm font-medium text-gray-700 underline hover:text-gray-900" %>
-          <%= form_with url: admin_resource_role_preview_path(@slot[:role]), method: :patch do %>
+          <%= form_with url: admin_resource_role_preview_path(@slot[:role], **return_params), method: :patch do %>
             <%= hidden_field_tag :frame_id, @frame&.id %>
             <% if signature_role %>
               <%= hidden_field_tag :signature_id, @signature&.id %>

@@ -76,6 +76,30 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
       end
       expect(response.body).not_to include(admin_resource_role_preview_path("training_signatures"))
     end
+
+    it "says a connected frame with no image shows the built-in design" do
+      resource = create(:resource, title: "Frame as a PDF", role: "training_frame")
+      create(:downloadable_asset, owner: resource)
+
+      get admin_resource_roles_path
+
+      expect(response.body).to include("“Frame as a PDF” has no image attached — showing the built-in design")
+    end
+
+    it "returns to Settings when opened from there" do
+      get admin_resource_roles_path(return_to: "settings")
+
+      expect(response.body).to include("← Settings")
+      expect(response.body).to include(admin_settings_path(anchor: "ce_certificates"))
+      expect(response.body).to include(admin_resource_role_preview_path("ce_frame", return_to: "settings"))
+    end
+
+    it "returns to Admin by default" do
+      get admin_resource_roles_path
+
+      expect(response.body).to include("← Admin")
+      expect(response.body).not_to include("← Settings")
+    end
   end
 
   describe "GET preview" do
@@ -142,6 +166,12 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
 
       expect(response.body).to include("certificate-training-border")
       expect(response.body).to include("Previewing unsaved choices")
+    end
+
+    it "keeps the way back to Settings" do
+      get admin_resource_role_preview_path("ce_frame", return_to: "settings")
+
+      expect(response.body).to include(admin_resource_roles_path(return_to: "settings", anchor: "ce_frame"))
     end
   end
 
@@ -276,6 +306,14 @@ RSpec.describe "Admin::ResourceRoles", type: :request do
       expect(response).to redirect_to(admin_resource_roles_path)
       expect(response).to have_http_status(:see_other)
       expect(resource.reload.role).to be_nil
+    end
+
+    it "keeps the way back to Settings after connecting" do
+      resource = create(:resource)
+
+      patch admin_resource_roles_path, params: { slot: "ce_frame", resource_id: resource.id, return_to: "settings" }
+
+      expect(response).to redirect_to(admin_resource_roles_path(return_to: "settings"))
     end
 
     it "treats a cleared (blank) picker as a disconnect" do
