@@ -31,10 +31,14 @@ class FormSubmissionDecorator < ApplicationDecorator
     [ answers_by_identifier["first_name"], answers_by_identifier["last_name"] ].compact_blank.join(" ").presence
   end
 
+  def unidentified_anonymous?
+    object.form.anonymous? && object.person.nil?
+  end
+
   def created_by_someone_else?
     creator = object.created_by
     return false unless creator
-    return false if object.form.anonymous? && object.person.nil?
+    return false if unidentified_anonymous?
 
     creator.person_id.nil? || creator.person_id != object.person_id
   end

@@ -445,6 +445,15 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).to include("Created by", "staff-filer@example.com")
       end
 
+      it "omits Submitted by and Created by on an anonymous submission with no name and email" do
+        anonymous = create(:form_submission, form: create(:form, anonymous: true), person: nil)
+        anonymous.update_columns(created_by_id: create(:user, person: create(:person)).id)
+
+        get form_submission_path(anonymous)
+
+        expect(response.body).not_to include("Submitted by", "Created by")
+      end
+
       it "omits Created by when the submitter filled it in themselves" do
         creator = create(:user, person: submission.person)
         submission.update_columns(created_by_id: creator.id)

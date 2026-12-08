@@ -34,6 +34,26 @@ RSpec.describe FormSubmissionDecorator do
     end
   end
 
+  describe "#unidentified_anonymous?" do
+    it "is true on an anonymous form with no linked person" do
+      submission = build(:form_submission, form: build(:form, anonymous: true), person: nil).decorate
+
+      expect(submission.unidentified_anonymous?).to be(true)
+    end
+
+    it "is false once the submitter gave a name and email" do
+      submission = build(:form_submission, form: build(:form, anonymous: true), person: build(:person)).decorate
+
+      expect(submission.unidentified_anonymous?).to be(false)
+    end
+
+    it "is false on a non-anonymous form" do
+      submission = build(:form_submission, person: nil).decorate
+
+      expect(submission.unidentified_anonymous?).to be(false)
+    end
+  end
+
   describe "#created_by_someone_else?" do
     let(:person) { create(:person) }
 
