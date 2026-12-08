@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_134218) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -1251,7 +1251,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
   create_table "grants", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
-    t.bigint "created_by_id"
+    t.integer "created_by_id"
     t.text "description"
     t.text "eligibility_criteria"
     t.bigint "funder_id", null: false
@@ -1263,7 +1263,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
     t.boolean "planned_giving", default: false, null: false
     t.text "tasks"
     t.datetime "updated_at", null: false
-    t.bigint "updated_by_id"
+    t.integer "updated_by_id"
     t.string "funder_display_name"
     t.index ["created_by_id"], name: "index_grants_on_created_by_id"
     t.index ["funder_type", "funder_id"], name: "index_grants_on_funder"
@@ -2868,6 +2868,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_130512) do
   add_foreign_key "grant_periods", "grants"
   add_foreign_key "grant_periods", "users", column: "created_by_id"
   add_foreign_key "grant_periods", "users", column: "updated_by_id"
+  add_foreign_key "grants", "users", column: "created_by_id"
+  add_foreign_key "grants", "users", column: "updated_by_id"
   add_foreign_key "invoice_line_items", "invoices"
   add_foreign_key "invoices", "addresses", column: "bill_to_address_id"
   add_foreign_key "invoices", "people", column: "attention_person_id"
