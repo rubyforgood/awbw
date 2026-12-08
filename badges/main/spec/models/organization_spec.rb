@@ -11,7 +11,7 @@ RSpec.describe Organization do
     it { should have_many(:children).class_name("Organization").with_foreign_key(:parent_id).dependent(:nullify) }
     it { should have_many(:affiliations) }
     it { should have_many(:users).through(:people) }
-    it { should have_many(:reports) }
+    it { should have_many(:workshop_monthly_reports) }
     it { should have_many(:workshop_logs) }
     it { should have_many(:workshop_ideas) }
     it { should have_many(:workshops) }

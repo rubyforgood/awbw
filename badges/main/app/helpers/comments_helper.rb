@@ -68,9 +68,9 @@ module CommentsHelper
     when StoryIdea then "Story idea · #{record.title.presence || "##{record.id}"}"
     when Affiliation then "Affiliation · #{record.person&.full_name} @ #{record.organization&.name}"
     when StaffTagging then "Staff tag · #{record.staff_tag&.name}"
-    when Report then "Report · #{record.title}"
     when WorkshopIdea then "Workshop idea · #{record.title}"
     when WorkshopLog then "Workshop log · #{record.title}"
+    when WorkshopMonthlyReport then record.title
     when WorkshopVariationIdea then "Workshop variation idea · #{record.title}"
     when WorkshopVariation then "Workshop variation · #{record.title}"
     when Grant then "Grant · #{record.name}"
@@ -136,9 +136,9 @@ module CommentsHelper
     when StoryIdea then edit_story_idea_path(record)
     when Affiliation then edit_affiliation_path(record)
     when StaffTagging then edit_staff_tagging_path(record)
-    when Report then monthly_report_path(record)
     when WorkshopIdea then edit_workshop_idea_path(record)
     when WorkshopLog then edit_workshop_log_path(record)
+    when WorkshopMonthlyReport then workshop_monthly_report_path(record)
     when WorkshopVariationIdea then edit_workshop_variation_idea_path(record)
     when WorkshopVariation then edit_workshop_variation_path(record)
     when Grant then edit_grant_path(record)
@@ -162,9 +162,9 @@ module CommentsHelper
     when StoryIdea then :story_ideas
     when Affiliation then :organizations
     when StaffTagging then :people
-    when Report then :reports
     when WorkshopIdea then :workshop_ideas
     when WorkshopLog then :workshop_logs
+    when WorkshopMonthlyReport then :workshop_monthly_reports
     when WorkshopVariationIdea then :workshop_variation_ideas
     when WorkshopVariation then :workshop_variations
     when Grant, GrantPeriod then :grants

@@ -38,7 +38,7 @@ class Quote < ApplicationRecord
   end
 
   # Filter by the polymorphic source a quote was submitted through
-  # (Workshop, WorkshopLog, Report, …) via quotable_item_quotes.
+  # (Workshop, WorkshopLog, WorkshopMonthlyReport, …) via quotable_item_quotes.
   scope :source_type, ->(type) do
     joins(:quotable_item_quotes).where(quotable_item_quotes: { quotable_type: type }).distinct
   end

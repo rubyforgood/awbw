@@ -6,9 +6,6 @@ module Analytics
   # Powers the `organization_id` filter on the admin Ahoy activities index;
   # #change_log narrows it to the org and its addresses for the edit page.
   class OrganizationActivityEvents
-    # A lifecycle event records the STI subclass it was fired on, never the base
-    # class, so each subclass needs its own key against the same ids.
-    REPORT_TYPES = %w[Report MonthlyReport ReportStory].freeze
     PAYMENT_TYPES = [ "Payment", *PersonActivityEvents::PAYMENT_SUBCLASSES ].freeze
 
     # How a deleted record's destroy snapshot points back at the organization. A
@@ -20,9 +17,9 @@ module Analytics
       "Grant" => "funder",
       "Invoice" => "invoicee"
     }.merge(
-      %w[Affiliation EventRegistrationOrganization CommunityNews Story StoryIdea WorkshopLog
+      %w[Affiliation EventRegistrationOrganization CommunityNews Story StoryIdea WorkshopLog WorkshopMonthlyReport
          Resource WorkshopVariation WorkshopVariationIdea].index_with { "organization_id" },
-      (REPORT_TYPES + PAYMENT_TYPES).index_with { "organization_id" }
+      PAYMENT_TYPES.index_with { "organization_id" }
     ).freeze
 
     def initialize(organization)
@@ -59,13 +56,13 @@ module Analytics
         "Story" => Story.where(org_filter).select(:id),
         "StoryIdea" => StoryIdea.where(org_filter).select(:id),
         "WorkshopLog" => @organization.workshop_logs.select(:id),
+        "WorkshopMonthlyReport" => @organization.workshop_monthly_reports.select(:id),
         "Resource" => Resource.where(org_filter).select(:id),
         "WorkshopVariation" => WorkshopVariation.where(org_filter).select(:id),
         "WorkshopVariationIdea" => WorkshopVariationIdea.where(org_filter).select(:id),
         "Grant" => @organization.grants.select(:id),
         "Invoice" => @organization.invoices.select(:id)
       }
-      REPORT_TYPES.each { |type| map[type] = @organization.reports.select(:id) }
       PAYMENT_TYPES.each { |type| map[type] = Payment.where(org_filter).select(:id) }
       map
     end

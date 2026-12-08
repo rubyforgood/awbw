@@ -16,10 +16,8 @@ module PersonCreditedRecords
     StoryIdea.created_by_person(person&.id)
   end
 
-  # Base Report is not author-credited; only MonthlyReport carries an author, and
-  # STI stores its comments/notifications under commentable_type "Report".
-  def monthly_reports(person)
-    MonthlyReport.credited_to_person(person)
+  def workshop_monthly_reports(person)
+    WorkshopMonthlyReport.credited_to_person(person)
   end
 
   def workshop_ideas(person)

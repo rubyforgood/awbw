@@ -2,10 +2,10 @@ class Bookmark < ApplicationRecord
   belongs_to :user
   belongs_to :bookmarkable, polymorphic: true
 
-  BOOKMARKABLE_MODELS = %w[CommunityNews Event Organization Person Report Resource Story StoryIdea
-                           VideoRecording Workshop WorkshopIdea WorkshopLog WorkshopVariation WorkshopVariationIdea].freeze
+  BOOKMARKABLE_MODELS = %w[CommunityNews Event Organization Person Resource Story StoryIdea
+                           VideoRecording Workshop WorkshopIdea WorkshopLog WorkshopMonthlyReport WorkshopVariation WorkshopVariationIdea].freeze
 
-  DROPDOWN_MODELS = (BOOKMARKABLE_MODELS - %w[Report]).freeze
+  DROPDOWN_MODELS = (BOOKMARKABLE_MODELS - %w[WorkshopMonthlyReport]).freeze
 
   def self.bookmarkable_type_options
     DROPDOWN_MODELS.map { |type| [ type.constantize.model_name.human, type ] }
@@ -52,7 +52,7 @@ class Bookmark < ApplicationRecord
       COALESCE(
         st_cn.title, st_ev.title, st_faq.question,
         CONCAT(st_ppl.first_name, ' ', st_ppl.last_name),
-        st_org.name, st_rpt.type, st_res.title, st_st.title,
+        st_org.name, CONCAT('workshop monthly report #', st_rpt.id), st_res.title, st_st.title,
         st_si.title, st_vr.title, st_ws.title, st_wi.title,
         DATE_FORMAT(st_wl.workshop_held_on, '%Y-%m-%d'), st_wv.name, st_wvi.name
       )
@@ -76,7 +76,7 @@ class Bookmark < ApplicationRecord
       LEFT JOIN workshop_logs       AS st_wl  ON st_wl.id  = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopLog'
       LEFT JOIN workshop_variations AS st_wv  ON st_wv.id  = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopVariation'
       LEFT JOIN workshop_variation_ideas AS st_wvi ON st_wvi.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopVariationIdea'
-      LEFT JOIN reports             AS st_rpt ON st_rpt.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'Report'
+      LEFT JOIN workshop_monthly_reports AS st_rpt ON st_rpt.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopMonthlyReport'
     SQL
     dir = asc ? :asc : :desc
     bookmarks.order(Arel.sql(TITLE_COALESCE_SQL).send(dir), bookmarks.arel_table[:created_at].desc)
@@ -101,7 +101,7 @@ class Bookmark < ApplicationRecord
       LEFT JOIN workshop_logs ON workshop_logs.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopLog'
       LEFT JOIN workshop_variations ON workshop_variations.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopVariation'
       LEFT JOIN workshop_variation_ideas ON workshop_variation_ideas.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopVariationIdea'
-      LEFT JOIN reports ON reports.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'Report'
+      LEFT JOIN workshop_monthly_reports ON workshop_monthly_reports.id = bookmarks.bookmarkable_id AND bookmarks.bookmarkable_type = 'WorkshopMonthlyReport'
       LEFT JOIN action_text_rich_texts ON action_text_rich_texts.record_id = bookmarks.bookmarkable_id
         AND action_text_rich_texts.record_type = bookmarks.bookmarkable_type
         AND action_text_rich_texts.name = 'rhino_body'
@@ -110,7 +110,7 @@ class Bookmark < ApplicationRecord
     bookmarks.where(
       "community_news.title LIKE :q OR events.title LIKE :q OR faqs.question LIKE :q OR people.first_name LIKE :q OR
        people.last_name LIKE :q OR organizations.name LIKE :q OR resources.title LIKE :q OR
-       reports.type LIKE :q OR
+       CONCAT('Workshop monthly report #', workshop_monthly_reports.id) LIKE :q OR
        stories.title LIKE :q OR workshops.title LIKE :q OR workshop_ideas.title LIKE :q OR
        story_ideas.body LIKE :q OR
        video_recordings.title LIKE :q OR

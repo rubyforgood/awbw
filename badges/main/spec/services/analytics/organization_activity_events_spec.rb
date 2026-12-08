@@ -19,14 +19,14 @@ RSpec.describe Analytics::OrganizationActivityEvents do
       affiliation = create(:affiliation, organization: organization)
       link = create(:event_registration_organization, organization: organization)
       story = create(:story, organization: organization)
-      report = create(:monthly_report, organization: organization)
+      report = create(:workshop_monthly_report, organization: organization)
       events = [
         event(resource_type: "Organization", resource_id: organization.id, name: "update.organization"),
         event(resource_type: "Affiliation", resource_id: affiliation.id, name: "update.affiliation"),
         event(resource_type: "EventRegistrationOrganization", resource_id: link.id, name: "create.event_registration_organization"),
         event(resource_type: "EventRegistration", resource_id: link.event_registration_id, name: "update.event_registration"),
         event(resource_type: "Story", resource_id: story.id, name: "update.story"),
-        event(resource_type: "MonthlyReport", resource_id: report.id, name: "update.report")
+        event(resource_type: "WorkshopMonthlyReport", resource_id: report.id, name: "update.workshop_monthly_report")
       ]
 
       expect(described_class.new(organization).relation).to include(*events)

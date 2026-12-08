@@ -9,7 +9,7 @@ class OrganizationsController < ApplicationController
   PUBLISHED_SECTION_FLAGS = { "workshops" => :profile_show_workshops?, "stories" => :profile_show_stories? }.freeze
   # The members-and-admins "Submitted content" sections, in display order. Each
   # model's policy scope narrows them further (most ideas are admin-only).
-  SUBMITTED_SECTIONS = %w[workshop_ideas workshop_variation_ideas story_ideas monthly_reports].freeze
+  SUBMITTED_SECTIONS = %w[workshop_ideas workshop_variation_ideas story_ideas workshop_monthly_reports].freeze
   # Every image a card might fall back to (ApplicationDecorator#display_image), so a
   # section's cards don't each query their own.
   CARD_IMAGE_PRELOADS = %i[primary_asset downloadable_asset gallery_assets].freeze
@@ -239,14 +239,14 @@ class OrganizationsController < ApplicationController
   end
 
   def render_section(section, records)
-    partial = section == "monthly_reports" ? "organizations/sections/monthly_reports" : "organizations/sections/cards"
+    partial = section == "workshop_monthly_reports" ? "organizations/sections/workshop_monthly_reports" : "organizations/sections/cards"
     render partial: partial, locals: { organization: @organization, section: section, records: records }
   end
 
   def section_records(section, page:)
-    if section == "monthly_reports"
-      return authorized_scope(MonthlyReport.where(organization_id: @organization.id))
-               .order(Arel.sql("COALESCE(reports.date, reports.created_at) DESC")).paginate(page: page, per_page: 9)
+    if section == "workshop_monthly_reports"
+      return authorized_scope(WorkshopMonthlyReport.where(organization_id: @organization.id))
+               .order(Arel.sql("COALESCE(workshop_monthly_reports.date, workshop_monthly_reports.created_at) DESC")).paginate(page: page, per_page: 9)
     end
 
     records = case section

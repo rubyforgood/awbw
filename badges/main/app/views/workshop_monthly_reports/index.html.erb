@@ -1,0 +1,33 @@
+<% content_for(:page_bg_class, "admin-or-auth") %>
+<div class="mx-auto w-full max-w-7xl <%= DomainTheme.bg_class_for(:workshop_logs) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <div class="w-full">
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div class="pr-6">
+        <h2 class="mb-2 text-2xl font-semibold">Workshop monthly reports</h2>
+        <% if @organization %>
+          <p class="text-gray-600">
+            for <%= link_to @organization.name, edit_organization_path(@organization), class: "text-gray-700 hover:underline font-medium" %>
+          </p>
+        <% else %>
+          <p class="text-gray-600">Workshop monthly reports submitted by facilitators across organizations</p>
+        <% end %>
+      </div>
+
+      <div class="flex items-center gap-2 text-right">
+        <% if @organization %>
+          <%= link_to "Back to organization", edit_organization_path(@organization), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+        <% end %>
+      </div>
+    </div>
+
+    <%= render "search_boxes" %>
+
+    <%= render "workshop_monthly_reports_count" %>
+
+    <% result_src = workshop_monthly_reports_path + "?" + request.query_string %>
+
+    <%= turbo_frame_tag "workshop_monthly_reports_results", src: result_src do %>
+      <%= render "results_skeleton" %>
+    <% end %>
+  </div>
+</div>

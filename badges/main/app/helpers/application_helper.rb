@@ -50,7 +50,7 @@ module ApplicationHelper
   end
 
   # The credited author as an admin edit-person card, for the workshop log /
-  # monthly report / variation idea show pages where an admin wants to jump
+  # workshop monthly report / variation idea show pages where an admin wants to jump
   # straight to editing the person. Falls back to the plain byline (a profile
   # link for anyone else, including an owner who can edit their own profile), and
   # honors the credit preference: an anonymous credit has no person, so it stays
@@ -394,7 +394,7 @@ module ApplicationHelper
     story_ideas:         "fa-lightbulb",
     workshop_logs:       "fa-clipboard-list",
     event_registrations: "fa-ticket",
-    monthly_reports:     "fa-file-lines",
+    workshop_monthly_reports:     "fa-file-lines",
     events:              "fa-calendar-days",
     people:              "fa-user",
     organizations:       "fa-building",

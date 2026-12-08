@@ -63,7 +63,7 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/workshop_variation_ideas/new.html.erb"  => "admin-or-auth",
 
     "app/views/workshop_logs/new.html.erb"             => "admin-or-auth",
-    "app/views/monthly_reports/index.html.erb"         => "admin-or-auth",
+    "app/views/workshop_monthly_reports/index.html.erb"         => "admin-or-auth",
 
     # ─── admin-or-public-or-authpublished ───
     # (policy: admin? || publicly_visible? || (authenticated? && published?))
@@ -99,7 +99,7 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/people/edit.html.erb"                   => "admin-or-owner",
 
     "app/views/workshop_logs/show.html.erb"            => "admin-or-owner-or-member",
-    "app/views/monthly_reports/show.html.erb"          => "admin-or-owner-or-member",
+    "app/views/workshop_monthly_reports/show.html.erb"          => "admin-or-owner-or-member",
     "app/views/organizations/workshop_logs.html.erb"   => "admin-or-owner-or-member",
 
     # ─── admin-only bg-blue-100 (policy: admin?) ───

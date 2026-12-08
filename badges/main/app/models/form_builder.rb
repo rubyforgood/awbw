@@ -20,9 +20,9 @@ class FormBuilder < ApplicationRecord
   def report_type
     case name
     when "Children's Monthly Report"
-      "MonthlyReport"
+      "WorkshopMonthlyReport"
     when "Adult Monthly Report"
-      "MonthlyReport"
+      "WorkshopMonthlyReport"
     when "Family Windows Workshop Log"
       "WorkshopLog"
     when "Adult Worksohp Log"
