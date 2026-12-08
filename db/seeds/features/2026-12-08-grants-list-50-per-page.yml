@@ -1,8 +1,0 @@
-name: "Grants list shows 50 grants per page"
-area: scholarships
-display_status: admin_facing
-released_on: 2026-12-08
-pr_number: 3187
-summary: >-
-  The grants list now shows 50 grants per page, so most of them fit on one page.
-action_path: /grants

@@ -40,6 +40,17 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "lists grants alphabetically" do
+        create(:grant, name: "Zeta Fund")
+        create(:grant, name: "alpha Fund")
+        create(:grant, name: "Middle Fund")
+
+        get grants_url, headers: frame_headers
+
+        expect(response.body.index("alpha Fund")).to be < response.body.index("Middle Fund")
+        expect(response.body.index("Middle Fund")).to be < response.body.index("Zeta Fund")
+      end
+
       it "lists 50 grants per page" do
         create_list(:grant, 51)
 

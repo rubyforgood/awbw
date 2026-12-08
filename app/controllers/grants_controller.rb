@@ -19,7 +19,7 @@ class GrantsController < ApplicationController
     if turbo_frame_request?
       @grants = filter_grants(authorized_scope(Grant.all))
                   .includes(:funder, grant_periods: { scholarships: { allocation: :allocatable } })
-                  .by_deadline
+                  .by_name
                   .paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 50)
       track_index_intent(Grant, @grants, params)
       render :grants_results
