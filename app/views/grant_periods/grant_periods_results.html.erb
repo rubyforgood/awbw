@@ -1,37 +1,36 @@
+<% sort_base = params.permit(:grant_id, :funder_sgid, :from, :to, :funds, :return_to).to_h.symbolize_keys %>
+<% sort_link = sort_header_link(frame: "grant_periods_results", path: ->(p) { grant_periods_path(p) }, base: sort_base) %>
 <%= turbo_frame_tag :grant_periods_results do %>
   <% if @grant_periods.any? %>
     <p class="mb-2 text-sm text-gray-600"><%= pluralize(@grant_periods.total_entries, "grant period") %></p>
     <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm blur-on-submit">
-      <table class="w-full border-collapse text-sm" data-controller="table-sort">
+      <table class="w-full border-collapse text-sm">
         <thead>
-          <tr class="border-b border-gray-200 bg-gray-50">
-            <% header_class = "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
-            <th class="px-4 py-3 text-left" aria-sort="none">
+          <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold tracking-wider uppercase">
+            <th class="px-4 py-3 text-left">
               <span class="inline-flex items-center gap-1.5">
                 <% [ [ "Period", "period" ], [ "Grant", "grant" ], [ "Funder", "funder" ] ].each_with_index do |(label, key), i| %>
                   <% if i.positive? %><span class="text-gray-300" aria-hidden="true">/</span><% end %>
-                  <%= render "shared/sortable_header", label: label, index: 0, key: key, class: header_class %>
+                  <%= sort_link.call(key, label) %>
                 <% end %>
               </span>
             </th>
             <% [
-                 { label: "Amount", index: 1, align: "text-right" },
-                 { label: "Awarded", index: 2, align: "text-right" },
-                 { label: "Remaining", index: 3, align: "text-right" },
-                 { label: "Scholarships", index: 4, align: "text-center" },
-                 { label: "Received", index: 5, align: "text-left" },
-                 { label: "Deadline", index: 6, align: "text-left" }
+                 { label: "Amount", key: "amount", align: "text-right" },
+                 { label: "Awarded", key: "awarded", align: "text-right" },
+                 { label: "Remaining", key: "remaining", align: "text-right" },
+                 { label: "Scholarships", key: "scholarships", align: "text-center" },
+                 { label: "Received", key: "received", align: "text-left" },
+                 { label: "Deadline", key: "deadline", align: "text-left" }
                ].each do |col| %>
-              <th class="px-4 py-3 <%= col[:align] %>" aria-sort="none">
-                <%= render "shared/sortable_header", label: col[:label], index: col[:index], class: header_class %>
-              </th>
+              <th class="px-4 py-3 <%= col[:align] %>"><%= sort_link.call(col[:key], col[:label]) %></th>
             <% end %>
           </tr>
         </thead>
-        <tbody class="divide-y divide-gray-100" data-table-sort-target="body">
+        <tbody class="divide-y divide-gray-100">
           <% @grant_periods.each do |period| %>
             <tr>
-              <td class="px-4 py-3" data-sort-period="<%= period.starts_on&.iso8601 %>" data-sort-grant="<%= period.grant.name.to_s.downcase %>" data-sort-funder="<%= period.grant.funder_name.to_s.downcase %>">
+              <td class="px-4 py-3">
                 <%# The card is the link to edit this period, like the staff taggings index. %>
                 <%= link_to edit_grant_period_path(period, return_to: "grant_periods"),
                             title: period.name_with_label,
@@ -44,11 +43,11 @@
                   </div>
                 <% end %>
               </td>
-              <td class="px-4 py-3 text-right tabular-nums" data-sort-value="<%= period.amount_cents.to_i %>"><%= dollars_from_cents(period.amount_cents, always_cents: true) %></td>
-              <td class="px-4 py-3 text-right tabular-nums" data-sort-value="<%= period.scholarships_total_cents.to_i %>"><%= dollars_from_cents(period.scholarships_total_cents, always_cents: true) %></td>
-              <td class="px-4 py-3 text-right" data-sort-value="<%= period.remaining_cents.to_i %>"><%= period.decorate.remaining_chip %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= dollars_from_cents(period.amount_cents, always_cents: true) %></td>
+              <td class="px-4 py-3 text-right tabular-nums"><%= dollars_from_cents(period.scholarships_total_cents, always_cents: true) %></td>
+              <td class="px-4 py-3 text-right"><%= period.decorate.remaining_chip %></td>
               <% scholarship_count = period.scholarships.reject(&:agreement_declined?).size %>
-              <td class="px-4 py-3 text-center tabular-nums" data-sort-value="<%= scholarship_count %>">
+              <td class="px-4 py-3 text-center tabular-nums">
                 <% if scholarship_count.positive? %>
                   <%= link_to scholarship_count, grant_path(period.grant, return_to: "grant_periods", anchor: dom_id(period)),
                               class: "font-medium text-gray-900 hover:underline", data: { turbo_frame: "_top" } %>
@@ -56,8 +55,8 @@
                   <span class="text-gray-400">0</span>
                 <% end %>
               </td>
-              <td class="px-4 py-3 whitespace-nowrap text-gray-700" data-sort-value="<%= period.funds_received_on&.iso8601 %>"><%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %></td>
-              <td class="px-4 py-3 whitespace-nowrap text-gray-700" data-sort-value="<%= period.funds_allocation_deadline&.iso8601 %>"><%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %></td>
+              <td class="px-4 py-3 whitespace-nowrap text-gray-700"><%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %></td>
+              <td class="px-4 py-3 whitespace-nowrap text-gray-700"><%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %></td>
             </tr>
           <% end %>
         </tbody>
