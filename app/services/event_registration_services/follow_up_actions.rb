@@ -1,5 +1,5 @@
 module EventRegistrationServices
-  class ProcessConfirmation
+  class FollowUpActions
     Result = Struct.new(:actions_taken, keyword_init: true) do
       def summary
         return "Registration created." if actions_taken.empty?
@@ -7,34 +7,24 @@ module EventRegistrationServices
       end
     end
 
-    def self.call(event_registration:, person:, create_user:, send_invite:,
-                  send_confirmation_email:, send_admin_fyi:, current_user:)
+    def self.call(event_registration:, person:, send_confirmation_email:, send_admin_fyi:)
       new(
         event_registration:,
         person:,
-        create_user:,
-        send_invite:,
         send_confirmation_email:,
-        send_admin_fyi:,
-        current_user:
+        send_admin_fyi:
       ).call
     end
 
-    def initialize(event_registration:, person:, create_user:, send_invite:,
-                   send_confirmation_email:, send_admin_fyi:, current_user:)
+    def initialize(event_registration:, person:, send_confirmation_email:, send_admin_fyi:)
       @event_registration = event_registration
       @person = person
-      @create_user = create_user
-      @send_invite = send_invite
       @send_confirmation_email = send_confirmation_email
       @send_admin_fyi = send_admin_fyi
-      @current_user = current_user
       @actions_taken = []
     end
 
     def call
-      create_user_account if @create_user
-      send_invite if @send_invite
       send_registration_confirmation if @send_confirmation_email
       send_admin_fyi_notification if @send_admin_fyi
 
@@ -42,37 +32,6 @@ module EventRegistrationServices
     end
 
     private
-
-    def create_user_account
-      return if @person.user.present?
-
-      return unless UserServices::CreateAccount.call(person: @person, created_by: @current_user)
-
-      @actions_taken << "User account created"
-    end
-
-    def send_invite
-      user = @person.user
-      return unless user
-
-      if training_event?
-        EventWelcomeInviter.call(
-          event_registration: @event_registration,
-          sender: @current_user
-        )
-        @actions_taken << "Welcome email sent"
-        return
-      end
-
-      return if user.basic_access?
-
-      GrantAndNotify.call(user, sender: @current_user)
-      @actions_taken << "System invite sent"
-    end
-
-    def training_event?
-      @event_registration.event.facilitator_training?
-    end
 
     def send_registration_confirmation
       email = @person.preferred_email

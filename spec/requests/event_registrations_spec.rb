@@ -554,6 +554,21 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(person.user.basic_access?).to be(true)
       end
 
+      it "does not register a person whose portal access was revoked" do
+        person = create(:person, :without_access)
+        AccountRoles.grant!(person.user, :basic)
+        AccountRoles.end!(person.user, :basic, reason: "revoked")
+
+        expect {
+          post event_registrations_path,
+               params: { return_to: "registrants", event_registration: { event_id: event.id, registrant_id: person.id } }
+        }.not_to change(EventRegistration, :count)
+
+        expect(response).to redirect_to(registrants_event_path(event))
+        expect(flash[:alert]).to include("revoked")
+        expect(person.reload.user.basic_access?).to be(false)
+      end
+
       it "handles a concurrent duplicate insert without raising" do
         # Simulate the race where two requests both pass the uniqueness
         # validation before either inserts, so the DB unique index rejects the
@@ -623,32 +638,6 @@ RSpec.describe "EventRegistrations", type: :request do
 
         expect(flash[:notice]).to include("Registration confirmation email sent")
         expect(flash[:notice]).to include("Admin notification email sent")
-      end
-
-      it "creates user account when selected" do
-        person = existing_registration.registrant
-        person.user.destroy!
-        person.update!(email: "newuser@example.com")
-        person.reload
-
-        post process_confirm_event_registration_path(existing_registration),
-             params: { return_to: "registrants", create_user: "1" }
-
-        expect(flash[:notice]).to include("User account created")
-        expect(person.reload.user).to be_present
-      end
-
-      it "creates user and sends invite when both selected" do
-        person = existing_registration.registrant
-        person.user.destroy!
-        person.update!(email: "invited@example.com")
-        person.reload
-
-        post process_confirm_event_registration_path(existing_registration),
-             params: { return_to: "registrants", create_user: "1", send_invite: "1" }
-
-        expect(flash[:notice]).to include("User account created")
-        expect(flash[:notice]).to include("System invite sent")
       end
 
       it "skips with no actions when nothing selected" do

@@ -47,46 +47,11 @@
 
       <% email_conflict = person_email_account_conflict(@person) %>
 
-      <% if @user.nil? && email_conflict %>
+      <% if email_conflict %>
         <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
           <p class="font-medium">This email belongs to another account</p>
-          <p class="mt-1">Update <%= link_to "the person's email", edit_person_path(@person), class: "underline" %> to a unique address, then create their user and send the invite.</p>
+          <p class="mt-1">Update <%= link_to "the person's email", edit_person_path(@person), class: "underline" %> to a unique address so they can have a Portal account.</p>
         </div>
-      <% elsif @user.nil? && @person.preferred_email.present? %>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
-          <%= check_box_tag :create_user, "1", false, class: "mt-0.5" %>
-          <div>
-            <span class="text-sm font-medium text-gray-900">Create user account</span>
-            <p class="text-xs text-gray-500">Creates a Portal account for <%= @person.preferred_email %></p>
-          </div>
-        </label>
-      <% end %>
-
-      <% if (@user.nil? && email_conflict.nil? && @person.preferred_email.present?) || (@user.present? && !@user.basic_access? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) || (@training_event && @user.present? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) %>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
-          <%= check_box_tag :send_invite, "1", false, class: "mt-0.5" %>
-          <div>
-            <% if @training_event %>
-              <span class="text-sm font-medium text-gray-900">Send welcome email</span>
-              <p class="text-xs text-gray-500">
-                <% if @user.nil? %>
-                  Sends a welcome email after creating the account
-                <% else %>
-                  Sends a welcome email to <%= @user.email %>
-                <% end %>
-              </p>
-            <% else %>
-              <span class="text-sm font-medium text-gray-900">Send system invite email</span>
-              <p class="text-xs text-gray-500">
-                <% if @user.nil? %>
-                  Sends welcome instructions after creating the account
-                <% else %>
-                  Resends welcome instructions to <%= @user.email %>
-                <% end %>
-              </p>
-            <% end %>
-          </div>
-        </label>
       <% end %>
 
       <% if @person.preferred_email.present? %>

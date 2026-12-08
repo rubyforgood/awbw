@@ -81,11 +81,23 @@ class EventRegistrationsController < ApplicationController
     @event_registration = EventRegistration.new(event_registration_params)
     authorize! @event_registration
 
-    if @event_registration.save
-      EventRegistrationServices::GrantPortalAccess.call(
-        person: @event_registration.registrant
-      )
+    access = nil
+    saved = false
 
+    EventRegistration.transaction do
+      saved = @event_registration.save
+      raise ActiveRecord::Rollback unless saved
+
+      access = EventRegistrationServices::GrantPortalAccess.call(
+        person: @event_registration.registrant,
+        by: current_user
+      )
+      raise ActiveRecord::Rollback if access.status == :revoked
+    end
+
+    if access&.status == :revoked
+      redirect_after_failed_create("This person's Portal access was revoked. Restore it before registering them.")
+    elsif saved
       respond_to do |format|
         format.html {
           redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
@@ -366,7 +378,6 @@ class EventRegistrationsController < ApplicationController
     authorize! @event_registration, to: :confirm?
     @person = @event_registration.registrant
     @user = @person.user
-    @training_event = @event_registration.event.facilitator_training?
     @return_to = params[:return_to]
   end
 
@@ -374,14 +385,11 @@ class EventRegistrationsController < ApplicationController
     @event_registration = EventRegistration.includes(registrant: :user).find(params[:id])
     authorize! @event_registration, to: :process_confirm?
 
-    result = EventRegistrationServices::ProcessConfirmation.call(
+    result = EventRegistrationServices::FollowUpActions.call(
       event_registration: @event_registration,
       person: @event_registration.registrant,
-      create_user: params[:create_user] == "1",
-      send_invite: params[:send_invite] == "1",
       send_confirmation_email: params[:send_confirmation_email] == "1",
-      send_admin_fyi: params[:send_admin_fyi] == "1",
-      current_user: current_user
+      send_admin_fyi: params[:send_admin_fyi] == "1"
     )
 
     case params[:return_to]
