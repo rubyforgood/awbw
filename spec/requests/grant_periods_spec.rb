@@ -210,6 +210,25 @@ RSpec.describe "/grant_periods", type: :request do
     end
   end
 
+  describe "comments and communications" do
+    it "shows the comments and communications section on the edit page" do
+      period = grant.grant_periods.first
+      period.comments.create!(body: "Overage top-up from the funder")
+
+      get edit_grant_period_url(period)
+
+      expect(response.body).to include("Overage top-up from the funder")
+    end
+
+    it "saves a new comment on the period" do
+      period = grant.grant_periods.first
+      patch grant_period_url(period), params: { grant_period: { starts_on: "2026-01-01", ends_on: "2026-12-31",
+                                                                comments_attributes: { "0" => { topic: "Note", body: "Year 3 of 3" } } } }
+
+      expect(period.comments.sole).to have_attributes(body: "Year 3 of 3", created_by: admin)
+    end
+  end
+
   describe "DELETE /grant_periods/:id" do
     it "removes a period with no scholarships" do
       period = grant.grant_periods.first

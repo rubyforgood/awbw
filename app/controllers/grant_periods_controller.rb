@@ -107,6 +107,10 @@ class GrantPeriodsController < ApplicationController
   end
 
   def grant_period_params
-    params.require(:grant_period).permit(*GrantPeriod::FORM_ATTRIBUTES.without(:id), :eligibility_criteria, :tasks)
+    params.require(:grant_period).permit(
+      *GrantPeriod::FORM_ATTRIBUTES.without(:id), :eligibility_criteria, :tasks,
+      comments_attributes: [ :id, :topic, :body, :flagged, :_destroy ],
+      notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES
+    )
   end
 end
