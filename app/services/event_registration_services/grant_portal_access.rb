@@ -28,7 +28,7 @@ module EventRegistrationServices
       if user.nil?
         return Result.new(status: :no_email) if email.blank?
 
-        user = create_user(email)
+        user = UserServices::CreateAccount.call(person: @person, created_by: @by)
         return Result.new(status: :no_user) unless user
       end
 
@@ -42,22 +42,6 @@ module EventRegistrationServices
 
       AccountRoles.grant!(user, :basic, by: @by)
       Result.new(user: user, status: :granted)
-    end
-
-    private
-
-    def create_user(email)
-      password = SecureRandom.hex(8)
-      user = User.new(
-        email: email,
-        password: password,
-        password_confirmation: password,
-        person: @person,
-        created_by: @by,
-        updated_by: @by
-      )
-      user.skip_confirmation_notification!
-      user.save ? user : nil
     end
   end
 end

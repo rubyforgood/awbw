@@ -46,44 +46,32 @@ module EventRegistrationServices
     def create_user_account
       return if @person.user.present?
 
-      email = @person.preferred_email
-      return if email.blank?
+      return unless UserServices::CreateAccount.call(person: @person, created_by: @current_user)
 
-      password = SecureRandom.hex(8)
-      user = User.new(
-        email: email,
-        password: password,
-        password_confirmation: password,
-        person: @person,
-        created_by: @current_user,
-        updated_by: @current_user
-      )
-      user.skip_confirmation_notification!
-
-      if user.save
-        @person.reload
-        @actions_taken << "User account created"
-      end
+      @actions_taken << "User account created"
     end
 
     def send_invite
       user = @person.user
       return unless user
-      return if user.basic_access?
 
-      AccountInviter.call(user, sender: @current_user)
-
-      if live_facilitator_training?
-        @person.reload if @person.changed?
-        Membership::Start.call(person: @person)
+      if training_event?
+        EventWelcomeInviter.call(
+          event_registration: @event_registration,
+          sender: @current_user
+        )
+        @actions_taken << "Welcome email sent"
+        return
       end
 
+      return if user.basic_access?
+
+      GrantAndNotify.call(user, sender: @current_user)
       @actions_taken << "System invite sent"
     end
 
-    def live_facilitator_training?
-      event = @event_registration.event
-      event.facilitator_training? && !event.on_demand?
+    def training_event?
+      @event_registration.event.facilitator_training?
     end
 
     def send_registration_confirmation

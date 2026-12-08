@@ -366,6 +366,7 @@ class EventRegistrationsController < ApplicationController
     authorize! @event_registration, to: :confirm?
     @person = @event_registration.registrant
     @user = @person.user
+    @training_event = @event_registration.event.facilitator_training?
     @return_to = params[:return_to]
   end
 

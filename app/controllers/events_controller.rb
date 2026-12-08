@@ -452,14 +452,18 @@ class EventsController < ApplicationController
 
     @not_auto_comped = []
     if @invite_mode
-      @event_registrations = @event_registrations.select do |registration|
-        registration.registrant.user.nil? || !registration.registrant.user.basic_access?
-      end
+      welcomed_ids = Notification.where(
+        noticeable_type: "EventRegistration",
+        noticeable_id: all_registrations.map(&:id),
+        kind: "welcome_instructions"
+      ).distinct.pluck(:noticeable_id).to_set
+      @event_registrations = @event_registrations.reject { |registration| welcomed_ids.include?(registration.id) }
 
       if @comp_membership_on_invite
+        invitable_ids = @event_registrations.map(&:id).to_set
         @not_auto_comped = all_registrations.select do |registration|
           registration.status.in?(EventRegistration::ACTIVE_STATUSES) &&
-            (registration.registrant.user&.basic_access? || registration.registrant.preferred_email.blank?) &&
+            !invitable_ids.include?(registration.id) &&
             registration.registrant.memberships.empty?
         end
       end
@@ -1121,41 +1125,28 @@ class EventsController < ApplicationController
   end
 
   def invite_mode?
-    params[:mode] == "invite"
+    params[:mode] == "invite" && @event&.facilitator_training?
   end
 
-  # Sends the portal welcome/invite email to each selected registrant, creating a
-  # user account for anyone who doesn't have one yet (PersonInviter skips people
-  # who already have a confirmed account). Each invite is delivered async and logs
-  # its own communication record, so there's no separate per-recipient notification
-  # or admin FYI here.
   def send_bulk_invites(registrations)
-    comp_membership = @event.facilitator_training? && !@event.on_demand?
-    invited = registrations.count do |reg|
-      PersonInviter.call(
-        person: reg.registrant,
+    welcomed = registrations.count do |registration|
+      EventRegistrationServices::EventWelcomeInviter.call(
+        event_registration: registration,
         sender: current_user,
-        bulk: true,
-        comp_membership: comp_membership
+        bulk: true
       ).invited
     end
 
-    track_view("events.send_invites", { event_id: @event.id, recipient_count: invited })
-    redirect_to registrants_event_path(@event), notice: "Portal invite emails are being sent to #{invited} #{'person'.pluralize(invited)}.", status: :see_other
+    track_view("events.send_invites", { event_id: @event.id, recipient_count: welcomed })
+    redirect_to registrants_event_path(@event), notice: "Welcome emails are being sent to #{welcomed} #{'person'.pluralize(welcomed)}.", status: :see_other
   end
 
-  # Builds the read-only invite-email preview shown in invite mode. For a registrant
-  # with no account, a throwaway in-memory user carries the name into the template;
-  # the preview flag keeps rendering side-effect-free (no notification logged).
   def build_invite_preview(sample_registration)
     return unless sample_registration
 
     person = sample_registration.registrant
     sample_user = person.user || User.new(person: person, email: person.preferred_email)
-    sample_token = PasswordlessToken.new(user: sample_user, identifier: SecureRandom.uuid,
-                                        timeout_at: PasswordlessToken::TTL.from_now)
-    sample_token.token = "234567"
-    mail = PasswordlessMailer.sign_in(sample_token, invite: true, sender: current_user, preview: true)
+    mail = WelcomeMailer.training(sample_user, sender: current_user)
     @invite_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end

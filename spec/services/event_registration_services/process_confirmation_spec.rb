@@ -96,7 +96,7 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
 
       it "records the current user as the sender" do
         user = person.user
-        expect(AccountInviter).to receive(:call).with(user, sender: admin)
+        expect(GrantAndNotify).to receive(:call).with(user, sender: admin)
 
         described_class.call(
           event_registration: registration,
@@ -141,6 +141,36 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
         )
 
         expect(result.actions_taken).not_to include("System invite sent")
+      end
+    end
+
+    context "send_invite for a facilitator training" do
+      let(:event) { create(:event, facilitator_training: true) }
+      let(:person) { create(:person) }
+      let(:registration) { create(:event_registration, event: event, registrant: person) }
+
+      def send_welcome
+        described_class.call(
+          event_registration: registration,
+          person: person,
+          create_user: false,
+          send_invite: true,
+          send_confirmation_email: false,
+          send_admin_fyi: false,
+          current_user: admin
+        )
+      end
+
+      it "sends the welcome email even though the account already has access" do
+        expect { send_welcome }.to have_enqueued_mail(WelcomeMailer, :training)
+      end
+
+      it "comps the first year of membership" do
+        expect { send_welcome }.to change { person.reload.memberships.count }.by(1)
+      end
+
+      it "reports the welcome in the summary" do
+        expect(send_welcome.actions_taken).to include("Welcome email sent")
       end
     end
 

@@ -8,7 +8,7 @@
   </div>
 
   <div class="mb-6">
-    <h1 class="text-primary font-display text-2xl font-semibold"><%= @invite_mode ? "Send Portal invite emails" : "Send bulk emails" %></h1>
+    <h1 class="text-primary font-display text-2xl font-semibold"><%= @invite_mode ? "Send welcome emails" : "Send bulk emails" %></h1>
     <p class="mt-1 text-gray-600">
       <%= @event.title %><% if @event.start_date.present? %> &bull; <%= @event.date_range %><% end %>
     </p>
@@ -20,8 +20,8 @@
       <i class="fa-solid fa-circle-info mt-0.5 text-blue-500"></i>
       <div class="text-sm text-blue-800">
         <% if @invite_mode %>
-          <p class="font-medium">You're about to invite <%= count %> <%= "person".pluralize(count) %>.</p>
-          <p class="mt-1">Review the recipients and the invite email below, then send. Anyone without a Portal account gets one created, and each person receives a personalized link to set their password.</p>
+          <p class="font-medium">You're about to welcome <%= count %> <%= "person".pluralize(count) %>.</p>
+          <p class="mt-1">Review the recipients and the welcome email below, then send. Anyone without a Portal account gets one created.</p>
         <% else %>
           <p class="font-medium">You're about to email <%= count %> registrant<%= "s" if count != 1 %>.</p>
           <p class="mt-1">Review the recipients and the message below, then send. Each person receives their own copy, and one FYI email will be sent to the admin.</p>
@@ -104,7 +104,7 @@
     <% end %>
     <div class="flex justify-center gap-3">
       <%= link_to "Cancel", preview_reminder_event_path(@event, mode: (@invite_mode ? "invite" : nil), custom_subject: @custom_subject, custom_message: @custom_message, hide_event_card: (@hide_event_card ? "1" : "0"), hide_ticket_button: (@hide_ticket_button ? "1" : "0"), callout_link: @callout_link), class: button_classes(:secondary_outline) %>
-      <%= f.submit(@invite_mode ? "Send invites" : "Send reminder",
+      <%= f.submit(@invite_mode ? "Send welcomes" : "Send reminder",
             class: button_classes(:primary),
             data: { turbo_submits_with: "Sending..." }) %>
     </div>

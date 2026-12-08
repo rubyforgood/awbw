@@ -8,7 +8,7 @@
 
   <div class="mb-4">
     <h1 class="text-primary font-display text-2xl font-semibold">
-      <%= @invite_mode ? "Send Portal invite emails" : "Send bulk emails" %>
+      <%= @invite_mode ? "Send welcome emails" : "Send bulk emails" %>
     </h1>
     <p class="mt-1 text-gray-600">
       <%= @event.title %><% if @event.start_date.present? %> &bull; <%= @event.date_range %><% end %>
@@ -20,12 +20,15 @@
     <i class="fa-solid fa-circle-info shrink-0 text-gray-400"></i>
     <p>
       <% if @invite_mode %>
-        You're sending the standard Portal invite (confirmation) email to
-        registrants who can't sign in yet. Want to email everyone instead?
+        You're sending the training welcome email to registrants who haven't been
+        welcomed yet. Want to email everyone instead?
         <%= link_to "Send a bulk email", preview_reminder_event_path(@event), class: "text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap" %>.
       <% else %>
-        You're composing a bulk email to registrants. To invite people who can't sign
-        in yet, <%= link_to "send Portal invite (confirmation) emails", preview_reminder_event_path(@event, mode: "invite"), class: "text-blue-600 hover:text-blue-800 font-medium" %> instead.
+        You're composing a bulk email to registrants.
+        <% if @event.facilitator_training? %>
+          To welcome people who haven't been welcomed yet,
+          <%= link_to "send welcome emails", preview_reminder_event_path(@event, mode: "invite"), class: "text-blue-600 hover:text-blue-800 font-medium" %> instead.
+        <% end %>
       <% end %>
     </p>
   </div>
@@ -34,10 +37,10 @@
       <i class="fa-solid fa-id-card shrink-0 text-blue-500"></i>
       <p>
         <% if @event_registrations.any? %>
-          Anyone you invite from this page will be comped their first year of membership.
+          Anyone you welcome from this page will be comped their first year of membership.
         <% end %>
         <% if @not_auto_comped.any? %>
-          The following active registrants won't be comped automatically (they already have a Portal account or no email). 
+          The following active registrants won't be comped automatically (they've already been welcomed or have no email). 
           <%= @not_auto_comped.map { |registration| registration.registrant.full_name }.to_sentence %>.
         <% end %>
       </p>
@@ -46,7 +49,7 @@
   <% if @event_registrations.empty? %>
     <p class="mb-4 text-gray-600">
       <% if @invite_mode %>
-        Every active registrant with an email can already sign in — there's no one to invite.
+        Every active registrant with an email has already been sent a welcome email.
       <% else %>
         There are no registrants with an email address to send a reminder to.
       <% end %>
@@ -61,9 +64,8 @@
     <h2 class="mb-2 border-b border-gray-200 pb-2 text-lg font-semibold text-gray-800">Recipients</h2>
     <% if @invite_mode %>
       <p class="mb-3 text-gray-600">
-        Only registrants who can't sign in yet are listed — no account, or an
-        account that was never confirmed. A Portal invite (confirmation) email is for
-        people who can't sign in. Inactive registrants (cancelled, no show,
+        Only registrants who haven't been sent a welcome email yet are listed.
+        Inactive registrants (cancelled, no show,
         transferred out) are left out unless you include them with the Inactive
         filter. Filters keep everyone in the list and check the matches. Separate multiple values with
         <code class="font-mono">'--'</code> to match multiple values (e.g.
@@ -95,7 +97,7 @@
     <%# Turbo disabled: this POST renders the confirmation interstitial (a full
         page), not a redirect, so a normal browser navigation is what we want.
         reminder-preview drives the live message/subject preview as the admin types
-        (reminder mode only — the invite email is fixed and can't be edited). %>
+        (reminder mode only — the welcome email is fixed and can't be edited). %>
     <%= form_with url: confirm_reminder_event_path(@event), method: :post, data: { controller: ("reminder-preview" unless @invite_mode), turbo: false } do |f| %>
       <% if @invite_mode %>
         <%= hidden_field_tag :mode, "invite" %>
@@ -107,8 +109,7 @@
           <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-baseline gap-2 text-sm text-blue-800">
             <i class="fa-solid fa-lock shrink-0"></i>
             <p>
-              This is the standard Portal invite email. It can't be edited — each
-              recipient gets a personalized link to set their password. Preview it below.
+              This is the training welcome email. It can't be edited. Preview it below.
             </p>
           </div>
         </div>
@@ -203,7 +204,7 @@
       <% end %>
       <div class="mt-8 flex justify-center gap-3">
         <%= link_to "Cancel", registrants_event_path(@event), class: button_classes(:secondary_outline) %>
-        <%= f.submit(@invite_mode ? "Review & send invites" : "Review & send", class: button_classes(:primary)) %>
+        <%= f.submit(@invite_mode ? "Review & send welcomes" : "Review & send", class: button_classes(:primary)) %>
       </div>
     <% end %>
   <% end %>

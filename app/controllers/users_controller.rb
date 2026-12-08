@@ -291,7 +291,7 @@ class UsersController < ApplicationController
       return
     end
 
-    AccountInviter.call(@user, sender: current_user)
+    GrantAndNotify.call(@user, sender: current_user)
 
     # Back to the form submissions index with the row highlighted, when invited
     # from there; back to the submission itself when invited from its processing

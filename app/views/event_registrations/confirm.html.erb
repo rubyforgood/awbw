@@ -62,18 +62,29 @@
         </label>
       <% end %>
 
-      <% if (@user.nil? && email_conflict.nil? && @person.preferred_email.present?) || (@user.present? && !@user.basic_access? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) %>
+      <% if (@user.nil? && email_conflict.nil? && @person.preferred_email.present?) || (@user.present? && !@user.basic_access? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) || (@training_event && @user.present? && @user.basic_revoked_at.nil? && @user.locked_at.nil?) %>
         <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
           <%= check_box_tag :send_invite, "1", false, class: "mt-0.5" %>
           <div>
-            <span class="text-sm font-medium text-gray-900">Send system invite email</span>
-            <p class="text-xs text-gray-500">
-              <% if @user.nil? %>
-                Sends welcome instructions after creating the account
-              <% else %>
-                Resends welcome instructions to <%= @user.email %>
-              <% end %>
-            </p>
+            <% if @training_event %>
+              <span class="text-sm font-medium text-gray-900">Send welcome email</span>
+              <p class="text-xs text-gray-500">
+                <% if @user.nil? %>
+                  Sends a welcome email after creating the account
+                <% else %>
+                  Sends a welcome email to <%= @user.email %>
+                <% end %>
+              </p>
+            <% else %>
+              <span class="text-sm font-medium text-gray-900">Send system invite email</span>
+              <p class="text-xs text-gray-500">
+                <% if @user.nil? %>
+                  Sends welcome instructions after creating the account
+                <% else %>
+                  Resends welcome instructions to <%= @user.email %>
+                <% end %>
+              </p>
+            <% end %>
           </div>
         </label>
       <% end %>

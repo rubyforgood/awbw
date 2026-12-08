@@ -69,7 +69,7 @@ class BulkInviteService
 
   def invite_user(user, index, total)
     User.transaction do
-      AccountInviter.call(user, sender: sender, bulk: true)
+      GrantAndNotify.call(user, sender: sender, bulk: true)
     end
 
     results[:sent_ids] << user.id

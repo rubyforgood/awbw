@@ -77,7 +77,7 @@ RSpec.describe BulkInviteService do
         user = create(:user, :unconfirmed, :no_basic)
         sender = create(:user)
 
-        expect(AccountInviter).to receive(:call).with(user, sender: sender, bulk: true)
+        expect(GrantAndNotify).to receive(:call).with(user, sender: sender, bulk: true)
 
         described_class.call(ids: [ user.id ], sender: sender)
       end
@@ -85,7 +85,7 @@ RSpec.describe BulkInviteService do
       it "passes a nil sender when none is given" do
         user = create(:user, :unconfirmed, :no_basic)
 
-        expect(AccountInviter).to receive(:call).with(user, sender: nil, bulk: true)
+        expect(GrantAndNotify).to receive(:call).with(user, sender: nil, bulk: true)
 
         described_class.call(ids: [ user.id ])
       end
@@ -137,7 +137,7 @@ RSpec.describe BulkInviteService do
         bad_user, good_user = create_list(:user, 2, :unconfirmed, :no_basic)
 
         call_count = 0
-        allow(AccountInviter).to receive(:call).and_wrap_original do |method, *args, **kwargs|
+        allow(GrantAndNotify).to receive(:call).and_wrap_original do |method, *args, **kwargs|
           call_count += 1
           raise StandardError, "boom" if call_count == 1
           method.call(*args, **kwargs)
@@ -154,7 +154,7 @@ RSpec.describe BulkInviteService do
         bad_user, good_user = create_list(:user, 2, :unconfirmed, :no_basic)
 
         call_count = 0
-        allow(AccountInviter).to receive(:call).and_wrap_original do |method, *args, **kwargs|
+        allow(GrantAndNotify).to receive(:call).and_wrap_original do |method, *args, **kwargs|
           call_count += 1
           raise StandardError, "boom" if call_count == 1
           method.call(*args, **kwargs)
