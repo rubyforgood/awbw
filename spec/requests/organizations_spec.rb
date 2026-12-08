@@ -243,17 +243,17 @@ RSpec.describe "/organizations", type: :request do
       expect(response).to be_successful
     end
 
-    it "hides the Monthly reports row when there are no monthly reports" do
+    it "hides the Workshop monthly reports row when there are no workshop monthly reports" do
       organization = Organization.create!(valid_attributes)
       get organization_url(organization)
-      expect(response.body).not_to include("Monthly reports")
+      expect(response.body).not_to include("Workshop monthly reports")
     end
 
-    it "shows the Monthly reports row when monthly reports exist" do
+    it "shows the Workshop monthly reports row when workshop monthly reports exist" do
       organization = Organization.create!(valid_attributes)
-      create(:monthly_report, organization: organization)
+      create(:workshop_monthly_report, organization: organization)
       get organization_url(organization)
-      expect(response.body).to include("Monthly reports")
+      expect(response.body).to include("Workshop monthly reports")
     end
   end
 
@@ -525,10 +525,10 @@ RSpec.describe "/organizations", type: :request do
       expect(status_select.at_css("option[value='']").text).to eq("(none)")
     end
 
-    it "hides the Monthly reports row when there are no monthly reports" do
+    it "hides the Workshop monthly reports row when there are no workshop monthly reports" do
       organization = Organization.create!(valid_attributes)
       get edit_organization_url(organization)
-      expect(response.body).not_to include("Monthly reports")
+      expect(response.body).not_to include("Workshop monthly reports")
     end
 
     it "links the parent-organization label to the parent's profile when one is set" do
@@ -539,11 +539,11 @@ RSpec.describe "/organizations", type: :request do
       expect(response.body).to include("fa-arrow-up-right-from-square")
     end
 
-    it "shows the Monthly reports row when monthly reports exist" do
+    it "shows the Workshop monthly reports row when workshop monthly reports exist" do
       organization = Organization.create!(valid_attributes)
-      create(:monthly_report, organization: organization)
+      create(:workshop_monthly_report, organization: organization)
       get edit_organization_url(organization)
-      expect(response.body).to include("Monthly reports")
+      expect(response.body).to include("Workshop monthly reports")
     end
 
     it "surfaces the affiliated-since note when it predates the facilitator start" do

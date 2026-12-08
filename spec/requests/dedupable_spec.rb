@@ -493,7 +493,7 @@ RSpec.describe "Dedupable concern", type: :request do
     describe "POST dedupe_perform" do
       let!(:keep) { create(:organization, name: "Keeper Org") }
       let!(:delete_rec) { create(:organization, name: "Duplicate Org") }
-      let!(:report) { create(:report, organization: delete_rec) }
+      let!(:report) { create(:workshop_monthly_report, organization: delete_rec) }
 
       it "merges, reassigns FK associations, and deletes the duplicate" do
         expect {

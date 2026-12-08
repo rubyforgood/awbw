@@ -224,19 +224,6 @@ class NotificationMailerPreview < ActionMailer::Preview
     NotificationMailer.story_promoted_fyi(notification)
   end
 
-  def report_submitted_fyi
-    notification = find_valid_notification("report_submitted_fyi") ||
-      Notification.create!(
-        noticeable: Report.where.not(type: "WorkshopLog").first || Report.first || WorkshopLog.first,
-        notification_type: 0,
-        kind: "report_submitted_fyi",
-        recipient_role: "admin",
-        recipient_email: programs_email
-      )
-
-    NotificationMailer.report_submitted_fyi(notification)
-  end
-
   def account_email_changed
     user = User.first
     NotificationMailer.account_email_changed(Notification.new(noticeable: user, kind: "account_email_changed", recipient_email: user.email))

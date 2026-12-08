@@ -199,14 +199,4 @@ class ResourcesController < ApplicationController
       sectorable_items_attributes: [ :id, :sector_id, :is_leader, :_destroy ], sector_ids: []
     )
   end
-
-  def load_forms
-    form = @resource.form
-    if form
-      @user_form = Report.new(owner: @resource)
-      form.form_fields.where(status: 1).order(:position).each do |field|
-        @user_form.report_form_field_answers.build(form_field: field)
-      end
-    end
-  end
 end

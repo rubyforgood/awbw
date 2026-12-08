@@ -1,8 +1,8 @@
-<%= form_tag monthly_reports_path,
+<%= form_tag workshop_monthly_reports_path,
              method: :get,
              id: "filter-form",
              class: "w-full",
-             data: { controller: "collection", turbo_frame: "monthly_reports_results" } do %>
+             data: { controller: "collection", turbo_frame: "workshop_monthly_reports_results" } do %>
   <div class="mb-4 flex flex-wrap items-end gap-4">
     <!-- Month -->
     <div class="flex w-full min-w-[10rem] flex-col sm:w-auto">
@@ -20,16 +20,6 @@
       <%= select_tag :year,
                      options_for_select(@year_options, params[:year]),
                      include_blank: "All years",
-                     class: search_field_class(extra: "search-select-placeholder"),
-                     onchange: "this.form.requestSubmit()" %>
-    </div>
-
-    <!-- Workshop -->
-    <div class="flex w-full flex-col sm:w-1/2 md:w-1/4 lg:w-1/5">
-      <%= label_tag :workshop_id, "Workshop", class: search_label_class %>
-      <%= select_tag :workshop_id,
-                     options_from_collection_for_select(@workshops, :id, :type_name, params[:workshop_id]),
-                     include_blank: "All workshops",
                      class: search_field_class(extra: "search-select-placeholder"),
                      onchange: "this.form.requestSubmit()" %>
     </div>
@@ -60,7 +50,7 @@
 
     <!-- Clear filters -->
     <div class="w-full md:w-auto">
-      <%= render "shared/search_clear", url: monthly_reports_path %>
+      <%= render "shared/search_clear", url: workshop_monthly_reports_path %>
     </div>
   </div>
 <% end %>

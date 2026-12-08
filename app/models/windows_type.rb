@@ -6,7 +6,7 @@ class WindowsType < ApplicationRecord
 
   has_many :categorizable_items, dependent: :destroy, as: :categorizable
   has_many :form_builders
-  has_many :reports
+  has_many :workshop_monthly_reports
   has_many :workshops
 
   # has_many :through

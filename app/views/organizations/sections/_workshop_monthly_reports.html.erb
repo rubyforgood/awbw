@@ -1,11 +1,11 @@
-<%# One page of the org's monthly reports (OrganizationsController#show ?section=). %>
+<%# One page of the org's workshop monthly reports (OrganizationsController#show ?section=). %>
 <%# locals: (organization:, section:, records:) %>
-<%= turbo_frame_tag "organization_monthly_reports_section" do %>
+<%= turbo_frame_tag "organization_workshop_monthly_reports_section" do %>
   <% if records.any? %>
     <ul class="divide-y divide-gray-200 blur-on-submit">
       <% records.each do |report| %>
         <li class="flex items-center justify-between gap-3 py-2">
-          <%= link_to report.name, monthly_report_path(report), class: "#{eyebrow_link_class} hover:underline",
+          <%= link_to report.name, workshop_monthly_report_path(report), class: "#{eyebrow_link_class} hover:underline",
                       data: { turbo_frame: "_top" } %>
           <span class="text-sm text-gray-400"><%= report.display_date %></span>
         </li>

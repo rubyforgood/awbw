@@ -1,0 +1,9 @@
+name: "Workshop monthly reports show the \"Other\" population described"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-07
+action_path: "/workshop_monthly_reports"
+pr_number: 3175
+summary: >-
+  When a facilitator picked "Other" for the populations served and described it,
+  the report page now shows that description under its sectors.

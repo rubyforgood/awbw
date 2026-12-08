@@ -299,9 +299,9 @@
             <%= render "people/profile_pieces/section", person: @person, section: section %>
           <% end %>
           <%= render "people/profile_pieces/section", person: @person, section: :workshop_logs, id: "workshop_logs" %>
-          <%# Monthly reports are deprecated, so the section only appears for people who have some. %>
-          <% if @person.any_monthly_reports? %>
-            <%= render "people/profile_pieces/section", person: @person, section: :monthly_reports, id: "monthly_reports" %>
+          <%# Workshop monthly reports are deprecated, so the section only appears for people who have some. %>
+          <% if @person.any_workshop_monthly_reports? %>
+            <%= render "people/profile_pieces/section", person: @person, section: :workshop_monthly_reports, id: "workshop_monthly_reports" %>
           <% end %>
         </div>
       </div>

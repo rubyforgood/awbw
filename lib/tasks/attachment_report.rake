@@ -11,9 +11,9 @@ namespace :attachment_report do
       Address, AgeRange, AnswerOption, Banner, Bookmark,
       Category, CategorizableItem, CommunityNews, EventRegistration, Event,
       Person, Faq, FormBuilder, FormFieldAnswerOption, FormField, Form,
-      Location, CategoryType, MonthlyReport, Notification,
+      Location, CategoryType, WorkshopMonthlyReport, Notification,
       OrganizationObligation, OrganizationStatus, OrganizationUser, Project,
-      QuotableItemQuote, Quote, ReportFormFieldAnswer, Report, Resource,
+      QuotableItemQuote, Quote, ReportFormFieldAnswer, Resource,
       SectorableItem, Sector, Story, StoryIdea, UserFormFormField, UserForm,
       User, WindowsType, WorkshopAgeRange, WorkshopIdea, WorkshopLog,
       WorkshopResource, WorkshopSeriesMembership, WorkshopVariation, Workshop

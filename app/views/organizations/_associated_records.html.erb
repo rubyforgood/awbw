@@ -1,6 +1,6 @@
 <% return unless organization.persisted? %>
 <% org_filter = { organization_id: organization.id } %>
-<% monthly_reports = MonthlyReport.where(org_filter) %>
+<% workshop_monthly_reports = WorkshopMonthlyReport.where(org_filter) %>
 <%# Mirrors the person's associated records: administrative system records, then
     content linked to the org or credited to its people. Members see this card too,
     so each button shows only to viewers its index page lets in. %>
@@ -9,7 +9,7 @@
      [organization.event_registrations, org_filter],
      [organization.grants, { funder_id: organization.id, funder_type: "Organization" }, "Grants (as funder)"],
      [organization.workshop_logs, org_filter],
-     ([monthly_reports, org_filter] if monthly_reports.exists?)
+     ([workshop_monthly_reports, org_filter] if workshop_monthly_reports.exists?)
    ].compact %>
 <%# Column flow pairs each record type with its related idea: community news /
     resources · stories / story ideas · workshops / workshop ideas · workshop

@@ -9,7 +9,7 @@ class FormDecorator < ApplicationDecorator
 
     case owner.report_type
     when "WorkshopLog" then h.workshop_logs_path(windows_type_id: owner.windows_type_id)
-    when "MonthlyReport" then h.monthly_reports_path(form_builder_id: owner.id)
+    when "WorkshopMonthlyReport" then h.workshop_monthly_reports_path(form_builder_id: owner.id)
     else h.results_form_path(object)
     end
   end
@@ -20,7 +20,7 @@ class FormDecorator < ApplicationDecorator
 
     case owner.report_type
     when "WorkshopLog" then "View workshop logs"
-    when "MonthlyReport" then "View monthly reports"
+    when "WorkshopMonthlyReport" then "View workshop monthly reports"
     else "View answers"
     end
   end
