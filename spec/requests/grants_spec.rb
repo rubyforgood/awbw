@@ -380,6 +380,18 @@ RSpec.describe "/grants", type: :request do
     end
 
     describe "PATCH /update" do
+      it "holds a name with a year in it until it's confirmed" do
+        grant = create(:grant, name: "Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" } }
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("has a year in it", 'name="year_in_name_confirmed"', "data-turbo-confirm")
+        expect(grant.reload.name).to eq("Annual Fund")
+
+        patch grant_url(grant), params: { grant: { name: "Annual Fund 2027" }, year_in_name_confirmed: "1" }
+        expect(grant.reload.name).to eq("Annual Fund 2027")
+      end
+
       it "updates the requested grant" do
         grant = create(:grant)
         patch grant_url(grant), params: { grant: valid_attributes.merge(name: "Renamed Grant") }

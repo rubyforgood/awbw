@@ -44,6 +44,7 @@ class Grant < ApplicationRecord
   after_create :assign_pending_associations
 
   FUNDER_TYPES = %w[Organization Person].freeze
+  YEAR_IN_NAME = /\b(19|20)\d{2}\b/
 
   validates :name, presence: true, uniqueness: { scope: [ :funder_type, :funder_id ], case_sensitive: false, message: "is already used for this funder" }
   validates :funder_type, inclusion: { in: FUNDER_TYPES }, allow_nil: true
@@ -107,6 +108,10 @@ class Grant < ApplicationRecord
 
   # Address a logged communication is "to" — the funder (a Person has a
   # preferred_email; an Organization has a plain email).
+  def year_in_name?
+    name.to_s.match?(YEAR_IN_NAME)
+  end
+
   def communications_email
     funder&.try(:preferred_email) || funder&.try(:email)
   end

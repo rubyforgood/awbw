@@ -50,7 +50,7 @@ class GrantsController < ApplicationController
     @grant = Grant.new(grant_params)
     authorize! @grant
 
-    if @grant.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
+    if !hold_for_year_in_name? && @grant.save(context: [ :create, GrantPeriod::FORM_CONTEXT ])
       redirect_to @grant, notice: "Grant was successfully created."
     else
       set_form_variables
@@ -62,7 +62,8 @@ class GrantsController < ApplicationController
     authorize! @grant
 
     # Periods are edited on their own pages; only a new grant takes its first one inline.
-    if @grant.update(grant_params.except(:grant_periods_attributes))
+    @grant.assign_attributes(grant_params.except(:grant_periods_attributes))
+    if !hold_for_year_in_name? && @grant.save
       redirect_to @grant, notice: "Grant was successfully updated.", status: :see_other
     else
       set_scholarships
@@ -82,6 +83,14 @@ class GrantsController < ApplicationController
   end
 
   private
+
+  # A year typed into the name stops the save once; the re-rendered form asks to confirm it.
+  def hold_for_year_in_name?
+    return false if !@grant.year_in_name? || params[:year_in_name_confirmed].present?
+
+    @grant.errors.add(:name, "has a year in it, but each grant period shows its own year. Leave it out, or save again to keep it.")
+    true
+  end
 
   # Narrow the index by the optional filter inputs. Each filter is a no-op when
   # its param is blank or unrecognized, so combinations stack cleanly.
