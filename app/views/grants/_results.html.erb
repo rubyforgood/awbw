@@ -1,40 +1,34 @@
+<% sort_base = params.permit(:name, :funder_name, :funds, :funder_type, :funder_id, :planned_giving, :tasks,
+                             :sector_names_all, :category_names_all, :from_scholarship).to_h.symbolize_keys %>
+<% sort_link = sort_header_link(frame: "grants_results", path: ->(p) { grants_path(p) }, base: sort_base) %>
 <%# Refresh the header count to match the filtered results (the badge lives in the
     page header, outside this frame). %>
 <%= turbo_stream.replace "grants_count", partial: "count" %>
 <% if @grants.any? %>
   <div class="overflow-x-auto bg-white rounded-xl border border-gray-200 shadow-sm animate-fade blur-on-submit">
-    <table class="w-full border-collapse" data-controller="table-sort">
+    <table class="w-full border-collapse">
       <thead>
-        <tr class="border-b border-gray-200 bg-gray-50">
-          <%# Columns are click-to-sort via the shared table-sort controller; the
-              index matches each cell's position in _grant.html.erb. Money/date
-              cells carry a numeric/ISO data-sort-value so they sort correctly. %>
-          <th class="px-4 py-3 text-left" aria-sort="none">
+        <tr class="border-b border-gray-200 bg-gray-50 text-xs font-semibold tracking-wider uppercase">
+          <th class="px-4 py-3 text-left">
             <span class="inline-flex items-center gap-1.5">
-              <%= render "shared/sortable_header", label: "Name", index: 0, key: "name",
-                    class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
+              <%= sort_link.call("name", "Name") %>
               <span class="text-gray-300" aria-hidden="true">/</span>
-              <%= render "shared/sortable_header", label: "Funder", index: 0, key: "funder",
-                    class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
+              <%= sort_link.call("funder", "Funder") %>
             </span>
           </th>
-          <% columns = [
-               { label: "Periods", index: 1, align: "text-left" },
-               { label: "Amount", index: 2, align: "text-right" },
-               { label: "Remaining", index: 3, align: "text-left" },
-               { label: "Allocated", index: 4, align: "text-right" },
-               { label: "Tasks completed", index: 5, align: "text-center" },
-               { label: "Deadline", index: 6, align: "text-left" }
-             ] %>
-          <% columns.each do |col| %>
-            <th class="px-4 py-3 <%= col[:align] %>" aria-sort="none">
-              <%= render "shared/sortable_header", label: col[:label], index: col[:index],
-                    class: "text-xs font-semibold uppercase tracking-wider #{eyebrow_link_class}" %>
-            </th>
+          <% [
+               { label: "Periods", key: "periods", align: "text-left" },
+               { label: "Amount", key: "amount", align: "text-right" },
+               { label: "Remaining", key: "remaining", align: "text-left" },
+               { label: "Allocated", key: "allocated", align: "text-right" },
+               { label: "Tasks completed", key: "scholarships", align: "text-center" },
+               { label: "Deadline", key: "deadline", align: "text-left" }
+             ].each do |col| %>
+            <th class="px-4 py-3 <%= col[:align] %>"><%= sort_link.call(col[:key], col[:label]) %></th>
           <% end %>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100" data-table-sort-target="body">
+      <tbody class="divide-y divide-gray-100">
         <%= render partial: "grant", collection: @grants, as: :grant %>
       </tbody>
     </table>

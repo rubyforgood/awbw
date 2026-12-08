@@ -57,6 +57,9 @@ class Grant < ApplicationRecord
     where(funder: funder)
   end
 
+  FUNDER_NAME_SQL = "COALESCE(NULLIF(grants.funder_display_name, ''), " \
+                    "(SELECT organizations.name FROM organizations WHERE grants.funder_type = 'Organization' AND organizations.id = grants.funder_id), " \
+                    "(SELECT CONCAT(people.first_name, ' ', people.last_name) FROM people WHERE grants.funder_type = 'Person' AND people.id = grants.funder_id))".freeze
   scope :by_name, -> { order(:name) }
   scope :funds_remaining_first, -> {
     order(Arel.sql("EXISTS (SELECT 1 FROM grant_periods WHERE grant_periods.grant_id = grants.id " \
