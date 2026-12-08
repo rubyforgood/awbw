@@ -1,5 +1,5 @@
 <% sort_base = params.permit(:name, :funder_name, :funds, :funder_type, :funder_id, :planned_giving, :tasks,
-                             :sector_names_all, :category_names_all, :from_scholarship).to_h.symbolize_keys %>
+                             :sector_names_all, :category_names_all, :from_scholarship, :number_of_items_per_page).to_h.symbolize_keys %>
 <% sort_link = sort_header_link(frame: "grants_results", path: ->(p) { grants_path(p) }, base: sort_base) %>
 <%# Refresh the header count to match the filtered results (the badge lives in the
     page header, outside this frame). %>

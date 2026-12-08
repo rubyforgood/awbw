@@ -78,11 +78,11 @@ RSpec.describe "/grants", type: :request do
         12.times { |i| create(:grant, name: "Dated #{i}", funds_allocation_deadline: Date.new(2030, 1, 1) + i.days) }
         create(:grant, name: "Undated grant", funds_allocation_deadline: nil)
 
-        get grants_url(sort: "deadline", direction: "asc"), headers: frame_headers
+        get grants_url(sort: "deadline", direction: "asc", number_of_items_per_page: 12), headers: frame_headers
         expect(response.body).to include("Undated grant", "Dated 0")
         expect(response.body).not_to include("Dated 11")
 
-        get grants_url(sort: "deadline", direction: "desc"), headers: frame_headers
+        get grants_url(sort: "deadline", direction: "desc", number_of_items_per_page: 12), headers: frame_headers
         expect(response.body).to include("Dated 11")
         expect(response.body).not_to include("Undated grant")
       end
