@@ -28,4 +28,9 @@
                  hint: "Award this period's full amount in scholarships by this date.",
                  input_html: { type: "date", value: period.funds_allocation_deadline&.iso8601, class: input_class } %>
   </div>
+  <div>
+    <%= pf.input :filemaker_code, as: :text, label: "FileMaker code",
+                 hint: filemaker_code_hint(period, kind: "Funding record"),
+                 input_html: { rows: 1, class: "resize-y #{input_class}" } %>
+  </div>
 </div>

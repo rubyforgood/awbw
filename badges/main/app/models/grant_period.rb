@@ -1,10 +1,13 @@
 class GrantPeriod < ApplicationRecord
+  include FilemakerCoded
+  filemaker_archived_in FmFunding
+
   belongs_to :grant
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
   has_many :scholarships, dependent: :restrict_with_error
 
-  FORM_ATTRIBUTES = %i[id amount_dollars funds_received_on funds_allocation_deadline starts_on ends_on].freeze
+  FORM_ATTRIBUTES = %i[id amount_dollars funds_received_on funds_allocation_deadline starts_on ends_on filemaker_code].freeze
 
   before_validation :copy_grant_terms, on: :create
 

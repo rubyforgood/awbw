@@ -145,7 +145,7 @@ class FmRolodex < ApplicationRecord
     "fm_workshops" => "Workshops",
     "fm_participants" => "Event registrations",
     "fm_payments" => "Payments",
-    "fm_fundings" => "Scholarships",
+    "fm_fundings" => "Grant periods",
     "fm_invoices" => "Invoices",
     "fm_quotations" => "Quotes"
   }.freeze
