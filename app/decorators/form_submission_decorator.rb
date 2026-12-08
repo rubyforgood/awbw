@@ -34,6 +34,7 @@ class FormSubmissionDecorator < ApplicationDecorator
   def created_by_someone_else?
     creator = object.created_by
     return false unless creator
+    return false if object.form.anonymous? && object.person.nil?
 
     creator.person_id.nil? || creator.person_id != object.person_id
   end
