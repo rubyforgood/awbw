@@ -58,6 +58,10 @@ class Grant < ApplicationRecord
   end
 
   scope :by_name, -> { order(:name) }
+  scope :funds_remaining_first, -> {
+    order(Arel.sql("EXISTS (SELECT 1 FROM grant_periods WHERE grant_periods.grant_id = grants.id " \
+                   "AND grant_periods.amount_cents > #{GrantPeriod::ALLOCATED_CENTS_SUBQUERY}) DESC"), :name)
+  }
   scope :by_deadline, -> {
     order(Arel.sql("(SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) IS NULL, (SELECT MIN(grant_periods.funds_allocation_deadline) FROM grant_periods WHERE grant_periods.grant_id = grants.id) ASC"))
   }

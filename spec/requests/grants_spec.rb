@@ -40,15 +40,16 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
-      it "lists grants alphabetically" do
+      it "lists grants with money left first, then the rest, each A–Z" do
         create(:grant, name: "Zeta Fund")
         create(:grant, name: "alpha Fund")
-        create(:grant, name: "Middle Fund")
+        create(:grant, name: "Awarded Fund", amount_cents: 0)
+        create(:grant, name: "Beta Spent", amount_cents: 0)
 
         get grants_url, headers: frame_headers
 
-        expect(response.body.index("alpha Fund")).to be < response.body.index("Middle Fund")
-        expect(response.body.index("Middle Fund")).to be < response.body.index("Zeta Fund")
+        order = [ "alpha Fund", "Zeta Fund", "Awarded Fund", "Beta Spent" ].map { |name| response.body.index(name) }
+        expect(order).to eq(order.sort)
       end
 
       it "lists 50 grants per page" do
