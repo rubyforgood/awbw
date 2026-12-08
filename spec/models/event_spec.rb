@@ -841,6 +841,106 @@ RSpec.describe Event, type: :model do
         expect(event.daily_start_at(day2)).to eq(Time.zone.local(2026, 7, 24, 9, 0))
         expect(event.daily_end_at(day2)).to eq(Time.zone.local(2026, 7, 24, 16, 0))
       end
+
+      it "uses a day's own times when the event sets times per day" do
+        create(:event_day, event: event, day_number: 2,
+          starts_at: Time.zone.local(2026, 7, 24, 10, 30), ends_at: Time.zone.local(2026, 7, 24, 13, 0))
+        event.reload
+
+        expect(event.daily_start_at(Date.new(2026, 7, 24))).to eq(Time.zone.local(2026, 7, 24, 10, 30))
+        expect(event.daily_end_at(Date.new(2026, 7, 24))).to eq(Time.zone.local(2026, 7, 24, 13, 0))
+        expect(event.daily_start_at(Date.new(2026, 7, 23))).to eq(Time.zone.local(2026, 7, 23, 9, 0))
+      end
+    end
+
+    describe "per-day times" do
+      let(:days_attributes) do
+        {
+          "0" => { day_number: 1, start_time: "08:00", end_time: "12:00" },
+          "1" => { day_number: 2, start_time: "10:00", end_time: "15:30" }
+        }
+      end
+
+      it "saves each day's times on its date" do
+        event.update!(custom_daily_times: "1", event_days_attributes: days_attributes)
+
+        expect(event.reload.event_days.map { |day| [ day.starts_at, day.ends_at ] }).to eq([
+          [ Time.zone.local(2026, 7, 23, 8, 0), Time.zone.local(2026, 7, 23, 12, 0) ],
+          [ Time.zone.local(2026, 7, 24, 10, 0), Time.zone.local(2026, 7, 24, 15, 30) ]
+        ])
+      end
+
+      it "makes day 1's start and the last day's end the event's start and end" do
+        event.update!(custom_daily_times: "1", event_days_attributes: days_attributes)
+
+        expect(event.reload.start_date).to eq(Time.zone.local(2026, 7, 23, 8, 0))
+        expect(event.end_date).to eq(Time.zone.local(2026, 7, 24, 15, 30))
+      end
+
+      it "opens sign-in against each day's own start" do
+        event.update!(custom_daily_times: "1", event_days_attributes: days_attributes)
+        event.reload
+
+        expect(event.attendance_sign_in_open?(Time.zone.local(2026, 7, 24, 9, 29))).to be(false)
+        expect(event.attendance_sign_in_open?(Time.zone.local(2026, 7, 24, 9, 30))).to be(true)
+        expect(event.attendance_sign_in_open?(Time.zone.local(2026, 7, 24, 15, 31))).to be(false)
+      end
+
+      it "removes the per-day times when turned off" do
+        event.update!(custom_daily_times: "1", event_days_attributes: days_attributes)
+        event.reload.update!(custom_daily_times: "0")
+
+        expect(event.reload.event_days).to be_empty
+        expect(event.custom_daily_times?).to be(false)
+      end
+
+      it "ignores submitted rows while turned off" do
+        event.update!(custom_daily_times: "0", event_days_attributes: days_attributes)
+
+        expect(event.reload.event_days).to be_empty
+      end
+
+      it "keeps each day's times when the event moves to new dates" do
+        event.update!(custom_daily_times: "1", event_days_attributes: days_attributes)
+        event.reload.update!(start_date_date: "2026-08-03", end_date_date: "2026-08-04")
+
+        expect(event.reload.daily_start_at(Date.new(2026, 8, 4))).to eq(Time.zone.local(2026, 8, 4, 10, 0))
+        expect(event.event_days.last.starts_at).to eq(Time.zone.local(2026, 8, 4, 10, 0))
+      end
+
+      it "drops days past the event's new last day" do
+        three_day = create(:event, start_date: Time.zone.local(2026, 7, 23, 9, 0), end_date: Time.zone.local(2026, 7, 25, 16, 0))
+        three_day.update!(custom_daily_times: "1", event_days_attributes: days_attributes.merge("2" => { day_number: 3, start_time: "09:00", end_time: "11:00" }))
+        three_day.reload.update!(end_date_date: "2026-07-24")
+
+        expect(three_day.reload.event_days.map(&:day_number)).to eq([ 1, 2 ])
+      end
+
+      it "rejects a day that ends before it starts" do
+        bad = days_attributes.merge("1" => { day_number: 2, start_time: "15:00", end_time: "10:00" })
+
+        expect(event.update(custom_daily_times: "1", event_days_attributes: bad)).to be(false)
+        expect(event.errors.full_messages.join).to include("Day 2 must end after it starts.")
+      end
+
+      it "builds a row per day for the form, defaulting to the event's times" do
+        rows = event.event_days_for_form
+
+        expect(rows.map { |day| [ day.day_number, day.start_time, day.end_time ] }).to eq([ [ 1, "09:00", "16:00" ], [ 2, "09:00", "16:00" ] ])
+      end
+    end
+
+    describe "#varying_daily_times?" do
+      it "is false without per-day times" do
+        expect(event.varying_daily_times?).to be(false)
+      end
+
+      it "is true when the days' hours differ" do
+        create(:event_day, event: event, day_number: 2,
+          starts_at: Time.zone.local(2026, 7, 24, 10, 0), ends_at: Time.zone.local(2026, 7, 24, 16, 0))
+
+        expect(event.reload.varying_daily_times?).to be(true)
+      end
     end
 
     describe "#attendance_sign_in_open?" do

@@ -550,6 +550,20 @@ RSpec.describe ApplicationHelper, type: :helper do
     end
   end
 
+  describe "#event_times_label" do
+    let(:event) { create(:event, start_date: Time.zone.local(2026, 7, 23, 9), end_date: Time.zone.local(2026, 7, 24, 16)) }
+
+    it "shows one range when every day runs the same hours" do
+      expect(helper.event_times_label(event)).to eq("9 am - 4 pm UTC")
+    end
+
+    it "lists each day when the days' hours differ" do
+      create(:event_day, event: event, day_number: 2, starts_at: Time.zone.local(2026, 7, 24, 10), ends_at: Time.zone.local(2026, 7, 24, 13, 30))
+
+      expect(helper.event_times_label(event.reload)).to eq("Thu 9 am - 4 pm, Fri 10 am - 1:30 pm UTC")
+    end
+  end
+
   describe "#event_platform_label" do
     it "is nil for in-person events with no videoconference link" do
       expect(helper.event_platform_label(build(:event, videoconference_url: nil))).to be_nil

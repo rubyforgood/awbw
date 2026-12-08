@@ -1,4 +1,4 @@
-# Copies an event and its settings — ticket callouts (with their forms and
+# Copies an event and its settings — per-day times, ticket callouts (with their forms and
 # resources), linked forms, staff, tags, location, rich text, and images — onto a
 # new unpublished event. Every date travels as days relative to the event's start
 # (plus its wall-clock time in Event::PROGRAM_ZONE), so the copy lands on a new
@@ -48,6 +48,9 @@ class EventCopyService
       "dates" => (DATETIME_COLUMNS + DATE_COLUMNS).index_with { |column| offset(event[column], start_on) },
       "rich_text" => RICH_TEXT_FIELDS.index_with { |field| event.public_send(field)&.body&.to_html },
       "location" => event.location&.slice("id", "city", "state", "country"),
+      "event_days" => event.event_days.map do |day|
+        { "day_number" => day.day_number, "starts_at" => offset(day.starts_at, start_on), "ends_at" => offset(day.ends_at, start_on) }
+      end,
       "event_forms" => event.event_forms.includes(:form).map { |link| { "role" => link.role, "form" => form_ref(link.form) } },
       "categories" => event.categorizable_items.includes(category: :category_type).map do |item|
         { "id" => item.category_id, "name" => item.category.name, "type" => item.category.category_type&.name, "is_primary" => item.is_primary }
@@ -147,6 +150,7 @@ class EventCopyService
     @start_on = (start_on.presence || @blueprint.dig("source", "start_on")).to_date
     event = Event.transaction do
       Event.create!(event_attributes(title)).tap do |created|
+        copy_event_days(created)
         copy_event_forms(created)
         copy_tags(created)
         copy_staff(created)
@@ -175,6 +179,12 @@ class EventCopyService
     return date unless offset["time"]
 
     ActiveSupport::TimeZone[Event::PROGRAM_ZONE].parse("#{date.iso8601} #{offset["time"]}")
+  end
+
+  def copy_event_days(event)
+    Array(@blueprint["event_days"]).each do |day|
+      event.event_days.create!(day_number: day["day_number"], starts_at: shift(day["starts_at"]), ends_at: shift(day["ends_at"]))
+    end
   end
 
   def copy_event_forms(event)
