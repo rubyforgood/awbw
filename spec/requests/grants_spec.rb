@@ -180,6 +180,16 @@ RSpec.describe "/grants", type: :request do
         expect(response).to be_successful
       end
 
+      it "links each period's FileMaker code to the archive" do
+        FmFunding.create!(fm_id: "F1581")
+        grant = create(:grant)
+        grant.grant_periods.first.update!(filemaker_code: "F1581")
+
+        get grant_url(grant)
+
+        expect(response.body).to include(fm_archive_path("F1581", table: "fundings"))
+      end
+
       it "shows an uploaded primary photo" do
         grant = create(:grant)
         grant.create_primary_asset!.file.attach(

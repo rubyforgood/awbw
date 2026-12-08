@@ -21,6 +21,9 @@
             Received <%= period.funds_received_on&.strftime("%b %-d, %Y") || "—" %> ·
             Deadline <%= period.funds_allocation_deadline&.strftime("%b %-d, %Y") || "—" %>
           </p>
+          <% if (codes = filemaker_code_links(period, link_class: "text-primary hover:underline")) %>
+            <p class="mt-1 text-xs text-gray-500">FileMaker: <%= codes %></p>
+          <% end %>
         </div>
         <div class="flex items-center gap-2">
           <%= link_to new_scholarship_path(grant_period_id: period.id, return_to: return_to),
