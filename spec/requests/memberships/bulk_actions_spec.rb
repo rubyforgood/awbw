@@ -37,7 +37,7 @@ RSpec.describe "Memberships bulk actions", type: :request do
   end
 
   it "queues membership invoice emails for the selected memberships" do
-    person = create(:person, :invited)
+    person = create(:person)
     membership = create(:membership, person:)
 
     get bulk_action_memberships_path("email_members")

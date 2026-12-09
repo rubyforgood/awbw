@@ -34,7 +34,7 @@ RSpec.describe "People multiple-user-accounts warning", type: :request do
   it "links each extra account to a merge preview into the suggested keeper, returning to the page it came from" do
     person = create(:person, :without_access)
     stale = person.user.tap { |user| user.update_columns(confirmed_at: nil, updated_at: 1.minute.from_now) }
-    keeper = create(:user, :invited, person: person)
+    keeper = create(:user, person: person)
 
     get edit_person_path(person)
 

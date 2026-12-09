@@ -77,11 +77,6 @@ FactoryBot.define do
       grant_basic { false }
     end
 
-    trait :invited do
-      # The account floor is now granted by default; kept for existing call sites.
-      grant_basic { true }
-    end
-
     trait :member do
       after(:create) { |user| AccountRoles.grant!(user, :member) }
     end

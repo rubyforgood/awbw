@@ -14,7 +14,7 @@ module PolicyUserHelpers
   end
 
   def persisted_basic_user(*traits, **attrs)
-    create(:user, :invited, *traits, **attrs)
+    create(:user, *traits, **attrs)
   end
 
   def persisted_member_user(*traits, **attrs)
