@@ -1,29 +1,34 @@
-# One-off: set welcome_sent_at on registrations welcomed before the column
-# existed, from their welcome_instructions notifications. Idempotent.
+# One-off: stamp welcome_sent_at on past facilitator-training registrations from
+# the user-level welcome_instructions date left by the old Devise invite flow.
+# Upcoming trainings are left untouched so they still get the new welcome + comp.
 #
 #   bin/rails runner scripts/backfill_welcome_sent_at.rb
 #   DRY_RUN=false bin/rails runner scripts/backfill_welcome_sent_at.rb
 
 dry_run = ENV["DRY_RUN"] != "false"
 
-sent_at_by_registration = Notification
-  .where(noticeable_type: "EventRegistration", kind: "welcome_instructions")
-  .group(:noticeable_id)
-  .maximum(:created_at)
+legacy_by_person = User.where.not(person_id: nil)
+  .group(:person_id)
+  .maximum(:welcome_instructions_sent_at)
+legacy_by_person.compact!
 
 pending = EventRegistration
-  .where(id: sent_at_by_registration.keys)
+  .joins(:event)
+  .where(events: { facilitator_training: true })
+  .where("events.end_date < ?", Date.current)
   .where(welcome_sent_at: nil)
-pending_count = pending.count
 
-puts "Registrations with a welcome notification: #{sent_at_by_registration.size}"
-puts "Missing welcome_sent_at: #{pending_count}"
+updates = pending.each_with_object({}) do |registration, map|
+  at = legacy_by_person[registration.registrant_id]
+  map[registration.id] = at if at
+end
+
+puts "Past-training registrations missing a welcome stamp: #{pending.count}"
+puts "Would stamp: #{updates.size}"
 
 if dry_run
   puts "DRY RUN — nothing written. Set DRY_RUN=false to execute."
 else
-  pending.find_each do |registration|
-    registration.update_column(:welcome_sent_at, sent_at_by_registration[registration.id])
-  end
-  puts "Backfilled: #{pending_count}"
+  updates.each { |id, at| EventRegistration.where(id: id).update_all(welcome_sent_at: at) }
+  puts "Stamped: #{updates.size}"
 end
