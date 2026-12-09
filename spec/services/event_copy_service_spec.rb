@@ -42,6 +42,15 @@ RSpec.describe EventCopyService do
       expect(copy.completion_deadline).to eq(Date.new(2027, 2, 11))
     end
 
+    it "copies per-day times, shifted with the start" do
+      create(:event_day, event: event, day_number: 2, starts_at: zone.parse("2026-03-10 10:00"), ends_at: zone.parse("2026-03-10 14:00"))
+
+      copy = described_class.copy(event.reload, start_on: new_start_on)
+
+      expect(copy.event_days.map { |day| [ day.day_number, day.starts_at, day.ends_at ] })
+        .to eq([ [ 2, zone.parse("2027-01-12 10:00"), zone.parse("2027-01-12 14:00") ] ])
+    end
+
     it "copies the CE timesheet settings, shifting the close time with the start" do
       event.update!(ce_timesheets_enabled: false, ce_timesheet_opens_offset_minutes: -1_440,
         ce_timesheet_closes_at: zone.parse("2026-03-17 17:00"))

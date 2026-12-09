@@ -78,60 +78,66 @@
       <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
         <%# LEFT: Date/time, cost + pre-date text, videoconference + location %>
         <div class="space-y-6 md:col-span-2">
-          <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
-            <div class="rounded-lg border border-gray-200 bg-white p-3">
-              <h3 class="mb-2 font-medium">Start <abbr title="required">*</abbr></h3>
+          <div class="group/daily space-y-3">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+              <div class="rounded-lg border border-gray-200 bg-white p-3">
+                <h3 class="mb-2 font-medium">Start <abbr title="required">*</abbr></h3>
 
-              <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :start_date_date,
-                         type: "date",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
-                         required: true %></div>
-              <div><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :start_date_time,
-                         type: "time",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
-                         required: true %></div>
+                <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :start_date_date,
+                           type: "date",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+                           required: true %></div>
+                <div class="group-has-checked/daily:hidden"><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :start_date_time,
+                           type: "time",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+                           required: true %></div>
+                <p class="hidden text-xs text-gray-500 group-has-checked/daily:block">Time set per day below.</p>
 
-              <% if f.object.errors[:start_date].any? %>
-                <p class="mt-1 text-sm text-red-500">Start date <%= f.object.errors[:start_date].join(", ") %></p>
-              <% end %>
-            </div>
-
-            <div class="rounded-lg border border-gray-200 bg-white p-3">
-              <h3 class="mb-2 font-medium">End <abbr title="required">*</abbr></h3>
-
-              <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :end_date_date,
-                         type: "date",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
-                         required: true %></div>
-              <div><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :end_date_time,
-                         type: "time",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
-                         required: true %></div>
-
-              <% if f.object.errors[:end_date].any? %>
-                <p class="mt-1 text-sm text-red-500">End date <%= f.object.errors[:end_date].join(", ") %></p>
-              <% end %>
-            </div>
-
-            <div class="rounded-lg border border-gray-200 bg-white p-3">
-              <h3 class="mb-2 font-medium">Registration closed</h3>
-
-              <div class="mb-2">
-                <label class="mb-0.5 block text-xs text-gray-600">Date</label>
-
-                <%= f.text_field :registration_close_date_date,
-                         type: "date",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
+                <% if f.object.errors[:start_date].any? %>
+                  <p class="mt-1 text-sm text-red-500">Start date <%= f.object.errors[:start_date].join(", ") %></p>
+                <% end %>
               </div>
 
-              <div><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :registration_close_date_time,
-                         type: "time",
-                         class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %></div>
+              <div class="rounded-lg border border-gray-200 bg-white p-3">
+                <h3 class="mb-2 font-medium">End <abbr title="required">*</abbr></h3>
 
-              <% if f.object.errors[:registration_close_date].any? %>
-                <p class="mt-1 text-sm text-red-500">Registration close date <%= f.object.errors[:registration_close_date].join(", ") %></p>
-              <% end %>
+                <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :end_date_date,
+                           type: "date",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+                           required: true %></div>
+                <div class="group-has-checked/daily:hidden"><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :end_date_time,
+                           type: "time",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
+                           required: true %></div>
+                <p class="hidden text-xs text-gray-500 group-has-checked/daily:block">Time set per day below.</p>
+
+                <% if f.object.errors[:end_date].any? %>
+                  <p class="mt-1 text-sm text-red-500">End date <%= f.object.errors[:end_date].join(", ") %></p>
+                <% end %>
+              </div>
+
+              <div class="rounded-lg border border-gray-200 bg-white p-3">
+                <h3 class="mb-2 font-medium">Registration closed</h3>
+
+                <div class="mb-2">
+                  <label class="mb-0.5 block text-xs text-gray-600">Date</label>
+
+                  <%= f.text_field :registration_close_date_date,
+                           type: "date",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
+                </div>
+
+                <div><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :registration_close_date_time,
+                           type: "time",
+                           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %></div>
+
+                <% if f.object.errors[:registration_close_date].any? %>
+                  <p class="mt-1 text-sm text-red-500">Registration close date <%= f.object.errors[:registration_close_date].join(", ") %></p>
+                <% end %>
+              </div>
             </div>
+
+            <%= render "events/daily_times_fields", f: f if f.object.multi_day? %>
           </div>
 
           <div>
@@ -279,7 +285,7 @@
 
             <%= f.input :autoshow_pre_date_text, as: :boolean, label: ("Pre-date text" + (@event.pre_date_text.present? ? " <span class='text-gray-400 font-normal'>#{h @event.pre_date_text}</span>" : "")).html_safe %>
             <%= f.input :autoshow_date, as: :boolean, label: ("Date <span class='text-gray-400 font-normal'>" + (@event.start_date.present? ? @event.start_date.in_time_zone(tz).strftime("%A, %B %-d, %Y") : Time.current.strftime("%A, %B %-d, %Y")) + "</span>").html_safe %>
-            <%= f.input :autoshow_time, as: :boolean, label: ("Time <span class='text-gray-400 font-normal'>" + (@event.start_date.present? && @event.end_date.present? ? @event.start_date.in_time_zone(tz).strftime("%-l:%M %P") + " – " + @event.end_date.in_time_zone(tz).strftime("%-l:%M %P") : "3:00 pm – 5:00 pm") + " " + tz_abbr + "</span>").html_safe %>
+            <%= f.input :autoshow_time, as: :boolean, label: ("Time <span class='text-gray-400 font-normal'>" + (@event.varying_daily_times? ? event_times_label(@event) : (@event.start_date.present? && @event.end_date.present? ? @event.start_date.in_time_zone(tz).strftime("%-l:%M %P") + " – " + @event.end_date.in_time_zone(tz).strftime("%-l:%M %P") : "3:00 pm – 5:00 pm") + " " + tz_abbr) + "</span>").html_safe %>
 
             <% cost_preview = @event.decorate.labelled_cost %>
             <%= f.input :autoshow_cost, as: :boolean, label: ("Cost <span class='text-gray-400 font-normal'>" + (cost_preview.present? ? h(cost_preview) : "&quot;Cost: $X&quot; or &quot;Free event&quot;") + "</span>").html_safe %>

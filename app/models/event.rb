@@ -53,6 +53,7 @@ class Event < ApplicationRecord
   has_many :topic_subscriptions, foreign_key: :interested_event_id, inverse_of: :interested_event, dependent: :nullify
   has_many :event_staffs, dependent: :destroy
   has_many :event_forms, dependent: :destroy
+  has_many :event_days, -> { order(:day_number) }, dependent: :destroy, inverse_of: :event
   has_many :discounts, dependent: :nullify
   has_many :registration_ticket_callouts, -> { ordered }, dependent: :destroy, inverse_of: :event
   # Block destroying an event that has submissions (registrations, scholarship
@@ -79,6 +80,7 @@ class Event < ApplicationRecord
 
   accepts_nested_attributes_for :event_staffs, allow_destroy: true,
     reject_if: proc { |attrs| attrs["person_id"].blank? }
+  accepts_nested_attributes_for :event_days
   accepts_nested_attributes_for :registration_ticket_callouts, allow_destroy: true,
     # Reject only blank *new* callouts; existing rows (with an id) must always
     # process so a control-only built-in row's hidden/position toggle persists even
@@ -90,6 +92,7 @@ class Event < ApplicationRecord
   before_destroy :prevent_destroy_with_allocations, prepend: true
   after_commit :build_public_registration_form, if: :public_registration_just_enabled?
   before_validation :merge_date_time_fields
+  before_validation :apply_custom_daily_times
 
   # Validations
   validates_presence_of :title, :start_date, :end_date
@@ -395,17 +398,20 @@ class Event < ApplicationRecord
     ends_on > starts_on + (day_count - 1)
   end
 
-  # A day's start datetime: that date at start_date's time-of-day, in the app zone.
-  # Every event day is assumed to start at the same time (the only time we have).
+  # A day's start datetime: that date at its own start time when the event sets
+  # times per day, otherwise at start_date's time-of-day, in the app zone.
   def daily_start_at(date)
-    combine_date_and_time(date, start_date)
+    combine_date_and_time(date, event_day_on(date)&.starts_at || start_date)
   end
 
-  # A day's scheduled end datetime: that date at end_date's time-of-day, in the app
-  # zone. Nil when no end time was entered (the form's End time is optional, so
-  # end_date lands at midnight) — there's no scheduled end to work from, and each
-  # caller decides what to do without one.
+  # A day's scheduled end datetime: that date at its own end time when the event
+  # sets times per day, otherwise at end_date's time-of-day, in the app zone. Nil
+  # when no end time was entered (end_date lands at midnight) — there's no scheduled
+  # end to work from, and each caller decides what to do without one.
   def daily_end_at(date)
+    day = event_day_on(date)
+    return combine_date_and_time(date, day.ends_at) if day
+
     source = end_date.presence || start_date
     return nil if source.blank?
 
@@ -413,6 +419,32 @@ class Event < ApplicationRecord
     return nil if time.hour.zero? && time.min.zero?
 
     combine_date_and_time(date, source)
+  end
+
+  attr_writer :custom_daily_times
+
+  # Whether this event's days run different hours, each kept as an EventDay.
+  def custom_daily_times?
+    return ActiveModel::Type::Boolean.new.cast(@custom_daily_times) unless @custom_daily_times.nil?
+
+    event_days.any?(&:persisted?)
+  end
+
+  # Whether the days' hours actually differ — when they don't, one time range
+  # describes the whole event.
+  def varying_daily_times?
+    return false unless custom_daily_times?
+
+    event_dates.map { |date| [ daily_start_at(date).strftime("%H:%M"), daily_end_at(date)&.strftime("%H:%M") ] }.uniq.size > 1
+  end
+
+  # One EventDay per event date for the edit form, building any day not yet set
+  # with the event's own start and end times.
+  def event_days_for_form
+    event_dates.each.with_index(1).map do |_date, number|
+      event_days.find { |day| day.day_number == number } ||
+        event_days.build(day_number: number, start_time: start_date_time, end_time: end_date_time)
+    end
   end
 
   # Whether a registrant may start a new sign-in right now: it's an event day and
@@ -646,6 +678,35 @@ class Event < ApplicationRecord
     merge_date_time(:ce_payment_due_deadline)
     merge_date_time(:ce_timesheet_closes_at)
     merge_date_time(:payment_due_deadline)
+  end
+
+  def event_day_on(date)
+    number = event_dates.index(date)&.succ
+    event_days.find { |day| day.day_number == number && day.persisted? } if number
+  end
+
+  # Places each submitted day on its date and makes day 1's start and the last
+  # day's end the event's own start and end, so listings and reminders match.
+  def apply_custom_daily_times
+    unless custom_daily_times? && multi_day?
+      event_days.each(&:mark_for_destruction)
+      return
+    end
+
+    dates = event_dates
+    event_days.each do |day|
+      date = dates[day.day_number - 1]
+      date ? day.place_on(date) : day.mark_for_destruction
+    end
+    sync_start_and_end_with_days
+  end
+
+  def sync_start_and_end_with_days
+    kept = event_days.reject(&:marked_for_destruction?)
+    first_day = kept.find { |day| day.day_number == 1 }
+    last_day = kept.find { |day| day.day_number == day_count }
+    self.start_date = first_day.starts_at if first_day&.starts_at
+    self.end_date = last_day.ends_at if last_day&.ends_at && !event_dates_truncated?
   end
 
   def merge_date_time(field)
