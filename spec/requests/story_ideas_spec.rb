@@ -65,6 +65,37 @@ RSpec.describe "/story_ideas", type: :request do
         expect(response.body).to include(story_idea_path(matching))
         expect(response.body).not_to include(story_idea_path(excluded))
       end
+
+      it "sorts the whole list by a column header, not just the current page" do
+        zebra = create(:story_idea, organization: create(:organization, name: "Zebra Arts"))
+        alpha = create(:story_idea, organization: create(:organization, name: "Alpha Arts"))
+
+        get story_ideas_url(sort: "organization", direction: "asc", number_of_items_per_page: 1)
+        expect(response.body).to include(story_idea_path(alpha))
+        expect(response.body).not_to include(story_idea_path(zebra))
+
+        get story_ideas_url(sort: "organization", direction: "desc", number_of_items_per_page: 1)
+        expect(response.body).to include(story_idea_path(zebra))
+        expect(response.body).not_to include(story_idea_path(alpha))
+      end
+
+      it "renders every sortable column without error" do
+        create(:story_idea)
+
+        StoryIdeasController::SORTABLE_COLUMNS.each do |column|
+          get story_ideas_url(sort: column, direction: "asc")
+          expect(response).to be_successful
+        end
+      end
+
+      it "shows a per-page dropdown that keeps the current filters and sort" do
+        get story_ideas_url(query: "festival", sort: "name", direction: "asc", number_of_items_per_page: 50)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_select("number_of_items_per_page", selected: "50")
+        expect(page).to have_field("query", type: :hidden, with: "festival")
+        expect(page).to have_field("sort", type: :hidden, with: "name")
+      end
     end
 
     describe "GET /show" do

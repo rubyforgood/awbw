@@ -1,4 +1,7 @@
 <%= form_tag(story_ideas_path, method: :get, class: "space-y-4", data: { controller: "collection" }) do %>
+  <%= hidden_field_tag :sort, params[:sort] if params[:sort].present? %>
+  <%= hidden_field_tag :direction, params[:direction] if params[:direction].present? %>
+  <%= hidden_field_tag :number_of_items_per_page, params[:number_of_items_per_page], id: nil if params[:number_of_items_per_page].present? %>
   <div class="mb-6 flex flex-col md:flex-row md:items-end md:gap-4">
     <!-- Search -->
     <%= render "shared/filter_text", param: :query, label: "Search", submit: true,
