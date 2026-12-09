@@ -1,0 +1,66 @@
+<% person = registration.registrant %>
+<% user = person.user %>
+<% if user.nil? %>
+  <% if (conflict = person_email_account_conflict(person)) %>
+    <%= link_to edit_person_path(person),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                title: "This email belongs to #{conflict.email}. Update the person's email, then create a user.",
+                data: { turbo_frame: "_top" } do %>
+      <i class="fa-solid fa-triangle-exclamation text-warning"></i> Email on another account
+    <% end %>
+  <% elsif person.preferred_email.blank? %>
+    <%= link_to "No email",
+                edit_person_path(person),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                data: { turbo_frame: "_top" } %>
+  <% elsif allowed_to?(:manage_account_access?, registration) %>
+    <%= link_to "Create user",
+                event_registration_account_path(registration),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                title: "Creates the Portal account and grants basic access. No email is sent.",
+                data: { turbo_method: :post, turbo_frame: "_top" } %>
+  <% else %>
+    <span class="text-xs text-gray-500">No account</span>
+  <% end %>
+<% elsif user.basic_revoked_at.present? %>
+  <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
+  <% if allowed_to?(:manage_account_access?, registration) %>
+    <%= link_to "Regrant basic",
+                event_registration_account_path(registration),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                title: "Restores this account's revoked basic access. No email is sent.",
+                data: { turbo_method: :patch, turbo_frame: "_top" } %>
+  <% end %>
+<% elsif !user.basic_access? %>
+  <% if allowed_to?(:manage_account_access?, registration) %>
+    <%= link_to "Give basic access",
+                event_registration_account_path(registration),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                title: "Grants basic Portal access to this account. No email is sent.",
+                data: { turbo_method: :post, turbo_frame: "_top" } %>
+  <% else %>
+    <span class="text-xs text-gray-500">No access</span>
+  <% end %>
+<% elsif registration.event.facilitator_training? && local_assigns.fetch(:welcome_sent_at, nil).blank? %>
+  <% if allowed_to?(:send_welcome?, registration) %>
+    <%= link_to "Send welcome",
+                event_registration_welcome_path(registration),
+                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
+                title: "Sends the welcome email. For live trainings, also comps the first year of membership.",
+                data: { turbo_method: :post, turbo_frame: "_top" } %>
+  <% else %>
+    <span class="text-xs text-gray-500">Not welcomed</span>
+  <% end %>
+<% else %>
+  <%= link_to edit_user_path(user),
+              title: account_access_title(registration,
+                                          welcome_sent_at: local_assigns.fetch(:welcome_sent_at, nil),
+                                          memberships: local_assigns.fetch(:memberships, [])),
+              class: "text-gray-300 hover:text-gray-500",
+              data: { turbo_frame: "_top" } do %>
+    <i class="fa fa-check-circle"></i>
+  <% end %>
+<% end %>
+<% if user&.unconfirmed_email.present? %>
+  <i class="fa-solid fa-triangle-exclamation text-warning" title="Email change pending: <%= user.unconfirmed_email %>"></i>
+<% end %>

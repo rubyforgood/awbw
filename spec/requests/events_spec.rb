@@ -2790,7 +2790,7 @@ RSpec.describe "Events", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include('data-controller="column-toggle"')
-        expect(response.body).to include("User account")
+        expect(response.body).to include("Account")
       end
 
       it "renders confirmed column header hidden by default" do
@@ -2812,20 +2812,20 @@ RSpec.describe "Events", type: :request do
       context "when registrant has a confirmed user without access" do
         let(:person) { create(:person, user: create(:user, :no_basic)) }
 
-        it "shows invite button" do
+        it "offers to give basic access" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Send invite")
+          expect(response.body).to include("Give basic access")
         end
       end
 
       context "when registrant has an unconfirmed user without access" do
         let(:person) { create(:person, user: create(:user, :unconfirmed, :no_basic)) }
 
-        it "shows invite button" do
+        it "offers to give basic access" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Send invite")
+          expect(response.body).to include("Give basic access")
         end
       end
 
@@ -3339,7 +3339,6 @@ RSpec.describe "Events", type: :request do
       expect(response.body).to include("Onboarding")
       expect(response.body).to include("Mailchimp")
       expect(response.body).to include("CMS")
-      expect(response.body).to include("Portal invite")
       expect(response.body).to include("License #")
       expect(response.body).to include("Event attendance")
       expect(response.body).to include("Onboard")

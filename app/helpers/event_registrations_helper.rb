@@ -12,6 +12,19 @@ module EventRegistrationsHelper
 
   LOCKED_SECTION_NOTE = "These are no longer editable for transferred out registrations.".freeze
 
+  def account_access_title(registration, welcome_sent_at:, memberships: [])
+    event = registration.event
+    return "Portal access" unless event.facilitator_training?
+
+    title = "Portal access complete"
+    title += " — welcome sent #{l(welcome_sent_at, format: :long)}" if welcome_sent_at.present?
+
+    membership = memberships.find { |m| m.start_date <= Date.current && m.end_date >= Date.current } ||
+                 memberships.max_by(&:end_date)
+    title += "; membership started" if !event.on_demand? && membership
+    title
+  end
+
   # Wraps a locked edit-form section in a disabled <fieldset> so its inputs can't be
   # changed or submitted, dimming it as a visual cue. Out-links (Edit scholarship,
   # View allocations…) stay clickable — a <fieldset disabled> only disables form

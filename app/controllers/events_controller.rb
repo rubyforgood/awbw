@@ -247,7 +247,7 @@ class EventsController < ApplicationController
     registrant_includes = [ { user: :roles }, { avatar_attachment: :blob } ]
     registrant_includes += [ :contact_methods, { affiliations: :organization } ] if request.format.csv?
     scope = @event.event_registrations
-      .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
+      .includes(:event, :comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
       .joins(:registrant)
     scope = scope.keyword(params[:keyword]) if params[:keyword].present?
     scope = scope.payment_status(params[:payment_status]) if params[:payment_status].present?
@@ -293,6 +293,21 @@ class EventsController < ApplicationController
     end
     if params[:readiness].in?(%w[ not_ready ready survey_pending certificate_due completed ])
       @event_registrations.select! { |r| @readiness[r.id].status.to_s == params[:readiness] }
+    end
+
+    @welcome_sent_at_by_registration = {}
+    @memberships_by_person = {}
+    if @event.facilitator_training? && @event_registrations.any?
+      @welcome_sent_at_by_registration = Notification
+        .where(noticeable_type: "EventRegistration",
+               noticeable_id: @event_registrations.map(&:id),
+               kind: "welcome_instructions")
+        .group(:noticeable_id)
+        .maximum(:created_at)
+      @memberships_by_person = Membership
+        .where(person_id: @event_registrations.map(&:registrant_id))
+        .order(:start_date)
+        .group_by(&:person_id)
     end
 
     @survey_completions = EventSurveyCompletions.new(@event, @event_registrations.map(&:registrant_id))

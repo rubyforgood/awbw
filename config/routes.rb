@@ -179,6 +179,8 @@ Rails.application.routes.draw do
       patch :update_attendance
       patch :toggle_post_survey
     end
+    resource :account, only: %i[create update], controller: "event_registrations/accounts"
+    resource :welcome, only: :create, controller: "event_registrations/welcomes"
     resources :comments, only: [ :create, :update ]
   end
   resources :topic_subscriptions, except: [ :show ] do

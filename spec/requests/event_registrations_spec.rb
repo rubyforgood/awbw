@@ -657,6 +657,68 @@ RSpec.describe "EventRegistrations", type: :request do
       end
     end
 
+    describe "account actions from the registrants page" do
+      let(:student) { create(:person, :without_user, email: "student@example.com") }
+      let!(:registration) { create(:event_registration, event: event, registrant: student) }
+
+      it "creates the user and grants basic without sending an email" do
+        expect {
+          post event_registration_account_path(registration)
+        }.to change { student.reload.user }.from(nil)
+          .and change(PasswordlessToken, :count).by(0)
+
+        expect(student.user.basic_access?).to be(true)
+        expect(flash[:notice]).to include("Portal access granted")
+      end
+
+      it "regrants basic access to a revoked account" do
+        person = create(:person, :without_access, email: "revoked@example.com")
+        AccountRoles.grant!(person.user, :basic)
+        AccountRoles.end!(person.user, :basic, reason: "revoked")
+        revoked_registration = create(:event_registration, event: event, registrant: person)
+
+        patch event_registration_account_path(revoked_registration)
+
+        expect(person.reload.user.basic_access?).to be(true)
+        expect(flash[:notice]).to include("restored")
+      end
+
+      context "on a facilitator training" do
+        let(:event) { create(:event, facilitator_training: true) }
+
+        it "sends the welcome and comps the first year of membership" do
+          expect {
+            post event_registration_welcome_path(registration)
+          }.to have_enqueued_mail(WelcomeMailer, :training)
+            .and change { student.reload.memberships.count }.by(1)
+
+          expect(flash[:notice]).to include("Welcome email sent")
+        end
+
+        it "refuses a revoked account" do
+          person = create(:person, :without_access, email: "revoked-student@example.com")
+          AccountRoles.grant!(person.user, :basic)
+          AccountRoles.end!(person.user, :basic, reason: "revoked")
+          revoked_registration = create(:event_registration, event: event, registrant: person)
+
+          expect {
+            post event_registration_welcome_path(revoked_registration)
+          }.not_to have_enqueued_mail(WelcomeMailer, :training)
+
+          expect(flash[:alert]).to include("revoked")
+        end
+      end
+
+      it "is admin-only" do
+        sign_in regular_user
+
+        post event_registration_account_path(registration)
+
+        expect(response).to redirect_to(root_path)
+        expect(student.reload.user).to be_nil
+      end
+    end
+
     describe "GET /event_registrations/:id/edit" do
       def changes_link_dates
         Nokogiri::HTML(response.body).css("a[href*='/changes'] span.text-xs.font-normal").map(&:text)
