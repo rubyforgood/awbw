@@ -44,7 +44,7 @@ class UsersController < ApplicationController
 
   def show
     authorize! @user
-    @user = User.find(params[:id]).decorate
+    @user = User.includes(:roles).find(params[:id]).decorate
 
     if turbo_frame_request? && params[:section] == "account_activity"
       @account_events = account_events_for(@user, search: params[:search], by_user_id: params[:by_user_id])

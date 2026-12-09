@@ -310,6 +310,14 @@ class EventsController < ApplicationController
         .group_by(&:person_id)
     end
 
+    people_without_user = @event_registrations.map(&:registrant).select { |person| person.user.nil? }
+    conflict_emails = people_without_user.filter_map { |person| person.preferred_email.to_s.strip.downcase.presence }.uniq
+    users_by_email = User.where(email: conflict_emails).index_by(&:email)
+    @email_conflicts_by_person_id = people_without_user.each_with_object({}) do |person, conflicts|
+      user = users_by_email[person.preferred_email.to_s.strip.downcase]
+      conflicts[person.id] = user if user && user.person_id != person.id
+    end
+
     @survey_completions = EventSurveyCompletions.new(@event, @event_registrations.map(&:registrant_id))
 
     emails = @event_registrations.map { |r| r.registrant.preferred_email&.downcase }.compact

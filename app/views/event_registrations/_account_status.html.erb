@@ -1,8 +1,8 @@
-<%# locals: (registration:, welcome_sent_at: nil, memberships: []) %>
+<%# locals: (registration:, welcome_sent_at: nil, memberships: [], email_conflict: nil) %>
 <% person = registration.registrant %>
 <% user = person.user %>
 <% if user.nil? %>
-  <% if (conflict = person_email_account_conflict(person)) %>
+  <% if (conflict = email_conflict) %>
     <%= link_to edit_person_path(person),
                 class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
                 title: "This email belongs to #{conflict.email}. Update the person's email, then create a user.",

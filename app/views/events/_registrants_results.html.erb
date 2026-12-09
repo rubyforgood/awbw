@@ -423,7 +423,8 @@
                   <%= render "event_registrations/account_status",
                         registration: registration,
                         welcome_sent_at: @welcome_sent_at_by_registration&.[](registration.id),
-                        memberships: @memberships_by_person&.[](registration.registrant_id) || [] %>
+                        memberships: @memberships_by_person&.[](registration.registrant_id) || [],
+                        email_conflict: @email_conflicts_by_person_id&.[](registration.registrant_id) %>
                 </td>
 
                 <td class="px-2 py-2 text-center text-sm text-nowrap" data-column-toggle-col="attendance" data-sort-value="<%= registration.status %>"><%= render "event_registrations/attendance_status_badge", registration: registration, return_to: "registrants" %></td>

@@ -366,7 +366,7 @@ class EventRegistrationsController < ApplicationController
   end
 
   def confirm
-    @event_registration = EventRegistration.includes(registrant: :user, event: :location).find(params[:id])
+    @event_registration = EventRegistration.includes(registrant: [ user: :roles ], event: :location).find(params[:id])
     authorize! @event_registration, to: :confirm?
     @person = @event_registration.registrant
     @user = @person.user
@@ -631,7 +631,7 @@ class EventRegistrationsController < ApplicationController
   end
 
   def set_event_registration
-    @event_registration = EventRegistration.includes({ registrant: [ :user, { affiliations: :organization } ] }, { event: [ :location, :event_forms ] }, :organizations, comments: [ :created_by, :updated_by ]).find(params[:id])
+    @event_registration = EventRegistration.includes({ registrant: [ { user: :roles }, { affiliations: :organization } ] }, { event: [ :location, :event_forms ] }, :organizations, comments: [ :created_by, :updated_by ]).find(params[:id])
   end
 
   # Back to the report in read mode, scrolled to the day cell that was edited, keeping
