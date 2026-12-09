@@ -2830,7 +2830,7 @@ RSpec.describe "Events", type: :request do
       end
 
       context "when registrant has no user" do
-        let(:person) { create(:person, user: nil) }
+        let(:person) { create(:person, user: nil, email: "no-user@example.com") }
 
         it "shows create user link" do
           get registrants_event_path(event)
