@@ -65,6 +65,16 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(response.body).to include("Check your email")
     end
 
+    it "offers to keep the session signed in on the confirm page" do
+      token = PasswordlessToken.issue!(user: user)
+
+      get confirm_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response).to be_successful
+      expect(response.body).to include("Keep me signed in on this device")
+      expect(response.body).to include("Don't check this on a shared or public device.")
+    end
+
     it "redirects the waiting page once the session is signed in" do
       token = PasswordlessToken.issue!(user: user)
       user.update!(confirmed_at: Time.current)
@@ -101,6 +111,23 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(controller.current_user).to eq(user)
       expect(token.reload.claimed_at).to be_present
       expect(user.reload.confirmed_at).to be_present
+    end
+
+    it "remembers the session for 30 days when the user opts in" do
+      token = PasswordlessToken.issue!(user: user)
+
+      patch submit_passwordless_token_path(identifier: token.identifier, token: token.token),
+            params: { remember_me: "1" }
+
+      expect(response.cookies["remember_user_token"]).to be_present
+    end
+
+    it "does not remember the session by default" do
+      token = PasswordlessToken.issue!(user: user)
+
+      patch submit_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      expect(response.cookies["remember_user_token"]).to be_nil
     end
 
     it "rejects a wrong token" do
