@@ -39,7 +39,7 @@ class Organization < ApplicationRecord
   def communications_email
     email
   end
-  has_many :reports
+  has_many :workshop_monthly_reports
   has_many :workshop_logs
   has_many :stories
   has_many :community_news

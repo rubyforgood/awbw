@@ -9,7 +9,7 @@ RSpec.describe "Events::BulkInvites", type: :request do
   end
   let!(:has_account) do
     create(:event_registration, event: event,
-      registrant: create(:person, first_name: "Existing", last_name: "Two"))
+      registrant: create(:person, :invited, first_name: "Existing", last_name: "Two"))
   end
   let!(:welcomed) do
     create(:event_registration, event: event,

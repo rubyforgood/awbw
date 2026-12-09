@@ -31,6 +31,7 @@ drive the archive pages' links.
 | `resources.filemaker_code` | none | `RecordID` of the source quotation, e.g. `Q10215` | resource form (editable, no archive link) |
 | `addresses.filemaker_code` | `fm_addresses` | `AddrsID`, e.g. `1234` | `fm_archives#show` links back to the address's person or org |
 | `contact_methods.filemaker_code` | `fm_phone_numbers` | `PhoneID`, e.g. `5678` | `fm_archives#show` links back to the phone's person or org |
+| `grant_periods.filemaker_code` | `fm_fundings` | `RecordID`, e.g. `F1581` — FileMaker has no grant record; each funding row is one round | `filemaker_code_hint` on grant period form; links on the grant's period cards |
 
 - **Organization → Project, or → Organization.** An app `Organization` is usually one
   art program site, which is a FileMaker *Project*. FileMaker's own Organization row is

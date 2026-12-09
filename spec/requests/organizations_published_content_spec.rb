@@ -301,15 +301,15 @@ RSpec.describe "Organization profile published content", type: :request do
       expect(hidden_card).to have_text("Total participants: 6")
     end
 
-    it "lists ideas to admins only and monthly reports to members" do
+    it "lists ideas to admins only and workshop monthly reports to members" do
       create(:story_idea, organization: organization, workshop: create(:workshop, title: "Org Story Idea"))
       create(:workshop_idea, title: "Org Workshop Idea", author: facilitator)
       create(:workshop_variation_idea, organization: organization, name: "Org Variation Idea")
-      create(:monthly_report, organization: organization)
+      create(:workshop_monthly_report, organization: organization)
 
       sign_in member
       get organization_path(organization)
-      expect(submitted_card).to have_text("Monthly reports")
+      expect(submitted_card).to have_text("Workshop monthly reports")
       expect(submitted_card).to have_no_text("Org Story Idea")
       expect(submitted_card).to have_no_text("Org Workshop Idea")
       expect(submitted_card).to have_no_text("Org Variation Idea")

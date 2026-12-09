@@ -145,13 +145,11 @@ class WorkshopLogsController < ApplicationController
                           .distinct
                           .order(title: :asc)
 
-    # Build one blank quote if none exists
     @workshop_log.quotable_item_quotes.each do |qiq|
       qiq.build_quote unless qiq.quote
       qiq.quotable = @workshop_log
     end
 
-    # Always build at least one new blank quotable_item_quote
     if @workshop_log.quotable_item_quotes.empty?
       qiq = @workshop_log.quotable_item_quotes.build
       qiq.build_quote
@@ -201,9 +199,6 @@ class WorkshopLogsController < ApplicationController
       :workshop_id, :windows_type_id, :external_workshop_title,
       :author_id, :author_credit_preference,
       quotable_item_quotes_attributes: [
-        :id, :quotable_type, :quotable_id, :_destroy,
-        quote_attributes: [ :id, :body, :age, :workshop_id, :_destroy ] ],
-      all_quotable_item_quotes_attributes: [
         :id, :quotable_type, :quotable_id, :_destroy,
         quote_attributes: [ :id, :body, :age, :workshop_id, :_destroy ] ],
       report_form_field_answers_attributes: [ :id, :form_field_id, :answer_option_id,

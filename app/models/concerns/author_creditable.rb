@@ -71,7 +71,7 @@ module AuthorCreditable
     # of #author_person, for profile listings.
     #
     # The created_by fallback only matters on the select models that carry legacy,
-    # author-less rows (workshop variations, monthly reports, and older workshop
+    # author-less rows (workshop variations, workshop monthly reports, and older workshop
     # logs from before we set author on create). On models where author is always
     # populated, the fallback clause matches nothing and this is just authored_by.
     scope :credited_to_person, ->(person) {

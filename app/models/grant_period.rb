@@ -1,10 +1,15 @@
 class GrantPeriod < ApplicationRecord
+  include Communicable, FilemakerCoded
+  filemaker_archived_in FmFunding
+
   belongs_to :grant
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
   has_many :scholarships, dependent: :restrict_with_error
+  has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
+  accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
 
-  FORM_ATTRIBUTES = %i[id amount_dollars funds_received_on funds_allocation_deadline starts_on ends_on].freeze
+  FORM_ATTRIBUTES = %i[id amount_dollars funds_received_on funds_allocation_deadline starts_on ends_on filemaker_code].freeze
 
   before_validation :copy_grant_terms, on: :create
 
@@ -106,6 +111,10 @@ class GrantPeriod < ApplicationRecord
 
   def eligibility_criteria_list
     text_to_list(eligibility_criteria)
+  end
+
+  def communications_email
+    grant&.communications_email
   end
 
   def task_list

@@ -54,6 +54,18 @@ class FmFunding < ApplicationRecord
     "FunderID" => "fm_rolodexes"
   }.freeze
 
+  FIELD_GROUPS = {
+    "Funding" => %w[NameTemp FunderID Purpose Status Active Category GrantType Source],
+    "Scope" => %w[ProgramScope GeographicScope ScopeGranted],
+    "Amounts & budget" => %w[RequestAmount AmountGranted NonAllocated GeneralBudget SupplyBudget ExhibitBudget
+                             TrainingsBudgeted CostPerTraining],
+    "Dates" => %w[StartDate EndDate Month KeyYearOverride],
+    "Application" => %w[Submission DateReq SubmissionDate TargetDeadline FirmDeadline NotificationDate NotifyDateEst],
+    "Reporting" => %w[ReportDueDate ReportDescription ReportIn DateReportSent ReconciliationDue],
+    "Notes" => %w[Notes],
+    "Record keeping" => [ "RecordID", "EnteredBy", "Date Entered", "ModifiedBy", "DateModified" ]
+  }.freeze
+
   HAS_MANY = {
     "fm_allocations" => { via: "FundingRecID", label: "Allocations" },
     "fm_program_sponsorships" => { via: "FundingID", label: "Program Sponsorships" },

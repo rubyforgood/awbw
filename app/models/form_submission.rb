@@ -272,13 +272,25 @@ class FormSubmission < ApplicationRecord
   def persist_answer(field, raw_value)
     return persist_per_resource_answers(field, raw_value) if field.per_resource?
 
-    record = form_answers.find_or_initialize_by(form_field: field)
+    record = loaded_answer(form_field_id: field.id) || form_answers.build(form_field: field)
     record.question_name_when_answered = field.name
 
     if field.file_upload?
       attach_uploaded_file(record, raw_value)
     else
       record.update!(submitted_answer: answer_text(raw_value))
+    end
+  end
+
+  # Persist a posted form's answers, keyed by field id. The fields and existing answers
+  # load once, so a long form costs no lookup per question on a busy database.
+  def persist_answers(posted, skip_identifiers: [])
+    fields = form.form_fields.index_by { |field| field.id.to_s }
+    posted.each do |field_id, raw_value|
+      field = fields[field_id.to_s]
+      next if field.nil? || field.group_header? || field.field_identifier.in?(skip_identifiers)
+
+      persist_answer(field, raw_value)
     end
   end
 
@@ -473,9 +485,15 @@ class FormSubmission < ApplicationRecord
       raw_value = values[resource.id.to_s]
       next if raw_value.nil?
 
-      form_answers.find_or_initialize_by(form_field: nil, question_name_when_answered: field.per_resource_question(resource))
-        .update!(submitted_answer: answer_text(raw_value))
+      question = field.per_resource_question(resource)
+      record = loaded_answer(form_field_id: nil, question_name_when_answered: question) ||
+        form_answers.build(question_name_when_answered: question)
+      record.update!(submitted_answer: answer_text(raw_value))
     end
+  end
+
+  def loaded_answer(**attributes)
+    form_answers.detect { |answer| attributes.all? { |name, value| answer[name] == value } }
   end
 
   def answer_text(raw_value)

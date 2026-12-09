@@ -1,0 +1,8 @@
+name: "See who filled in a form submission for someone else"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-07
+summary: >-
+  A submission now shows a blue, admin-only "Created by" line when a signed-in person
+  filled it in for someone else, so you can tell staff-entered submissions apart.
+action_path: /form_submissions

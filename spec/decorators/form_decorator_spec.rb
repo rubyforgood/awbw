@@ -11,11 +11,11 @@ RSpec.describe FormDecorator do
       expect(form.answers_label).to eq("View workshop logs")
     end
 
-    it "links a monthly-report template to its filtered monthly reports index" do
+    it "links a workshop monthly report template to its filtered workshop monthly reports index" do
       builder = create(:form_builder, name: "Adult Monthly Report")
       form = create(:form, owner: builder).decorate
-      expect(form.answers_path).to eq(monthly_reports_path(form_builder_id: builder.id))
-      expect(form.answers_label).to eq("View monthly reports")
+      expect(form.answers_path).to eq(workshop_monthly_reports_path(form_builder_id: builder.id))
+      expect(form.answers_label).to eq("View workshop monthly reports")
     end
 
     it "falls back to the form results rollup for a non-report owner" do

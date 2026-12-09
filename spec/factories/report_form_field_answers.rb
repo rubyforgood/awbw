@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :report_form_field_answer do
-    association :report
+    association :workshop_monthly_report
     association :form_field
     association :answer_option
 

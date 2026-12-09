@@ -43,8 +43,6 @@ class Notification < ApplicationRecord
     story_promoted
     story_promoted_fyi
     story_shared_with_funder
-    report_submitted
-    report_submitted_fyi
     workshop_log_submitted
     workshop_log_submitted_fyi
 
@@ -93,18 +91,19 @@ class Notification < ApplicationRecord
     EventRegistration
     FormSubmission
     Grant
+    GrantPeriod
     Membership
     Payment
     Person
     ProfileChangeRequest
-    Report
     Scholarship
     Story
     StoryIdea
     TopicSubscription
     User
-    WorkshopLog
     WorkshopIdea
+    WorkshopLog
+    WorkshopMonthlyReport
     WorkshopVariation
     WorkshopVariationIdea
   ].freeze

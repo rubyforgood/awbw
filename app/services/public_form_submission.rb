@@ -4,7 +4,7 @@
 # otherwise the respondent is find-or-created as a Person from the form's
 # name/email answers. Only a form set to anonymous (Form#anonymous?) accepts a
 # submission without all three, recording it with person: nil — logged in or not.
-# Answers persist via FormSubmission#persist_answer.
+# Answers persist via FormSubmission#persist_answers.
 class PublicFormSubmission
   Result = Struct.new(:success?, :form_submission, :person, :errors, keyword_init: true)
 
@@ -48,7 +48,7 @@ class PublicFormSubmission
       # Answers first: the agreement linking core reads the submitted org off
       # them, and a rejected answer (too long, unreadable upload) then aborts
       # before any of the person's own records have been written.
-      save_form_answers(submission)
+      submission.persist_answers(@form_params, skip_identifiers: [ "confirm_email" ])
 
       if person
         record_news_subscription(person)
@@ -211,16 +211,6 @@ class PublicFormSubmission
     return unless Array(field_value("communication_consent")).any? { |value| value.to_s.strip.present? }
 
     NewsSubscriptionCapture.call(person: person, source: "#{@form.display_name} (public form)")
-  end
-
-  def save_form_answers(submission)
-    @form_params.each do |field_id, raw_value|
-      field = @form.form_fields.find_by(id: field_id)
-      next unless field
-      next if field.group_header? || field.field_identifier == "confirm_email"
-
-      submission.persist_answer(field, raw_value)
-    end
   end
 
   # A confirmation to the submitter and an FYI to the AWBW team, mirroring the

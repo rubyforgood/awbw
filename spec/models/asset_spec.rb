@@ -5,7 +5,6 @@ RSpec.describe Asset do
 
   describe "associations" do
     it { should belong_to(:owner).optional } # Polymorphic
-    it { should belong_to(:report).optional } # Assuming report can be optional
   end
 
   describe "validations" do

@@ -218,16 +218,6 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
   end
 
-  describe "#report_submitted_fyi" do
-    let(:notification) { create(:notification, kind: :report_submitted_fyi) }
-
-    it "renders without raising" do
-      expect {
-        NotificationMailer.report_submitted_fyi(notification).deliver_now
-      }.not_to raise_error
-    end
-  end
-
   describe "#idea_submitted" do
     let(:co_author) { create(:person, first_name: "Rosa") }
     let(:story_idea) { create(:story_idea, co_author: co_author, author: create(:person)) }

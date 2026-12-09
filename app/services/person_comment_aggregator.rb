@@ -1,16 +1,15 @@
 # Gathers every comment connected to a person into a single newest-first feed —
 # their own profile comments plus the comments left on the records that hang off
 # them: affiliations, event registrations, scholarships, CE registrations, form
-# submissions, staff tags, monthly reports, workshop ideas/logs/variations/variation
+# submissions, staff tags, workshop monthly reports, workshop ideas/logs/variations/variation
 # ideas, the stories and story ideas they're credited on, the grants they fund, the
 # payments they're on (as payer or additional designation), and their login account.
 # Returns one ActiveRecord::Relation of Comment so callers can filter, paginate, and
 # preload uniformly.
 class PersonCommentAggregator
   # commentable_type => class, in the order sources are surfaced. Kept as strings
-  # so the query never has to instantiate the classes. "Report" keys MonthlyReport
-  # comments — STI stores the base class name.
-  SOURCE_TYPES = %w[ Person Affiliation EventRegistration Scholarship ContinuingEducationRegistration TopicSubscription FormSubmission StaffTagging Report WorkshopIdea WorkshopLog WorkshopVariation WorkshopVariationIdea Story StoryIdea Grant Payment User ].freeze
+  # so the query never has to instantiate the classes.
+  SOURCE_TYPES = %w[ Person Affiliation EventRegistration Scholarship ContinuingEducationRegistration TopicSubscription FormSubmission StaffTagging WorkshopIdea WorkshopLog WorkshopMonthlyReport WorkshopVariation WorkshopVariationIdea Story StoryIdea Grant Payment User ].freeze
 
   def initialize(person)
     @person = person
@@ -34,9 +33,9 @@ class PersonCommentAggregator
       "TopicSubscription" => topic_subscription_ids,
       "FormSubmission" => form_submission_ids,
       "StaffTagging" => staff_tagging_ids,
-      "Report" => monthly_report_ids,
       "WorkshopIdea" => workshop_idea_ids,
       "WorkshopLog" => workshop_log_ids,
+      "WorkshopMonthlyReport" => workshop_monthly_report_ids,
       "WorkshopVariation" => workshop_variation_ids,
       "WorkshopVariationIdea" => workshop_variation_idea_ids,
       "Story" => story_ids,
@@ -79,8 +78,8 @@ class PersonCommentAggregator
     person.staff_taggings.ids
   end
 
-  def monthly_report_ids
-    PersonCreditedRecords.monthly_reports(person).ids
+  def workshop_monthly_report_ids
+    PersonCreditedRecords.workshop_monthly_reports(person).ids
   end
 
   def workshop_idea_ids

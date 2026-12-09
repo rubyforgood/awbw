@@ -75,6 +75,23 @@ RSpec.describe "Person profile admin-only details", type: :request do
     end
   end
 
+  it "shows an admin the date of death" do
+    person.update!(deceased: true, deceased_on: Date.new(2026, 11, 2))
+    sign_in admin
+    get person_path(person)
+    expect(response.body).to include("Nov 2, 2026")
+  end
+
+  it "lets an admin mark the person deceased from the edit form" do
+    sign_in admin
+    get edit_person_path(person)
+    expect(response.body).to include("Date of death")
+
+    patch person_path(person), params: { person: { deceased: "1", deceased_on: "2026-11-02" } }
+    expect(person.reload).to be_deceased
+    expect(owner_user.reload).to be_access_locked
+  end
+
   it "renders the comments & communications frame without error for an admin" do
     sign_in admin
     get comments_and_communications_path(person_id: person.id),

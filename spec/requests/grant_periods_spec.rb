@@ -78,6 +78,30 @@ RSpec.describe "/grant_periods", type: :request do
       expect(response.body).to include("1 grant period")
     end
 
+    it "sorts undated periods to the top or bottom across every page" do
+      grant
+      12.times { |i| create(:grant_period, grant:, funds_received_on: Date.new(2020, 1, 1) + i.days) }
+      create(:grant_period, grant:, funds_received_on: nil, amount_cents: 123_456)
+
+      get grant_periods_url(sort: "received", direction: "asc"), headers: frame
+      expect(response.body).to include("$1,234.56", "Jan 1, 2020")
+      expect(response.body).not_to include("Jan 10, 2026")
+
+      get grant_periods_url(sort: "received", direction: "desc"), headers: frame
+      expect(response.body).to include("Jan 10, 2026")
+      expect(response.body).not_to include("$1,234.56", "Jan 1, 2020")
+    end
+
+    it "sorts by every column header" do
+      create(:scholarship, grant:)
+
+      GrantPeriodsController::SORTS.each_key do |sort|
+        get grant_periods_url(sort:, direction: "asc"), headers: frame
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Annual Fund", CGI.escapeHTML(grant_periods_path(sort:, direction: "desc")))
+      end
+    end
+
     it "is admin-only" do
       sign_in create(:user)
       get grant_periods_url
@@ -200,6 +224,32 @@ RSpec.describe "/grant_periods", type: :request do
 
       expect(period.reload.amount_cents).to eq(90_000)
       expect(response).to redirect_to(grant_url(grant))
+    end
+
+    it "saves the period's FileMaker code" do
+      period = grant.grant_periods.first
+      patch grant_period_url(period), params: { grant_period: { filemaker_code: " F1581 ", starts_on: "2026-01-01", ends_on: "2026-12-31" } }
+
+      expect(period.reload.filemaker_code).to eq("F1581")
+    end
+  end
+
+  describe "comments and communications" do
+    it "shows the comments and communications section on the edit page" do
+      period = grant.grant_periods.first
+      period.comments.create!(body: "Overage top-up from the funder")
+
+      get edit_grant_period_url(period)
+
+      expect(response.body).to include("Overage top-up from the funder")
+    end
+
+    it "saves a new comment on the period" do
+      period = grant.grant_periods.first
+      patch grant_period_url(period), params: { grant_period: { starts_on: "2026-01-01", ends_on: "2026-12-31",
+                                                                comments_attributes: { "0" => { topic: "Note", body: "Year 3 of 3" } } } }
+
+      expect(period.comments.sole).to have_attributes(body: "Year 3 of 3", created_by: admin)
     end
   end
 

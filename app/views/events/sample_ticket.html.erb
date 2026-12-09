@@ -2,8 +2,8 @@
 <%# Eyebrow returns the admin to wherever they opened the preview from — the
     Forms menu (shared by the dashboard and registrants page) passes the origin
     via return_to. Default to the dashboard when the origin is absent/unknown. %>
-<% case params[:return_to]
-   when "registrants" %>
+<% case params[:return_to] %>
+<% when "registrants" %>
   <% back_label = "← Registrants" %>
   <% back_path = registrants_event_path(@event) %>
 <% when "edit_callouts" %>

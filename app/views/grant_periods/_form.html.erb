@@ -28,6 +28,9 @@
                     input_html: { rows: 4, class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" } %>
       </div>
     <% end %>
+
+    <%= render "shared/comments_and_communications", f: f,
+               view_all_person: (grant&.funder if grant&.funder.is_a?(Person)) %>
   </div>
 
   <div class="action-buttons mt-8 flex justify-center gap-3">

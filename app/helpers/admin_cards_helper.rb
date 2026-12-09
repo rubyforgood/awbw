@@ -110,7 +110,7 @@ module AdminCardsHelper
       custom_card("Professional licenses", professional_licenses_path, icon: "🪪", color: :sky, intensity: 100),
       custom_card("Form submissions", form_submissions_path, icon: "📨", color: :sky, intensity: 100),
       custom_card("Form answers", form_answers_path, icon: "✅", color: :sky, intensity: 100),
-      custom_card("Monthly reports", monthly_reports_path, icon: "📈", color: :sky, intensity: 100),
+      custom_card("Workshop monthly reports", workshop_monthly_reports_path, icon: "📈", color: :sky, intensity: 100),
       custom_card("Payments", payments_path, icon: "💳", color: :sky, intensity: 100),
       custom_card("Bookmarks", bookmarks_path, icon: "🔖", color: :sky, intensity: 100),
       custom_card("CE registrations", continuing_education_registrations_path, icon: "📜", color: :sky, intensity: 100),

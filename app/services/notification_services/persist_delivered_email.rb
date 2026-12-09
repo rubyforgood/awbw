@@ -11,6 +11,7 @@ module NotificationServices
 
     def call
       return if @notification.delivered_at.present?
+      return record_suppressed if DeceasedRecipientFilter.blocked?(@notification.recipient_email)
 
       html, text = extract_bodies
       inline_attachments!(html)
@@ -24,6 +25,14 @@ module NotificationServices
     end
 
     private
+
+    def record_suppressed
+      @notification.update!(
+        error_message: DeceasedRecipientFilter::SUPPRESSED_MESSAGE,
+        error_class: DeceasedRecipientFilter.name,
+        error_at: Time.zone.now
+      )
+    end
 
     def extract_bodies
       if @mail.multipart?

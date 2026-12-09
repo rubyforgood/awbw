@@ -32,6 +32,13 @@ RSpec.describe PersonHelper, type: :helper do
       expect(helper.person_name(person)).to eq("Jane Doe")
     end
 
+    it "notes a death to a viewer allowed to see the full name" do
+      person.deceased = true
+      allow(helper).to receive(:allowed_to?).with(:full_name?, person).and_return(true)
+
+      expect(helper.person_name(person)).to eq("Jane Doe (deceased)")
+    end
+
     it "shows the preferred name to anyone else" do
       allow(helper).to receive(:allowed_to?).with(:full_name?, person).and_return(false)
 
@@ -92,6 +99,21 @@ RSpec.describe PersonHelper, type: :helper do
 
       it "omits the warning" do
         expect(helper.person_profile_button(person)).not_to include("fa-triangle-exclamation")
+      end
+    end
+
+    context "when an admin sees a deceased person" do
+      let(:unconfirmed) { nil }
+      let(:authorized) { true }
+
+      it "wraps the name so (deceased) stays visible" do
+        person.update!(deceased: true)
+        allow(helper).to receive(:allowed_to?).with(:full_name?, person).and_return(true)
+
+        html = helper.person_profile_button(person)
+
+        expect(html).to include("#{person.full_name} (deceased)")
+        expect(html).to include("break-words")
       end
     end
 

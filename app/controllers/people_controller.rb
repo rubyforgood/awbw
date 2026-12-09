@@ -4,7 +4,7 @@ class PeopleController < ApplicationController
 
   # The profile's "Submitted content" sections — private to the person and admins,
   # not part of the public profile even after profile viewing opens up.
-  PRIVATE_SECTIONS = %w[ workshop_ideas story_ideas workshop_variation_ideas workshop_logs monthly_reports ].freeze
+  PRIVATE_SECTIONS = %w[ workshop_ideas story_ideas workshop_variation_ideas workshop_logs workshop_monthly_reports ].freeze
   SECTION_SHARE_FLAGS = {
     "affiliations" => :profile_show_affiliations,
     "workshops" => :profile_show_workshops,
@@ -119,9 +119,9 @@ class PeopleController < ApplicationController
       when "workshop_logs"
         @workshop_logs = WorkshopLog.credited_to_person(@person).includes(:workshop, :windows_type, :quotable_item_quotes, :gallery_assets).order(workshop_held_on: :desc, created_at: :desc)
         render partial: "people/sections/workshop_logs", locals: { person: @person, workshop_logs: @workshop_logs }
-      when "monthly_reports"
-        @monthly_reports = MonthlyReport.credited_to_person(@person).order(Arel.sql("COALESCE(reports.date, reports.created_at) DESC")).paginate(page: params[:page], per_page: per_page)
-        render partial: "people/sections/monthly_reports", locals: { person: @person, monthly_reports: @monthly_reports }
+      when "workshop_monthly_reports"
+        @workshop_monthly_reports = WorkshopMonthlyReport.credited_to_person(@person).order(Arel.sql("COALESCE(workshop_monthly_reports.date, workshop_monthly_reports.created_at) DESC")).paginate(page: params[:page], per_page: per_page)
+        render partial: "people/sections/workshop_monthly_reports", locals: { person: @person, workshop_monthly_reports: @workshop_monthly_reports }
       when "workshop_variation_ideas"
         @workshop_variation_ideas = WorkshopVariationIdea.credited_to_person(@person).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/workshop_variation_ideas", locals: { person: @person, workshop_variation_ideas: @workshop_variation_ideas }
@@ -453,7 +453,9 @@ class PeopleController < ApplicationController
           keep.notes = notes
         end
         email_type_fills(keep, delete).each { |column, fill| keep[column] = fill[:type] }
-        if (name = other_first_name_fallback(keep, delete))
+        if (name = duplicate_first_name_order(keep, delete))
+          keep.assign_attributes(first_name: name, legal_first_name: keep.first_name)
+        elsif (name = other_first_name_fallback(keep, delete))
           keep.legal_first_name = name
         end
         if (column = email_2_fallback(keep, delete))
@@ -552,18 +554,23 @@ class PeopleController < ApplicationController
     fields = held.each_with_object({}) do |(column, names), outcomes|
       outcomes[column] = { delete: :matches } if delete[column].present? && names.any? { |name| Person.same_name?(delete[column], name) }
     end
-    if (name = other_first_name_fallback(keep, delete))
+    if (name = duplicate_first_name_order(keep, delete))
+      fields["first_name"] = { keep: "becomes #{name}", delete: "becomes the keeper's first name" }
+      fields["legal_first_name"] = { keep: "becomes #{keep.first_name}", delete: "becomes the keeper's other first name" }
+    elsif (name = other_first_name_fallback(keep, delete))
       fields["first_name"] = { delete: "saved to Other first name" }
       fields["legal_first_name"] = { keep: "becomes #{name}" }
     end
-    fields.merge(legal_first_name_merge_outcome(keep, delete))
+    fields
   end
 
-  def legal_first_name_merge_outcome(keep, delete)
-    return {} if keep.legal_first_name.present? || delete.legal_first_name.blank?
-    return {} if keep.legal_first_name_differs?(delete.legal_first_name)
+  # The duplicate already holds the keeper's first name as its other first name, so its order wins.
+  def duplicate_first_name_order(keep, delete)
+    name = delete.first_name.presence
+    return unless name && keep.legal_first_name_differs?(name) && keep.other_first_name_blank_or_same?
+    return unless delete.legal_first_name.present? && !keep.legal_first_name_differs?(delete.legal_first_name)
 
-    { "legal_first_name" => { delete: { text: "matches the keeper's first name, so it won't be kept. To keep both, change the keeper's first name.", loss: true } } }
+    name
   end
 
   # The duplicate's differing first name fills the keeper's open other first name, after

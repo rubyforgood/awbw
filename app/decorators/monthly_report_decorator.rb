@@ -1,2 +1,0 @@
-class MonthlyReportDecorator < ReportDecorator
-end

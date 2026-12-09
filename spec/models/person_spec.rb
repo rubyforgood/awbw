@@ -477,6 +477,15 @@ RSpec.describe Person, type: :model do
         expect(person.published?).to be false
       end
     end
+
+    context "when person is deceased" do
+      let(:person) { create(:person, profile_is_searchable: true, deceased: true) }
+      before { create(:affiliation, :facilitator, person: person, inactive: false, end_date: nil) }
+
+      it "returns false" do
+        expect(person.published?).to be false
+      end
+    end
   end
 
   describe ".with_active_facilitator_affiliations" do
@@ -512,6 +521,22 @@ RSpec.describe Person, type: :model do
     it "returns first and last name" do
       person = build(:person, first_name: "Jane", last_name: "Doe")
       expect(person.full_name).to eq("Jane Doe")
+    end
+  end
+
+  describe "#full_name_noting_deceased" do
+    it "adds (deceased) for a deceased person" do
+      expect(build(:person, first_name: "Jane", last_name: "Doe", deceased: true).full_name_noting_deceased).to eq("Jane Doe (deceased)")
+    end
+
+    it "is the plain full name otherwise" do
+      expect(build(:person, first_name: "Jane", last_name: "Doe").full_name_noting_deceased).to eq("Jane Doe")
+    end
+
+    it "labels admin search results" do
+      person = build(:person, first_name: "Jane", last_name: "Doe", email: "jane@example.com", deceased: true)
+
+      expect(person.remote_search_label[:label]).to eq("Jane Doe (deceased) (jane@example.com)")
     end
   end
 
@@ -1069,6 +1094,49 @@ RSpec.describe Person, type: :model do
 
     it "excludes non-searchable people even with active affiliations" do
       expect(Person.published).not_to include(not_searchable_with_active)
+    end
+
+    it "excludes deceased people while keeping their own searchable setting" do
+      deceased = create(:person, profile_is_searchable: true, deceased: true)
+      create(:affiliation, :facilitator, person: deceased, inactive: false, end_date: nil)
+
+      expect(Person.published).not_to include(deceased)
+      expect(deceased.reload.profile_is_searchable).to be true
+    end
+  end
+
+  describe "deceased" do
+    let(:person) { create(:person) }
+
+    it "locks the login when marked deceased" do
+      person.update!(deceased: true)
+
+      expect(person.user.reload).to be_access_locked
+    end
+
+    it "sends no unlock email when locking" do
+      expect { person.update!(deceased: true) }.not_to change { ActionMailer::Base.deliveries.count }
+    end
+
+    it "leaves the login locked when unmarked" do
+      person.update!(deceased: true)
+      person.update!(deceased: false)
+
+      expect(person.user.reload).to be_access_locked
+    end
+
+    it "requires the flag for a date of death" do
+      person.deceased_on = Date.current
+
+      expect(person).not_to be_valid
+      expect(person.errors[:deceased_on]).to include("needs Deceased checked")
+    end
+
+    it "rejects a future date of death" do
+      person.assign_attributes(deceased: true, deceased_on: Date.tomorrow)
+
+      expect(person).not_to be_valid
+      expect(person.errors[:deceased_on]).to include("can't be in the future")
     end
   end
 

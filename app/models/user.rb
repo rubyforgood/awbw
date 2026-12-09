@@ -40,7 +40,7 @@ class User < ApplicationRecord
   end
   has_many :event_registrations, through: :person
 
-  has_many :reports, foreign_key: :created_by_id, inverse_of: :created_by
+  has_many :workshop_monthly_reports, foreign_key: :created_by_id, inverse_of: :created_by
   has_many :resources, foreign_key: :created_by_id, inverse_of: :created_by
   has_many :user_forms, dependent: :destroy
   has_many :workshops, foreign_key: :created_by_id, inverse_of: :created_by
@@ -241,26 +241,8 @@ class User < ApplicationRecord
     person&.first_name.presence || email
   end
 
-  def submitted_monthly_report(submitted_date = Date.today, windows_type, organization_id)
-    Report.where(organization_id: organization_id, type: "MonthlyReport", date: submitted_date,
-      windows_type: windows_type).last
-  end
-
-  def organization_monthly_workshop_logs(date, *windows_type)
-    where = windows_type.map { |wt| "windows_type_id = ?" }
-
-    logs = organizations.map do |organization|
-      organization.workshop_logs.where(where.join(" OR "), *windows_type)
-    end.flatten
-    logs = logs.select do |log|
-      log.workshop_held_on && log.workshop_held_on.month == date.month.to_i &&
-        log.workshop_held_on.year == date.year.to_i
-    end.flatten
-    logs.uniq.group_by { |log| log.workshop_held_on }
-  end
-
   def deletable?
-    !reports.exists? &&
+    !workshop_monthly_reports.exists? &&
       !workshop_logs.exists? &&
       !resources.exists? &&
       !workshops.exists? &&

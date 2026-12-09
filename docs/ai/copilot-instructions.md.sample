@@ -317,7 +317,7 @@ it needs a `page_bg_class` and register it:**
 
 Filterable index pages load their rows lazily in a Turbo frame so changing a
 filter swaps just the results, not the whole page (grants, people, users,
-organizations, stories, community_news, video_recordings, monthly_reports,
+organizations, stories, community_news, video_recordings, workshop_monthly_reports,
 bookmarks, payments, resources, workshops, notifications, allocations, features all
 follow this). Match the existing pattern:
 

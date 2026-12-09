@@ -101,9 +101,9 @@ RSpec.describe "Bookmarks", type: :request do
       expect(response.body).to include("value=\"WorkshopVariationIdea\"")
     end
 
-    it "does not include Report in bookmark type dropdown" do
+    it "does not include workshop monthly reports in bookmark type dropdown" do
       get personal_bookmarks_path
-      expect(response.body).not_to include("value=\"Report\"")
+      expect(response.body).not_to include("value=\"WorkshopMonthlyReport\"")
     end
 
     it "includes Video in bookmark type dropdown" do
@@ -324,9 +324,9 @@ RSpec.describe "Bookmarks", type: :request do
       expect(response.body).to include("value=\"WorkshopVariationIdea\"")
     end
 
-    it "does not include Report in bookmark type dropdown" do
+    it "does not include workshop monthly reports in bookmark type dropdown" do
       get bookmarks_path
-      expect(response.body).not_to include("value=\"Report\"")
+      expect(response.body).not_to include("value=\"WorkshopMonthlyReport\"")
     end
 
     it "can create bookmark" do

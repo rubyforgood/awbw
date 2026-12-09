@@ -22,7 +22,7 @@ module PeopleHelper
     records.concat(person.form_submissions.includes(:form, :event).order(created_at: :desc))
     records.concat(person.affiliations.includes(:organization).order(created_at: :desc))
     records.concat(person.staff_taggings.includes(:staff_tag))
-    records.concat(PersonCreditedRecords.monthly_reports(person).order(created_at: :desc))
+    records.concat(PersonCreditedRecords.workshop_monthly_reports(person).order(created_at: :desc))
     records.concat(PersonCreditedRecords.workshop_ideas(person).order(created_at: :desc))
     records.concat(PersonCreditedRecords.workshop_logs(person).order(created_at: :desc))
     records.concat(PersonCreditedRecords.workshop_variations(person).order(created_at: :desc))

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -231,7 +231,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.integer "created_by_id"
     t.integer "owner_id"
     t.string "owner_type"
-    t.integer "report_id"
     t.string "title"
     t.string "type", default: "PrimaryAsset", null: false
     t.datetime "updated_at", null: false
@@ -1242,27 +1241,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.integer "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "filemaker_code"
     t.index ["created_by_id"], name: "index_grant_periods_on_created_by_id"
     t.index ["grant_id"], name: "index_grant_periods_on_grant_id"
     t.index ["updated_by_id"], name: "index_grant_periods_on_updated_by_id"
   end
 
   create_table "grants", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
-    t.bigint "created_by_id"
+    t.integer "created_by_id"
     t.text "description"
     t.text "eligibility_criteria"
     t.bigint "funder_id", null: false
     t.string "funder_type", null: false
-    t.date "funds_allocation_deadline"
-    t.date "funds_received_on"
     t.boolean "in_memoriam", default: false, null: false
     t.string "name", null: false
     t.boolean "planned_giving", default: false, null: false
     t.text "tasks"
     t.datetime "updated_at", null: false
-    t.bigint "updated_by_id"
+    t.integer "updated_by_id"
     t.string "funder_display_name"
     t.index ["created_by_id"], name: "index_grants_on_created_by_id"
     t.index ["funder_type", "funder_id"], name: "index_grants_on_funder"
@@ -1731,6 +1728,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.integer "updated_by_id"
     t.string "youtube_url"
     t.string "middle_name"
+    t.boolean "deceased", default: false, null: false
+    t.date "deceased_on"
     t.index ["created_by_id"], name: "index_people_on_created_by_id"
     t.index ["first_name", "last_name", "email"], name: "index_people_on_name_and_email", unique: true
     t.index ["updated_by_id"], name: "index_people_on_updated_by_id"
@@ -1921,55 +1920,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.datetime "created_at", precision: nil
     t.integer "created_by_id"
     t.integer "form_field_id"
-    t.integer "report_id"
+    t.integer "workshop_monthly_report_id"
     t.datetime "updated_at", precision: nil
     t.integer "updated_by_id"
     t.integer "workshop_log_id"
     t.index ["answer_option_id"], name: "index_report_form_field_answers_on_answer_option_id"
     t.index ["created_by_id"], name: "index_report_form_field_answers_on_created_by_id"
     t.index ["form_field_id"], name: "index_report_form_field_answers_on_form_field_id"
-    t.index ["report_id"], name: "index_report_form_field_answers_on_report_id"
     t.index ["updated_by_id"], name: "index_report_form_field_answers_on_updated_by_id"
     t.index ["workshop_log_id"], name: "index_report_form_field_answers_on_workshop_log_id"
-  end
-
-  create_table "reports", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "adults_first_time", default: 0
-    t.integer "adults_ongoing", default: 0
-    t.string "author_credit_preference"
-    t.bigint "author_id"
-    t.integer "children_first_time", default: 0
-    t.integer "children_ongoing", default: 0
-    t.datetime "created_at", precision: nil, null: false
-    t.integer "created_by_id"
-    t.date "date"
-    t.string "external_workshop_title"
-    t.string "form_file_content_type"
-    t.string "form_file_file_name"
-    t.integer "form_file_file_size"
-    t.datetime "form_file_updated_at", precision: nil
-    t.boolean "has_attachment", default: false
-    t.integer "organization_id"
-    t.string "other_description"
-    t.integer "owner_id"
-    t.string "owner_type"
-    t.integer "rating", default: 0
-    t.integer "teens_first_time", default: 0
-    t.integer "teens_ongoing", default: 0
-    t.string "type"
-    t.datetime "updated_at", precision: nil, null: false
-    t.integer "updated_by_id"
-    t.integer "windows_type_id"
-    t.integer "workshop_id"
-    t.string "workshop_name"
-    t.index ["author_id"], name: "index_reports_on_author_id"
-    t.index ["created_by_id"], name: "index_reports_on_created_by_id"
-    t.index ["organization_id"], name: "index_reports_on_organization_id"
-    t.index ["type", "date"], name: "index_reports_on_type_and_date"
-    t.index ["type", "organization_id"], name: "index_reports_on_type_and_organization_id"
-    t.index ["updated_by_id"], name: "index_reports_on_updated_by_id"
-    t.index ["windows_type_id"], name: "index_reports_on_windows_type_id"
-    t.index ["workshop_id"], name: "index_reports_on_workshop_id"
+    t.index ["workshop_monthly_report_id"], name: "index_report_form_field_answers_on_workshop_monthly_report_id"
   end
 
   create_table "resources", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -2054,14 +2014,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.integer "amount_cents", default: 0, null: false
     t.datetime "created_at", null: false
     t.integer "created_by_id"
-    t.bigint "grant_id"
     t.bigint "recipient_id", null: false
     t.boolean "tasks_completed", default: false, null: false
     t.datetime "updated_at", null: false
     t.integer "updated_by_id"
     t.bigint "grant_period_id"
     t.index ["created_by_id"], name: "index_scholarships_on_created_by_id"
-    t.index ["grant_id"], name: "index_scholarships_on_grant_id"
     t.index ["grant_period_id"], name: "index_scholarships_on_grant_period_id"
     t.index ["recipient_id"], name: "index_scholarships_on_recipient_id"
     t.index ["updated_by_id"], name: "index_scholarships_on_updated_by_id"
@@ -2600,6 +2558,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
     t.index ["workshop_id"], name: "index_workshop_logs_on_workshop_id"
   end
 
+  create_table "workshop_monthly_reports", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "author_credit_preference"
+    t.bigint "author_id"
+    t.datetime "created_at", precision: nil, null: false
+    t.integer "created_by_id"
+    t.date "date"
+    t.integer "organization_id"
+    t.string "other_sector_description"
+    t.datetime "updated_at", precision: nil, null: false
+    t.integer "updated_by_id"
+    t.integer "windows_type_id"
+    t.index ["author_id"], name: "index_workshop_monthly_reports_on_author_id"
+    t.index ["created_by_id"], name: "index_workshop_monthly_reports_on_created_by_id"
+    t.index ["date"], name: "index_workshop_monthly_reports_on_date"
+    t.index ["organization_id"], name: "index_workshop_monthly_reports_on_organization_id"
+    t.index ["updated_by_id"], name: "index_workshop_monthly_reports_on_updated_by_id"
+    t.index ["windows_type_id"], name: "index_workshop_monthly_reports_on_windows_type_id"
+  end
+
   create_table "workshop_series_memberships", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "created_by_id"
@@ -2886,6 +2863,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
   add_foreign_key "grant_periods", "grants"
   add_foreign_key "grant_periods", "users", column: "created_by_id"
   add_foreign_key "grant_periods", "users", column: "updated_by_id"
+  add_foreign_key "grants", "users", column: "created_by_id"
+  add_foreign_key "grants", "users", column: "updated_by_id"
   add_foreign_key "invoice_line_items", "invoices"
   add_foreign_key "invoices", "addresses", column: "bill_to_address_id"
   add_foreign_key "invoices", "people", column: "attention_person_id"
@@ -2962,15 +2941,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
   add_foreign_key "registration_ticket_callouts", "users", column: "updated_by_id"
   add_foreign_key "report_form_field_answers", "answer_options"
   add_foreign_key "report_form_field_answers", "form_fields"
-  add_foreign_key "report_form_field_answers", "reports"
   add_foreign_key "report_form_field_answers", "users", column: "created_by_id"
   add_foreign_key "report_form_field_answers", "users", column: "updated_by_id"
   add_foreign_key "report_form_field_answers", "workshop_logs"
-  add_foreign_key "reports", "organizations"
-  add_foreign_key "reports", "people", column: "author_id"
-  add_foreign_key "reports", "users", column: "created_by_id"
-  add_foreign_key "reports", "users", column: "updated_by_id"
-  add_foreign_key "reports", "windows_types"
+  add_foreign_key "report_form_field_answers", "workshop_monthly_reports"
   add_foreign_key "resources", "organizations"
   add_foreign_key "resources", "people", column: "author_id"
   add_foreign_key "resources", "users", column: "created_by_id"
@@ -2985,7 +2959,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
   add_foreign_key "scholarship_agreement_responses", "users", column: "responded_by_id"
   add_foreign_key "scholarship_agreement_responses", "users", column: "updated_by_id"
   add_foreign_key "scholarships", "grant_periods"
-  add_foreign_key "scholarships", "grants"
   add_foreign_key "scholarships", "people", column: "recipient_id"
   add_foreign_key "scholarships", "users", column: "created_by_id"
   add_foreign_key "scholarships", "users", column: "updated_by_id"
@@ -3064,6 +3037,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_141155) do
   add_foreign_key "workshop_logs", "users", column: "updated_by_id"
   add_foreign_key "workshop_logs", "windows_types"
   add_foreign_key "workshop_logs", "workshops"
+  add_foreign_key "workshop_monthly_reports", "organizations"
+  add_foreign_key "workshop_monthly_reports", "people", column: "author_id"
+  add_foreign_key "workshop_monthly_reports", "users", column: "created_by_id"
+  add_foreign_key "workshop_monthly_reports", "users", column: "updated_by_id"
+  add_foreign_key "workshop_monthly_reports", "windows_types"
   add_foreign_key "workshop_series_memberships", "users", column: "created_by_id"
   add_foreign_key "workshop_series_memberships", "users", column: "updated_by_id"
   add_foreign_key "workshop_series_memberships", "workshops", column: "workshop_child_id"
