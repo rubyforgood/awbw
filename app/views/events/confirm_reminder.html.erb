@@ -3,12 +3,12 @@
   <%# Top bar: eyelash + sub-nav, matching the other event pages. The eyebrow
       returns to the recipient picker so the admin can adjust the selection. %>
   <div class="mb-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-    <%= link_to "← Recipients", preview_reminder_event_path(@event, mode: (@invite_mode ? "invite" : nil), custom_subject: @custom_subject, custom_message: @custom_message, hide_event_card: (@hide_event_card ? "1" : "0"), hide_ticket_button: (@hide_ticket_button ? "1" : "0"), callout_link: @callout_link), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <%= link_to "← Recipients", preview_reminder_event_path(@event, mode: (@welcome_mode ? "invite" : nil), custom_subject: @custom_subject, custom_message: @custom_message, hide_event_card: (@hide_event_card ? "1" : "0"), hide_ticket_button: (@hide_ticket_button ? "1" : "0"), callout_link: @callout_link), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
     <%= render "events/subnav", event: @event, current: nil %>
   </div>
 
   <div class="mb-6">
-    <h1 class="text-primary font-display text-2xl font-semibold"><%= @invite_mode ? "Send welcome emails" : "Send bulk emails" %></h1>
+    <h1 class="text-primary font-display text-2xl font-semibold"><%= @welcome_mode ? "Send welcome emails" : "Send bulk emails" %></h1>
     <p class="mt-1 text-gray-600">
       <%= @event.title %><% if @event.start_date.present? %> &bull; <%= @event.date_range %><% end %>
     </p>
@@ -19,7 +19,7 @@
     <div class="flex items-start gap-2">
       <i class="fa-solid fa-circle-info mt-0.5 text-blue-500"></i>
       <div class="text-sm text-blue-800">
-        <% if @invite_mode %>
+        <% if @welcome_mode %>
           <p class="font-medium">You're about to welcome <%= count %> <%= "person".pluralize(count) %>.</p>
           <p class="mt-1">Review the recipients and the welcome email below, then send. Anyone without a Portal account gets one created.</p>
         <% else %>
@@ -60,13 +60,13 @@
       <p class="text-sm font-medium text-gray-900"><%= @reminder_subject %></p>
       <%# Name the omission explicitly — the preview below shows an absence, which
           is easy to miss when you're scanning for what's there. %>
-      <% if @hide_event_card && !@invite_mode %>
+      <% if @hide_event_card && !@welcome_mode %>
         <p class="mt-1.5 text-xs text-gray-500">
           <i class="fa-solid fa-eye-slash text-gray-400"></i>
           Event details box hidden — the date, time, cost, and location won't be in this email.
         </p>
       <% end %>
-      <% if @callout_link_label && !@invite_mode %>
+      <% if @callout_link_label && !@welcome_mode %>
         <p class="mt-1.5 text-xs text-gray-500">
           <i class="fa-solid fa-link text-gray-400"></i>
           Includes a personalized "Open <%= @callout_link_label %>" button.
@@ -76,7 +76,7 @@
           <% end %>
         </p>
       <% end %>
-      <% if @hide_ticket_button && !@invite_mode %>
+      <% if @hide_ticket_button && !@welcome_mode %>
         <p class="mt-1.5 text-xs text-gray-500">
           <i class="fa-solid fa-eye-slash text-gray-400"></i>
           "View ticket" button hidden — this email won't link to the registrant's ticket.
@@ -92,7 +92,7 @@
     <% @event_registrations.each do |reg| %>
       <%= hidden_field_tag "registration_ids[]", reg.id %>
     <% end %>
-    <% if @invite_mode %>
+    <% if @welcome_mode %>
       <%= hidden_field_tag :mode, "invite" %>
     <% else %>
       <%# Carry the composed subject/message and the hide choices through to the send untouched. %>
@@ -103,8 +103,8 @@
       <%= hidden_field_tag :callout_link, @callout_link if @callout_link %>
     <% end %>
     <div class="flex justify-center gap-3">
-      <%= link_to "Cancel", preview_reminder_event_path(@event, mode: (@invite_mode ? "invite" : nil), custom_subject: @custom_subject, custom_message: @custom_message, hide_event_card: (@hide_event_card ? "1" : "0"), hide_ticket_button: (@hide_ticket_button ? "1" : "0"), callout_link: @callout_link), class: button_classes(:secondary_outline) %>
-      <%= f.submit(@invite_mode ? "Send welcomes" : "Send reminder",
+      <%= link_to "Cancel", preview_reminder_event_path(@event, mode: (@welcome_mode ? "invite" : nil), custom_subject: @custom_subject, custom_message: @custom_message, hide_event_card: (@hide_event_card ? "1" : "0"), hide_ticket_button: (@hide_ticket_button ? "1" : "0"), callout_link: @callout_link), class: button_classes(:secondary_outline) %>
+      <%= f.submit(@welcome_mode ? "Send welcomes" : "Send reminder",
             class: button_classes(:primary),
             data: { turbo_submits_with: "Sending..." }) %>
     </div>

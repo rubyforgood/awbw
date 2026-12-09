@@ -94,11 +94,7 @@ class EventRegistrationsController < ApplicationController
     end
 
     if saved
-      respond_to do |format|
-        format.html {
-          redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
-        }
-      end
+      redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
     else
       redirect_after_failed_create(@event_registration.errors.full_messages.to_sentence)
     end

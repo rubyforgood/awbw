@@ -8,7 +8,7 @@
 
   <div class="mb-4">
     <h1 class="text-primary font-display text-2xl font-semibold">
-      <%= @invite_mode ? "Send welcome emails" : "Send bulk emails" %>
+      <%= @welcome_mode ? "Send welcome emails" : "Send bulk emails" %>
     </h1>
     <p class="mt-1 text-gray-600">
       <%= @event.title %><% if @event.start_date.present? %> &bull; <%= @event.date_range %><% end %>
@@ -19,7 +19,7 @@
   <div class="border-primary/10 mb-6 flex items-baseline gap-2.5 rounded-2xl border bg-gray-50 px-4 py-3 text-sm text-gray-600">
     <i class="fa-solid fa-circle-info shrink-0 text-gray-400"></i>
     <p>
-      <% if @invite_mode %>
+      <% if @welcome_mode %>
         You're sending the training welcome email to registrants who haven't been
         welcomed yet. Want to email everyone instead?
         <%= link_to "Send a bulk email", preview_reminder_event_path(@event), class: "text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap" %>.
@@ -48,21 +48,21 @@
   <% end %>
   <% if @event_registrations.empty? %>
     <p class="mb-4 text-gray-600">
-      <% if @invite_mode %>
+      <% if @welcome_mode %>
         Every active registrant with an email has already been sent a welcome email.
       <% else %>
         There are no registrants with an email address to send a reminder to.
       <% end %>
       <% if @inactive_left_out.present? %>
         <%= link_to "Include #{pluralize(@inactive_left_out.size, "inactive registrant")}",
-              preview_reminder_event_path(@event, mode: ("invite" if @invite_mode), inactive: ReminderRecipientFilter::INCLUDE_INACTIVE),
+              preview_reminder_event_path(@event, mode: ("invite" if @welcome_mode), inactive: ReminderRecipientFilter::INCLUDE_INACTIVE),
               class: "text-blue-600 hover:text-blue-800 font-medium" %>
       <% end %>
     </p>
     <%= link_to "Back to registrants", registrants_event_path(@event), class: button_classes(:secondary_outline) %>
   <% else %>
     <h2 class="mb-2 border-b border-gray-200 pb-2 text-lg font-semibold text-gray-800">Recipients</h2>
-    <% if @invite_mode %>
+    <% if @welcome_mode %>
       <p class="mb-3 text-gray-600">
         Only registrants who haven't been sent a welcome email yet are listed.
         Inactive registrants (cancelled, no show,
@@ -82,10 +82,10 @@
       </p>
     <% end %>
     <%= render "events/registrant_filters",
-          url: preview_reminder_event_path(@event, mode: ("invite" if @invite_mode)),
+          url: preview_reminder_event_path(@event, mode: ("invite" if @welcome_mode)),
           frame: "reminder_recipients",
-          clear_url: preview_reminder_event_path(@event, mode: ("invite" if @invite_mode)),
-          hidden_params: (@invite_mode ? { mode: "invite" } : {}),
+          clear_url: preview_reminder_event_path(@event, mode: ("invite" if @welcome_mode)),
+          hidden_params: (@welcome_mode ? { mode: "invite" } : {}),
           topic_subscription_types: @topic_subscription_types,
           inactive_filter: true,
           single_row: true,
@@ -98,12 +98,12 @@
         page), not a redirect, so a normal browser navigation is what we want.
         reminder-preview drives the live message/subject preview as the admin types
         (reminder mode only — the welcome email is fixed and can't be edited). %>
-    <%= form_with url: confirm_reminder_event_path(@event), method: :post, data: { controller: ("reminder-preview" unless @invite_mode), turbo: false } do |f| %>
-      <% if @invite_mode %>
+    <%= form_with url: confirm_reminder_event_path(@event), method: :post, data: { controller: ("reminder-preview" unless @welcome_mode), turbo: false } do |f| %>
+      <% if @welcome_mode %>
         <%= hidden_field_tag :mode, "invite" %>
       <% end %>
       <%= render "events/reminder_recipients" %>
-      <% if @invite_mode %>
+      <% if @welcome_mode %>
         <div class="my-14">
           <h2 class="text-lg font-semibold text-gray-800 mb-6 pb-2 border-b border-gray-200">Email</h2>
           <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-baseline gap-2 text-sm text-blue-800">
@@ -190,8 +190,8 @@
           <div class="border-primary/10 overflow-hidden rounded-2xl border bg-white">
             <div class="border-b border-gray-200 bg-gray-50 px-4 py-2 text-sm text-gray-700">
               <span class="font-semibold text-gray-500">Subject:</span>
-              <% if @invite_mode %>
-                <span><%= @invite_subject %></span>
+              <% if @welcome_mode %>
+                <span><%= @welcome_subject %></span>
               <% else %>
                 <span data-reminder-preview-target="subjectPreview"><%= @custom_subject %></span>
               <% end %>
@@ -204,7 +204,7 @@
       <% end %>
       <div class="mt-8 flex justify-center gap-3">
         <%= link_to "Cancel", registrants_event_path(@event), class: button_classes(:secondary_outline) %>
-        <%= f.submit(@invite_mode ? "Review & send welcomes" : "Review & send", class: button_classes(:primary)) %>
+        <%= f.submit(@welcome_mode ? "Review & send welcomes" : "Review & send", class: button_classes(:primary)) %>
       </div>
     <% end %>
   <% end %>

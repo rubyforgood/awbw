@@ -452,9 +452,9 @@ class EventsController < ApplicationController
   def preview_reminder
     authorize! @event
     @event = @event.decorate
-    @invite_mode = invite_mode?
+    @welcome_mode = welcome_mode?
     @ce_eligible = @event.ce_eligible?
-    @comp_membership_on_invite = @invite_mode && @event.facilitator_training? && !@event.on_demand?
+    @comp_membership_on_invite = @welcome_mode && @event.facilitator_training? && !@event.on_demand?
     registrant_includes = [ :user, :contact_methods, :addresses, :topic_subscriptions ]
     registrant_includes << :memberships if @comp_membership_on_invite
     all_registrations = @event.event_registrations
@@ -469,7 +469,7 @@ class EventsController < ApplicationController
     @event_registrations = all_registrations.select { |r| r.registrant.preferred_email.present? }
 
     @not_auto_comped = []
-    if @invite_mode
+    if @welcome_mode
       welcomed_ids = Notification.where(
         noticeable_type: "EventRegistration",
         noticeable_id: all_registrations.map(&:id),
@@ -514,7 +514,7 @@ class EventsController < ApplicationController
 
     # Invite mode sends the fixed portal welcome email — no editable subject/message,
     # just a read-only preview built from a sample recipient.
-    return build_invite_preview(@sample_registration) if @invite_mode
+    return build_welcome_preview(@sample_registration) if @welcome_mode
 
     days_until_event = @event.start_date.present? ? (@event.start_date.to_date - Date.current).to_i : nil
     # Pre-fill the editable message with the standard reminder sentence (days
@@ -549,7 +549,7 @@ class EventsController < ApplicationController
   def confirm_reminder
     authorize! @event, to: :send_reminder?
     @event = @event.decorate
-    @invite_mode = invite_mode?
+    @welcome_mode = welcome_mode?
     @event_registrations = selected_reminder_registrations
     @custom_message = params[:custom_message].to_s
     @custom_subject = params[:custom_subject].to_s
@@ -563,9 +563,9 @@ class EventsController < ApplicationController
       return
     end
 
-    if @invite_mode
-      build_invite_preview(@event_registrations.first)
-      @reminder_subject = @invite_subject
+    if @welcome_mode
+      build_welcome_preview(@event_registrations.first)
+      @reminder_subject = @welcome_subject
       return
     end
 
@@ -590,7 +590,7 @@ class EventsController < ApplicationController
       return
     end
 
-    return send_bulk_invites(registrations) if invite_mode?
+    return send_bulk_invites(registrations) if welcome_mode?
 
     custom_message = params[:custom_message].to_s
     custom_subject = params[:custom_subject].to_s
@@ -1167,7 +1167,7 @@ class EventsController < ApplicationController
     @attendee_topic_types = TopicSubscriptionType.active.ordered
   end
 
-  def invite_mode?
+  def welcome_mode?
     params[:mode] == "invite" && @event&.facilitator_training?
   end
 
@@ -1184,13 +1184,13 @@ class EventsController < ApplicationController
     redirect_to registrants_event_path(@event), notice: "Welcome emails are being sent to #{welcomed} #{'person'.pluralize(welcomed)}.", status: :see_other
   end
 
-  def build_invite_preview(sample_registration)
+  def build_welcome_preview(sample_registration)
     return unless sample_registration
 
     person = sample_registration.registrant
     sample_user = person.user || User.new(person: person, email: person.preferred_email)
-    mail = WelcomeMailer.training(sample_user, sender: current_user)
-    @invite_subject = mail.subject
+    mail = WelcomeMailer.training(sample_user)
+    @welcome_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
 

@@ -1,6 +1,6 @@
 module EventRegistrationServices
   class EventWelcomeInviter
-    Result = Struct.new(:invited, :reason, keyword_init: true)
+    Result = Data.define(:invited, :reason)
 
     def self.call(event_registration:, sender: nil, bulk: false)
       new(event_registration:, sender:, bulk:).call
@@ -25,7 +25,7 @@ module EventRegistrationServices
       AccountRoles.grant!(user, :basic, by: @sender)
 
       notification = record_welcome(email)
-      WelcomeMailer.training(user, notification:, sender: @sender).deliver_later
+      WelcomeMailer.training(user, notification:).deliver_later
 
       comp_membership
       Result.new(invited: true, reason: nil)

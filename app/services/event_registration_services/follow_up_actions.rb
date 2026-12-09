@@ -1,6 +1,6 @@
 module EventRegistrationServices
   class FollowUpActions
-    Result = Struct.new(:actions_taken, keyword_init: true) do
+    Result = Data.define(:actions_taken) do
       def summary
         return "Registration created." if actions_taken.empty?
         "Registration created. #{actions_taken.to_sentence}."

@@ -1,10 +1,9 @@
 class WelcomeMailer < ApplicationMailer
   after_action :persist_notification_email, if: -> { @notification && @mail }
 
-  def training(user, notification: nil, sender: nil)
+  def training(user, notification: nil)
     @user = user
     @notification = notification
-    @sender = sender
     @organization_name = Setting.app_organization_name
     @portal_url = root_url
 

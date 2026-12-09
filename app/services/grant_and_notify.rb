@@ -17,8 +17,6 @@ class GrantAndNotify
       token,
       token: token.token,
       invite: true,
-      sender: @sender,
-      bulk: @bulk,
       notification: notification
     ).deliver_later
     token
