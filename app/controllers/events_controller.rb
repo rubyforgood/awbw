@@ -135,9 +135,9 @@ class EventsController < ApplicationController
 
     per_page = params[:number_of_items_per_page].presence || 25
     @count_display = count_display(people.count)
-    @sort = params[:sort].presence_in(ATTENDEE_SORTS)
+    @sort = params[:sort].presence_in(AttendeesSort::SORTS)
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
-    people = people.reorder(Arel.sql("#{attendee_sort_sql(@sort)} #{@sort_direction}")).order(:first_name, :last_name, :id) if @sort
+    people = AttendeesSort.new(people, registrations: attendee_registrations).apply(@sort, @sort_direction)
     @people = people.paginate(page: params[:page], per_page: per_page)
     @roster = AttendeesRoster.new(@people, events: attendee_events, registrations: attendee_registrations)
     render :attendees_results
@@ -1008,27 +1008,6 @@ class EventsController < ApplicationController
     scope
       .includes(:affiliations, { sectorable_items: :sector }, { age_range_categorizable_items: { category: :category_type } })
       .order(:first_name, :last_name)
-  end
-
-  # Attendee roster columns the database can sort across every page; the rest
-  # are derived per row and sort within the page.
-  ATTENDEE_SORTS = %w[first last sector age events].freeze
-
-  def attendee_sort_sql(sort)
-    case sort
-    when "first" then "people.first_name"
-    when "last" then "people.last_name"
-    when "sector"
-      "(SELECT MIN(sectors.name) FROM sectorable_items JOIN sectors ON sectors.id = sectorable_items.sector_id " \
-        "WHERE sectorable_items.sectorable_type = 'Person' AND sectorable_items.sectorable_id = people.id AND sectorable_items.is_primary)"
-    when "age"
-      "(SELECT MIN(categories.position) FROM categorizable_items JOIN categories ON categories.id = categorizable_items.category_id " \
-        "JOIN category_types ON category_types.id = categories.category_type_id " \
-        "WHERE categorizable_items.categorizable_type = 'Person' AND categorizable_items.categorizable_id = people.id " \
-        "AND categorizable_items.is_primary AND category_types.name = #{ActiveRecord::Base.connection.quote(AgeGroupTaggable::AGE_RANGE_CATEGORY_TYPE)})"
-    when "events"
-      "(#{attendee_registrations.joins(:event).where("event_registrations.registrant_id = people.id").select("MAX(events.start_date)").to_sql})"
-    end
   end
 
   # param => EventRegistration scope for the registration-level filters the

@@ -301,7 +301,7 @@ RSpec.describe "Events attendees", type: :request do
           end
 
           it "sorts by every server-sorted header" do
-            EventsController::ATTENDEE_SORTS.each do |sort|
+            AttendeesSort::SORTS.each do |sort|
               get attendees_events_url(sort:, direction: "asc"), headers: frame_headers
               expect(response).to have_http_status(:ok)
               expect(response.body).to include("Ada Lovelace", CGI.escapeHTML(attendees_events_path(sort:, direction: "desc")))
