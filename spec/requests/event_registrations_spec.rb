@@ -554,7 +554,7 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(person.user.basic_access?).to be(true)
       end
 
-      it "does not register a person whose portal access was revoked" do
+      it "registers a person whose portal access was revoked without granting access" do
         person = create(:person, :without_access)
         AccountRoles.grant!(person.user, :basic)
         AccountRoles.end!(person.user, :basic, reason: "revoked")
@@ -562,10 +562,9 @@ RSpec.describe "EventRegistrations", type: :request do
         expect {
           post event_registrations_path,
                params: { return_to: "registrants", event_registration: { event_id: event.id, registrant_id: person.id } }
-        }.not_to change(EventRegistration, :count)
+        }.to change(EventRegistration, :count).by(1)
 
-        expect(response).to redirect_to(registrants_event_path(event))
-        expect(flash[:alert]).to include("revoked")
+        expect(response).to redirect_to(confirm_event_registration_path(EventRegistration.last, return_to: "registrants"))
         expect(person.reload.user.basic_access?).to be(false)
       end
 
@@ -591,6 +590,16 @@ RSpec.describe "EventRegistrations", type: :request do
       it "renders the confirm page" do
         get confirm_event_registration_path(existing_registration, return_to: "registrants")
         expect(response).to have_http_status(:success)
+      end
+
+      it "warns when the registrant's portal access is revoked" do
+        user = existing_registration.registrant.user
+        AccountRoles.grant!(user, :basic)
+        AccountRoles.end!(user, :basic, reason: "revoked")
+
+        get confirm_event_registration_path(existing_registration, return_to: "registrants")
+
+        expect(response.body).to include("Portal access is revoked")
       end
     end
 

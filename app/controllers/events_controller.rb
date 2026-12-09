@@ -460,13 +460,17 @@ class EventsController < ApplicationController
         noticeable_id: all_registrations.map(&:id),
         kind: "welcome_instructions"
       ).distinct.pluck(:noticeable_id).to_set
-      @event_registrations = @event_registrations.reject { |registration| welcomed_ids.include?(registration.id) }
+      @event_registrations = @event_registrations.reject do |registration|
+        welcomed_ids.include?(registration.id) ||
+          registration.registrant.user&.basic_revoked_at.present?
+      end
 
       if @comp_membership_on_invite
         invitable_ids = @event_registrations.map(&:id).to_set
         @not_auto_comped = all_registrations.select do |registration|
           registration.status.in?(EventRegistration::ACTIVE_STATUSES) &&
             !invitable_ids.include?(registration.id) &&
+            registration.registrant.user&.basic_revoked_at.blank? &&
             registration.registrant.memberships.empty?
         end
       end

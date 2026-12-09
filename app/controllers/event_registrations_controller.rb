@@ -81,23 +81,19 @@ class EventRegistrationsController < ApplicationController
     @event_registration = EventRegistration.new(event_registration_params)
     authorize! @event_registration
 
-    access = nil
     saved = false
 
     EventRegistration.transaction do
       saved = @event_registration.save
       raise ActiveRecord::Rollback unless saved
 
-      access = EventRegistrationServices::GrantPortalAccess.call(
+      EventRegistrationServices::GrantPortalAccess.call(
         person: @event_registration.registrant,
         by: current_user
       )
-      raise ActiveRecord::Rollback if access.status == :revoked
     end
 
-    if access&.status == :revoked
-      redirect_after_failed_create("This person's Portal access was revoked. Restore it before registering them.")
-    elsif saved
+    if saved
       respond_to do |format|
         format.html {
           redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])

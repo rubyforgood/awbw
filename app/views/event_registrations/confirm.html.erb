@@ -35,6 +35,12 @@
           <% end %>
         </dd>
       </dl>
+
+      <% if @user&.basic_revoked_at.present? %>
+        <p class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          Portal access is revoked — no access was granted. Reinstate it from the roster if appropriate.
+        </p>
+      <% end %>
     </div>
 
     <%= form_with url: process_confirm_event_registration_path(@event_registration),

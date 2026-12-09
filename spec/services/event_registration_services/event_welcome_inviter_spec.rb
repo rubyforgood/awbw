@@ -83,6 +83,21 @@ RSpec.describe EventRegistrationServices::EventWelcomeInviter do
     expect(existing.reload.has_role?(:basic)).to be(true)
   end
 
+  it "does not welcome a revoked account" do
+    person = create(:person, :without_access, email: "revoked@example.com")
+    AccountRoles.grant!(person.user, :basic)
+    AccountRoles.end!(person.user, :basic, reason: "revoked")
+    registration = registration_for(person)
+
+    result = call(registration)
+
+    expect(result.invited).to be(false)
+    expect(result.reason).to eq(:revoked)
+    expect(person.reload.user.basic_access?).to be(false)
+    expect(Notification.where(noticeable: registration, kind: "welcome_instructions")).to be_empty
+    expect(ActionMailer::Base.deliveries).to be_empty
+  end
+
   it "skips a person with no email address" do
     person = create(:person, :without_user, email: nil, email_2: nil)
     registration = registration_for(person)

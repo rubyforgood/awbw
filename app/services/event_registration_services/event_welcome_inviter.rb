@@ -20,6 +20,7 @@ module EventRegistrationServices
 
       user = @person.user || UserServices::CreateAccount.call(person: @person, created_by: @sender)
       return Result.new(invited: false, reason: :no_user) unless user
+      return Result.new(invited: false, reason: :revoked) if user.basic_revoked_at.present?
 
       AccountRoles.grant!(user, :basic, by: @sender)
 

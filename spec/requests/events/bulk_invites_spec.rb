@@ -19,6 +19,12 @@ RSpec.describe "Events::BulkInvites", type: :request do
              recipient_email: registration.registrant.preferred_email)
     end
   end
+  let!(:revoked) do
+    person = create(:person, first_name: "Revoked", last_name: "Person")
+    AccountRoles.grant!(person.user, :basic)
+    AccountRoles.end!(person.user, :basic, reason: "revoked")
+    create(:event_registration, event: event, registrant: person)
+  end
 
   before { sign_in admin }
 
@@ -36,6 +42,7 @@ RSpec.describe "Events::BulkInvites", type: :request do
       expect(response.body).to include("Newbie One")
       expect(response.body).to include("Existing Two")
       expect(response.body).not_to include("Already Welcomed")
+      expect(response.body).not_to include("Revoked Person")
       expect(checked?(response.body, no_account)).to be(true)
     end
 
