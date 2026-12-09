@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_190036) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -478,6 +478,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
     t.index ["created_by_id"], name: "index_event_attendance_time_entries_on_created_by_id"
     t.index ["event_registration_id", "signed_out_at"], name: "index_attendance_entries_on_registration_and_signed_out"
     t.index ["updated_by_id"], name: "index_event_attendance_time_entries_on_updated_by_id"
+  end
+
+  create_table "event_days", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.integer "day_number", null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.integer "created_by_id"
+    t.integer "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_event_days_on_created_by_id"
+    t.index ["event_id", "day_number"], name: "index_event_days_on_event_id_and_day_number", unique: true
+    t.index ["updated_by_id"], name: "index_event_days_on_updated_by_id"
   end
 
   create_table "event_forms", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -2782,6 +2796,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
   add_foreign_key "discounts", "users", column: "created_by_id"
   add_foreign_key "discounts", "users", column: "updated_by_id"
   add_foreign_key "event_attendance_time_entries", "event_registrations"
+  add_foreign_key "event_days", "events"
+  add_foreign_key "event_days", "users", column: "created_by_id"
+  add_foreign_key "event_days", "users", column: "updated_by_id"
   add_foreign_key "event_forms", "events"
   add_foreign_key "event_forms", "forms"
   add_foreign_key "event_forms", "users", column: "created_by_id"

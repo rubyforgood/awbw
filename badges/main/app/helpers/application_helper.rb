@@ -249,18 +249,28 @@ module ApplicationHelper
 
   # Event start-end time as plain text (e.g. "9 am - 4:30 pm PST"), mirroring the
   # event show page's time formatting (minutes hidden when :00), or nil with no start.
+  # Days with their own hours list each day ("Thu 9 am - 5 pm, Fri 10 am - 3 pm PST").
   def event_times_label(event)
     return unless event&.start_date
     s = event.start_date.in_time_zone(Time.zone)
-    e = (event.end_date || event.start_date).in_time_zone(Time.zone)
+    zone = s.strftime("%Z")
+    if event.varying_daily_times?
+      days = event.event_dates.map do |date|
+        "#{date.strftime("%a")} #{clock_range_label(event.daily_start_at(date), event.daily_end_at(date))}"
+      end
+      return "#{days.join(", ")} #{zone}"
+    end
+    "#{clock_range_label(s, (event.end_date || event.start_date).in_time_zone(Time.zone))} #{zone}"
+  end
+
+  def clock_range_label(starts_at, ends_at)
     format = ->(d) do
       t = d.strftime("%-l")
       t += ":#{d.strftime("%M")}" unless d.strftime("%M") == "00"
       "#{t} #{d.strftime("%P")}"
     end
-    zone = s.strftime("%Z")
-    return "#{format.call(s)} #{zone}" if s.hour == e.hour && s.min == e.min
-    "#{format.call(s)} - #{format.call(e)} #{zone}"
+    return format.call(starts_at) if ends_at.nil? || (starts_at.hour == ends_at.hour && starts_at.min == ends_at.min)
+    "#{format.call(starts_at)} - #{format.call(ends_at)}"
   end
 
   # Registration fee as plain text ("$1,500" or "Free"), or nil when no cost is set.

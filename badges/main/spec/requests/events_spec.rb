@@ -1446,6 +1446,37 @@ RSpec.describe "Events", type: :request do
     end
   end
 
+  describe "per-day times on the edit form" do
+    let(:pacific) { ActiveSupport::TimeZone[Event::PROGRAM_ZONE] }
+    let(:event) { create(:event, start_date: pacific.local(2026, 7, 23, 9), end_date: pacific.local(2026, 7, 24, 16)) }
+
+    before { sign_in admin }
+
+    it "offers a row per day, unchecked by default" do
+      get edit_event_path(event)
+      page = Capybara.string(response.body)
+
+      expect(page).to have_unchecked_field("event_custom_daily_times", visible: :all)
+      expect(page).to have_field("event[event_days_attributes][1][start_time]", with: "09:00", visible: :all)
+    end
+
+    it "leaves the toggle off a single-day event" do
+      event.update!(end_date: pacific.local(2026, 7, 23, 16))
+      get edit_event_path(event)
+
+      expect(response.body).not_to include("event[custom_daily_times]")
+    end
+
+    it "saves each day's times" do
+      patch event_path(event), params: { event: { custom_daily_times: "1", event_days_attributes: {
+        "0" => { day_number: "1", start_time: "09:00", end_time: "16:00" },
+        "1" => { day_number: "2", start_time: "10:00", end_time: "13:00" }
+      } } }
+
+      expect(event.reload.event_days.last.ends_at).to eq(pacific.local(2026, 7, 24, 13))
+    end
+  end
+
   describe "GET /edit registration form section" do
     let(:event) { create(:event) }
 
