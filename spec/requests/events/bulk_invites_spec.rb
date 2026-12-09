@@ -12,12 +12,8 @@ RSpec.describe "Events::BulkInvites", type: :request do
       registrant: create(:person, first_name: "Existing", last_name: "Two"))
   end
   let!(:welcomed) do
-    create(:event_registration, event: event,
-      registrant: create(:person, first_name: "Already", last_name: "Welcomed")).tap do |registration|
-      create(:notification, noticeable: registration, kind: "welcome_instructions",
-             notification_type: 1, recipient_role: :person,
-             recipient_email: registration.registrant.preferred_email)
-    end
+    create(:event_registration, event: event, welcome_sent_at: Time.current,
+      registrant: create(:person, first_name: "Already", last_name: "Welcomed"))
   end
   let!(:revoked) do
     person = create(:person, first_name: "Revoked", last_name: "Person")

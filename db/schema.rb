@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -559,6 +559,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_140006) do
     t.boolean "w9_requested", default: false, null: false
     t.date "marked_attended_on"
     t.bigint "returned_to_registration_id"
+    t.datetime "welcome_sent_at"
     t.index ["checkout_session_id"], name: "index_event_registrations_on_checkout_session_id"
     t.index ["created_by_id"], name: "index_event_registrations_on_created_by_id"
     t.index ["event_id"], name: "index_event_registrations_on_event_id"

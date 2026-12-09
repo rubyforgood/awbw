@@ -1,4 +1,4 @@
-<%# locals: (registration:, welcome_sent_at: nil, memberships: [], email_conflict: nil) %>
+<%# locals: (registration:, memberships: [], email_conflict: nil) %>
 <% person = registration.registrant %>
 <% user = person.user %>
 <% if user.nil? %>
@@ -42,7 +42,7 @@
   <% else %>
     <span class="text-xs text-gray-500">No access</span>
   <% end %>
-<% elsif registration.event.facilitator_training? && welcome_sent_at.blank? %>
+<% elsif registration.event.facilitator_training? && registration.welcome_sent_at.blank? %>
   <% if allowed_to?(:send_welcome?, registration) %>
     <%= link_to "Send welcome",
                 event_registration_welcome_path(registration),
@@ -54,9 +54,7 @@
   <% end %>
 <% else %>
   <%= link_to edit_user_path(user),
-              title: account_access_title(registration,
-                                          welcome_sent_at: welcome_sent_at,
-                                          memberships: memberships),
+              title: account_access_title(registration, memberships: memberships),
               class: "text-gray-300 hover:text-gray-500",
               data: { turbo_frame: "_top" } do %>
     <i class="fa fa-check-circle"></i>

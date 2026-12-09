@@ -12,12 +12,12 @@ module EventRegistrationsHelper
 
   LOCKED_SECTION_NOTE = "These are no longer editable for transferred out registrations.".freeze
 
-  def account_access_title(registration, welcome_sent_at:, memberships: [])
+  def account_access_title(registration, memberships: [])
     event = registration.event
     return "Portal access" unless event.facilitator_training?
 
     title = "Portal access complete"
-    title += " — welcome sent #{l(welcome_sent_at, format: :long)}" if welcome_sent_at.present?
+    title += " — welcome sent #{l(registration.welcome_sent_at, format: :long)}" if registration.welcome_sent_at.present?
 
     membership = memberships.find { |m| m.start_date <= Date.current && m.end_date >= Date.current } ||
                  memberships.max_by(&:end_date)

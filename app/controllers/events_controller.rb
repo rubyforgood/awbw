@@ -295,15 +295,8 @@ class EventsController < ApplicationController
       @event_registrations.select! { |r| @readiness[r.id].status.to_s == params[:readiness] }
     end
 
-    @welcome_sent_at_by_registration = {}
     @memberships_by_person = {}
     if @event.facilitator_training? && @event_registrations.any?
-      @welcome_sent_at_by_registration = Notification
-        .where(noticeable_type: "EventRegistration",
-               noticeable_id: @event_registrations.map(&:id),
-               kind: "welcome_instructions")
-        .group(:noticeable_id)
-        .maximum(:created_at)
       @memberships_by_person = Membership
         .where(person_id: @event_registrations.map(&:registrant_id))
         .order(:start_date)
@@ -478,13 +471,8 @@ class EventsController < ApplicationController
 
     @not_auto_comped = []
     if @welcome_mode
-      welcomed_ids = Notification.where(
-        noticeable_type: "EventRegistration",
-        noticeable_id: all_registrations.map(&:id),
-        kind: "welcome_instructions"
-      ).distinct.pluck(:noticeable_id).to_set
       @event_registrations = @event_registrations.reject do |registration|
-        welcomed_ids.include?(registration.id) ||
+        registration.welcome_sent_at.present? ||
           registration.registrant.user&.basic_revoked_at.present?
       end
 

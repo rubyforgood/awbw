@@ -24,7 +24,11 @@ module EventRegistrationServices
 
       AccountRoles.grant!(user, :basic, by: @sender)
 
-      notification = record_welcome(email)
+      notification = nil
+      EventRegistration.transaction do
+        notification = record_welcome(email)
+        @event_registration.update!(welcome_sent_at: Time.current)
+      end
       WelcomeMailer.training(user, notification:).deliver_later
 
       comp_membership

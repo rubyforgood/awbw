@@ -30,6 +30,7 @@ RSpec.describe EventRegistrationServices::EventWelcomeInviter do
     }.by(1)
 
     expect(person.reload.user.has_role?(:basic)).to be(true)
+    expect(registration.reload.welcome_sent_at).to be_present
   end
 
   it "does not record the welcome on the user" do
@@ -95,6 +96,7 @@ RSpec.describe EventRegistrationServices::EventWelcomeInviter do
     expect(result.reason).to eq(:revoked)
     expect(person.reload.user.basic_access?).to be(false)
     expect(Notification.where(noticeable: registration, kind: "welcome_instructions")).to be_empty
+    expect(registration.reload.welcome_sent_at).to be_nil
     expect(ActionMailer::Base.deliveries).to be_empty
   end
 

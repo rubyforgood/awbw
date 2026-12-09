@@ -51,9 +51,7 @@ RSpec.describe "Registrants account column", type: :request do
     let(:person) { create(:person, email: "welcomed@example.com") }
 
     it "shows the full-access check and what it means" do
-      create(:notification, noticeable: registration, kind: "welcome_instructions",
-             notification_type: 1, recipient_role: :person,
-             recipient_email: person.preferred_email)
+      registration.update!(welcome_sent_at: Time.current)
       create(:membership, person: person, start_date: Date.current,
              end_date: Membership::INVOICE_PERIOD.from_now.to_date - 1.day)
 

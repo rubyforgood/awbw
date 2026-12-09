@@ -422,7 +422,6 @@
                 <td class="hidden px-4 py-2 text-center align-top" data-column-toggle-col="confirmed">
                   <%= render "event_registrations/account_status",
                         registration: registration,
-                        welcome_sent_at: @welcome_sent_at_by_registration&.[](registration.id),
                         memberships: @memberships_by_person&.[](registration.registrant_id) || [],
                         email_conflict: @email_conflicts_by_person_id&.[](registration.registrant_id) %>
                 </td>
