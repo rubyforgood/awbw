@@ -1,7 +1,8 @@
 module EventRegistrations
   class WelcomesController < ApplicationController
+    before_action :set_event_registration
+
     def create
-      @event_registration = EventRegistration.includes(registrant: :user).find(params[:event_registration_id])
       authorize! @event_registration, to: :send_welcome?
 
       result = EventRegistrationServices::EventWelcomeInviter.call(
@@ -19,6 +20,10 @@ module EventRegistrations
     end
 
     private
+
+    def set_event_registration
+      @event_registration = EventRegistration.includes(registrant: :user).find(params[:event_registration_id])
+    end
 
     def welcome_failure_message(result)
       case result.reason

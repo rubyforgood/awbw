@@ -1,7 +1,8 @@
 module EventRegistrations
   class AccountsController < ApplicationController
+    before_action :set_event_registration
+
     def create
-      @event_registration = find_registration
       authorize! @event_registration, to: :manage_account_access?
 
       access = EventRegistrationServices::GrantPortalAccess.call(
@@ -14,7 +15,6 @@ module EventRegistrations
     end
 
     def update
-      @event_registration = find_registration
       authorize! @event_registration, to: :manage_account_access?
 
       person = @event_registration.registrant
@@ -26,8 +26,8 @@ module EventRegistrations
 
     private
 
-    def find_registration
-      EventRegistration.includes(registrant: :user).find(params[:event_registration_id])
+    def set_event_registration
+      @event_registration = EventRegistration.includes(registrant: :user).find(params[:event_registration_id])
     end
 
     def grant_access_notice(access)
