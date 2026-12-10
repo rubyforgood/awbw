@@ -255,8 +255,10 @@ RSpec.describe "/workshop_ideas", type: :request do
     end
 
     describe "GET /new" do
-      before do
-        allow_any_instance_of(WorkshopIdeaPolicy).to receive(:new?).and_return(true)
+      it "redirects to root in production" do
+        allow(Rails.env).to receive(:production?).and_return(true)
+        get new_workshop_idea_path
+        expect(response).to redirect_to(root_path)
       end
 
       it "fills in the one organization the user is currently active at" do
