@@ -1,0 +1,8 @@
+name: "Sort the story ideas list"
+area: stories
+display_status: admin_facing
+released_on: 2026-12-09
+action_path: "/story_ideas"
+summary: >-
+  Click a column header on the story ideas list to sort every idea by it, not just the
+  ones on the current page.
