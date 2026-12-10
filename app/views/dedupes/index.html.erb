@@ -81,14 +81,14 @@
           Possible duplicate groups (<span id="dedupe-group-count"><%= number_with_delimiter(@possible_duplicate_groups.count) %></span>)
         </h2>
         <% if @possible_duplicate_groups.any?(&:tier) %>
-          <div class="space-y-3">
+          <div class="space-y-6">
             <% @possible_duplicate_groups.chunk_while { |group, following| group.tier == following.tier }.each_with_index do |chunk, index| %>
-              <details class="border-primary/10 rounded-2xl border bg-white" <%= "open" if index.zero? %>>
-                <summary class="cursor-pointer select-none px-4 py-3 font-semibold text-gray-900">
+              <details <%= "open" if index.zero? %>>
+                <summary class="cursor-pointer select-none py-1 font-semibold text-gray-900">
                   <%= chunk.first.tier %>
                   <span id="dedupe-tier-<%= chunk.first.tier.parameterize %>" class="font-normal text-gray-400">(<%= chunk.count %>)</span>
                 </summary>
-                <div class="space-y-4 px-4 pb-4">
+                <div class="mt-2 space-y-4">
                   <%= render partial: "dedupes/group", collection: chunk, as: :group %>
                 </div>
               </details>
