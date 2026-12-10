@@ -367,20 +367,23 @@ class Person < ApplicationRecord
     tag_ids = Array(ids).reject(&:blank?)
     return all if tag_ids.empty?
     joins(:staff_taggings).where(staff_taggings: { staff_tag_id: tag_ids }).distinct }
-  scope :story_authors, -> { joins(:stories_as_author).merge(Story.published).distinct }
+  scope :authors_of, ->(records) { where(id: records.select(:author_id)) }
+  scope :story_authors, -> { authors_of(Story.published).or(where(id: Story.published.select(:co_author_id))) }
+  scope :spotlighted_facilitators, -> { where(id: Story.published.select(:spotlighted_facilitator_id)) }
   scope :blog_contributors, -> { where(blog_contributor: true) }
   scope :placeholder_email, -> { where("email REGEXP ?", PlaceholderEmail.sql_pattern) }
-  scope :workshop_authors, -> { credited_on(Workshop.published) }
-  scope :workshop_variation_authors, -> { credited_on(WorkshopVariation.published) }
-  scope :workshop_log_authors, -> { credited_on(WorkshopLog) }
-  # Everyone a model credits, mirroring what the record itself displays: its named
-  # authors, plus — where the model credits its submitter (`credits_creator`) — the
-  # person behind the account that entered a row naming no author.
-  scope :credited_on, ->(model) {
-    named = where(id: model.where.not(author_id: nil).select(:author_id))
-    next named unless model.creator_credited
-    named.or(where(id: User.where(id: model.where(author_id: nil).select(:created_by_id))
-                           .where.not(person_id: nil).select(:person_id))) }
+  scope :workshop_authors, -> { authors_of(Workshop.published) }
+  scope :workshop_variation_authors, -> { authors_of(WorkshopVariation.published) }
+  scope :workshop_log_authors, -> { authors_of(WorkshopLog) }
+  scope :community_news_authors, -> { authors_of(CommunityNews.published) }
+  scope :resource_authors, -> { authors_of(Resource.published) }
+  scope :video_authors, -> { authors_of(VideoRecording.published) }
+  # An idea naming no author counts for the person behind the account that submitted it.
+  scope :idea_submitters, -> {
+    [ StoryIdea, WorkshopIdea, WorkshopVariationIdea ].map { |ideas|
+      submitting_accounts = User.where(id: ideas.where(author_id: nil).select(:created_by_id))
+      authors_of(ideas).or(where(id: submitting_accounts.select(:person_id)))
+    }.reduce(:or) }
   # People with at least one currently-active facilitator affiliation.
   scope :facilitators_active, -> {
     where(id: Affiliation.facilitators.active.select(:person_id)) }
@@ -446,19 +449,29 @@ class Person < ApplicationRecord
   scope :shared_organization_id, ->(organization_id) { where(profile_show_affiliations: true).organization_id(organization_id) }
   scope :by_role, ->(role) {
     case role
-    when "story_author" then story_authors
     when "blog_contributor" then blog_contributors
-    when "workshop_author" then workshop_authors
-    when "workshop_variation_author" then workshop_variation_authors
-    when "workshop_log_author" then workshop_log_authors
+    when "community_news_author" then community_news_authors
+    when "idea_submitter" then idea_submitters
+    when "resource_author" then resource_authors
     when "sector_leader" then sector_leaders
+    when "spotlighted_facilitator" then spotlighted_facilitators
+    when "story_author" then story_authors
+    when "video_author" then video_authors
+    when "workshop_author" then workshop_authors
+    when "workshop_log_author" then workshop_log_authors
+    when "workshop_variation_author" then workshop_variation_authors
     else all
     end }
 
   ROLE_FILTER_OPTIONS = [
     [ "Blog contributors", "blog_contributor" ],
+    [ "Community news authors", "community_news_author" ],
+    [ "Idea submitters", "idea_submitter" ],
+    [ "Resource authors", "resource_author" ],
     [ "Sector leaders", "sector_leader" ],
+    [ "Spotlighted facilitators", "spotlighted_facilitator" ],
     [ "Story authors", "story_author" ],
+    [ "Video authors", "video_author" ],
     [ "Workshop authors", "workshop_author" ],
     [ "Workshop log authors", "workshop_log_author" ],
     [ "Workshop variation authors", "workshop_variation_author" ]

@@ -849,6 +849,16 @@ RSpec.describe Person, type: :model do
         expect(results).to include(person_alice)
         expect(results).not_to include(person_bob)
       end
+
+      it "finds a published story's co-author, but not a draft's" do
+        create(:story, :published, author: create(:person), co_author: person_alice)
+        create(:story, :unpublished, author: create(:person), co_author: person_bob)
+
+        results = Person.search_by_params(role: "story_author")
+
+        expect(results).to include(person_alice)
+        expect(results).not_to include(person_bob)
+      end
     end
 
     context "role: blog_contributor" do
@@ -879,14 +889,10 @@ RSpec.describe Person, type: :model do
         expect(results).not_to include(person_alice)
       end
 
-      it "credits the submitter on a variation that names no author" do
+      it "leaves out the submitter of a variation that names no author" do
         create(:workshop_variation, :published, author: nil, created_by: create(:user, person: person_bob))
-        create(:workshop_variation, :unpublished, author: nil, created_by: create(:user, person: person_alice))
 
-        results = Person.search_by_params(role: "workshop_variation_author")
-
-        expect(results).to include(person_bob)
-        expect(results).not_to include(person_alice)
+        expect(Person.search_by_params(role: "workshop_variation_author")).not_to include(person_bob)
       end
     end
 
@@ -908,20 +914,80 @@ RSpec.describe Person, type: :model do
         expect(results).not_to include(person_bob)
       end
 
-      it "credits the logger on a log that names no author (predates author_id)" do
-        create(:workshop_log, created_by: create(:user, person: person_bob), author: nil)
+      it "leaves out the logger of a log that names no author" do
+        create(:workshop_log, author: nil, created_by: create(:user, person: person_bob))
 
-        results = Person.search_by_params(role: "workshop_log_author")
-
-        expect(results).to include(person_bob)
-        expect(results).not_to include(person_alice)
+        expect(Person.search_by_params(role: "workshop_log_author")).not_to include(person_bob)
       end
+    end
 
-      it "ignores logs with neither an author nor a person behind the account" do
-        create(:workshop_log, author: nil, created_by: create(:user, person: nil))
-        results = Person.search_by_params(role: "workshop_log_author")
-        expect(results).not_to include(person_alice, person_bob)
+    {
+      "community_news_author" => :community_news,
+      "resource_author" => :resource,
+      "video_author" => :video_recording
+    }.each do |role, factory|
+      context "role: #{role}" do
+        it "returns only people who authored published work" do
+          create(factory, :published, title: "Published piece", author: person_alice)
+          create(factory, :unpublished, title: "Draft piece", author: person_bob)
+
+          results = Person.search_by_params(role: role)
+
+          expect(results).to include(person_alice)
+          expect(results).not_to include(person_bob)
+        end
       end
+    end
+
+    context "role: spotlighted_facilitator" do
+      it "returns only people spotlighted in a published story" do
+        create(:story, :published, author: create(:person), spotlighted_facilitator: person_alice)
+        create(:story, :unpublished, author: create(:person), spotlighted_facilitator: person_bob)
+
+        results = Person.search_by_params(role: "spotlighted_facilitator")
+
+        expect(results).to include(person_alice)
+        expect(results).not_to include(person_bob)
+      end
+    end
+
+    context "role: idea_submitter" do
+      %i[story_idea workshop_idea workshop_variation_idea].each do |factory|
+        it "finds the author of a #{factory.to_s.humanize.downcase}, not whoever entered it" do
+          create(factory, author: person_alice, created_by: create(:user, person: person_bob))
+
+          results = Person.search_by_params(role: "idea_submitter")
+
+          expect(results).to include(person_alice)
+          expect(results).not_to include(person_bob)
+        end
+
+        it "falls back to the submitting account when a #{factory.to_s.humanize.downcase} names no author" do
+          create(factory, author: nil, created_by: create(:user, person: person_bob))
+
+          results = Person.search_by_params(role: "idea_submitter")
+
+          expect(results).to include(person_bob)
+          expect(results).not_to include(person_alice)
+        end
+      end
+    end
+
+    it "handles every role the filter offers" do
+      unfiltered = Person.all.to_sql
+      Person::ROLE_FILTER_OPTIONS.each do |label, role|
+        expect(Person.by_role(role).to_sql).not_to eq(unfiltered), "#{label} doesn't filter"
+      end
+    end
+
+    it "combines a role with another filter" do
+      organization = create(:organization)
+      create(:affiliation, person: person_alice, organization: organization)
+      [ person_alice, person_bob ].each { |person| create(:workshop_idea, author: person) }
+
+      results = Person.search_by_params(role: "idea_submitter", organization_id: organization.id)
+
+      expect(results).to contain_exactly(person_alice)
     end
 
     context "facilitator_status" do
