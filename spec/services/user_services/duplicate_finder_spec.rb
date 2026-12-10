@@ -30,5 +30,12 @@ RSpec.describe UserServices::DuplicateFinder do
 
       expect(described_class.new.groups).to be_empty
     end
+
+    it "leaves out logins marked as not duplicates" do
+      person = create(:person, user: nil)
+      NotDuplicatePair.mark!(create_list(:user, 2, person: person))
+
+      expect(described_class.new.groups).to be_empty
+    end
   end
 end

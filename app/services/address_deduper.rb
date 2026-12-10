@@ -46,8 +46,16 @@ class AddressDeduper
       fuller = sets.keys.select { |other| other != key && covers?(other, key) }
       sets[fuller.first].concat(sets.delete(key)) if fuller.one?
     end
-    sets.values.flat_map { |set| NotDuplicatePair.separate(set.sort_by { |address| keeper_order(address) }, kept_apart) }
+    sets.values.flat_map { |set| split_marked(set.sort_by { |address| keeper_order(address) }, kept_apart) }
             .sort_by { |set| keeper_order(set.first) }
+  end
+
+  # Rematches each piece: two partial copies may only have shared the address marked apart from them.
+  def self.split_marked(set, kept_apart)
+    pieces = NotDuplicatePair.separate(set, kept_apart)
+    return pieces if pieces.one?
+
+    pieces.flat_map { |piece| matching_sets(piece, kept_apart: kept_apart) }
   end
 
   # Every part the partial signature has, the full one has too.

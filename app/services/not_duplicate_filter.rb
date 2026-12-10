@@ -1,5 +1,6 @@
-# Drops pairs an admin marked "Not duplicates" from a duplicate finder's groups.
-# A group splits wherever its remaining links break, and anything left alone drops off.
+# Drops pairs an admin marked "Not duplicates" from groups whose records all match each
+# other (same name, same person). Finders that chain several signals leave marked pairs
+# unlinked in UnionFind instead.
 class NotDuplicateFilter
   def initialize(model_class)
     @model_class = model_class
@@ -16,8 +17,8 @@ class NotDuplicateFilter
 
   def split(group, pairs)
     ids = group.records.map(&:id)
-    union = UnionFind.new(ids)
-    ids.combination(2) { |pair| union.union_all(pair) unless pairs.include?(pair.minmax) }
+    union = UnionFind.new(ids, apart: pairs)
+    union.union_all(ids)
 
     union.components.filter_map do |component|
       next if component.size < 2

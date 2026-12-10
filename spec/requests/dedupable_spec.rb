@@ -325,9 +325,41 @@ RSpec.describe "Dedupable concern", type: :request do
           post dedupe_dismiss_categories_path, params: { record_ids: [ first.id, second.id ] }, as: :turbo_stream
 
           expect(response).to have_http_status(:ok)
-          expect(response.body).to include(%(action="remove" target="dedupe-group-#{first.id}-#{second.id}"))
+          expect(response.body).to include(%(action="replace" target="dedupe-group-#{first.id}-#{second.id}"))
           expect(response.body).to include(%(target="dedupe-group-count"><template>1</template>))
           expect(response.body).to include("Marked as not duplicates (1)", "Marked 2 categories as not duplicates")
+        end
+
+        context "with a third record in the group" do
+          let!(:third) { create(:category, category_type: category_type).tap { |category| category.update_column(:name, "SAME NAME") } }
+          let(:ids) { [ first.id, second.id, third.id ] }
+
+          it "offers each row its own link, only in groups of three or more" do
+            create(:category, name: "Other Name", category_type: category_type)
+            create(:category, category_type: category_type).update_column(:name, "other name")
+
+            get dedupe_index_categories_path
+
+            expect(response.body.scan(">Not a duplicate<").size).to eq(3)
+          end
+
+          it "marks one record apart from the rest and keeps suggesting the rest" do
+            post dedupe_dismiss_categories_path, params: { record_ids: ids, odd_one_out_id: second.id }, as: :turbo_stream
+
+            expect(NotDuplicatePair.pluck(:first_record_id, :second_record_id))
+              .to contain_exactly([ first.id, second.id ], [ second.id, third.id ])
+            expect(response.body).to include(%(target="dedupe-group-#{ids.join("-")}"), %(id="dedupe-group-#{first.id}-#{third.id}"))
+            expect(response.body).not_to include(%(id="dedupe-record-#{second.id}"))
+          end
+
+          it "refuses a record outside the group" do
+            outsider = create(:category, name: "Outsider", category_type: category_type)
+
+            post dedupe_dismiss_categories_path, params: { record_ids: ids, odd_one_out_id: outsider.id }
+
+            expect(response).to have_http_status(:not_found)
+            expect(NotDuplicatePair.count).to eq(0)
+          end
         end
 
         it "credits the admin who marked them" do

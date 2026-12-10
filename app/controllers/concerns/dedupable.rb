@@ -12,10 +12,11 @@ module Dedupable
 
   # The fallback for models with no candidate finder: records sharing a name.
   def self.name_groups(model_class)
-    model_class.all
+    groups = model_class.all
       .group_by { |record| record.name.to_s.strip.downcase }
       .select { |_name, records| records.size > 1 }
       .map { |name, records| CandidateGroup.new(label: name, records: records, reasons: []) }
+    NotDuplicateFilter.new(model_class).call(groups)
   end
 
   # belongs_to links not shown as a field: listed read-only on the preview, and the merge
@@ -245,15 +246,16 @@ module Dedupable
 
   def not_duplicate_model = dedupe_config[:model_class]
 
-  # Drops the card in place so an admin working down a long list keeps their spot and open sections.
-  def respond_to_dismissal(records, notice)
+  # Swaps the card for whatever's left of its group, so an admin working down a long list keeps their spot and open sections.
+  def respond_to_dismissal(group_ids, notice)
     respond_to do |format|
       format.html { super }
       format.turbo_stream do
         config = dedupe_config
         flash.now[:notice] = notice
         @possible_duplicate_groups = dedupe_candidate_groups(config)
-        @dismissed_ids = records.map(&:id).sort
+        @group_ids = group_ids
+        @remaining_groups = @possible_duplicate_groups.select { |group| group.records.all? { |record| group_ids.include?(record.id) } }
         @dedupe = build_dedupe_vars(config)
         load_marked_pairs
         render "dedupes/dismiss"
@@ -390,11 +392,12 @@ module Dedupable
   # Candidate duplicate groups for the index. A config may supply a
   # :candidate_finder (a callable returning objects that respond to #label,
   # #records, and #reasons — e.g. OrganizationServices::DuplicateFinder); without
-  # one, fall back to exact normalized-name grouping. Pairs marked "Not duplicates" are left out.
+  # one, fall back to exact normalized-name grouping. Finders leave out pairs marked "Not duplicates".
   def dedupe_candidate_groups(config)
     finder = config[:candidate_finder]
-    groups = finder ? Array(finder.call) : Dedupable.name_groups(config[:model_class])
-    NotDuplicateFilter.new(config[:model_class]).call(groups)
+    return Array(finder.call) if finder
+
+    Dedupable.name_groups(config[:model_class])
   end
 
   def dedupe_search_hint(model_class)

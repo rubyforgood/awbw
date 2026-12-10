@@ -47,11 +47,16 @@
                             <% if address.inactive? %>· inactive<% end %>
                           </span>
                         </span>
-                        <% if index.zero? %>
-                          <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Keep</span>
-                        <% else %>
-                          <span class="rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-gray-600">Merge</span>
-                        <% end %>
+                        <div class="flex shrink-0 items-center gap-4">
+                          <% if addresses.size > 2 %>
+                            <%= render "dedupes/not_duplicate_row_button", record: address, records: addresses %>
+                          <% end %>
+                          <% if index.zero? %>
+                            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Keep</span>
+                          <% else %>
+                            <span class="rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-gray-600">Merge</span>
+                          <% end %>
+                        </div>
                       </li>
                     <% end %>
                   </ul>

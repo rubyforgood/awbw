@@ -43,7 +43,7 @@ module PersonServices
 
     def components
       @components ||= begin
-        union = UnionFind.new(@people.map(&:id))
+        union = UnionFind.new(@people.map(&:id), apart: NotDuplicatePair.id_pairs_for(Person))
         cluster(union) { |person| name_keys(person) }
         cluster(union) { |person| email_keys(person) }
         cluster(union) { |person| Array(filemaker_key(person)) }

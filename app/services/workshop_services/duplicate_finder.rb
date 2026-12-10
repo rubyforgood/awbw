@@ -39,7 +39,7 @@ module WorkshopServices
 
     def components
       @components ||= begin
-        union = UnionFind.new(@workshops.map(&:id))
+        union = UnionFind.new(@workshops.map(&:id), apart: NotDuplicatePair.id_pairs_for(Workshop))
         cluster(union) { |workshop| [ normalized_title(workshop).presence ].compact }
         cluster(union) { |workshop| [ alnum_title(workshop).presence ].compact }
         union.components.select { |ids| ids.size > 1 }

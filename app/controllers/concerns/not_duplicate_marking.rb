@@ -1,4 +1,4 @@
-# The "Not duplicates" button on a dedupe page, and its Undo. Includers implement
+# The "Not duplicates" buttons on a dedupe page, and their Undo. Includers implement
 # #not_duplicate_model and render dedupes/_marked.
 module NotDuplicateMarking
   extend ActiveSupport::Concern
@@ -10,8 +10,17 @@ module NotDuplicateMarking
     label = model.model_name.human.pluralize.downcase
     return redirect_back_or_to url_for(action: :dedupe_index), alert: "Pick at least two #{label} to mark as not duplicates." if records.size < 2
 
-    NotDuplicatePair.mark!(records)
-    respond_to_dismissal records, "Marked #{records.size} #{label} as not duplicates. They won't be suggested together again."
+    if params[:odd_one_out_id].present?
+      odd_one_out = records.find { |record| record.id.to_s == params[:odd_one_out_id] }
+      raise ActiveRecord::RecordNotFound unless odd_one_out
+
+      (records - [ odd_one_out ]).each { |record| NotDuplicatePair.mark!([ odd_one_out, record ]) }
+      notice = "Marked ID #{odd_one_out.id} as not a duplicate of the others. It won't be suggested with them again."
+    else
+      NotDuplicatePair.mark!(records)
+      notice = "Marked #{records.size} #{label} as not duplicates. They won't be suggested together again."
+    end
+    respond_to_dismissal Array(params[:record_ids]).map(&:to_i), notice
   end
 
   def dedupe_restore
@@ -23,7 +32,7 @@ module NotDuplicateMarking
 
   private
 
-  def respond_to_dismissal(_records, notice)
+  def respond_to_dismissal(_group_ids, notice)
     redirect_back_or_to url_for(action: :dedupe_index), notice: notice
   end
 

@@ -29,16 +29,21 @@
             </span>
           </span>
         <% end %>
-        <% if record == keep_record %>
-          <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Suggested keeper</span>
-        <% else %>
-          <%= link_to "Preview merge →",
-                      url_for(action: :dedupe_preview,
-                              @dedupe[:delete_id_param] => record.id,
-                              @dedupe[:keep_id_param] => keep_record.id),
-                      data: { turbo: false },
-                      class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline whitespace-nowrap" %>
-        <% end %>
+        <div class="flex shrink-0 items-center gap-4">
+          <% if group.records.size > 2 %>
+            <%= render "dedupes/not_duplicate_row_button", record: record, records: group.records, tier: group.tier %>
+          <% end %>
+          <% if record == keep_record %>
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Suggested keeper</span>
+          <% else %>
+            <%= link_to "Preview merge →",
+                        url_for(action: :dedupe_preview,
+                                @dedupe[:delete_id_param] => record.id,
+                                @dedupe[:keep_id_param] => keep_record.id),
+                        data: { turbo: false },
+                        class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline whitespace-nowrap" %>
+          <% end %>
+        </div>
       </li>
     <% end %>
   </ul>

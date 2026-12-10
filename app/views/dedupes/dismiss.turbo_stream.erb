@@ -1,4 +1,6 @@
-<%= turbo_stream.remove "dedupe-group-#{@dismissed_ids.join("-")}" %>
+<%= turbo_stream.replace "dedupe-group-#{@group_ids.sort.join("-")}" do %>
+  <%= render partial: "dedupes/group", collection: @remaining_groups, as: :group %>
+<% end %>
 <%= turbo_stream.update "dedupe-group-count", number_with_delimiter(@possible_duplicate_groups.size) %>
 <% if (tier = params[:tier].presence) %>
   <%= turbo_stream.update "dedupe-tier-#{tier.parameterize}", "(#{@possible_duplicate_groups.count { |group| group.tier == tier }})" %>

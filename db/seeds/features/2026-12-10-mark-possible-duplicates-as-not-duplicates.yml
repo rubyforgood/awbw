@@ -9,6 +9,7 @@ summary: >-
   you've checked a group and they're different records, they stop being
   suggested together.
 pro_tips:
+  - "Only one record in a group of three or more is wrong? Click \"Not a duplicate\" on its row and the rest stay suggested."
   - "Works on every dedupe page: people, organizations, workshops, event registrations, logins, addresses, categories, and sectors."
   - "Marked a pair by mistake? Click Show next to \"Marked as not duplicates\" at the bottom of the page and Undo it."
   - "Addresses you mark stay separate when you merge the people or organizations they belong to."
