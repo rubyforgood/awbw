@@ -842,8 +842,9 @@ RSpec.describe Person, type: :model do
     end
 
     context "role: story_author" do
-      it "returns only people who authored a story" do
-        create(:story, author: person_alice)
+      it "returns only people who authored a published story" do
+        create(:story, :published, author: person_alice)
+        create(:story, :unpublished, author: person_bob)
         results = Person.search_by_params(role: "story_author")
         expect(results).to include(person_alice)
         expect(results).not_to include(person_bob)
@@ -860,8 +861,9 @@ RSpec.describe Person, type: :model do
     end
 
     context "role: workshop_author" do
-      it "returns only people who authored a workshop" do
-        create(:workshop, author: person_alice)
+      it "returns only people who authored a published workshop" do
+        create(:workshop, :published, author: person_alice)
+        create(:workshop, :unpublished, author: person_bob)
         results = Person.search_by_params(role: "workshop_author")
         expect(results).to include(person_alice)
         expect(results).not_to include(person_bob)
@@ -869,15 +871,17 @@ RSpec.describe Person, type: :model do
     end
 
     context "role: workshop_variation_author" do
-      it "returns only people who authored a workshop variation" do
-        create(:workshop_variation, author: person_bob)
+      it "returns only people who authored a published workshop variation" do
+        create(:workshop_variation, :published, author: person_bob)
+        create(:workshop_variation, :unpublished, author: person_alice)
         results = Person.search_by_params(role: "workshop_variation_author")
         expect(results).to include(person_bob)
         expect(results).not_to include(person_alice)
       end
 
       it "credits the submitter on a variation that names no author" do
-        create(:workshop_variation, author: nil, created_by: create(:user, person: person_bob))
+        create(:workshop_variation, :published, author: nil, created_by: create(:user, person: person_bob))
+        create(:workshop_variation, :unpublished, author: nil, created_by: create(:user, person: person_alice))
 
         results = Person.search_by_params(role: "workshop_variation_author")
 

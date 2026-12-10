@@ -111,14 +111,14 @@ RSpec.describe "Person profile stories section", type: :request do
 
     it "shows the spotlight badge even when the spotlight story itself is hidden from the viewer" do
       make_viewable(person)
-      create(:story, title: "Draft Spotlight", spotlighted_facilitator: person, published: false)
+      create(:story, :published, :funder_only, title: "Funder Spotlight", spotlighted_facilitator: person)
 
       get person_path(person)
       expect(response).to be_successful
       expect(response.body).to include("Spotlighted Facilitator")
 
       get_stories_section
-      expect(response.body).not_to include("Draft Spotlight")
+      expect(response.body).not_to include("Funder Spotlight")
     end
 
     context "with an anonymous credit" do

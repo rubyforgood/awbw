@@ -456,15 +456,21 @@ RSpec.describe PersonDecorator do
                                                  "Community News Author", "Resource Author", "Video Author")
     end
 
-    it "credits idea authors, including a story idea's co-author" do
+    it "credits the facilitator a published story spotlights" do
+      story = create(:story, :unpublished, author: create(:person), spotlighted_facilitator: author)
+      expect(labels.call(author)).not_to include("Spotlighted Facilitator")
+
+      story.update!(published: true)
+      expect(labels.call(author)).to include("Spotlighted Facilitator")
+    end
+
+    it "gives no badge for submitting an idea" do
       create(:story_idea, author: author)
+      create(:story_idea, author: create(:person), co_author: author)
       create(:workshop_idea, author: author)
       create(:workshop_variation_idea, author: author)
-      co_author = create(:person)
-      create(:story_idea, author: create(:person), co_author: co_author)
 
-      expect(labels.call(author)).to include("Story Idea Author", "Workshop Idea Author", "Workshop Variation Idea Author")
-      expect(labels.call(co_author)).to include("Story Idea Author")
+      expect(labels.call(author).grep(/Idea/)).to be_empty
     end
 
     it "doesn't credit the account that only entered the records" do
@@ -475,13 +481,9 @@ RSpec.describe PersonDecorator do
       create(:community_news, :published, author: author, created_by: entered_by)
       create(:resource, :published, author: author, created_by: entered_by)
       create(:video_recording, :published, author: author, created_by: entered_by)
-      create(:story_idea, author: author, created_by: entered_by)
-      create(:workshop_idea, author: author, created_by: entered_by)
-      create(:workshop_variation_idea, author: author, created_by: entered_by)
 
       expect(labels.call(entered_by.person)).not_to include("Story Author", "Workshop Author", "Workshop Variation Author",
-                                                            "Community News Author", "Resource Author", "Video Author", "Story Idea Author",
-                                                            "Workshop Idea Author", "Workshop Variation Idea Author")
+                                                            "Community News Author", "Resource Author", "Video Author")
     end
   end
 end

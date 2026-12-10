@@ -1,0 +1,9 @@
+name: "People role filter counts published authors only"
+area: people
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3195
+summary: >-
+  On the people list, the story, workshop and workshop variation author choices in the admin-only
+  Role filter now find only people whose work is published, not people with just a draft.
+action_path: /people

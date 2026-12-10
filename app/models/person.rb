@@ -367,11 +367,11 @@ class Person < ApplicationRecord
     tag_ids = Array(ids).reject(&:blank?)
     return all if tag_ids.empty?
     joins(:staff_taggings).where(staff_taggings: { staff_tag_id: tag_ids }).distinct }
-  scope :story_authors, -> { joins(:stories_as_author).distinct }
+  scope :story_authors, -> { joins(:stories_as_author).merge(Story.published).distinct }
   scope :blog_contributors, -> { where(blog_contributor: true) }
   scope :placeholder_email, -> { where("email REGEXP ?", PlaceholderEmail.sql_pattern) }
-  scope :workshop_authors, -> { credited_on(Workshop) }
-  scope :workshop_variation_authors, -> { credited_on(WorkshopVariation) }
+  scope :workshop_authors, -> { credited_on(Workshop.published) }
+  scope :workshop_variation_authors, -> { credited_on(WorkshopVariation.published) }
   scope :workshop_log_authors, -> { credited_on(WorkshopLog) }
   # Everyone a model credits, mirroring what the record itself displays: its named
   # authors, plus — where the model credits its submitter (`credits_creator`) — the
