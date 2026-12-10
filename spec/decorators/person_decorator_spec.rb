@@ -422,25 +422,38 @@ RSpec.describe PersonDecorator do
     let(:labels) { ->(person) { person.reload.decorate.badges.map { |badge| badge[:label] } } }
 
     it "credits the person named as author, even without a login" do
-      create(:story, author: author)
-      create(:workshop, author: author)
-      create(:workshop_variation, author: author)
+      create(:story, :published, author: author)
+      create(:workshop, :published, author: author)
+      create(:workshop_variation, :published, author: author)
 
       expect(labels.call(author)).to include("Story Author", "Workshop Author", "Workshop Variation Author")
     end
 
     it "credits a story's co-author" do
-      create(:story, author: create(:person), co_author: author)
+      create(:story, :published, author: create(:person), co_author: author)
 
       expect(labels.call(author)).to include("Story Author")
     end
 
     it "credits community news and resource authors" do
-      create(:community_news, author: author)
-      create(:resource, author: author)
-      create(:video_recording, author: author)
+      create(:community_news, :published, author: author)
+      create(:resource, :published, author: author)
+      create(:video_recording, :published, author: author)
 
       expect(labels.call(author)).to include("Community News Author", "Resource Author", "Video Author")
+    end
+
+    it "withholds each badge until the work is published" do
+      create(:story, :unpublished, author: author)
+      create(:story, :unpublished, author: create(:person), co_author: author)
+      create(:workshop, :unpublished, author: author)
+      create(:workshop_variation, :unpublished, author: author)
+      create(:community_news, :unpublished, author: author)
+      create(:resource, :unpublished, author: author)
+      create(:video_recording, :unpublished, author: author)
+
+      expect(labels.call(author)).not_to include("Story Author", "Workshop Author", "Workshop Variation Author",
+                                                 "Community News Author", "Resource Author", "Video Author")
     end
 
     it "credits idea authors, including a story idea's co-author" do
@@ -456,12 +469,12 @@ RSpec.describe PersonDecorator do
 
     it "doesn't credit the account that only entered the records" do
       entered_by = create(:user, person: create(:person))
-      create(:story, author: author, created_by: entered_by)
-      create(:workshop, author: author, created_by: entered_by)
-      create(:workshop_variation, author: author, created_by: entered_by)
-      create(:community_news, author: author, created_by: entered_by)
-      create(:resource, author: author, created_by: entered_by)
-      create(:video_recording, author: author, created_by: entered_by)
+      create(:story, :published, author: author, created_by: entered_by)
+      create(:workshop, :published, author: author, created_by: entered_by)
+      create(:workshop_variation, :published, author: author, created_by: entered_by)
+      create(:community_news, :published, author: author, created_by: entered_by)
+      create(:resource, :published, author: author, created_by: entered_by)
+      create(:video_recording, :published, author: author, created_by: entered_by)
       create(:story_idea, author: author, created_by: entered_by)
       create(:workshop_idea, author: author, created_by: entered_by)
       create(:workshop_variation_idea, author: author, created_by: entered_by)

@@ -1,0 +1,11 @@
+name: "Author badges wait until the work is published"
+area: people
+display_status: admin_facing
+released_on: 2026-12-10
+summary: >-
+  Workshop, workshop variation, story, community news, resource and video author badges now show on
+  a profile only once something by that person is published. An organization's workshop author badge
+  works the same way.
+pro_tips:
+  - "Unpublishing someone's only workshop or story takes the badge away again."
+  - "Idea author badges still show as soon as an idea is submitted."
