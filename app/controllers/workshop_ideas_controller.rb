@@ -111,8 +111,9 @@ class WorkshopIdeasController < ApplicationController
     when "author"
       scope.order_by_author(direction)
     when "timeframe"
-      minutes = WorkshopIdea::TIME_COLUMNS.map { |time| "COALESCE(workshop_ideas.#{time}, 0)" }.join(" + ")
-      scope.reorder(Arel.sql("(#{minutes}) #{sql_dir}"))
+      ideas = WorkshopIdea.arel_table
+      total_minutes = WorkshopIdea::TIME_COLUMNS.map { |time| ideas.coalesce(ideas[time], Arel::Nodes.build_quoted(0)) }.reduce(:+)
+      scope.reorder(total_minutes.public_send(dir))
     when "windows_type"
       scope.left_joins(:windows_type).reorder(WindowsType.arel_table[:short_name].public_send(dir))
     when "organization"
