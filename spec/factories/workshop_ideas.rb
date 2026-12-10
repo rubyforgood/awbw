@@ -18,6 +18,7 @@ FactoryBot.define do
     instructions { "MyText" }
     optional_materials { "MyText" }
     notes { "MyText" }
+    permission_given { true }
 
     association :created_by, factory: :user
     association :updated_by, factory: :user

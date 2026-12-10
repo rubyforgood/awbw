@@ -1,0 +1,62 @@
+<%# The written parts of a workshop idea, grouped in the order a facilitator plans one.
+    Each entry is [ field, label, hint, minutes column ]. Locals: f. %>
+<% groups = {
+     "Plan the workshop" => [
+       [ :objective, "Workshop objective", "Indicate goals of the workshop" ],
+       [ :materials, "Materials needed", "List all materials needed to create the workshop" ],
+       [ :optional_materials, "Optional materials" ],
+       [ :setup, "Set up instructions", "Include any tips needed to prep" ]
+     ],
+     "Lead the workshop" => [
+       [ :introduction, "Introduction", "Include a description of the introduction", :time_intro ],
+       [ :opening_circle, "Opening circle", "Include a description of the opening circle", :time_opening_circle ],
+       [ :demonstration, "Demonstration instructions", "Include a description of a demonstration of the activity", :time_demonstration ],
+       [ :warm_up, "Warm-up / relaxation / meditation", "Include a warm-up or relaxation activity", :time_warm_up ],
+       [ :visualization, "Visualization" ],
+       [ :creation, "Creation", "Step-by-step how to create the workshop", :time_creation ],
+       [ :closing, "Closing", "Step-by-step how to close the workshop", :time_closing ]
+     ],
+     "Anything else" => [
+       [ :notes, "Notes", "Anything else you'd like us to know" ],
+       [ :tips, "Tips", "Any tips on how to make this workshop a success" ],
+       ([ :extra_field, "Extra field" ] if f.object.rhino_extra_field.present?)
+     ].compact
+   } %>
+
+<% groups.each do |heading, fields| %>
+  <% timed = fields.any? { |_field, _label, _hint, minutes| minutes } %>
+  <section class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4 shadow-sm" <%= tag.attributes(data: { controller: ("timeframe" if timed) }) %>>
+    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+      <h3 class="text-base font-semibold text-gray-800"><%= heading %></h3>
+      <% if timed %>
+        <p class="text-sm text-gray-500">
+          Total time:
+          <span data-timeframe-target="output" class="font-semibold text-gray-900"><%= f.object.time_frame_total %></span>
+          <span class="italic">(rounded to 15 minutes)</span>
+        </p>
+      <% end %>
+    </div>
+
+    <div class="space-y-6">
+      <% fields.each do |field, label, hint, minutes| %>
+        <div>
+          <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <%= f.label field, label, class: "block font-medium text-gray-700" %>
+            <% if minutes %>
+              <div class="flex items-center gap-2 text-sm text-gray-600">
+                <%= f.label minutes, "Minutes", class: "text-sm text-gray-600", aria: { label: "#{label} minutes" } %>
+                <%= f.number_field minutes, min: 0,
+                                   class: "w-20 rounded-md border border-gray-300 bg-white px-2 py-1 focus:border-blue-500 focus:ring focus:ring-blue-200",
+                                   data: { timeframe_target: "input", action: "timeframe#update" } %>
+              </div>
+            <% end %>
+          </div>
+          <div class="bg-white"><%= rhino_editor(f, field) %></div>
+          <% if hint %>
+            <p class="mt-1 text-sm text-gray-500"><%= hint %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>

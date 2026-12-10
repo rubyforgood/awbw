@@ -7,9 +7,7 @@ class WorkshopFromIdeaService
   end
 
   def call
-    Workshop.new(attributes_from_idea).tap do |workshop|
-      duplicate_series_children(workshop)
-    end
+    Workshop.new(attributes_from_idea)
   end
 
   private
@@ -56,26 +54,14 @@ class WorkshopFromIdeaService
       rhino_misc2_spanish: workshop_idea.rhino_misc2_spanish,
       rhino_extra_field_spanish: workshop_idea.rhino_extra_field_spanish,
       created_by: user,
-      author_id: workshop_idea.created_by&.person_id,
+      author_id: workshop_idea.author_person&.id,
+      categories: workshop_idea.categories,
+      sectors: workshop_idea.sectors,
       workshop_idea_id: workshop_idea.id,
       month: workshop_idea.created_at.month,
       year: workshop_idea.created_at.year,
       featured: false,
       published: false
-    )
-  end
-
-  def duplicate_series_children(workshop)
-    workshop.workshop_series_children.build(
-      workshop_idea.workshop_series_children.map do |child|
-        {
-          workshop_child_id: child.workshop_child_id,
-          theme_name: child.theme_name,
-          series_description: child.series_description,
-          series_description_spanish: child.series_description_spanish,
-          series_order: child.series_order
-        }
-      end
     )
   end
 end

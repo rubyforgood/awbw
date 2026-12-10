@@ -1,0 +1,21 @@
+<%# Read-only view of what was written. Locals: workshop_idea (decorated). %>
+<% if workshop_idea.description.present? %>
+  <p class="mb-4 text-sm text-gray-600"><strong>Description:</strong> <%= workshop_idea.description %></p>
+<% end %>
+
+<% workshop_idea.body_sections.each do |label, content| %>
+  <div class="mb-4">
+    <h3 class="mb-1 text-sm font-semibold text-gray-700"><%= label %></h3>
+    <div class="text-gray-900"><%= content %></div>
+  </div>
+<% end %>
+
+<% if workshop_idea.spanish_sections.any? %>
+  <h2 class="mt-8 mb-3 border-t border-gray-200 pt-4 text-base font-semibold text-gray-800">Spanish translations</h2>
+  <% workshop_idea.spanish_sections.each do |label, content| %>
+    <div class="mb-4">
+      <h3 class="mb-1 text-sm font-semibold text-gray-700"><%= label %></h3>
+      <div class="text-gray-900" lang="es"><%= content %></div>
+    </div>
+  <% end %>
+<% end %>

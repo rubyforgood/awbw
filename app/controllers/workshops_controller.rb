@@ -31,8 +31,8 @@ class WorkshopsController < ApplicationController
 
   def new
     if params[:workshop_idea_id].present?
-      @workshop_idea = WorkshopIdea.find(params[:workshop_idea_id])
-      @workshop = WorkshopFromIdeaService.new(@workshop_idea, user: current_user).call
+      workshop_idea = WorkshopIdea.find(params[:workshop_idea_id])
+      @workshop = WorkshopFromIdeaService.new(workshop_idea, user: current_user).call
       authorize! @workshop
     else
       @workshop = Workshop.new
@@ -49,10 +49,10 @@ class WorkshopsController < ApplicationController
 
     Workshop.transaction do
       if @workshop.save
+        just_published = @workshop.saved_change_to_published?(to: true)
         assign_associations(@workshop)
-        if params[:promote_idea_assets] == "true"
-          @workshop.attach_assets_from_idea!
-        end
+        @workshop.attach_assets_from_idea! if params[:promote_idea_assets] == "true"
+        notify_idea_published if just_published
         success = true
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved, ActiveRecord::RecordNotUnique => e
@@ -112,7 +112,10 @@ class WorkshopsController < ApplicationController
 
     Workshop.transaction do
       if @workshop.save
+        just_published = @workshop.saved_change_to_published?(to: true)
         assign_associations(@workshop)
+        @workshop.attach_assets_from_idea! if params[:promote_idea_assets] == "true"
+        notify_idea_published if just_published
         success = true
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved, ActiveRecord::RecordNotUnique => e
@@ -132,6 +135,20 @@ class WorkshopsController < ApplicationController
 
 
   private
+
+  # Workshops written in-house send nothing; only one that came from an idea has a submitter waiting to hear.
+  def notify_idea_published
+    return unless @workshop.workshop_idea
+    return if @workshop.notifications.exists?(kind: %w[workshop_promoted workshop_promoted_fyi])
+
+    NotificationServices::NotifyAuthors.call(record: @workshop, kind: :workshop_promoted)
+    NotificationServices::CreateNotification.call(
+      noticeable: @workshop,
+      kind: :workshop_promoted_fyi,
+      recipient_role: :admin,
+      recipient_email: Setting.programs_email,
+      notification_type: 0)
+  end
 
   def set_show
     @quotes = Quote.where(workshop_id: @workshop.id).published
@@ -169,6 +186,8 @@ class WorkshopsController < ApplicationController
         .sort_by { |type, _| type&.name.to_s.downcase }
 
     @sectors = Sector.published.order(:name)
+    @submitted_sector_ids = submitted_tag_ids(:workshop, :sector_ids)
+    @submitted_category_ids = submitted_tag_ids(:workshop, :category_ids)
     @age_range_comments = @workshop.persisted? ? @workshop.comments.where("body LIKE ?", "%[AGE_RANGE_DATA]%") : []
 
     @workshop.story_workshops.build if @workshop.story_workshops.blank?

@@ -1,0 +1,39 @@
+<%# Offers to copy an idea's attachments onto the record being promoted from it.
+    Locals: record:, idea:, idea_label: ("story idea"), record_label: ("story"). %>
+<% idea_assets = idea.assets.select { |asset| asset.file.attached? } %>
+<% record_blob_ids = record.assets.select { |asset| asset.file.attached? }.map { |asset| asset.file.blob_id } %>
+<% already_transferred = idea_assets.all? { |asset| record_blob_ids.include?(asset.file.blob_id) } %>
+<% if idea_assets.any? && (!already_transferred || params[:admin] == "true") %>
+  <% checked = params[:promote_idea_assets] == "true" || (request.get? && record.new_record?) %>
+  <div class="mt-6 rounded-lg border border-blue-200 bg-blue-50 p-4">
+    <%= label_tag :promote_idea_assets, class: "flex cursor-pointer items-start space-x-3" do %>
+      <%= check_box_tag :promote_idea_assets, true, checked, class: "mt-1 h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" %>
+      <div class="flex flex-col">
+        <span class="font-medium text-gray-900">
+          Check this box to transfer attachments from the <%= idea_label %>.
+        </span>
+        <p class="mt-1 text-sm font-medium text-amber-600">
+          <i class="fas fa-triangle-exclamation"></i>
+          This will add the idea’s attachments to any existing attachments on this <%= record_label %> once you click submit.
+        </p>
+      </div>
+    <% end %>
+
+    <h3 class="mt-4 mb-2 ml-8 text-sm font-semibold text-gray-700"><%= link_to "#{idea_label.upcase_first} attachments:", edit_polymorphic_path(Draper.undecorate(idea), anchor: "attachments"), class: "underline hover:text-blue-600" %></h3>
+    <div class="ml-8 flex flex-wrap gap-4">
+      <% first_gallery = true %>
+      <% idea_assets.sort_by(&:id).each do |asset| %>
+        <% promoted_label = if first_gallery && asset.type == "GalleryAsset"
+             first_gallery = false
+             "Primary asset"
+           else
+             asset.type.underscore.humanize
+           end %>
+        <div class="flex flex-col items-center">
+          <%= render "assets/display_image", resource: idea, item: asset, variant: :gallery %>
+          <span class="mt-1 text-xs text-gray-500"><%= promoted_label %></span>
+        </div>
+      <% end %>
+    </div>
+  </div>
+<% end %>

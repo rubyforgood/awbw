@@ -565,6 +565,40 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
   end
 
+  describe "#workshop_promoted" do
+    let(:author) { create(:person, first_name: "Rosa") }
+    let(:workshop) { create(:workshop, :published, title: "Collage of Calm", author: author, workshop_idea: create(:workshop_idea)) }
+    let(:notification) do
+      create(:notification, kind: "workshop_promoted", noticeable: workshop, person: author,
+             recipient_role: "person", recipient_email: author.preferred_email)
+    end
+    let(:mail) { described_class.workshop_promoted(notification) }
+
+    it "tells the author their idea is published and links the workshop" do
+      expect { mail.deliver_now }.not_to raise_error
+      expect(mail.to).to eq([ author.preferred_email ])
+      expect(mail.subject).to eq("AWBW Portal: Your workshop idea has been published")
+      expect(mail.body.encoded).to include("Hello <strong>Rosa</strong>", "Collage of Calm", workshop_url(workshop))
+    end
+  end
+
+  describe "#workshop_promoted_fyi" do
+    let(:submitter) { create(:user) }
+    let(:workshop) { create(:workshop, title: "Collage of Calm", workshop_idea: create(:workshop_idea, created_by: submitter)) }
+    let(:notification) do
+      create(:notification, kind: "workshop_promoted_fyi", noticeable: workshop,
+             recipient_role: "admin", recipient_email: EmailConfigHelpers::PROGRAMS_EMAIL)
+    end
+    let(:mail) { described_class.workshop_promoted_fyi(notification) }
+
+    it "names the workshop and submitter and links the original idea" do
+      expect { mail.deliver_now }.not_to raise_error
+      expect(mail.to).to eq([ EmailConfigHelpers::PROGRAMS_EMAIL ])
+      expect(mail.subject).to eq("#{described_class::FYI_PREFIX} Workshop idea published: Collage of Calm")
+      expect(mail.body.encoded).to include("Idea submitted by #{submitter.full_name}", "View original idea")
+    end
+  end
+
   describe "#reset_password_fyi" do
     let(:user) { create(:user, email: "user@example.com") }
     let(:notification) { create(:notification, kind: "reset_password_fyi", noticeable: user) }

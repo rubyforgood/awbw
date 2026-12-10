@@ -224,6 +224,34 @@ class NotificationMailerPreview < ActionMailer::Preview
     NotificationMailer.story_promoted_fyi(notification)
   end
 
+  def workshop_promoted
+    workshop = Workshop.where.not(workshop_idea_id: nil).first || Workshop.first
+    person = workshop&.author || workshop&.created_by&.person
+    notification = find_valid_notification("workshop_promoted") ||
+      Notification.create!(
+        noticeable: workshop,
+        notification_type: 0,
+        kind: "workshop_promoted",
+        person: person,
+        recipient_role: "person",
+        recipient_email: person&.preferred_email || "preview@example.com"
+      )
+    NotificationMailer.workshop_promoted(notification)
+  end
+
+  def workshop_promoted_fyi
+    workshop = Workshop.where.not(workshop_idea_id: nil).first || Workshop.first
+    notification = find_valid_notification("workshop_promoted_fyi") ||
+      Notification.create!(
+        noticeable: workshop,
+        notification_type: 0,
+        kind: "workshop_promoted_fyi",
+        recipient_role: "admin",
+        recipient_email: programs_email
+      )
+    NotificationMailer.workshop_promoted_fyi(notification)
+  end
+
   def account_email_changed
     user = User.first
     NotificationMailer.account_email_changed(Notification.new(noticeable: user, kind: "account_email_changed", recipient_email: user.email))

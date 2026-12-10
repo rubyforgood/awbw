@@ -137,6 +137,26 @@ class NotificationMailer < ApplicationMailer
     )
   end
 
+  def workshop_promoted(notification)
+    @workshop = notification.noticeable.decorate
+    @recipient_name = notification.person&.first_name.presence || notification.recipient_email
+
+    mail(
+      to: notification.recipient_email,
+      subject: "#{SUBJECT_PREFIX} Your workshop idea has been published"
+    )
+  end
+
+  def workshop_promoted_fyi(notification)
+    @workshop = notification.noticeable.decorate
+    @workshop_idea = @workshop.workshop_idea
+    @user = @workshop_idea&.created_by
+
+    mail(
+      subject: "#{FYI_PREFIX} Workshop idea published: #{@workshop.title}"
+    )
+  end
+
   def reset_password_fyi(notification)
     @user = notification.noticeable
     @person = @user.person

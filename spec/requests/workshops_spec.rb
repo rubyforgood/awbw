@@ -388,6 +388,80 @@ RSpec.describe "/workshops", type: :request do
       end
     end
 
+    describe "promoting a workshop idea" do
+      let(:author) { create(:person, email: "author@example.com") }
+      let(:idea) { create(:workshop_idea, author: author) }
+      let(:promotion) do
+        { title: "From an idea", windows_type_id: windows_type.id, author_id: author.id, workshop_idea_id: idea.id, category_ids: [ "" ] }
+      end
+      let(:notices) { Notification.where(noticeable: Workshop.last).pluck(:kind, :recipient_email) }
+
+      before { create(:gallery_asset, :with_file, owner: idea) }
+
+      it "shows the idea's tags checked and offers its attachments" do
+        sector = create(:sector, :published)
+        idea.update!(sectors: [ sector ])
+
+        get new_workshop_url(workshop_idea_id: idea.id)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_checked_field("workshop_sector_ids_#{sector.id}")
+        expect(page).to have_checked_field("promote_idea_assets")
+        expect(page).to have_link(idea.title)
+      end
+
+      it "opens when a workshop sharing the idea's id has a series" do
+        parent = create(:workshop)
+        WorkshopSeriesMembership.create!(workshop_parent: parent, workshop_child: create(:workshop), position: 1)
+
+        get new_workshop_url(workshop_idea_id: create(:workshop_idea, id: parent.id).id)
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it "makes the idea's first gallery file the workshop's primary asset" do
+        post workshops_url, params: { workshop: promotion, promote_idea_assets: "true" }
+
+        expect(Workshop.last.primary_asset.file).to be_attached
+      end
+
+      it "keeps the attachments box and picked tags after a failed save" do
+        sector = create(:sector, :published)
+        post workshops_url, params: { workshop: promotion.merge(title: "", sector_ids: [ "", sector.id ]), promote_idea_assets: "true" }
+
+        page = Capybara.string(response.body)
+        expect(page).to have_checked_field("promote_idea_assets")
+        expect(page).to have_checked_field("workshop_sector_ids_#{sector.id}")
+      end
+
+      it "stays quiet until the workshop is published, then emails the author and staff once" do
+        post workshops_url, params: { workshop: promotion }
+        workshop = Workshop.last
+        expect(workshop.notifications).to be_empty
+
+        patch workshop_url(workshop), params: { workshop: { published: "1", category_ids: [ "" ] } }
+        patch workshop_url(workshop), params: { workshop: { published: "0", category_ids: [ "" ] } }
+        patch workshop_url(workshop), params: { workshop: { published: "1", category_ids: [ "" ] } }
+
+        expect(notices).to contain_exactly(
+          [ "workshop_promoted", "author@example.com" ],
+          [ "workshop_promoted_fyi", Setting.programs_email ]
+        )
+      end
+
+      it "emails when the workshop is created already published" do
+        post workshops_url, params: { workshop: promotion.merge(published: "1") }
+
+        expect(notices.map(&:first)).to contain_exactly("workshop_promoted", "workshop_promoted_fyi")
+      end
+
+      it "sends nothing for a workshop that didn't come from an idea" do
+        post workshops_url, params: { workshop: promotion.merge(workshop_idea_id: "", published: "1") }
+
+        expect(notices).to be_empty
+      end
+    end
+
     describe "POST /create" do
       it "creates a workshop with an organization" do
         expect {

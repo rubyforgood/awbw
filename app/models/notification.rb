@@ -43,6 +43,8 @@ class Notification < ApplicationRecord
     story_promoted
     story_promoted_fyi
     story_shared_with_funder
+    workshop_promoted
+    workshop_promoted_fyi
     workshop_log_submitted
     workshop_log_submitted_fyi
 
@@ -101,6 +103,7 @@ class Notification < ApplicationRecord
     StoryIdea
     TopicSubscription
     User
+    Workshop
     WorkshopIdea
     WorkshopLog
     WorkshopMonthlyReport
@@ -118,6 +121,7 @@ class Notification < ApplicationRecord
     [ "Admin FYI: bulk payment", "[FYI] New bulk payment" ],
     [ "Admin FYI: idea submitted", "submission by" ],
     [ "Admin FYI: story promoted", "Story idea promoted" ],
+    [ "Admin FYI: workshop idea published", "Workshop idea published" ],
     [ "Admin FYI: password reset", "[FYI] New password reset" ],
     [ "Admin FYI: workshop log submission", "New WorkshopLog submission" ],
     [ "Admin FYI: form submission", "[FYI] New form submission" ],
@@ -133,6 +137,7 @@ class Notification < ApplicationRecord
     [ "Bulk payment: confirmation", "Bulk payment received" ],
     [ "Idea: confirmation (all)", "has been received" ],
     [ "Story: promotion confirmation", "is now a story" ],
+    [ "Workshop idea: published confirmation", "Your workshop idea has been published" ],
     [ "Idea: confirmation: workshop log", "workshop log has been received" ],
     [ "Membership: bulk invoice", "Your membership invoice" ],
     [ "User: confirm new email", "Confirm your new email address" ],

@@ -16,7 +16,8 @@ RSpec.describe "/workshop_ideas", type: :request do
       updated_by_id: regular_user.id,
       windows_type_id: windows_type.id,
       author_credit_preference: "full_name",
-      time_creation: 30
+      time_creation: 30,
+      permission_given: "1"
     }
   end
 
@@ -57,6 +58,40 @@ RSpec.describe "/workshop_ideas", type: :request do
         create(:workshop_idea, valid_attributes.merge(organization: nil))
         get workshop_ideas_path
         expect(response).to have_http_status(:ok)
+      end
+
+      it "sorts by every sortable column across pages" do
+        short = create(:workshop_idea, title: "Alpha", time_creation: 15, created_at: 1.day.ago)
+        long = create(:workshop_idea, title: "Zulu", time_creation: 90, created_at: 2.days.ago)
+        create(:workshop, workshop_idea: long)
+
+        WorkshopIdeasController::SORTABLE_COLUMNS.each do |column|
+          get workshop_ideas_path(sort: column, direction: "asc")
+          expect(response).to have_http_status(:ok), "sorting by #{column}"
+        end
+
+        %w[title timeframe promoted].each do |column|
+          get workshop_ideas_path(sort: column, direction: "desc", number_of_items_per_page: 1)
+          expect(response.body).to include(long.title), "sorting by #{column}"
+          expect(response.body).not_to include(short.title)
+        end
+      end
+
+      it "filters by organization while sorted, and counts the matches against the total" do
+        org = create(:organization)
+        create(:workshop_idea, title: "From the org", organization: org)
+        create(:workshop_idea, title: "From elsewhere")
+
+        get workshop_ideas_path(organization_id: org.id, sort: "author")
+
+        expect(response.body).to include("From the org", "(1/2)")
+        expect(response.body).not_to include("From elsewhere")
+      end
+
+      it "links a promoted idea to its workshop" do
+        workshop = create(:workshop, workshop_idea: create(:workshop_idea))
+        get workshop_ideas_path
+        expect(Capybara.string(response.body)).to have_link("Workshop", href: workshop_path(workshop))
       end
     end
 
@@ -105,6 +140,30 @@ RSpec.describe "/workshop_ideas", type: :request do
         idea = create(:workshop_idea, valid_attributes)
         get edit_workshop_idea_path(idea)
         expect(response).to have_http_status(:ok)
+      end
+
+      it "offers the Spanish fields, every tag group, and comments" do
+        create(:category, :published, category_type: create(:category_type, :published, name: "ArtType"))
+        get edit_workshop_idea_path(create(:workshop_idea))
+
+        page = Capybara.string(response.body)
+        expect(page).to have_field("workshop_idea[rhino_objective_spanish]", type: :hidden)
+        expect(page).to have_css("#comments-section")
+        expect(page).to have_text("Art type")
+      end
+
+      it "locks a promoted idea's content but leaves staff notes and comments editable" do
+        idea = create(:workshop_idea, rhino_objective: "<p>Feel calm</p>")
+        create(:workshop, workshop_idea: idea)
+
+        get edit_workshop_idea_path(idea)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_text("Feel calm")
+        expect(page).to have_text("The idea is locked now")
+        expect(page).to have_field("workshop_idea[staff_notes]")
+        expect(page).not_to have_field("workshop_idea[title]")
+        expect(page).not_to have_link("Delete")
       end
     end
 
@@ -189,6 +248,54 @@ RSpec.describe "/workshop_ideas", type: :request do
         expect(idea.reload.organization_id).to eq(org.id)
       end
 
+      it "replaces the tags with the submitted ones" do
+        idea = create(:workshop_idea, sectors: [ create(:sector) ])
+        sector = create(:sector)
+        category = create(:category)
+
+        patch workshop_idea_path(idea),
+              params: { workshop_idea: { title: idea.title, sector_ids: [ "", sector.id ], category_ids: [ "", category.id ] } }
+
+        expect(idea.reload.sectors).to eq([ sector ])
+        expect(idea.categories).to eq([ category ])
+      end
+
+      it "keeps the tags when the form has no tag fields" do
+        sector = create(:sector)
+        idea = create(:workshop_idea, sectors: [ sector ], categories: [ create(:category) ])
+
+        patch workshop_idea_path(idea), params: { workshop_idea: { staff_notes: "Promoted" } }
+
+        expect(idea.reload.sectors).to eq([ sector ])
+        expect(idea.categories.count).to eq(1)
+      end
+
+      it "credits the author picked by staff" do
+        idea = create(:workshop_idea)
+        author = create(:person)
+
+        patch workshop_idea_path(idea), params: { workshop_idea: { author_id: author.id } }
+
+        expect(idea.reload.author).to eq(author)
+      end
+
+      it "saves an idea filed before permission was asked" do
+        idea = create(:workshop_idea)
+        idea.update_columns(permission_given: nil)
+
+        patch workshop_idea_path(idea), params: { workshop_idea: { title: "Still editable", permission_given: "0" } }
+
+        expect(idea.reload.title).to eq("Still editable")
+      end
+
+      it "saves a comment" do
+        idea = create(:workshop_idea)
+
+        patch workshop_idea_path(idea), params: { workshop_idea: { comments_attributes: { "0" => { body: "Lovely idea" } } } }
+
+        expect(idea.comments.pluck(:body)).to eq([ "Lovely idea" ])
+      end
+
       it "allows clearing the organization_id" do
         org = create(:organization)
         idea = create(:workshop_idea, valid_attributes.merge(organization: org))
@@ -202,7 +309,7 @@ RSpec.describe "/workshop_ideas", type: :request do
       it "handles RecordNotUnique gracefully" do
         idea = create(:workshop_idea, valid_attributes)
 
-        allow_any_instance_of(WorkshopIdea).to receive(:update).and_raise(
+        allow_any_instance_of(WorkshopIdea).to receive(:save).and_raise(
           ActiveRecord::RecordNotUnique.new("Duplicate entry")
         )
 
@@ -222,6 +329,24 @@ RSpec.describe "/workshop_ideas", type: :request do
         }.to change(WorkshopIdea, :count).by(-1)
 
         expect(response).to redirect_to(workshop_ideas_path)
+      end
+
+      it "leaves the series of a workshop that shares the idea's id alone" do
+        parent = create(:workshop)
+        WorkshopSeriesMembership.create!(workshop_parent: parent, workshop_child: create(:workshop), position: 1)
+        idea = create(:workshop_idea, id: parent.id)
+
+        expect { delete workshop_idea_path(idea) }.not_to change(WorkshopSeriesMembership, :count)
+      end
+
+      it "keeps a promoted idea and says why" do
+        idea = create(:workshop_idea)
+        create(:workshop, workshop_idea: idea)
+
+        expect { delete workshop_idea_path(idea) }.not_to change(WorkshopIdea, :count)
+
+        expect(response).to redirect_to(edit_workshop_idea_path(idea))
+        expect(flash[:alert]).to be_present
       end
     end
   end
@@ -245,6 +370,12 @@ RSpec.describe "/workshop_ideas", type: :request do
         idea = create(:workshop_idea, valid_attributes) # owner == regular_user
         get workshop_idea_path(idea)
         expect(response).to have_http_status(:ok)
+      end
+
+      it "hides staff notes from the submitter" do
+        idea = create(:workshop_idea, valid_attributes.merge(staff_notes: "Needs a rewrite"))
+        get workshop_idea_path(idea)
+        expect(response.body).not_to include("Needs a rewrite")
       end
 
       it "redirects from another's workshop_idea to root" do
@@ -277,6 +408,19 @@ RSpec.describe "/workshop_ideas", type: :request do
         expect(page).not_to have_text(past_org.name)
       end
 
+      it "leaves out the staff-only fields" do
+        create(:category, :published, category_type: create(:category_type, :published, name: "ArtType"))
+        create(:category, :published, category_type: create(:category_type, :published, name: "AgeRange"))
+
+        get new_workshop_idea_path
+
+        page = Capybara.string(response.body)
+        expect(page).to have_text("Age range")
+        expect(page).not_to have_text("Art type")
+        expect(page).not_to have_text("Spanish translations")
+        expect(page).not_to have_field("workshop_idea[author_id]")
+      end
+
       it "lets the user choose among several current organizations" do
         person = create(:person, user: regular_user)
         first_org = create(:organization, name: "First Arts Org")
@@ -295,6 +439,29 @@ RSpec.describe "/workshop_ideas", type: :request do
     end
 
     describe "POST /create" do
+      it "saves the picked sectors and age ranges" do
+        sector = create(:sector)
+        category = create(:category)
+
+        post workshop_ideas_path,
+             params: { workshop_idea: valid_attributes.merge(sector_ids: [ "", sector.id ], category_ids: [ "", category.id ]) }
+
+        expect(WorkshopIdea.last.sectors).to eq([ sector ])
+        expect(WorkshopIdea.last.categories).to eq([ category ])
+      end
+
+      it "asks for permission, keeping the picked tags on the form" do
+        sector = create(:sector, :published)
+
+        expect {
+          post workshop_ideas_path,
+               params: { workshop_idea: valid_attributes.merge(permission_given: "0", sector_ids: [ "", sector.id ]) }
+        }.not_to change(WorkshopIdea, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(Capybara.string(response.body)).to have_checked_field(sector.name)
+      end
+
       context "with valid params" do
         it "creates a WorkshopIdea" do
           expect {

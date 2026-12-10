@@ -23,5 +23,30 @@ RSpec.describe WorkshopFromIdeaService do
 
       expect(workshop.organization_id).to be_nil
     end
+
+    it "credits the idea's author over whoever entered it" do
+      author = create(:person)
+      idea = create(:workshop_idea, author: author, created_by: create(:user, :with_person))
+
+      expect(described_class.new(idea, user: admin).call.author).to eq(author)
+    end
+
+    it "credits the submitter when the idea names no author" do
+      submitter = create(:user, :with_person)
+      idea = create(:workshop_idea, author: nil, created_by: submitter)
+
+      expect(described_class.new(idea, user: admin).call.author).to eq(submitter.person)
+    end
+
+    it "carries the idea's tags" do
+      sector = create(:sector)
+      category = create(:category)
+      idea = create(:workshop_idea, sectors: [ sector ], categories: [ category ])
+
+      workshop = described_class.new(idea, user: admin).call
+
+      expect(workshop.sectors).to eq([ sector ])
+      expect(workshop.categories).to eq([ category ])
+    end
   end
 end
