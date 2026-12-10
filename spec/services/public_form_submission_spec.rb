@@ -548,6 +548,13 @@ RSpec.describe PublicFormSubmission do
         .to change(FormSubmission, :count).by(1)
     end
 
+    it "records an answer changed back to what it was two submissions ago" do
+      [ "I care.", "I really care." ].each { |answer| described_class.call(form: form, form_params: params_for(answer: answer)) }
+
+      expect { described_class.call(form: form, form_params: params_for(answer: "I care.")) }
+        .to change(FormSubmission, :count).by(1)
+    end
+
     it "records a second submission once the resubmit window has passed" do
       described_class.call(form: form, form_params: params_for)
 

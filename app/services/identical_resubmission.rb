@@ -12,9 +12,8 @@ class IdenticalResubmission
   def self.find(person:, form:, digest:)
     return unless person
 
-    FormSubmission.where(person:, form:, created_at: WINDOW.ago..)
-      .order(created_at: :desc)
-      .find { |submission| submission.metadata&.[](DIGEST_KEY) == digest }
+    latest = FormSubmission.where(person:, form:, created_at: WINDOW.ago..).order(:created_at, :id).last
+    latest if latest&.metadata&.[](DIGEST_KEY) == digest
   end
 
   # An upload compares by name and size: a resubmit sends the same file again.

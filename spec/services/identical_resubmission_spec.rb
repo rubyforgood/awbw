@@ -42,6 +42,13 @@ RSpec.describe IdenticalResubmission do
       expect(described_class.find(person: person, form: form, digest: digest)).to be_nil
     end
 
+    it "skips a match that a later submission with different answers replaced" do
+      submission_with(digest, created_at: 2.minutes.ago)
+      submission_with(described_class.digest({ "1" => "Sammy" }), created_at: 1.minute.ago)
+
+      expect(described_class.find(person: person, form: form, digest: digest)).to be_nil
+    end
+
     it "never matches without a person" do
       create(:form_submission, form: form, person: nil, metadata: { described_class::DIGEST_KEY => digest })
 
