@@ -27,8 +27,8 @@
     <% if @groups.any? %>
       <div class="space-y-4">
         <% @groups.each do |group| %>
-          <div id="affiliation-dedupe-person-<%= group.person.id %>" class="border-primary/10 scroll-mt-24 rounded-2xl border bg-white p-4">
-            <div class="mb-2 flex items-start justify-between gap-4">
+          <div id="affiliation-dedupe-person-<%= group.person.id %>" class="border-primary/10 scroll-mt-24 rounded-2xl border bg-white">
+            <div class="<%= DomainTheme.bg_class_for(:people, intensity: 100) %> border-primary/10 flex items-center justify-between gap-4 rounded-t-2xl border-b px-4 py-3">
               <h3 class="font-semibold text-gray-900">
                 <%= link_to group.label.presence || "(no name)", person_path(group.person, anchor: "affiliations"),
                             class: "#{DomainTheme.text_class_for(:people, intensity: 700)} hover:underline" %>
@@ -37,10 +37,10 @@
                             dedupe_perform_affiliations_path,
                             params: { person_sgid: group.person.to_sgid(for: AffiliationsController::DEDUPE_PURPOSE).to_s,
                                       query: params[:query].presence }.compact,
-                            class: button_classes(:secondary_outline, size: :sm, extra: "whitespace-nowrap"),
+                            class: button_classes(:secondary_outline, size: :sm, extra: "bg-white whitespace-nowrap"),
                             form_class: "shrink-0" %>
             </div>
-            <div class="space-y-2">
+            <div class="space-y-2 p-4">
               <% group.duplicate_sets.each do |affiliations| %>
                 <ul class="divide-y divide-gray-100 rounded-lg border border-gray-100 px-3">
                   <% affiliations.each_with_index do |affiliation, index| %>
