@@ -23,12 +23,11 @@ class NotDuplicatePair < ApplicationRecord
 
   # A merged-away record was the same as the keeper, so whatever it wasn't a duplicate of, neither is the keeper.
   def self.transfer!(from:, to:)
-    record_type = to.class.polymorphic_name
     involving(from).find_each do |pair|
       other_id = pair.first_record_id == from.id ? pair.second_record_id : pair.first_record_id
-      pair!(record_type, [ other_id, to.id ]) unless other_id == to.id
+      first_id, second_id = [ other_id, to.id ].minmax
+      pair.destroy! unless pair.update(first_record_id: first_id, second_record_id: second_id)
     end
-    involving(from).delete_all
   end
 
   def self.pair!(record_type, ids)
@@ -37,10 +36,11 @@ class NotDuplicatePair < ApplicationRecord
   end
   private_class_method :pair!
 
-  def self.marked(model_class)
-    pairs = for_model(model_class).includes(:created_by).order(created_at: :desc).to_a
+  # Pairs whose records both still exist, newest first. Takes a model or a scope that preloads what its labels need.
+  def self.marked(scope)
+    pairs = for_model(scope).includes(:created_by).order(created_at: :desc).to_a
     ids = pairs.flat_map { |pair| [ pair.first_record_id, pair.second_record_id ] }
-    by_id = model_class.where(id: ids).index_by(&:id)
+    by_id = scope.where(id: ids).index_by(&:id)
     pairs.filter_map do |pair|
       records = by_id.values_at(pair.first_record_id, pair.second_record_id)
       Marked.new(pair: pair, records: records) if records.all?
@@ -49,5 +49,13 @@ class NotDuplicatePair < ApplicationRecord
 
   def self.id_pairs_for(model_class)
     for_model(model_class).pluck(:first_record_id, :second_record_id).to_set
+  end
+
+  # Splits a set that merges as a whole so no two marked records share a set; order is kept.
+  def self.separate(records, pairs)
+    records.each_with_object([]) do |record, sets|
+      home = sets.find { |set| set.none? { |other| pairs.include?([ record.id, other.id ].minmax) } }
+      home ? home << record : sets << [ record ]
+    end
   end
 end

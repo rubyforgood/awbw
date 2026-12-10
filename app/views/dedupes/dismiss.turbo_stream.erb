@@ -1,0 +1,9 @@
+<%= turbo_stream.remove "dedupe-group-#{@dismissed_ids.join("-")}" %>
+<%= turbo_stream.update "dedupe-group-count", number_with_delimiter(@possible_duplicate_groups.size) %>
+<% if (tier = params[:tier].presence) %>
+  <%= turbo_stream.update "dedupe-tier-#{tier.parameterize}", "(#{@possible_duplicate_groups.count { |group| group.tier == tier }})" %>
+<% end %>
+<%= turbo_stream.replace "not-duplicates" do %>
+  <%= render "dedupes/marked", domain: @dedupe[:domain], record_label: @dedupe[:record_label] %>
+<% end %>
+<%= turbo_flash %>

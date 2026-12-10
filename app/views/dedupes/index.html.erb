@@ -78,7 +78,7 @@
     <% if @possible_duplicate_groups.any? %>
       <div>
         <h2 class="mb-3 text-lg font-semibold text-gray-900">
-          Possible duplicate groups (<%= number_with_delimiter(@possible_duplicate_groups.count) %>)
+          Possible duplicate groups (<span id="dedupe-group-count"><%= number_with_delimiter(@possible_duplicate_groups.count) %></span>)
         </h2>
         <% if @possible_duplicate_groups.any?(&:tier) %>
           <div class="space-y-3">
@@ -86,7 +86,7 @@
               <details class="border-primary/10 rounded-2xl border bg-white" <%= "open" if index.zero? %>>
                 <summary class="cursor-pointer select-none px-4 py-3 font-semibold text-gray-900">
                   <%= chunk.first.tier %>
-                  <span class="font-normal text-gray-400">(<%= chunk.count %>)</span>
+                  <span id="dedupe-tier-<%= chunk.first.tier.parameterize %>" class="font-normal text-gray-400">(<%= chunk.count %>)</span>
                 </summary>
                 <div class="space-y-4 px-4 pb-4">
                   <%= render partial: "dedupes/group", collection: chunk, as: :group %>
@@ -107,45 +107,7 @@
       </div>
     <% end %>
 
-    <% if @marked_count.positive? %>
-      <div id="not-duplicates" class="scroll-mt-24">
-        <div class="mb-3 flex items-center justify-between gap-4">
-          <h2 class="text-lg font-semibold text-gray-900">
-            Marked as not duplicates (<%= number_with_delimiter(@marked_count) %>)
-          </h2>
-          <%= link_to @show_marked ? "Hide" : "Show",
-                      @marked_toggle_path,
-                      class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline" %>
-        </div>
-        <% if @show_marked %>
-          <ul class="border-primary/10 divide-y divide-gray-100 rounded-2xl border bg-white px-4">
-            <% @marked.each do |marked| %>
-              <li class="flex items-center justify-between gap-3 py-2">
-                <p class="text-gray-800">
-                  <% marked.records.each_with_index do |record, index| %>
-                    <% if index.positive? %><span class="px-1 text-gray-400">and</span><% end %>
-                    <%= @dedupe[:record_label].call(record).presence || "(no name)" %>
-                    <span class="text-sm text-gray-400">· ID <%= record.id %></span>
-                  <% end %>
-                </p>
-                <div class="flex shrink-0 items-center gap-3">
-                  <span class="text-right text-xs text-gray-500">
-                    Marked<% if marked.pair.created_by %> by <%= marked.pair.created_by.full_name %><% end %>
-                    on <%= marked.pair.created_at.strftime("%b %-d, %Y") %>
-                  </span>
-                  <%= button_to "Undo",
-                                url_for(action: :dedupe_restore),
-                                method: :delete,
-                                params: { pair_id: marked.pair.id },
-                                title: "Suggest these as possible duplicates again",
-                                class: button_classes(:secondary_outline, size: :sm, extra: "whitespace-nowrap") %>
-                </div>
-              </li>
-            <% end %>
-          </ul>
-        <% end %>
-      </div>
-    <% end %>
+    <%= render "dedupes/marked", domain: @dedupe[:domain], record_label: @dedupe[:record_label] %>
 
   </div>
 </div>

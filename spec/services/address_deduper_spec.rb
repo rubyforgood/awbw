@@ -180,6 +180,18 @@ RSpec.describe AddressDeduper do
     expect(keep.la_supervisorial_district).to eq(3)
   end
 
+  it "keeps addresses marked as not duplicates apart while merging the rest" do
+    keep = address
+    apart = address
+    extra = address
+    NotDuplicatePair.mark!([ keep, apart ])
+
+    described_class.new(person).call
+
+    expect(person.addresses.reload).to contain_exactly(keep, apart)
+    expect(Address.exists?(extra.id)).to be(false)
+  end
+
   describe ".merge_duplicates" do
     it "keeps the owner's primary when its copy merges into an active duplicate" do
       address(primary: true, inactive: true)

@@ -2,6 +2,7 @@
 
 module Dedupable
   extend ActiveSupport::Concern
+  include NotDuplicateMarking
 
   included do
     helper_method :dedupe_return
@@ -97,11 +98,7 @@ module Dedupable
     authorize! mc, to: :dedupe?
 
     @possible_duplicate_groups = dedupe_candidate_groups(config)
-    @show_marked = params[:show_marked].present?
-    @marked_count = NotDuplicatePair.for_model(mc).count
-    @marked = NotDuplicatePair.marked(mc) if @show_marked
-    toggled = { event_id: params[:event_id].presence, show_marked: ("1" unless @show_marked) }.compact
-    @marked_toggle_path = url_for(action: :dedupe_index, **toggled, anchor: "not-duplicates")
+    load_marked_pairs
     @dedupe = build_dedupe_vars(config)
     @just_merged = dedupe_just_merged(config)
 
@@ -244,26 +241,25 @@ module Dedupable
       alert: "Error merging: #{e.message}"
   end
 
-  def dedupe_dismiss
-    authorize! :dedupe, to: :dedupe?
-    mc = dedupe_config[:model_class]
-    records = mc.where(id: Array(params[:record_ids])).to_a
-    label = mc.model_name.human.pluralize.downcase
-    return redirect_back_or_to url_for(action: :dedupe_index), alert: "Pick at least two #{label} to mark as not duplicates." if records.size < 2
-
-    NotDuplicatePair.mark!(records)
-    redirect_back_or_to url_for(action: :dedupe_index),
-      notice: "Marked #{records.size} #{label} as not duplicates. They won't be suggested together again."
-  end
-
-  def dedupe_restore
-    authorize! :dedupe, to: :dedupe?
-    NotDuplicatePair.for_model(dedupe_config[:model_class]).find(params[:pair_id]).destroy!
-    back = url_from(request.referer) || url_for(action: :dedupe_index, show_marked: "1")
-    redirect_to "#{back}#not-duplicates", notice: "Unmarked. They can be suggested as duplicates again."
-  end
-
   private
+
+  def not_duplicate_model = dedupe_config[:model_class]
+
+  # Drops the card in place so an admin working down a long list keeps their spot and open sections.
+  def respond_to_dismissal(records, notice)
+    respond_to do |format|
+      format.html { super }
+      format.turbo_stream do
+        config = dedupe_config
+        flash.now[:notice] = notice
+        @possible_duplicate_groups = dedupe_candidate_groups(config)
+        @dismissed_ids = records.map(&:id).sort
+        @dedupe = build_dedupe_vars(config)
+        load_marked_pairs
+        render "dedupes/dismiss"
+      end
+    end
+  end
 
   # Where a merge started from outside the dedupe index returns to, with the params that carry it.
   def dedupe_return

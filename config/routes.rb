@@ -10,6 +10,8 @@ Rails.application.routes.draw do
   get "/addresses/options", to: "addresses#options"
   get "/addresses/dedupe_index", to: "addresses#dedupe_index", as: :dedupe_index_addresses
   post "/addresses/dedupe_perform", to: "addresses#dedupe_perform", as: :dedupe_perform_addresses
+  post "/addresses/dedupe_dismiss", to: "addresses#dedupe_dismiss", as: :dedupe_dismiss_addresses
+  delete "/addresses/dedupe_restore", to: "addresses#dedupe_restore", as: :dedupe_restore_addresses
 
   authenticate :user, ->(user) { user.super_user? } do
     mount Blazer::Engine, at: "blazer"

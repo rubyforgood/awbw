@@ -28,6 +28,15 @@ RSpec.describe NotDuplicatePair do
     end
   end
 
+  describe ".separate" do
+    it "never puts two marked records in one set" do
+      described_class.mark!([ first, second ])
+
+      expect(described_class.separate([ first, second, third ], described_class.id_pairs_for(Category)))
+        .to eq([ [ first, third ], [ second ] ])
+    end
+  end
+
   describe ".marked" do
     it "lists each pair with its records, skipping pairs whose record is gone" do
       described_class.mark!([ first, second ])
