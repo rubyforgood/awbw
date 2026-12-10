@@ -45,7 +45,6 @@ class WorkshopVariationsController < ApplicationController
 
   def create
     @workshop_variation = current_user.workshop_variations_as_creator.build(workshop_variation_params)
-    # A variation with no author credits its creator, which here is the admin promoting the idea.
     @workshop_variation.author ||= @workshop_variation.workshop_variation_idea&.author_person
     authorize! @workshop_variation
 

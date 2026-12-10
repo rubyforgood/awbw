@@ -43,6 +43,7 @@ class WorkshopsController < ApplicationController
 
   def create
     @workshop = current_user.workshops.build(workshop_params)
+    @workshop.author ||= @workshop.workshop_idea&.author_person
     authorize! @workshop
 
     success = false

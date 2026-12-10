@@ -39,6 +39,40 @@ RSpec.describe "Idea and promotion attribution", type: :request do
 
       expect(promoted_author_id(:"#{idea_key}_id", idea, record_key)).to eq(author.id)
     end
+
+    it "falls back to the idea's author when the promoting admin leaves the author blank" do
+      idea = create(idea_key, author: submitter.person)
+      sign_in admin
+
+      post polymorphic_path(record_class),
+           params: { record_key => record_attributes.merge("#{idea_key}_id": idea.id, author_id: "") }
+
+      expect(record_class.last.author).to eq(submitter.person)
+    end
+
+    it "lets staff name a different author on the idea, when filing it and later" do
+      first, second = create_pair(:person)
+      sign_in admin
+
+      post polymorphic_path(idea_class), params: { idea_key => idea_attributes.merge(author_id: first.id) }
+      idea = idea_class.last
+      expect(idea).to have_attributes(author: first, created_by: admin)
+
+      get edit_polymorphic_path(idea)
+      expect(Capybara.string(response.body)).to have_select("#{idea_key}[author_id]", selected: first.remote_search_label[:label])
+
+      patch polymorphic_path(idea), params: { idea_key => idea_attributes.merge(author_id: second.id) }
+      expect(idea.reload.author).to eq(second)
+    end
+
+    it "doesn't offer submitters the author picker" do
+      sign_in submitter
+
+      get new_polymorphic_path(idea_class)
+
+      expect(response).to have_http_status(:ok)
+      expect(Capybara.string(response.body)).not_to have_field("#{idea_key}[author_id]")
+    end
   end
 
   describe "stories" do
@@ -65,15 +99,5 @@ RSpec.describe "Idea and promotion attribution", type: :request do
     let(:record_attributes) { { name: "Variation", rhino_body: "<p>Body</p>", workshop_id: workshop.id, windows_type_id: windows_type.id } }
 
     it_behaves_like "keeps the author and stamps each creator", :workshop_variation_idea, :workshop_variation
-
-    it "credits the idea's author, not the promoting admin, when the author is left blank" do
-      idea = create(:workshop_variation_idea, author: submitter.person, workshop: workshop)
-      sign_in admin
-
-      post workshop_variations_path,
-           params: { workshop_variation: record_attributes.merge(workshop_variation_idea_id: idea.id, author_id: "") }
-
-      expect(WorkshopVariation.last.author).to eq(submitter.person)
-    end
   end
 end
