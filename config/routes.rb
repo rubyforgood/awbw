@@ -52,6 +52,7 @@ Rails.application.routes.draw do
     end
     resources :comments, only: [ :create, :update ]
     resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
+    resource :sign_in_instructions, only: :create, module: :users
   end
 
   get "contact_us", to: "contact_us#index"

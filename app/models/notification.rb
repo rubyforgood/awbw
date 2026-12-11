@@ -19,6 +19,7 @@ class Notification < ApplicationRecord
     contact_us_fyi
 
     welcome_instructions
+    sign_in_instructions
     account_confirmation
     account_confirmation_fyi
     account_email_change_requested
@@ -88,6 +89,7 @@ class Notification < ApplicationRecord
     account_confirmation
     reset_password
     welcome_instructions
+    sign_in_instructions
   ].freeze
 
   NOTICEABLE_TYPES = %w[

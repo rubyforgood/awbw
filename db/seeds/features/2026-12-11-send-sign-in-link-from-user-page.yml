@@ -1,0 +1,11 @@
+name: "Email a portal sign-in link from the user page"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-11
+action_path: "/users"
+summary: >-
+  The Role access panel on a user page can send a 30-minute sign-in link. It
+  grants Basic access if needed, so it works for a brand-new account or someone
+  calling in for sign-in help.
+pro_tips:
+  - "The email explains how to request a fresh link from the sign-in page once the first one expires."

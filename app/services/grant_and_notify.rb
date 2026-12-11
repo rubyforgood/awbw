@@ -1,36 +1,75 @@
 class GrantAndNotify
-  def self.call(user, sender: nil, bulk: false)
-    new(user, sender: sender, bulk: bulk).call
+  Result = Data.define(:status, :user, :notification) do
+    def sent? = status.in?(%i[sent created restored])
   end
 
-  def initialize(user, sender: nil, bulk: false)
+  def self.call(user: nil, person: nil, sender: nil, bulk: false)
+    new(user:, person:, sender:, bulk:).call
+  end
+
+  def initialize(user: nil, person: nil, sender: nil, bulk: false)
     @user = user
+    @person = person
     @sender = sender
     @bulk = bulk
   end
 
   def call
-    AccountRoles.grant!(@user, :basic, by: @sender)
-    token = PasswordlessToken.issue!(user: @user)
-    notification = record_invitation
+    person = @person || @user&.person
+    if @user.nil? && person && person.user.nil? && person.preferred_email.to_s.strip.blank?
+      return Result.new(status: :no_email, user: nil, notification: nil)
+    end
+
+    user = resolve_user(person)
+    return Result.new(status: :no_user, user: nil, notification: nil) unless user
+    return Result.new(status: :no_email, user:, notification: nil) if user.email.blank?
+    return Result.new(status: :inactive, user:, notification: nil) if user.inactive?
+    return Result.new(status: :locked, user:, notification: nil) if user.locked_at.present?
+
+    restored = user.basic_revoked_at.present?
+    AccountRoles.grant!(user, :basic, by: @sender)
+
+    token = PasswordlessToken.issue!(user:)
+    notification = record_instructions(user)
     PasswordlessMailer.sign_in(
       token,
       token: token.token,
-      invite: true,
-      notification: notification
+      admin_initiated: true,
+      notification:
     ).deliver_later
-    token
+
+    Result.new(status: outcome_status(restored:), user:, notification:)
   end
 
   private
 
-  def record_invitation
+  def resolve_user(person)
+    return @user if @user
+
+    person&.user || create_user(person)
+  end
+
+  def create_user(person)
+    return unless person
+
+    @created = true
+    UserServices::CreateAccount.call(person:, created_by: @sender)
+  end
+
+  def outcome_status(restored:)
+    return :created if @created
+    return :restored if restored
+
+    :sent
+  end
+
+  def record_instructions(user)
     NotificationServices::CreateNotification.call(
-      noticeable: @user,
-      person: @user.person,
+      noticeable: user,
+      person: user.person,
       recipient_role: :person,
-      recipient_email: @user.email,
-      kind: "welcome_instructions",
+      recipient_email: user.email,
+      kind: "sign_in_instructions",
       notification_type: 1,
       sender: @sender,
       bulk: @bulk,

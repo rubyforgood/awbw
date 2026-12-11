@@ -27,10 +27,16 @@ RSpec.describe PasswordlessMailer do
     )
   end
 
-  it "uses the invite copy for an invitation" do
-    mail = described_class.sign_in(passwordless_token, invite: true)
+  it "uses the active-account copy for an admin-initiated link" do
+    mail = described_class.sign_in(passwordless_token, admin_initiated: true)
 
-    expect(mail.subject).to include("invited")
-    expect(mail.body.encoded).to include("An account has been created for you")
+    expect(mail.subject).to eq("Your AWBW Portal account is active")
+    expect(mail.body.encoded).to include("Your AWBW Portal account is active")
+  end
+
+  it "explains the expiry and how to request a new link" do
+    mail = described_class.sign_in(passwordless_token)
+
+    expect(mail.body.encoded).to include("expire in 30 minutes", new_user_session_url)
   end
 end

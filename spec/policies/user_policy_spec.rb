@@ -21,6 +21,18 @@ RSpec.describe UserPolicy, type: :policy do
     end
   end
 
+  describe "#send_sign_in_instructions?" do
+    it "allows an admin" do
+      expect(policy_for(record: build_stubbed(:user), user: build_stubbed(:user, :admin)))
+        .to be_allowed_to(:send_sign_in_instructions?)
+    end
+
+    it "denies a regular user" do
+      expect(policy_for(record: build_stubbed(:user), user: build_stubbed(:user)))
+        .not_to be_allowed_to(:send_sign_in_instructions?)
+    end
+  end
+
   describe "#revoke_access?" do
     let(:admin) { create(:user, :admin) }
 

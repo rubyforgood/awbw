@@ -1,0 +1,9 @@
+<% label = local_assigns.fetch(:label, "Send sign-in link") %>
+<% if user.sign_in_blocks.any? %>
+  <span class="text-xs text-gray-500">Unlock or reactivate this account before sending a sign-in link.</span>
+<% else %>
+  <%= button_to label,
+                user_sign_in_instructions_path(user),
+                method: :post,
+                class: button_classes(:secondary_outline, size: :sm) %>
+<% end %>
