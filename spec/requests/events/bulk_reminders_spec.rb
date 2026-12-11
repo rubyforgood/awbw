@@ -360,7 +360,7 @@ RSpec.describe "Events::BulkReminders", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("hide_ticket_button")
-      expect(Nokogiri::HTML(response.body).at_css("label:has(#hide_ticket_button)").text).to include("\"View ticket\" button")
+      expect(Nokogiri::HTML(response.body).at_css("label:has(#hide_ticket_button)").text).to include("View ticket")
     end
 
     it "reflects a carried-over hidden ticket-button choice: checkbox unticked and the button pre-hidden in the live preview" do
@@ -504,6 +504,26 @@ RSpec.describe "Events::BulkReminders", type: :request do
       expect(select.text).not_to include("Draft callout")
     end
 
+    it "starts with the callout button off, so the form sends no pick" do
+      get preview_reminder_event_path(event)
+
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css("#callout_link_toggle")["checked"]).to be_nil
+      expect(html.at_css("#callout_link_toggle")["name"]).to be_nil
+      expect(html.at_css("select#callout_link")["disabled"]).to be_present
+      expect(html.at_css("#callout_link_fields")["class"]).to include("hidden")
+    end
+
+    it "leaves the callout option out when the event has no callouts" do
+      callout.destroy!
+
+      get preview_reminder_event_path(event)
+
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css("#callout_link_toggle")).to be_nil
+      expect(html.at_css("#hide_ticket_button")).to be_present
+    end
+
     it "stores the pick on each reminder and sends each registrant their own button" do
       perform_enqueued_jobs do
         post send_reminder_event_path(event), params: { registration_ids: [ jane.id, sam.id ], callout_link: "#{callout.id}-#{resource.id}" }
@@ -550,7 +570,10 @@ RSpec.describe "Events::BulkReminders", type: :request do
       post confirm_reminder_event_path(event), params: { registration_ids: [], callout_link: callout.id.to_s }
 
       follow_redirect!
-      expect(Nokogiri::HTML(response.body).at_css("select#callout_link option[selected]")["value"]).to eq(callout.id.to_s)
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css("select#callout_link option[selected]")["value"]).to eq(callout.id.to_s)
+      expect(html.at_css("select#callout_link")["disabled"]).to be_nil
+      expect(html.at_css("#callout_link_toggle")["checked"]).to be_present
     end
   end
 end

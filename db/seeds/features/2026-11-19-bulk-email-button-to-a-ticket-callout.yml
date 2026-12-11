@@ -5,8 +5,8 @@ released_on: 2026-11-19
 pr_number: 3014
 action_path: "/events"
 summary: >-
-  When composing a bulk email, pick a ticket callout (or one resource on it) to add
-  an "Open …" button. Each recipient lands on their own copy of that callout, so
+  When composing a bulk email, tick "Ticket callout" and pick a callout (or one resource
+  on it) to add an "Open …" button. Each recipient lands on their own copy of that callout, so
   post-training notes and photos stay on the ticket.
 pro_tips:
   - "Recipients whose ticket hides that callout get the email without the button; the confirm page names them."

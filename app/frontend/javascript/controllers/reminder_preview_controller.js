@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 // above the rendered email. The actual send re-sanitizes the message server-side,
 // so injecting the raw values here is only for the on-page preview.
 export default class extends Controller {
-  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "ceDeadlines", "ceDeadlinesToggle", "ceDeadlinesStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect"]
+  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "ceDeadlines", "ceDeadlinesToggle", "ceDeadlinesStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect", "calloutLinkToggle", "calloutLinkFields"]
 
   inputTargetConnected() {
     this.update()
@@ -54,7 +54,11 @@ export default class extends Controller {
   }
 
   calloutLinkSelectTargetConnected() {
-    this.updateCalloutLink()
+    this.syncCalloutLink()
+  }
+
+  calloutLinkToggleTargetConnected() {
+    this.syncCalloutLink()
   }
 
   update() {
@@ -123,13 +127,30 @@ export default class extends Controller {
     this.ceDeadlinesTarget.style.display = this.ceDeadlinesToggleTarget.checked ? "" : "none"
   }
 
+  toggleCalloutLink() {
+    this.syncCalloutLink()
+
+    if (this.calloutLinkToggleTarget.checked) this.calloutLinkSelectTarget.focus()
+  }
+
+  // A disabled select is neither submitted nor held to `required`, so an unticked
+  // callout button sends no pick.
+  syncCalloutLink() {
+    if (!this.hasCalloutLinkToggleTarget || !this.hasCalloutLinkSelectTarget) return
+
+    const included = this.calloutLinkToggleTarget.checked
+    this.calloutLinkSelectTarget.disabled = !included
+    if (this.hasCalloutLinkFieldsTarget) this.calloutLinkFieldsTarget.classList.toggle("hidden", !included)
+    this.updateCalloutLink()
+  }
+
   // Swaps the preview's "Open …" button to the picked callout (label + the sample
   // registrant's link, both carried on the <option>), or hides it for no pick.
   updateCalloutLink() {
     if (!this.hasCalloutLinkTarget || !this.hasCalloutLinkSelectTarget) return
 
     const option = this.calloutLinkSelectTarget.selectedOptions[0]
-    const label = option?.value ? option.dataset.label : ""
+    const label = !this.calloutLinkSelectTarget.disabled && option?.value ? option.dataset.label : ""
     this.calloutLinkTarget.style.display = label ? "" : "none"
     if (!label) return
 
