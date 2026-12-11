@@ -1,0 +1,10 @@
+name: "Email when a workshop variation idea is published"
+area: content
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3198
+action_path: "/workshop_variation_ideas"
+summary: >-
+  When a workshop variation that came from an idea is published, its author is emailed
+  and staff get an FYI. Nothing goes out while the variation is unpublished, and each
+  variation sends it once.

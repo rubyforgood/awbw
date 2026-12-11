@@ -1,4 +1,32 @@
 class WorkshopIdeaDecorator < ApplicationDecorator
+  include ::OrganizationLinkable
+
+  BODY_LABELS = {
+    objective: "Objective",
+    materials: "Materials",
+    optional_materials: "Optional materials",
+    setup: "Setup",
+    introduction: "Introduction",
+    opening_circle: "Opening circle",
+    demonstration: "Demonstration",
+    warm_up: "Warm up",
+    visualization: "Visualization",
+    creation: "Creation",
+    closing: "Closing",
+    notes: "Notes",
+    tips: "Tips",
+    extra_field: "Extra field"
+  }.freeze
+
+  # The written sections that have content, as [ label, content ] pairs.
+  def body_sections
+    written_sections(BODY_LABELS)
+  end
+
+  def spanish_sections
+    written_sections(labels_spanish.slice(*display_spanish_fields))
+  end
+
   def detail(length: nil)
     length ? description&.truncate(length) : description
   end
@@ -38,5 +66,11 @@ class WorkshopIdeaDecorator < ApplicationDecorator
       notes_spanish: "Notas",
       tips_spanish: "Consejos"
     }
+  end
+
+  private
+
+  def written_sections(labels)
+    labels.map { |field, label| [ label, public_send(:"rhino_#{field}") ] }.select { |_, content| content.present? }
   end
 end

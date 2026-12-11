@@ -74,20 +74,6 @@ class WorkshopVariation < ApplicationRecord
   end
 
   def attach_assets_from_idea!
-    return unless workshop_variation_idea
-
-    has_primary = primary_asset&.file&.attached?
-    workshop_variation_idea.assets.order(:id).each do |asset|
-      new_type = if !has_primary && asset.type == "GalleryAsset"
-        has_primary = true
-        "PrimaryAsset"
-      else
-        "GalleryAsset"
-      end
-      new_asset = assets.build(type: new_type)
-      new_asset.file.attach(asset.file.blob)
-    end
-
-    save!
+    IdeaAssetTransfer.new(record: self, idea: workshop_variation_idea).call
   end
 end

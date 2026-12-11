@@ -1,0 +1,35 @@
+<h1>Your workshop idea has been published</h1>
+
+<div style="margin-top: 36px; text-align: left;">
+  <p>
+    Hello <strong><%= @recipient_name %></strong>,
+  </p>
+
+  <p>
+    We are happy to share that your workshop idea is now a published workshop in the AWBW Portal! You can check it out at the link below.
+  </p>
+
+  <p>
+    Thank you for sharing your idea with us and helping other facilitators bring the healing power of art to their communities!
+  </p>
+
+  <div style="text-align: center; background-color: #f3f4f6; border-radius: 6px; padding: 24px; margin: 16px 0;">
+    <h2 style="font-size: 22px; font-weight: bold; color: #166534; margin: 0; font-family: Lato, sans-serif;">
+      <%= @workshop.title %>
+    </h2>
+  </div>
+</div>
+
+<% if @workshop.published? %>
+  <p>
+    <%= link_to "View workshop",
+                workshop_url(@workshop),
+                style: "display:inline-block;
+                        padding:10px 16px;
+                        background:#2563eb;
+                        color:#ffffff;
+                        text-decoration:none;
+                        border-radius:6px;
+                        font-weight:bold;" %>
+  </p>
+<% end %>

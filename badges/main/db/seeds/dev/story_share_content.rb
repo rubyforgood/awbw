@@ -73,6 +73,7 @@ puts "Creating WorkshopIdeas…"
   "Empowerment Through Mixed Media"
 ].each do |title|
   WorkshopIdea.where(title: title).first_or_create!(
+    permission_given: true,
     author_credit_preference: AuthorCreditable::AUTHOR_CREDIT_PREFERENCES.sample,
     windows_type_id: WindowsType.all.sample&.id,
     created_by_id: User.first&.id,
