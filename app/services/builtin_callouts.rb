@@ -50,8 +50,9 @@ class BuiltinCallouts
       a: [ "Yes. Multiple staff members from the same organization are welcome and encouraged to participate in the training.",
            "Many organizations choose to train teams of staff members in order to integrate trauma-informed healing arts practices more broadly across their programs, services, and communities." ] },
     { q: "Are there any fees, other than the training fee, associated with becoming a facilitator?",
-      a: [ "AWBW has an annual membership fee of $100 per program to support the sustainability of the organization and continued facilitator resources and support.",
-           "The membership fee covers all facilitators connected to the same program or organization for the calendar year, regardless of the number of facilitators participating. Only one membership fee payment is required per program annually." ] }
+      a: [ -> { "AWBW facilitators pay an annual membership fee of #{MoneyFormatter.dollars_from_cents(Membership.annual_cost_cents)} to support the sustainability of the organization and continued facilitator resources and support." },
+           "The membership fee is billed per facilitator, and your membership renews each year. You can turn on automatic payments to pay each renewal automatically, and turn them off at any time.",
+           "To cancel your membership: TBD." ] }
   ].freeze
 
   # Default per-resource copy for the built-in handout links, keyed by resource
@@ -427,7 +428,7 @@ class BuiltinCallouts
   # fresh card starts as editable toggles.
   def self.faq_html
     FAQS.map do |faq|
-      body = faq[:a].map { |paragraph| "<p>#{h(paragraph)}</p>" }
+      body = faq[:a].map { |paragraph| "<p>#{h(paragraph.respond_to?(:call) ? paragraph.call : paragraph)}</p>" }
       body << "<ul>#{faq[:list].map { |item| "<li>#{h(item)}</li>" }.join}</ul>" if faq[:list]
       "<details><summary>#{h(faq[:q])}</summary>#{body.join}</details>"
     end.join
