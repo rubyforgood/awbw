@@ -27,6 +27,10 @@ FactoryBot.define do
       created_by { nil }
       updated_by { nil }
     end
+
+    trait :invited do
+      after(:create) { |person| AccountRoles.grant!(person.user, :basic) if person.user }
+    end
   end
 
   factory :person_without_audit, parent: :person do

@@ -58,7 +58,7 @@
     <%= confirm_url(confirmation_token: @token) %>
   <% end %>
 <% else %>
-  <h1>Welcome to the AWBW Portal!</h1>
+  <h1>Confirm your email address</h1>
 
   <div style="text-align: left;">
     <p>
@@ -66,7 +66,7 @@
     </p>
 
     <p>
-      We invite you to join our Portal. Set your password below to log in and unlock our full library of curriculum and resources. Until you're logged in, only our public content will be visible.
+      Please confirm your email address for the AWBW Portal by clicking the button below.
     </p>
   </div>
 
@@ -77,11 +77,11 @@
     margin:16px 0;
   ">
     <p>
-      To get started, click the button below to set your password:
+      To confirm your email, click the button below:
     </p>
 
     <p>
-      <%= link_to "Set your password",
+      <%= link_to "Confirm email",
                   confirm_url(confirmation_token: @token),
                   target: "_blank",
                   style: "display:inline-block;

@@ -35,18 +35,6 @@ RSpec.describe DeviseMailer, type: :mailer do
       end
     end
 
-    context "when sending reset password instructions" do
-      it "tracks auth.reset_password_email_sent" do
-        expect(Analytics::AhoyTracker).to receive(:track_auth_event).with(
-          "auth.reset_password_email_sent",
-          hash_including(record_id: user.id, record_type: "User"),
-          user: anything
-        )
-
-        described_class.reset_password_instructions(user, token).deliver_now
-      end
-    end
-
     # unlock_instructions not tested here — app uses unlock_strategy: :none
     # so user_unlock_url route doesn't exist and the view can't render
   end
@@ -56,14 +44,15 @@ RSpec.describe DeviseMailer, type: :mailer do
       it "uses the welcome subject line" do
         mail = described_class.confirmation_instructions(user, token)
 
-        expect(mail.subject).to eq("AWBW Portal: Welcome instructions for #{user.full_name}")
+        expect(mail.subject).to eq("AWBW Portal: Confirm your email address for #{user.full_name}")
       end
 
-      it "includes welcome copy and password setup CTA" do
+      it "includes confirmation copy and CTA" do
         mail = described_class.confirmation_instructions(user, token)
 
-        expect(mail.body.encoded).to include("Welcome to the AWBW Portal!")
-        expect(mail.body.encoded).to include("Set your password")
+        expect(mail.body.encoded).to include("Confirm your email address")
+        expect(mail.body.encoded).to include("Confirm email")
+        expect(mail.body.encoded).not_to include("Set your password")
       end
     end
 
@@ -155,20 +144,6 @@ RSpec.describe DeviseMailer, type: :mailer do
       end
     end
 
-    context "when sending reset password instructions" do
-      it "creates a reset_password notification and a reset_password_fyi" do
-        expect(NotificationServices::CreateNotification).to receive(:call).with(
-          hash_including(kind: "reset_password", recipient_role: :person, deliver: false)
-        ).ordered.and_return(notification)
-
-        expect(NotificationServices::CreateNotification).to receive(:call).with(
-          hash_including(kind: "reset_password_fyi", recipient_role: :admin, deliver: true)
-        ).ordered
-
-        described_class.reset_password_instructions(user, token).deliver_now
-      end
-    end
-
     # unlock_instructions not tested here — app uses unlock_strategy: :none
     # so user_unlock_url route doesn't exist and the view can't render
   end
@@ -224,15 +199,15 @@ RSpec.describe DeviseMailer, type: :mailer do
       expect(mail.header.fields.map(&:to_s).join("\n")).not_to include("Dana Sender")
     end
 
-    it "leaves an automated password reset as the portal" do
-      user
+    it "leaves an automated confirmation as the portal" do
+      invitee = create(:user, :unconfirmed)
       unstub_notification_logging
 
-      user.send_reset_password_instructions
+      invitee.send_confirmation_instructions
 
-      reset = Notification.where(kind: "reset_password").last
-      expect(reset.sender).to be_nil
-      expect(reset.decorate.sender_name).to eq(NotificationDecorator::PORTAL_SENDER_NAME)
+      confirmation = Notification.where(kind: "account_confirmation").last
+      expect(confirmation.sender).to be_nil
+      expect(confirmation.decorate.sender_name).to eq(NotificationDecorator::PORTAL_SENDER_NAME)
     end
   end
 end

@@ -89,17 +89,13 @@
               </div>
             <% end %>
 
-            <%= link_to users_path(invited: "true"), class: "group relative bg-white border border-gray-200 rounded-xl shadow-sm p-6 hover:bg-blue-50 hover:border-blue-300 hover:shadow-md transition-all" do %>
+            <%= link_to users_path(access: "invited"), class: "group relative bg-white border border-gray-200 rounded-xl shadow-sm p-6 hover:bg-blue-50 hover:border-blue-300 hover:shadow-md transition-all" do %>
               <i class="fa-solid fa-arrow-up-right-from-square text-2xs absolute top-3.5 right-3.5 text-gray-400 transition-colors group-hover:text-blue-600"></i>
               <h3 class="mb-2 pr-4 text-sm font-semibold text-gray-700">Invited users</h3>
               <div class="flex flex-col items-center justify-center py-4">
-                <div class="text-5xl font-bold text-gray-900 tabular-nums transition-colors group-hover:text-blue-600"><%= number_with_delimiter(@portal_access_users) %></div>
-                <div class="mt-2 text-xs text-gray-400">Sent the welcome instructions email</div>
-                <% if @has_access_users != @portal_access_users %>
-                  <div class="mt-1 text-xs text-gray-400"><%= @has_access_users %> have access of <%= number_with_delimiter(@filtered_user_count) %> <%= audience_count_label %></div>
-                <% else %>
-                  <div class="mt-1 text-xs text-gray-400">of <%= number_with_delimiter(@filtered_user_count) %> <%= audience_count_label %></div>
-                <% end %>
+                <div class="text-5xl font-bold text-gray-900 tabular-nums transition-colors group-hover:text-blue-600"><%= number_with_delimiter(@invited_users) %></div>
+                <div class="mt-2 text-xs text-gray-400">Granted basic access</div>
+                <div class="mt-1 text-xs text-gray-400">of <%= number_with_delimiter(@filtered_user_count) %> <%= audience_count_label %></div>
               </div>
             <% end %>
 

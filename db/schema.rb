@@ -1559,6 +1559,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
     t.index ["updated_by_id"], name: "index_other_responses_on_updated_by_id"
   end
 
+  create_table "passwordless_tokens", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "identifier", null: false
+    t.string "token_digest", null: false
+    t.datetime "timeout_at", null: false
+    t.datetime "claimed_at"
+    t.integer "attempts", default: 0, null: false
+    t.string "requested_ip"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["identifier"], name: "index_passwordless_tokens_on_identifier", unique: true
+    t.index ["token_digest"], name: "index_passwordless_tokens_on_token_digest"
+    t.index ["user_id", "timeout_at"], name: "index_passwordless_tokens_on_user_id_and_timeout_at"
+    t.index ["user_id"], name: "index_passwordless_tokens_on_user_id"
+  end
+
   create_table "pay_charges", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "amount", null: false
     t.integer "amount_refunded"
@@ -1989,7 +2005,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
     t.integer "updated_by_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "granted_at"
+    t.datetime "ended_at"
+    t.string "ended_reason"
+    t.integer "ended_by_id"
     t.index ["created_by_id"], name: "index_roles_on_created_by_id"
+    t.index ["ended_by_id"], name: "index_roles_on_ended_by_id"
     t.index ["roleable_type", "roleable_id"], name: "index_roles_on_roleable"
     t.index ["updated_by_id"], name: "index_roles_on_updated_by_id"
     t.index ["user_id", "role", "roleable_type", "roleable_id"], name: "index_roles_on_user_role_and_roleable", unique: true
@@ -2912,6 +2933,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
   add_foreign_key "other_responses", "form_answers", column: "source_form_answer_id"
   add_foreign_key "other_responses", "users", column: "created_by_id"
   add_foreign_key "other_responses", "users", column: "updated_by_id"
+  add_foreign_key "passwordless_tokens", "users"
   add_foreign_key "pay_charges", "pay_customers", column: "customer_id"
   add_foreign_key "pay_charges", "pay_subscriptions", column: "subscription_id"
   add_foreign_key "pay_payment_methods", "pay_customers", column: "customer_id"
@@ -2962,6 +2984,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
   add_foreign_key "resources", "windows_types"
   add_foreign_key "roles", "users"
   add_foreign_key "roles", "users", column: "created_by_id"
+  add_foreign_key "roles", "users", column: "ended_by_id"
   add_foreign_key "roles", "users", column: "updated_by_id"
   add_foreign_key "scholarship_agreement_responses", "scholarships"
   add_foreign_key "scholarship_agreement_responses", "users", column: "created_by_id"

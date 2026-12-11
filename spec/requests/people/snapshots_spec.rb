@@ -72,7 +72,7 @@ RSpec.describe "Person snapshots", type: :request do
 
       get person_snapshot_path(person)
 
-      expect(response.body).to include(">Locked</span>", ">Not invited</span>")
+      expect(response.body).to include(">Locked</span>", ">No access</span>")
     end
 
     it "says when the person has no user account" do

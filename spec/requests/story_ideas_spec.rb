@@ -503,6 +503,7 @@ RSpec.describe "/story_ideas", type: :request do
 
       it "renders the organization as plain text and the creator as a link" do
         person = create(:person, user: regular_user)
+        AccountRoles.grant!(regular_user, :basic)
         org = create(:organization, name: "Community Arts Project")
         story_idea = create(:story_idea, created_by: regular_user, organization: org)
 

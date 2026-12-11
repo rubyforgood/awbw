@@ -60,6 +60,10 @@ FactoryBot.define do
       locked_at { Time.current }
     end
 
+    trait :invited do
+      after(:create) { |user| AccountRoles.grant!(user, :basic) }
+    end
+
     trait :admin do
       super_user { true }
     end

@@ -154,10 +154,9 @@ class EventRegistration < ApplicationRecord
   # Login-account filter options (the .account_status scope's vocabulary).
   ACCOUNT_STATUS_FILTER_OPTIONS = [
     [ "No account", "none" ],
-    [ "Not invited yet", "not_invited" ],
+    [ "Not invited", "not_invited" ],
     [ "Invited", "invited" ],
-    [ "Has access", "has_access" ],
-    [ "No access", "no_access" ]
+    [ "Confirmed", "confirmed" ]
   ].freeze
   # Comment filter options (the .comment_status scope's vocabulary).
   COMMENT_STATUS_FILTER_OPTIONS = [
@@ -468,23 +467,21 @@ class EventRegistration < ApplicationRecord
     return all if term.blank?
     where(id: Comment.where(commentable_type: "EventRegistration").matching(term).select(:commentable_id))
   }
-  # Mirrors EventRegistration#account_status (none / has_access / invited /
-  # no_access) as a DB filter, joining the registrant's login account. Also
-  # supports "not_invited" — an umbrella for everyone who still needs an invite
-  # (no account at all, or an account that was never sent a welcome invite),
-  # i.e. none ∪ no_access.
+  # Mirrors EventRegistration#account_status (none / not_invited / invited /
+  # confirmed) as a DB filter, joining the registrant's login account.
+  # "not_invited" is an umbrella for everyone who still needs an invite (no
+  # account at all, or an account that was never granted basic).
   scope :account_status, ->(value) {
     # Guard every subquery against NULL person_id (system/audit users) — a NULL in
     # a NOT IN list makes the whole comparison return no rows.
     with_user = User.where.not(person_id: nil).select(:person_id)
-    has_access = User.has_access.where.not(person_id: nil).select(:person_id)
     invited = User.invited.where.not(person_id: nil).select(:person_id)
+    confirmed = User.invited.where.not(confirmed_at: nil).where.not(person_id: nil).select(:person_id)
     case value
     when "none" then where.not(registrant_id: with_user)
-    when "has_access" then where(registrant_id: has_access)
-    when "invited" then where(registrant_id: invited).where.not(registrant_id: has_access)
-    when "no_access" then where(registrant_id: with_user).where.not(registrant_id: has_access).where.not(registrant_id: invited)
-    when "not_invited" then where.not(registrant_id: invited).where.not(registrant_id: has_access)
+    when "not_invited" then where.not(registrant_id: invited)
+    when "invited" then where(registrant_id: invited).where.not(registrant_id: confirmed)
+    when "confirmed" then where(registrant_id: confirmed)
     else all
     end
   }
@@ -1285,17 +1282,14 @@ class EventRegistration < ApplicationRecord
     payment_access_granted? && event.videoconference_details_visible?
   end
 
-  # Bucket the registrant's login account into one of four states for the bulk
-  # reminder filters. Precedence matters: a confirmed, unlocked, active account
-  # has access regardless of when it was invited; a still-pending account counts
-  # as "invited" only while it hasn't gained access. Returns one of
-  # "none", "has_access", "invited", "no_access".
+  # Bucket the registrant's login account for the bulk reminder filters:
+  # none / not_invited / invited / confirmed.
   def account_status
     account = registrant&.user
     return "none" if account.nil?
-    return "has_access" if account.has_access?
-    return "invited" if account.invited?
-    "no_access"
+    return "confirmed" if account.basic_access? && account.confirmed_at.present?
+    return "invited" if account.basic_access?
+    "not_invited"
   end
 
   def attendance_status_label

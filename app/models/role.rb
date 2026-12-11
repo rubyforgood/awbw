@@ -1,5 +1,5 @@
 class Role < ApplicationRecord
-  GLOBAL_ROLES = %w[super_admin member].freeze
+  GLOBAL_ROLES = %w[super_admin member basic].freeze
   RESOURCE_ROLES = %w[manager].freeze
   ROLES = (GLOBAL_ROLES + RESOURCE_ROLES).freeze
 
@@ -7,10 +7,13 @@ class Role < ApplicationRecord
   belongs_to :roleable, polymorphic: true, optional: true
   belongs_to :created_by, class_name: "User", optional: true
   belongs_to :updated_by, class_name: "User", optional: true
+  belongs_to :ended_by, class_name: "User", optional: true
 
   scope :global, -> { where(roleable_type: nil, roleable_id: nil) }
+  scope :active, -> { where(ended_at: nil) }
 
   validates :role, inclusion: { in: ROLES }
+  validates :ended_reason, presence: true, if: :ended_at?
   validates :user_id, uniqueness: {
     scope: %i[role roleable_type roleable_id],
     message: "already has this role for this roleable"

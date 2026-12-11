@@ -74,7 +74,7 @@ class PersonDecorator < ApplicationDecorator
 
   # Matches the logins deduper's pick (UserServices::DuplicateFinder): the most recent login that can sign in.
   def suggested_user_account
-    user_accounts.find(&:has_access?) || user_accounts.first
+    user_accounts.find(&:basic_access?) || user_accounts.first
   end
 
   # The subscriptions index filtered to this person's News (mailing-list) topic —

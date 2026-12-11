@@ -1558,42 +1558,52 @@ RSpec.describe EventRegistration, type: :model do
       # The person factory auto-builds a confirmed user, so each case sets the
       # registrant's account state explicitly (user: nil for no account).
       let!(:none_reg) { create(:event_registration, event: event, registrant: create(:person, user: nil)) }
-      let!(:access_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: Time.current))) }
-      let!(:invited_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: nil, welcome_instructions_sent_at: Time.current))) }
-      let!(:no_access_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: nil, welcome_instructions_sent_at: nil))) }
+      let!(:confirmed_reg) do
+        user = create(:user, confirmed_at: Time.current)
+        AccountRoles.grant!(user, :basic)
+        create(:event_registration, event: event, registrant: create(:person, user: user))
+      end
+      let!(:invited_reg) do
+        user = create(:user, confirmed_at: nil)
+        AccountRoles.grant!(user, :basic)
+        create(:event_registration, event: event, registrant: create(:person, user: user))
+      end
+      let!(:not_invited_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: Time.current))) }
 
       it "maps 'none' to registrants without an account" do
         results = EventRegistration.account_status("none")
         expect(results).to include(none_reg)
-        expect(results).not_to include(access_reg, invited_reg, no_access_reg)
+        expect(results).not_to include(confirmed_reg, invited_reg, not_invited_reg)
       end
 
-      it "maps 'has_access' to confirmed, unlocked, active accounts" do
-        results = EventRegistration.account_status("has_access")
-        expect(results).to include(access_reg)
-        expect(results).not_to include(none_reg, invited_reg, no_access_reg)
+      it "maps 'confirmed' to basic accounts that confirmed their email" do
+        results = EventRegistration.account_status("confirmed")
+        expect(results).to include(confirmed_reg)
+        expect(results).not_to include(none_reg, invited_reg, not_invited_reg)
       end
 
-      it "maps 'invited' to invited accounts that don't yet have access" do
+      it "maps 'invited' to basic accounts that haven't confirmed yet" do
         results = EventRegistration.account_status("invited")
         expect(results).to include(invited_reg)
-        expect(results).not_to include(none_reg, access_reg, no_access_reg)
+        expect(results).not_to include(none_reg, confirmed_reg, not_invited_reg)
       end
 
-      it "maps 'no_access' to accounts that are neither invited nor active" do
-        results = EventRegistration.account_status("no_access")
-        expect(results).to include(no_access_reg)
-        expect(results).not_to include(none_reg, access_reg, invited_reg)
-      end
-
-      it "maps 'not_invited' to everyone who still needs an invite (no account or never invited)" do
+      it "maps 'not_invited' to everyone without basic (no account or never invited)" do
         results = EventRegistration.account_status("not_invited")
-        expect(results).to include(none_reg, no_access_reg)
-        expect(results).not_to include(access_reg, invited_reg)
+        expect(results).to include(none_reg, not_invited_reg)
+        expect(results).not_to include(confirmed_reg, invited_reg)
       end
 
       it "returns an unfiltered relation for unknown values" do
-        expect(EventRegistration.account_status("bogus")).to include(none_reg, access_reg, invited_reg, no_access_reg)
+        expect(EventRegistration.account_status("bogus")).to include(none_reg, confirmed_reg, invited_reg, not_invited_reg)
+      end
+
+      it "does not treat a super user without basic access as invited" do
+        super_user = create(:user, super_user: true, confirmed_at: nil)
+        super_reg = create(:event_registration, event: event, registrant: create(:person, user: super_user))
+
+        expect(EventRegistration.account_status("invited")).not_to include(super_reg)
+        expect(EventRegistration.account_status("not_invited")).to include(super_reg)
       end
     end
   end
@@ -2410,20 +2420,30 @@ RSpec.describe EventRegistration, type: :model do
       expect(registration_for(create(:person, user: nil)).account_status).to eq("none")
     end
 
-    it "is has_access for a confirmed, unlocked, active account" do
-      expect(registration_for(create(:person)).account_status).to eq("has_access")
+    it "is confirmed for a basic account that confirmed its email" do
+      person = create(:person)
+      AccountRoles.grant!(person.user, :basic)
+
+      expect(registration_for(person).account_status).to eq("confirmed")
     end
 
-    it "is invited when the account is pending but was sent a welcome" do
+    it "is invited for a basic account that hasn't confirmed yet" do
       person = create(:person)
-      person.user.update!(confirmed_at: nil, welcome_instructions_sent_at: Time.current)
+      person.user.update!(confirmed_at: nil)
+      AccountRoles.grant!(person.user, :basic)
+
       expect(registration_for(person).account_status).to eq("invited")
     end
 
-    it "is no_access when the account cannot sign in and has no pending invite" do
+    it "is not_invited when the account has no basic access" do
+      expect(registration_for(create(:person)).account_status).to eq("not_invited")
+    end
+
+    it "is not_invited for a super user without basic access" do
       person = create(:person)
-      person.user.update!(confirmed_at: nil, welcome_instructions_sent_at: nil)
-      expect(registration_for(person).account_status).to eq("no_access")
+      person.user.update!(super_user: true, confirmed_at: nil)
+
+      expect(registration_for(person).account_status).to eq("not_invited")
     end
   end
 

@@ -14,11 +14,9 @@
     <i class="fa-solid fa-lock text-red-500" title="<%= lock_info %>"></i>
   <% end %>
   <% if user.confirmed_at.nil? && !user.inactive? && user.locked_at.blank? %>
-    <span class="text-gray-400" title="Not confirmed — can't log in yet">--</span>
+    <span class="text-gray-400" title="Not confirmed — hasn't signed in yet">--</span>
   <% end %>
   <% if !user.inactive? && !user.locked_at.present? && user.confirmed_at.present? %>
-    <% created_info = user.created_at.present? ? "Created #{l(user.created_at, format: :long)}" : ""
-      created_info += " by #{person_name(user.created_by)}" if user.created_by.present? %>
-    <span class="fa fa-check-circle text-gray-300" title="<%= created_info %>"></span>
+    <span class="fa fa-check-circle text-gray-300" title="Confirmed <%= l(user.confirmed_at, format: :long) %>"></span>
   <% end %>
 <% end %>

@@ -9,13 +9,25 @@
 
     <!-- Access -->
     <%= render "shared/filter_select", param: :access, label: "Access",
-          options: [ [ "Has access", "true" ], [ "No access", "false" ] ], selected: params[:access],
+          options: User::ACCESS_FILTER_OPTIONS, selected: params[:access],
           blank: "All", field_class: search_field_class, wrapper_class: "w-full lg:w-36" %>
 
     <!-- Confirmation -->
     <%= render "shared/filter_select", param: :confirmed, label: "Confirmation",
           options: User::CONFIRMATION_FILTER_OPTIONS, selected: params[:confirmed],
           blank: "All", field_class: search_field_class, wrapper_class: "w-full lg:w-36" %>
+
+    <!-- Inactive (legacy dashboard) -->
+    <%= render "shared/filter_select", param: :inactive, label: "Inactive (legacy dashboard)",
+          options: [ [ "Yes", "true" ], [ "No", "false" ] ], selected: params[:inactive],
+          blank: "All", tooltip: "Old dashboard's deactivation flag; not set on new accounts.",
+          field_class: search_field_class, wrapper_class: "w-full lg:w-52" %>
+
+    <!-- Locked -->
+    <%= render "shared/filter_select", param: :locked, label: "Locked",
+          options: [ [ "Yes", "true" ], [ "No", "false" ] ], selected: params[:locked],
+          blank: "All", tooltip: "Automatic after 10 login attempts or manual locking (shouldn't generally be used).",
+          field_class: search_field_class, wrapper_class: "w-full lg:w-32" %>
 
     <!-- Admin -->
     <%= render "shared/filter_select", param: :super_user, label: "Admin",
