@@ -98,7 +98,7 @@ module OrganizationHelper
 
       label_tag = if label.present?
         content_tag(:span, label,
-                    class: "absolute top-1 #{snapshot_link ? "right-9" : "right-1"} px-1.5 py-0.5 rounded text-2xs font-semibold bg-gray-200 text-gray-600")
+                    class: "absolute right-1 #{snapshot_link ? "bottom-1" : "top-1"} px-1.5 py-0.5 rounded text-2xs font-semibold bg-gray-200 text-gray-600")
       else
         "".html_safe
       end
