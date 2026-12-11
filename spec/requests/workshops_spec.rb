@@ -411,10 +411,11 @@ RSpec.describe "/workshops", type: :request do
       end
 
       it "opens when a workshop sharing the idea's id has a series" do
-        parent = create(:workshop)
-        WorkshopSeriesMembership.create!(workshop_parent: parent, workshop_child: create(:workshop), position: 1)
+        child = create(:workshop)
+        shared_id = [ child.id, idea.id ].max + 1
+        WorkshopSeriesMembership.create!(workshop_parent: create(:workshop, id: shared_id), workshop_child: child, position: 1)
 
-        get new_workshop_url(workshop_idea_id: create(:workshop_idea, id: parent.id).id)
+        get new_workshop_url(workshop_idea_id: create(:workshop_idea, id: shared_id).id)
 
         expect(response).to have_http_status(:ok)
       end
