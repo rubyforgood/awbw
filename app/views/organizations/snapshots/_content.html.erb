@@ -14,6 +14,9 @@
     <% if organization.parent %>
       <p class="text-sm text-gray-600">Part of <%= link_to organization.parent.name, organization_path(organization.parent), class: "font-medium hover:underline" %></p>
     <% end %>
+    <% { "Facilitators since" => organization.program_since_display, "Connected since" => organization.connected_since_display }.compact_blank.each do |label, since| %>
+      <p class="text-sm text-gray-600"><%= label %> <span class="font-medium text-gray-900"><%= since %></span></p>
+    <% end %>
     <p class="mt-1 text-xs text-gray-400">
       <span title="<%= organization.updated_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Updated <%= organization.updated_at.strftime("%b %-d, %Y") %></span>
       ·
@@ -36,10 +39,17 @@
         </div>
       <% end %>
     </dl>
-    <% if (since = organization.program_since_display).present? %>
-      <p class="mt-2 text-xs text-gray-500">Facilitators since <%= since %></p>
-    <% end %>
   </section>
+
+  <% if Membership.enabled? %>
+    <section class="mt-5">
+      <h2 class="<%= heading_class %>">Memberships</h2>
+      <p class="font-semibold text-gray-900"><%= snapshot.active_membership_count %> active</p>
+      <% if snapshot.ending_membership_count.positive? %>
+        <p class="text-xs text-gray-500"><%= snapshot.ending_membership_count %> more ending · renewal is off</p>
+      <% end %>
+    </section>
+  <% end %>
 
   <section class="mt-5">
     <h2 class="<%= heading_class %>">On-demand training spots</h2>
@@ -103,6 +113,9 @@
     <%= link_to "Profile", organization_path(organization), class: footer_link_class %>
     <%= link_to "Edit", edit_organization_path(organization), class: footer_link_class %>
     <%= link_to "People", people_path(organization_id: organization.id), class: footer_link_class %>
+    <% if Membership.enabled? %>
+      <%= link_to "Memberships", memberships_path(organization_ids: [ organization.id ]), class: footer_link_class %>
+    <% end %>
     <%= link_to "Registrations", event_registrations_path(organization_id: organization.id), class: footer_link_class %>
     <%= link_to "Activity", organization_activity_path(organization), class: footer_link_class %>
   </div>

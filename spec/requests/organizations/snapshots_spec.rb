@@ -23,12 +23,22 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "10 left", "Housing", "Jordan Sample")
     end
 
+    it "shows how long the organization has facilitated and been connected" do
+      organization.update!(connected_on: Date.new(2015, 3, 1))
+      create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
+
+      get organization_snapshot_path(organization)
+
+      expect(Nokogiri::HTML(response.body).text).to include("Facilitators since Jun 2018", "Connected since Mar 2015")
+    end
+
     it "renders an organization with nothing on file" do
       get organization_snapshot_path(organization)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Never active", "0 left", "None listed by active facilitators")
+      expect(response.body).to include("Never active", "0 active", "0 left", "None listed by active facilitators")
       expect(response.body).not_to include("Primary contact")
+      expect(response.body).not_to include("Facilitators since")
     end
 
     it "says how far over its spots an organization is" do
