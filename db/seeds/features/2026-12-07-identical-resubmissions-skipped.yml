@@ -1,0 +1,13 @@
+name: "A form sent twice with the same answers is saved once"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-07
+pr_number: 3178
+summary: >-
+  When someone sends a form again with identical answers within 10 minutes —
+  usually by tapping Back and Submit — the portal keeps the first submission
+  and skips the duplicate and its emails.
+pro_tips:
+  - "Covers standalone forms, event registrations, and bulk payments."
+  - "Any changed answer still saves as a new submission."
+  - "Anonymous submissions always save, since there's no person to match."

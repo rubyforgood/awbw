@@ -528,6 +528,50 @@ RSpec.describe PublicFormSubmission do
     expect(confirmation.recipient_role).to eq("person")
   end
 
+  describe "an identical resubmission" do
+    it "returns the saved submission without recording or emailing it again" do
+      first = described_class.call(form: form, form_params: params_for)
+
+      second = nil
+      expect { second = described_class.call(form: form, form_params: params_for) }
+        .to change(FormSubmission, :count).by(0)
+        .and change(Notification, :count).by(0)
+
+      expect(second).to be_success
+      expect(second.form_submission).to eq(first.form_submission)
+    end
+
+    it "records a second submission when an answer changed" do
+      described_class.call(form: form, form_params: params_for)
+
+      expect { described_class.call(form: form, form_params: params_for(answer: "I really care.")) }
+        .to change(FormSubmission, :count).by(1)
+    end
+
+    it "records an answer changed back to what it was two submissions ago" do
+      [ "I care.", "I really care." ].each { |answer| described_class.call(form: form, form_params: params_for(answer: answer)) }
+
+      expect { described_class.call(form: form, form_params: params_for(answer: "I care.")) }
+        .to change(FormSubmission, :count).by(1)
+    end
+
+    it "records a second submission once the resubmit window has passed" do
+      described_class.call(form: form, form_params: params_for)
+
+      travel(IdenticalResubmission::WINDOW + 1.minute) do
+        expect { described_class.call(form: form, form_params: params_for) }.to change(FormSubmission, :count).by(1)
+      end
+    end
+
+    it "records every anonymous submission" do
+      form.update!(anonymous: true)
+      anonymous = params_for(first: "", last: "", email: "")
+
+      expect { 2.times { described_class.call(form: form, form_params: anonymous) } }
+        .to change(FormSubmission, :count).by(2)
+    end
+  end
+
   context "on a form not set to anonymous" do
     it "rejects every submission when the form doesn't ask name and email" do
       [ first_name_field, last_name_field, email_field ].each(&:destroy!)
