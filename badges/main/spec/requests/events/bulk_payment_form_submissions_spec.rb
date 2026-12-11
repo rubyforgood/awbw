@@ -211,6 +211,21 @@ RSpec.describe "Events::BulkPaymentFormSubmissions", type: :request do
       )
     end
 
+    it "sends an identical resubmission of a paid submission to its ticket, not a second checkout" do
+      params = { bulk_payment: { Honeypot::FIELD_NAME => "", form_fields: payer_params.merge(
+        org_field.id.to_s => "this answer has enough words for validation",
+        payment_method_field.id.to_s => "Credit card (now)"
+      ) } }
+      post event_bulk_payment_path(event), params: params
+      submission = FormSubmission.bulk_payment.sole
+      create(:payment, form_submission: submission, person: submission.person)
+
+      post event_bulk_payment_path(event), params: params
+
+      expect(response).to redirect_to(bulk_payment_ticket_path(submission.slug))
+      expect(FormSubmission.bulk_payment.count).to eq(1)
+    end
+
     it "does not redirect when payment method is not credit card" do
       post event_bulk_payment_path(event),
            params: { bulk_payment: { Honeypot::FIELD_NAME => "", form_fields: payer_params.merge(
