@@ -1242,6 +1242,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_115355) do
     t.index ["updated_by_id"], name: "index_forms_on_updated_by_id"
   end
 
+  create_table "funder_links", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "funder_type", null: false
+    t.bigint "funder_id", null: false
+    t.string "slug", null: false
+    t.string "access_code", null: false
+    t.integer "created_by_id"
+    t.integer "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_funder_links_on_created_by_id"
+    t.index ["funder_type", "funder_id"], name: "index_funder_links_on_funder", unique: true
+    t.index ["slug"], name: "index_funder_links_on_slug", unique: true
+    t.index ["updated_by_id"], name: "index_funder_links_on_updated_by_id"
+  end
+
   create_table "grant_periods", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "grant_id", null: false
     t.integer "amount_cents", default: 0, null: false
@@ -2869,6 +2884,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_115355) do
   add_foreign_key "forms", "form_builders"
   add_foreign_key "forms", "users", column: "created_by_id"
   add_foreign_key "forms", "users", column: "updated_by_id"
+  add_foreign_key "funder_links", "users", column: "created_by_id"
+  add_foreign_key "funder_links", "users", column: "updated_by_id"
   add_foreign_key "grant_periods", "grants"
   add_foreign_key "grant_periods", "users", column: "created_by_id"
   add_foreign_key "grant_periods", "users", column: "updated_by_id"
