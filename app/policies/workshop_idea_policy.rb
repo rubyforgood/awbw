@@ -32,6 +32,6 @@ class WorkshopIdeaPolicy < ApplicationPolicy
   private
 
   def submissions_open?
-    basic? && !Rails.env.production?
+    member? && !Rails.env.production?
   end
 end

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "/workshop_ideas", type: :request do
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
   let(:admin)        { create(:user, super_user: true) }
   let(:windows_type) { create(:windows_type) }
 
