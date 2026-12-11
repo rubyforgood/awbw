@@ -38,15 +38,24 @@ class AddressDeduper
 
   # The addresses that merge together, each set ordered survivor-first. A set of
   # one is an address with no duplicate. Works from the fullest signature down so
-  # a chain of ever-less-complete copies all land on the fullest one.
-  def self.matching_sets(addresses)
+  # a chain of ever-less-complete copies all land on the fullest one. Addresses an
+  # admin marked "Not duplicates" never share a set.
+  def self.matching_sets(addresses, kept_apart: NotDuplicatePair.id_pairs_for(Address))
     sets = addresses.group_by { |address| signature(address) }
     sets.keys.sort_by { |key| -key.count(&:present?) }.each do |key|
       fuller = sets.keys.select { |other| other != key && covers?(other, key) }
       sets[fuller.first].concat(sets.delete(key)) if fuller.one?
     end
-    sets.values.map { |set| set.sort_by { |address| keeper_order(address) } }
+    sets.values.flat_map { |set| split_marked(set.sort_by { |address| keeper_order(address) }, kept_apart) }
             .sort_by { |set| keeper_order(set.first) }
+  end
+
+  # Rematches each piece: two partial copies may only have shared the address marked apart from them.
+  def self.split_marked(set, kept_apart)
+    pieces = NotDuplicatePair.separate(set, kept_apart)
+    return pieces if pieces.one?
+
+    pieces.flat_map { |piece| matching_sets(piece, kept_apart: kept_apart) }
   end
 
   # Every part the partial signature has, the full one has too.

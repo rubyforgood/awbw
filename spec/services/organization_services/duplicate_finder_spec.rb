@@ -18,5 +18,14 @@ RSpec.describe OrganizationServices::DuplicateFinder do
 
       expect(finder.groups.map(&:records)).to contain_exactly(contain_exactly(b, c))
     end
+
+    it "leaves out organizations marked as not duplicates" do
+      marked = create_list(:organization, 2, filemaker_code: "FMSAME")
+      NotDuplicatePair.mark!(marked)
+
+      finder = described_class.new
+      expect(finder.groups).to be_empty
+      expect(finder.group_count).to eq(0)
+    end
   end
 end

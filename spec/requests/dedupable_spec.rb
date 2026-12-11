@@ -295,6 +295,162 @@ RSpec.describe "Dedupable concern", type: :request do
         end
       end
     end
+
+    describe "POST dedupe_dismiss" do
+      let!(:first) { create(:category, name: "Same Name", category_type: category_type) }
+      let!(:second) { create(:category, category_type: category_type).tap { |category| category.update_column(:name, "same name") } }
+
+      context "as an admin" do
+        before { sign_in admin }
+
+        it "marks the group as not duplicates and stops suggesting it" do
+          get dedupe_index_categories_path
+          expect(response.body).to include("Same Name", "Not duplicates")
+
+          expect {
+            post dedupe_dismiss_categories_path, params: { record_ids: [ first.id, second.id ] },
+              headers: { "HTTP_REFERER" => dedupe_index_categories_url }
+          }.to change(NotDuplicatePair, :count).by(1)
+
+          expect(response).to redirect_to(dedupe_index_categories_url)
+          follow_redirect!
+          expect(response.body).to include("as not duplicates")
+          expect(response.body).not_to include("Possible duplicate groups")
+        end
+
+        it "drops the card in place and lists the new mark for a Turbo request" do
+          create(:category, name: "Other Name", category_type: category_type)
+          create(:category, category_type: category_type).update_column(:name, "other name")
+
+          post dedupe_dismiss_categories_path, params: { record_ids: [ first.id, second.id ] }, as: :turbo_stream
+
+          expect(response).to have_http_status(:ok)
+          expect(response.body).to include(%(action="replace" target="dedupe-group-#{first.id}-#{second.id}"))
+          expect(response.body).to include(%(target="dedupe-group-count"><template>1</template>))
+          expect(response.body).to include("Marked as not duplicates (1)", "Marked 2 categories as not duplicates")
+        end
+
+        context "with a third record in the group" do
+          let!(:third) { create(:category, category_type: category_type).tap { |category| category.update_column(:name, "SAME NAME") } }
+          let(:ids) { [ first.id, second.id, third.id ] }
+
+          it "offers each row its own link, only in groups of three or more" do
+            create(:category, name: "Other Name", category_type: category_type)
+            create(:category, category_type: category_type).update_column(:name, "other name")
+
+            get dedupe_index_categories_path
+
+            expect(response.body.scan(">Not a duplicate<").size).to eq(3)
+          end
+
+          it "marks one record apart from the rest and keeps suggesting the rest" do
+            post dedupe_dismiss_categories_path, params: { record_ids: ids, odd_one_out_id: second.id }, as: :turbo_stream
+
+            expect(NotDuplicatePair.pluck(:first_record_id, :second_record_id))
+              .to contain_exactly([ first.id, second.id ], [ second.id, third.id ])
+            expect(response.body).to include(%(target="dedupe-group-#{ids.join("-")}"), %(id="dedupe-group-#{first.id}-#{third.id}"))
+            expect(response.body).not_to include(%(id="dedupe-record-#{second.id}"))
+          end
+
+          it "refuses a record outside the group" do
+            outsider = create(:category, name: "Outsider", category_type: category_type)
+
+            post dedupe_dismiss_categories_path, params: { record_ids: ids, odd_one_out_id: outsider.id }
+
+            expect(response).to have_http_status(:not_found)
+            expect(NotDuplicatePair.count).to eq(0)
+          end
+        end
+
+        it "credits the admin who marked them" do
+          post dedupe_dismiss_categories_path, params: { record_ids: [ first.id, second.id ] }
+
+          expect(NotDuplicatePair.last.created_by).to eq(admin)
+        end
+
+        it "refuses fewer than two records" do
+          expect {
+            post dedupe_dismiss_categories_path, params: { record_ids: [ first.id ] }
+          }.not_to change(NotDuplicatePair, :count)
+
+          expect(response).to redirect_to(dedupe_index_categories_path)
+        end
+
+        it "carries the marks over to the keeper on merge" do
+          third = create(:category, name: "Third", category_type: category_type)
+          NotDuplicatePair.mark!([ second, third ])
+
+          post dedupe_perform_categories_path, params: { category_to_delete_id: second.id, category_to_keep_id: first.id }
+
+          expect(NotDuplicatePair.pluck(:first_record_id, :second_record_id)).to eq([ [ first.id, third.id ] ])
+        end
+      end
+
+      context "as a regular user" do
+        before { sign_in regular_user }
+
+        it "denies access" do
+          expect {
+            post dedupe_dismiss_categories_path, params: { record_ids: [ first.id, second.id ] }
+          }.not_to change(NotDuplicatePair, :count)
+
+          expect(response).to redirect_to(root_path)
+        end
+      end
+    end
+
+    describe "marked as not duplicates" do
+      let!(:first) { create(:category, name: "Same Name", category_type: category_type) }
+      let!(:second) { create(:category, category_type: category_type).tap { |category| category.update_column(:name, "same name") } }
+      let!(:pair) { NotDuplicatePair.mark!([ first, second ]) && NotDuplicatePair.last }
+
+      context "as an admin" do
+        before { sign_in admin }
+
+        it "counts marked pairs and lists them only when shown" do
+          get dedupe_index_categories_path
+          expect(response.body).to include("Marked as not duplicates (1)")
+          expect(response.body).not_to include("Undo")
+
+          get dedupe_index_categories_path(show_marked: "1")
+          expect(response.body).to include("Undo", "ID #{first.id}", "ID #{second.id}")
+        end
+
+        it "undoes a mark so the pair is suggested again" do
+          index_url = "http://www.example.com#{dedupe_index_categories_path(show_marked: "1")}"
+
+          expect {
+            delete dedupe_restore_categories_path, params: { pair_id: pair.id }, headers: { "HTTP_REFERER" => index_url }
+          }.to change(NotDuplicatePair, :count).by(-1)
+
+          expect(response).to redirect_to("#{index_url}#not-duplicates")
+          follow_redirect!
+          expect(response.body).to include("Possible duplicate groups")
+          expect(response.body).not_to include("Marked as not duplicates")
+        end
+
+        it "won't undo another model's mark" do
+          sector_pair = NotDuplicatePair.create!(record_type: "Sector", first_record_id: 1, second_record_id: 2)
+
+          delete dedupe_restore_categories_path, params: { pair_id: sector_pair.id }
+
+          expect(response).to have_http_status(:not_found)
+          expect(NotDuplicatePair.exists?(sector_pair.id)).to be(true)
+        end
+      end
+
+      context "as a regular user" do
+        before { sign_in regular_user }
+
+        it "denies undo" do
+          expect {
+            delete dedupe_restore_categories_path, params: { pair_id: pair.id }
+          }.not_to change(NotDuplicatePair, :count)
+
+          expect(response).to redirect_to(root_path)
+        end
+      end
+    end
   end
 
   # ============================================================
@@ -721,6 +877,26 @@ RSpec.describe "Dedupable concern", type: :request do
 
         patch person_path(person), params: { person: { first_name: "Updated" }, return_to: "dedupe" }
         expect(response).to redirect_to(row)
+      end
+
+      it "keeps an admin's original credit on a mark a merge carries over" do
+        jane, twin, other = %w[jane twin other].map { |name| create(:person, email: "#{name}@example.com", user: nil) }
+        marker = create(:user, :admin)
+        pair = NotDuplicatePair.create!(record_type: "Person", first_record_id: twin.id, second_record_id: other.id, created_by: marker)
+
+        post dedupe_perform_people_path, params: { person_to_delete_id: twin.id, person_to_keep_id: jane.id }
+
+        expect(pair.reload).to have_attributes(first_record_id: jane.id, second_record_id: other.id, created_by: marker)
+      end
+
+      it "leaves out people marked as not duplicates" do
+        jane = create(:person, first_name: "Jane", last_name: "Doe", email: "jane@example.com", user: nil)
+        twin = create(:person, first_name: "Jane", last_name: "Doe", email: "twin@example.com", user: nil)
+        NotDuplicatePair.mark!([ jane, twin ])
+
+        get dedupe_index_people_path
+
+        expect(response.body).to include("No likely duplicate people detected")
       end
     end
 
@@ -1917,6 +2093,15 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).not_to include("Zed Zed")
         expect(response.body).to include(registrants_event_path(event))
         expect(response.body).to include("Showing possible duplicate registrations for")
+      end
+
+      it "keeps the event scope on the marked-as-not-duplicates toggle" do
+        NotDuplicatePair.mark!([ registration_for(first_name: "A", last_name: "A", email: "a@example.com"),
+                                 registration_for(first_name: "B", last_name: "B", email: "b@example.com") ])
+
+        get dedupe_index_event_registrations_path(event_id: event.id)
+
+        expect(response.body).to include(CGI.escapeHTML(dedupe_index_event_registrations_path(event_id: event.id, show_marked: "1", anchor: "not-duplicates")))
       end
     end
 
