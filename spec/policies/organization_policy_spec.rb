@@ -15,6 +15,14 @@ RSpec.describe OrganizationPolicy, type: :policy do
     allow(Rails.env).to receive(:production?).and_return(true)
   end
 
+  describe "#snapshot?" do
+    it "is for admins only" do
+      expect(policy_for(record: organization, user: admin_user)).to be_allowed_to(:snapshot?)
+      expect(policy_for(record: organization, user: facilitator_user)).not_to be_allowed_to(:snapshot?)
+      expect(policy_for(record: organization, user: nil)).not_to be_allowed_to(:snapshot?)
+    end
+  end
+
   describe "#index?" do
     context "with admin user" do
       subject { policy_for(user: admin_user) }

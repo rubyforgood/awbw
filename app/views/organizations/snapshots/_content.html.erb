@@ -1,0 +1,109 @@
+<%# locals: (snapshot:) -%>
+<% organization = snapshot.organization %>
+<% heading_class = "mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
+<div class="p-6">
+  <header class="pr-8">
+    <div class="flex flex-wrap items-center gap-2">
+      <p id="organization_snapshot_title" class="font-semibold text-gray-900"><%= organization.name %></p>
+      <%= organization.organization_status_chip(admin: true) %>
+    </div>
+    <% details = [ organization.organization_type_caption, organization.program_location ].compact_blank %>
+    <% if details.any? %>
+      <p class="text-sm text-gray-600"><%= details.join(" · ") %></p>
+    <% end %>
+    <% if organization.parent %>
+      <p class="text-sm text-gray-600">Part of <%= link_to organization.parent.name, organization_path(organization.parent), class: "font-medium hover:underline" %></p>
+    <% end %>
+    <p class="mt-1 text-xs text-gray-400">
+      <span title="<%= organization.updated_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Updated <%= organization.updated_at.strftime("%b %-d, %Y") %></span>
+      ·
+      <span title="<%= organization.created_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Created <%= organization.created_at.strftime("%b %-d, %Y") %></span>
+    </p>
+  </header>
+
+  <section class="mt-5">
+    <h2 class="<%= heading_class %>">Active facilitators</h2>
+    <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <% [
+           [ "Facilitators", snapshot.facilitator_count ],
+           [ "2-day trained", snapshot.live_trained_facilitator_count ],
+           [ "On-demand trained", snapshot.on_demand_trained_facilitator_count ],
+           [ "No training on file", snapshot.untrained_facilitator_count ]
+         ].each do |label, count| %>
+        <div class="flex flex-col-reverse justify-end rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+          <dt class="text-xs text-gray-500"><%= label %></dt>
+          <dd class="text-xl font-semibold text-gray-900"><%= count %></dd>
+        </div>
+      <% end %>
+    </dl>
+    <% if (since = organization.program_since_display).present? %>
+      <p class="mt-2 text-xs text-gray-500">Facilitators since <%= since %></p>
+    <% end %>
+  </section>
+
+  <section class="mt-5">
+    <h2 class="<%= heading_class %>">On-demand training spots</h2>
+    <% spots_left = snapshot.on_demand_spots_left %>
+    <p class="font-semibold <%= spots_left.negative? ? "text-red-700" : "text-gray-900" %>">
+      <%= spots_left.negative? ? "Over by #{spots_left.abs}" : "#{spots_left} left" %>
+    </p>
+    <p class="text-xs text-gray-500">
+      <%= snapshot.on_demand_spots_earned %> earned ·
+      <%= link_to "#{pluralize(snapshot.live_trainee_count, "person")} 2-day trained",
+                  event_registrations_path(organization_id: organization.id, event_type: "live", attendance_status: "attended"),
+                  class: "hover:underline" %>
+      × <%= OrganizationSnapshot::ON_DEMAND_SPOTS_PER_LIVE_TRAINEE %>
+    </p>
+    <p class="text-xs text-gray-500">
+      <%= snapshot.on_demand_completed_count + snapshot.on_demand_in_progress_count %> used ·
+      <%= link_to "#{snapshot.on_demand_completed_count} trained, #{snapshot.on_demand_in_progress_count} in progress",
+                  event_registrations_path(organization_id: organization.id, event_type: "on_demand"),
+                  class: "hover:underline" %>
+    </p>
+  </section>
+
+  <section class="mt-5">
+    <h2 class="<%= heading_class %>">Sectors</h2>
+    <% if snapshot.sectors.any? %>
+      <div class="flex flex-wrap gap-1.5">
+        <% snapshot.sectors.each do |sector| %>
+          <%= render "sectors/tagging_label", sector: sector, is_primary: true, compact: true %>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-xs text-gray-500">None listed by active facilitators</p>
+    <% end %>
+  </section>
+
+  <% if snapshot.age_groups.any? %>
+    <section class="mt-5">
+      <h2 class="<%= heading_class %>">Age groups served</h2>
+      <%= render "shared/age_group_tags", primary: snapshot.age_groups, compact: true %>
+    </section>
+  <% end %>
+
+  <% if snapshot.primary_contacts.any? %>
+    <section class="mt-5">
+      <h2 class="<%= heading_class %>"><%= "Primary contact".pluralize(snapshot.primary_contacts.size) %></h2>
+      <ul class="space-y-2">
+        <% snapshot.primary_contacts.each do |person| %>
+          <li>
+            <%= link_to person_name(person), person_path(person), class: "font-medium hover:underline" %>
+            <% if person.preferred_email.present? %>
+              <p class="text-xs text-gray-500"><%= person.preferred_email %></p>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% footer_link_class = "#{eyebrow_link_class} hover:underline" %>
+  <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-4 text-sm">
+    <%= link_to "Profile", organization_path(organization), class: footer_link_class %>
+    <%= link_to "Edit", edit_organization_path(organization), class: footer_link_class %>
+    <%= link_to "People", people_path(organization_id: organization.id), class: footer_link_class %>
+    <%= link_to "Registrations", event_registrations_path(organization_id: organization.id), class: footer_link_class %>
+    <%= link_to "Activity", organization_activity_path(organization), class: footer_link_class %>
+  </div>
+</div>

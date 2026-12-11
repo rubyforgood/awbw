@@ -45,6 +45,7 @@
         <div class="flex flex-wrap items-center justify-center gap-3 md:justify-start">
           <h1 class="text-primary font-display text-4xl font-semibold tracking-tight">
             <%= @organization.name %>
+            <%= organization_snapshot_link(@organization, link_class: "ms-1 align-middle") %>
           </h1>
           <% if allowed_to?(:manage?, @organization) %>
             <span id="program-status" class="admin-only scroll-mt-20 rounded-full border border-black/5 bg-white px-2 py-1">

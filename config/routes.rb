@@ -389,6 +389,7 @@ Rails.application.routes.draw do
     end
     resources :comments, only: [ :create, :update ]
     resources :workshop_monthly_reports, only: :index
+    resource :snapshot, only: [ :show ], controller: "organizations/snapshots"
   end
   resources :payments, only: [ :new, :create, :show, :index, :edit, :update ] do
     collection do
