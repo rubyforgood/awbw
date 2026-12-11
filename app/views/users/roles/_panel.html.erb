@@ -1,0 +1,17 @@
+<div>
+  <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Role access</h4>
+  <div class="space-y-3">
+    <%= render "users/roles/toggle",
+               user: user,
+               role: "basic",
+               label: "Basic",
+               checked: user.basic_access?,
+               disabled: user.higher_access?,
+               hint: ("Included with higher access" if user.higher_access?) %>
+    <%= render "users/roles/toggle",
+               user: user,
+               role: "super_admin",
+               label: "Super admin",
+               checked: user.super_user? || user.has_role?(:super_admin) %>
+  </div>
+</div>

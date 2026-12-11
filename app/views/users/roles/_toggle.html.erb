@@ -1,0 +1,21 @@
+<% disabled = local_assigns.fetch(:disabled, false) %>
+<% hint = local_assigns[:hint] %>
+<div class="flex items-center gap-3">
+  <% if disabled %>
+    <span class="relative inline-flex h-5 w-9 items-center rounded-full bg-blue-600" aria-hidden="true">
+      <span class="absolute top-0.5 left-0.5 h-4 w-4 translate-x-4 rounded-full bg-white shadow"></span>
+    </span>
+  <% else %>
+    <%= button_to checked ? user_role_path(user, role: role) : user_roles_path(user, role: role),
+                  method: checked ? :delete : :post,
+                  form_class: "inline",
+                  class: "relative inline-flex h-5 w-9 items-center rounded-full transition-colors #{checked ? 'bg-blue-600' : 'bg-gray-300'}",
+                  aria: { label: label, pressed: checked.to_s } do %>
+      <span class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform <%= 'translate-x-4' if checked %>"></span>
+    <% end %>
+  <% end %>
+  <span class="text-sm font-medium text-gray-700"><%= label %></span>
+  <% if hint %>
+    <span class="text-xs text-gray-400"><%= hint %></span>
+  <% end %>
+</div>

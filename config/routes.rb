@@ -52,6 +52,7 @@ Rails.application.routes.draw do
       post :process_email_manual
     end
     resources :comments, only: [ :create, :update ]
+    resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
   end
 
   get "contact_us", to: "contact_us#index"
