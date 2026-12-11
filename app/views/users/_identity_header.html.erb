@@ -47,8 +47,10 @@
         <p class="mt-0.5 text-xs text-yellow-700">
           Change to <strong><%= user.unconfirmed_email %></strong> awaiting confirmation
         </p>
-        <%= link_to "Confirm or resend email", confirm_email_manual_user_path(user),
-                    class: button_classes(:primary_outline, size: :sm, extra: "mt-2") %>
+        <% if user.person %>
+          <%= render "sign_in_instructions/button", person: user.person,
+                     class: button_classes(:primary_outline, size: :sm, extra: "mt-2") %>
+        <% end %>
       </div>
     <% end %>
   </div>

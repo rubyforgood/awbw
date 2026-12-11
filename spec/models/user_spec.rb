@@ -652,29 +652,6 @@ RSpec.describe User do
     end
   end
 
-  describe "#create_email_changed_notification" do
-    let(:user) { create(:user, email: "old@example.com") }
-
-    it "emails an account_email_changed notice to both the new and previous address" do
-      user.skip_reconfirmation!
-
-      expect {
-        user.update!(email: "changed@example.com")
-      }.to change(Notification, :count).by(2)
-        .and have_enqueued_job(NotificationMailerJob).exactly(2).times
-
-      notifications = Notification.where(kind: "account_email_changed", noticeable: user)
-      expect(notifications.pluck(:recipient_email)).to contain_exactly("changed@example.com", "old@example.com")
-      expect(notifications.pluck(:recipient_role).uniq).to eq([ "person" ])
-    end
-
-    it "does not create notification when email does not change" do
-      expect {
-        user.update!(first_name: "Updated")
-      }.not_to change(Notification, :count)
-    end
-  end
-
   describe "#track_email_change" do
     let(:user) { create(:user, email: "old@example.com") }
 
@@ -769,29 +746,6 @@ RSpec.describe User do
 
         expect(DeviseMailer).to have_received(:confirmation_instructions)
           .with(user, anything, hash_excluding(:sender_id))
-      end
-    end
-
-    context "when part of a bulk invite send" do
-      let(:user) { create(:user, confirmed_at: nil) }
-
-      before do
-        user
-        allow(DeviseMailer).to receive(:confirmation_instructions).and_return(mock_mail)
-      end
-
-      it "passes bulk through the mailer opts so the logged communication is flagged" do
-        user.send_confirmation_instructions(bulk: true)
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(bulk: true))
-      end
-
-      it "omits bulk for a one-off invite" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_excluding(:bulk))
       end
     end
   end

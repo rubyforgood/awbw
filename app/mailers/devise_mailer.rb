@@ -5,8 +5,8 @@ class DeviseMailer < Devise::Mailer
   include Rails.application.routes.url_helpers
 
   before_action :set_branding
-  # Skipped when rendering an on-page preview (e.g. the bulk invite picker), so
-  # previewing the email doesn't log a notification or emit an auth event.
+  # Skipped when rendering an on-page preview, so previewing the email doesn't
+  # log a notification or emit an auth event.
   after_action :create_notification_record, unless: :preview?
   after_action :track_devise_email_event, unless: :preview?
 
@@ -16,12 +16,10 @@ class DeviseMailer < Devise::Mailer
   def confirmation_instructions(record, token, opts = {})
     # Preview requests render the body only; the after_actions above are skipped.
     @preview = opts.delete(:preview) { false }
-    # The invite sender arrives as a plain id in opts (GlobalID-safe for async
-    # delivery); pull it out before super so Devise doesn't fold it into the headers.
+    # The confirmation sender arrives as a plain id in opts (GlobalID-safe for
+    # async delivery); pull it out before super so Devise doesn't fold it into
+    # the headers.
     @confirmation_sender_id = opts.delete(:sender_id)
-    # Set when this confirmation is part of a bulk invite send, so the logged
-    # communication is flagged bulk. Pulled out before super for the same reason.
-    @confirmation_bulk = opts.delete(:bulk) { false }
     @record = record
     @token  = token
     @user = record
@@ -88,7 +86,6 @@ class DeviseMailer < Devise::Mailer
       kind: kind,
       notification_type: 1,
       sender: confirmation_sender, # the staff member who triggered it, when one did
-      bulk: @confirmation_bulk || false, # part of a bulk invite send (only ever set on confirmations)
       deliver: false # Devise already sent the email, so no need to deliver via the job
     )
 

@@ -42,6 +42,26 @@ RSpec.describe GrantAndNotify do
     expect(result.user).to eq(person.user)
   end
 
+  it "targets a pending email change" do
+    user = create(:user)
+    user.update_columns(unconfirmed_email: "new@example.com")
+
+    expect {
+      described_class.call(user: user)
+    }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
+
+    expect(Notification.where(noticeable: user, kind: "sign_in_instructions").last.recipient_email)
+      .to eq("new@example.com")
+  end
+
+  it "refuses a pending email already used by another account" do
+    user = create(:user)
+    user.update_columns(unconfirmed_email: "taken@example.com")
+    create(:user, email: "taken@example.com")
+
+    expect(described_class.call(user: user).status).to eq(:email_taken)
+  end
+
   it "creates an account for a person and sends the link" do
     person = create(:person_without_user, email: "new-person@example.com")
 
@@ -79,6 +99,12 @@ RSpec.describe GrantAndNotify do
 
   it "reports a person without an email" do
     person = create(:person_without_user, email: nil, email_2: nil)
+
+    expect(described_class.call(person: person).status).to eq(:no_email)
+  end
+
+  it "reports a placeholder email as missing" do
+    person = create(:person_without_user, email: PlaceholderEmail.first)
 
     expect(described_class.call(person: person).status).to eq(:no_email)
   end

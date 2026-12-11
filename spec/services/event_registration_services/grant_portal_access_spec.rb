@@ -39,6 +39,14 @@ RSpec.describe EventRegistrationServices::GrantPortalAccess do
     expect(person.user.reload.basic_access?).to be(false)
   end
 
+  it "does not grant an inactive account" do
+    person = create(:person, :without_access, email: "inactive@example.com")
+    person.user.update!(inactive: true)
+
+    expect(call(person).status).to eq(:inactive)
+    expect(person.user.reload.basic_access?).to be(false)
+  end
+
   it "does not create a second user for an email owned by another person" do
     person = create(:person, :without_user, email: "shared@example.com")
     other_person = create(:person, :without_user)

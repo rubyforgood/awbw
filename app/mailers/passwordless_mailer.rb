@@ -1,16 +1,17 @@
 class PasswordlessMailer < ApplicationMailer
   after_action :persist_notification_email, if: -> { @notification && @mail }
 
-  def sign_in(passwordless_token, token: passwordless_token.token, admin_initiated: false, notification: nil)
+  def sign_in(passwordless_token, token: passwordless_token.token, admin_initiated: false, recipient: nil, notification: nil)
     @passwordless_token = passwordless_token
     @user = passwordless_token.user
     @token = token
     @admin_initiated = admin_initiated
+    @recipient = recipient.presence || @user.email
     @notification = notification
     @url = confirm_passwordless_token_url(identifier: @passwordless_token.identifier, token: @token)
     @sign_in_url = new_user_session_url
 
-    @mail = mail(to: @user.email, subject: email_subject)
+    @mail = mail(to: @recipient, subject: email_subject)
   end
 
   private

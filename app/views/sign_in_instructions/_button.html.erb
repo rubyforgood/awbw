@@ -5,7 +5,7 @@
 <% button_class = local_assigns.fetch(:class, button_classes(:secondary_outline, size: :sm)) %>
 <% html_options = { method: :post, class: button_class } %>
 <% html_options[:form_class] = local_assigns[:form_class] if local_assigns[:form_class].present? %>
-<% if person.preferred_email.blank? %>
+<% if person.preferred_email.blank? || PlaceholderEmail.match?(person.preferred_email) %>
   <span class="text-xs text-gray-500">Add an email address before sending a sign-in link.</span>
 <% elsif decorated_user&.sign_in_blocks&.any? %>
   <span class="text-xs text-gray-500">Unlock or reactivate this account before sending a sign-in link.</span>

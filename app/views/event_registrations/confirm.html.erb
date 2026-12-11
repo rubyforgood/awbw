@@ -27,11 +27,11 @@
           <% elsif @user.locked_at.present? %>
             <span class="inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Locked</span>
           <% elsif !@user.basic_access? %>
-            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Not invited</span>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">No access</span>
           <% elsif @user.confirmed_at.present? %>
-            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Invited · Confirmed</span>
+            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Access · Confirmed</span>
           <% else %>
-            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Invited · Unconfirmed</span>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Access · Unconfirmed</span>
           <% end %>
         </dd>
       </dl>

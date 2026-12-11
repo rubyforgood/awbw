@@ -113,6 +113,18 @@ RSpec.describe "Passwordless tokens", type: :request do
       expect(user.reload.confirmed_at).to be_present
     end
 
+    it "confirms a pending email change and signs in" do
+      user.update!(unconfirmed_email: "new@example.com")
+      token = PasswordlessToken.issue!(user: user)
+
+      patch submit_passwordless_token_path(identifier: token.identifier, token: token.token)
+
+      user.reload
+      expect(user.email).to eq("new@example.com")
+      expect(user.unconfirmed_email).to be_nil
+      expect(controller.current_user).to eq(user)
+    end
+
     it "remembers the session for 30 days when the user opts in" do
       token = PasswordlessToken.issue!(user: user)
 

@@ -118,14 +118,14 @@ RSpec.describe "Profile change requests", type: :request do
   describe "admin review actions" do
     before { sign_in admin }
 
-    it "approves a primary email request and starts the confirmation flow" do
+    it "approves a primary email request and changes the login email immediately" do
       request = create(:profile_change_request, :primary_email, person: person, requested_value: "changed@example.com")
 
       post approve_profile_change_request_path(request)
 
       expect(request.reload).to be_resolved
       expect(request.resolution_method).to eq("approved")
-      expect(person.user.reload.unconfirmed_email).to eq("changed@example.com")
+      expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil, unconfirmed_email: nil)
     end
 
     it "keeps the reviewer note when approving" do
@@ -155,7 +155,8 @@ RSpec.describe "Profile change requests", type: :request do
       post approve_profile_change_request_path(request)
 
       expect(person.reload.email_type).to eq("personal")
-      expect(person.user.reload).to have_attributes(unconfirmed_email: "changed@example.com", email_type: "personal")
+      expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil,
+                                                    unconfirmed_email: nil, email_type: "personal")
     end
 
     it "approves a secondary email request with its type" do
@@ -681,6 +682,7 @@ RSpec.describe "Profile change requests", type: :request do
       post approve_profile_change_request_path(request)
 
       expect(request.reload).to be_pending
+      expect(person.user.reload.email).not_to eq("taken@example.com")
       expect(person.user.reload.unconfirmed_email).to be_blank
     end
 

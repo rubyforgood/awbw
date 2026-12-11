@@ -52,7 +52,15 @@ class PasswordlessTokensController < ApplicationController
 
   def complete_sign_in(record, remember: false)
     user = record.user
-    user.confirm if user.confirmed_at.nil? && user.unconfirmed_email.blank?
+
+    if user.pending_reconfirmation? || (user.confirmed_at.nil? && user.unconfirmed_email.blank?)
+      unless user.confirm
+        flash[:alert] = "That email address is already in use. Ask an admin to update it."
+        redirect_to new_user_session_path
+        return
+      end
+    end
+
     user.remember_me = remember
     sign_in(user)
     destination = stored_location_for(:user) || root_path

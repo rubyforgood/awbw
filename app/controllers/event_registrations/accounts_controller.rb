@@ -18,6 +18,12 @@ module EventRegistrations
       authorize! @event_registration, to: :manage_account_access?
 
       person = @event_registration.registrant
+      if person.user&.inactive?
+        redirect_back_or_to registrants_event_path(@event_registration.event),
+                            alert: "This account is inactive — reactivate it before granting access."
+        return
+      end
+
       AccountRoles.grant!(person.user, :basic, by: current_user) if person.user
 
       redirect_back_or_to registrants_event_path(@event_registration.event),
@@ -36,6 +42,7 @@ module EventRegistrations
       when :already_has_access then "#{access.user&.email || "This account"} already has Portal access."
       when :revoked then "This account's access is revoked — regrant it first."
       when :locked then "This account is locked."
+      when :inactive then "This account is inactive — reactivate it before granting access."
       when :email_taken then "That email belongs to another account."
       when :no_email then "The registrant has no email on file."
       else "Portal access could not be granted."

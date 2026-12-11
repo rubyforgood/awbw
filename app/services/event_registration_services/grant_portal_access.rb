@@ -2,7 +2,7 @@ module EventRegistrationServices
   class GrantPortalAccess
     Result = Struct.new(:user, :status, :existing_user, keyword_init: true) do
       def granted? = status == :granted
-      def review? = %i[email_taken no_email no_user locked revoked].include?(status)
+      def review? = %i[email_taken no_email no_user locked inactive revoked].include?(status)
     end
 
     def self.call(person:, by: nil)
@@ -31,6 +31,8 @@ module EventRegistrationServices
         user = UserServices::CreateAccount.call(person: @person, created_by: @by)
         return Result.new(status: :no_user) unless user
       end
+
+      return Result.new(user: user, status: :inactive) if user.inactive?
 
       blocked_status = case
       when user.basic_access? then :already_has_access

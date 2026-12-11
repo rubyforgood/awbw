@@ -44,10 +44,6 @@ Rails.application.routes.draw do
     member do
       post :toggle_lock_status
       post :confirm_email
-      get :confirm_email_change
-      post :process_email_change
-      get :confirm_email_manual
-      post :process_email_manual
     end
     resources :comments, only: [ :create, :update ]
     resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role

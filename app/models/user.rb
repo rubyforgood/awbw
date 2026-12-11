@@ -16,7 +16,6 @@ class User < ApplicationRecord
   after_update :track_inactive_change
   after_update :track_password_changed
 
-  after_commit :create_email_changed_notification, on: :update
   after_commit :sync_email_to_person, on: [ :create, :update ],
     if: -> { saved_change_to_email? || saved_change_to_person_id? }
 
@@ -95,8 +94,8 @@ class User < ApplicationRecord
     [ "Confirmed", "true" ]
   ].freeze
   ACCESS_FILTER_OPTIONS = [
-    [ "Invited", "invited" ],
-    [ "Never invited", "never_invited" ],
+    [ "Has access", "invited" ],
+    [ "Never had access", "never_invited" ],
     [ "Revoked", "revoked" ]
   ].freeze
 
@@ -269,17 +268,17 @@ class User < ApplicationRecord
   # current email in some flows. This ensures the confirmation always targets the
   # unconfirmed (new) email address.
   #
-  # The invite sender (the staff member who triggered it, when one did) rides
-  # through the mailer opts as a plain id — DeviseMailer reads it to attribute the
-  # notification it logs, since it has no request and no current_user. Passing an
-  # id rather than stashing it on the record keeps it intact if the confirmation
-  # is ever delivered async (the record round-trips through GlobalID; the opts don't).
-  def send_confirmation_instructions(sender: nil, bulk: false)
+  # The confirmation sender (the staff member who triggered it, when one did)
+  # rides through the mailer opts as a plain id — DeviseMailer reads it to
+  # attribute the notification it logs, since it has no request and no
+  # current_user. Passing an id rather than stashing it on the record keeps it
+  # intact if the confirmation is ever delivered async (the record round-trips
+  # through GlobalID; the opts don't).
+  def send_confirmation_instructions(sender: nil)
     generate_confirmation_token! unless @raw_confirmation_token
     target = unconfirmed_email.presence || email
     opts = { to: target }
     opts[:sender_id] = sender.id if sender
-    opts[:bulk] = true if bulk
     send_devise_notification(:confirmation_instructions, @raw_confirmation_token, opts)
   end
 
@@ -419,26 +418,6 @@ class User < ApplicationRecord
   def sync_email_to_person
     previous_login_email = saved_change_to_email&.first unless saved_change_to_person_id?
     PersonLoginEmailSync.call(self, previous_login_email:)
-  end
-
-  # Emails a security notice to the new login address and to the one it replaced,
-  # so an unexpected change is noticed at the old inbox too. Reconfirmable means
-  # the email only changes once the new address is confirmed (or an admin
-  # confirms it), so this never fires on an unconfirmed request.
-  def create_email_changed_notification
-    return unless previous_changes.key?("email")
-
-    from, to = previous_changes["email"]
-    [ to, from ].compact_blank.uniq(&:downcase).each do |recipient_email|
-      NotificationServices::CreateNotification.call(
-        noticeable: self,
-        person: person,
-        recipient_role: :person,
-        recipient_email: recipient_email,
-        kind: :account_email_changed,
-        notification_type: 1
-      )
-    end
   end
 
   def sync_locked_at_from_locked

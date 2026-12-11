@@ -39,4 +39,10 @@ RSpec.describe PasswordlessMailer do
 
     expect(mail.body.encoded).to include("expire in 30 minutes", new_user_session_url)
   end
+
+  it "sends to an explicit recipient" do
+    mail = described_class.sign_in(passwordless_token, recipient: "new@example.com")
+
+    expect(mail.to).to eq([ "new@example.com" ])
+  end
 end

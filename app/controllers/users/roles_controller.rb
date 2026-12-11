@@ -9,7 +9,6 @@ module Users
 
       @user.update!(super_user: true) if managed_role == "super_admin"
       AccountRoles.grant!(@user, managed_role, by: current_user)
-      @user.reload
 
       respond_to do |format|
         format.html { redirect_back_or_to user_path(@user), notice: "#{managed_role.humanize} access added." }
@@ -25,7 +24,6 @@ module Users
 
       @user.update!(super_user: false) if managed_role == "super_admin"
       ended = AccountRoles.end!(@user, managed_role, reason: "#{managed_role.humanize} access removed", by: current_user)
-      @user.reload
 
       message = if ended || managed_role != "basic"
         "#{managed_role.humanize} access removed."

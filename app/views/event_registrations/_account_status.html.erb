@@ -23,6 +23,13 @@
   <% else %>
     <span class="text-xs text-gray-500">No account</span>
   <% end %>
+<% elsif user.inactive? %>
+  <%= link_to edit_user_path(user),
+              title: "This login is inactive — reactivate it on the user page",
+              class: "text-xs font-medium text-red-700 hover:underline",
+              data: { turbo_frame: "_top" } do %>
+    Inactive
+  <% end %>
 <% elsif user.basic_revoked_at.present? %>
   <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
   <% if allowed_to?(:manage_account_access?, registration) %>

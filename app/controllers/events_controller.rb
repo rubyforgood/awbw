@@ -1394,7 +1394,7 @@ class EventsController < ApplicationController
       row << (registration.checklist_step_completed?(step) ? "Yes" : "No")
     end
     account_status = registration.account_status
-    row << { "none" => "No account", "not_invited" => "Not invited", "invited" => "Invited", "confirmed" => "Confirmed" }.fetch(account_status, account_status.to_s.humanize)
+    row << { "none" => "No account", "not_invited" => "No access", "invited" => "Access (unconfirmed)", "confirmed" => "Access (confirmed)" }.fetch(account_status, account_status.to_s.humanize)
     row << (account_status.in?(%w[invited confirmed]) ? "Yes" : "No")
     (1..day_count).each do |day|
       row << (registration.public_send("completed_day_#{day}") ? "Yes" : "No")

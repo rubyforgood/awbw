@@ -482,7 +482,7 @@ RSpec.describe "FormSubmissions", type: :request do
       before { travel_to Time.current.midday }
 
       let(:form) { create(:form, role: "reinstatement", name: "Collaboration agreement (reinstatement)") }
-      let(:person) { create(:person, user: nil) }
+      let(:person) { create(:person, user: nil, email: "returning@example.com") }
       let(:submission) { create(:form_submission, form: form, person: person) }
 
       it "is absent on a submission without an agreement scenario" do
@@ -540,7 +540,7 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).to include("Reinstatement agreement", "Returning facilitator")
         expect(response.body).to include("New Org")
         expect(response.body).to include("Old Org")
-        expect(response.body).to include(new_user_path(person_id: person.id))
+        expect(response.body).to include(person_sign_in_instructions_path(person))
         expect(response.body).to include(
           CGI.escapeHTML(edit_person_path(person, return_to: "form_submission",
                                           form_submission_id: submission.id, anchor: "affiliations"))
