@@ -1,3 +1,5 @@
 <%= turbo_stream.update "modal_mount" do %>
-  <%= render "people/snapshots/dialog", snapshot: @snapshot %>
+  <%= render layout: "shared/snapshot_dialog", locals: { title_id: "person_snapshot_title" } do %>
+    <%= render "people/snapshots/content", snapshot: @snapshot %>
+  <% end %>
 <% end %>

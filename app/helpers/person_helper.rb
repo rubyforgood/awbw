@@ -89,21 +89,10 @@ module PersonHelper
                         overflow-hidden")
   end
 
-  # TODO: drop `turbo: true` once the event registration edit page is refactored
-  # away from one full-page form into sections with their own live updates.
   def person_snapshot_link(person, link_class: nil, data: {}, compact: false)
     return unless allowed_to?(:snapshot?, person)
 
-    size = compact ? "h-5 w-5" : "h-7 w-7"
-    icon_size = compact ? "text-2xs" : "text-sm"
-
-    link_to person_snapshot_path(person),
-            data: { turbo: true, turbo_stream: true }.merge(data),
-            title: "Snapshot",
-            aria: { label: "Snapshot for #{person_name(person)}" },
-            class: "inline-flex #{size} items-center justify-center rounded-full bg-blue-100 text-blue-700 transition-colors duration-200 hover:bg-blue-200 hover:text-blue-800 #{link_class}".strip do
-      tag.i(class: "fa-solid fa-window-restore #{icon_size}")
-    end
+    snapshot_link(person_snapshot_path(person), name: person_name(person), link_class:, data:, compact:)
   end
 
   # A person card that links to the person's edit page instead of their profile,
