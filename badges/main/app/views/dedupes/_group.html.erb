@@ -1,21 +1,24 @@
 <% keep_record = group.records.first %>
-<div class="border-primary/10 rounded-2xl border bg-white p-4">
-  <div class="mb-2 flex items-start justify-between gap-4">
-    <h3 class="font-semibold text-gray-900">
-      <%= group.label.presence || "(no name)" %>
-      <span class="font-normal text-gray-400">· <%= group.records.count %> <%= @dedupe[:model_label_plural].downcase %></span>
-    </h3>
-  </div>
-  <% if group.reasons.any? %>
-    <div class="mb-3 flex flex-wrap gap-1.5">
-      <% group.reasons.each do |reason| %>
-        <span class="text-xs font-medium <%= reason.start_with?("⚠") ? "text-amber-800 bg-amber-100 border-amber-200" : "text-gray-600 bg-gray-50 border-gray-200" %> rounded-full border px-2 py-0.5">
-          <%= reason %>
-        </span>
+<div id="dedupe-group-<%= group.records.map(&:id).sort.join("-") %>" class="<%= DomainTheme.bg_class_for(@dedupe[:domain], intensity: 100) %> border-primary/10 rounded-2xl border p-4">
+  <div class="mb-3 flex items-start justify-between gap-4">
+    <div>
+      <h3 class="font-semibold text-gray-900">
+        <%= group.label.presence || "(no name)" %>
+        <span class="font-normal text-gray-500">· <%= group.records.count %> <%= @dedupe[:model_label_plural].downcase %></span>
+      </h3>
+      <% if group.reasons.any? %>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
+          <% group.reasons.each do |reason| %>
+            <span class="text-xs font-medium <%= reason.start_with?("⚠") ? "text-amber-800 bg-amber-100 border-amber-200" : "text-gray-600 bg-white border-gray-200" %> rounded-full border px-2 py-0.5">
+              <%= reason %>
+            </span>
+          <% end %>
+        </div>
       <% end %>
     </div>
-  <% end %>
-  <ul class="divide-y divide-gray-100">
+    <%= render "dedupes/not_duplicates_button", records: group.records, label_plural: @dedupe[:model_label_plural], tier: group.tier %>
+  </div>
+  <ul class="border-primary/10 divide-y divide-gray-100 rounded-xl border bg-white px-4 py-1.5">
     <% group.records.each do |record| %>
       <li id="dedupe-record-<%= record.id %>" class="flex scroll-mt-24 items-center justify-between gap-3 py-1.5">
         <% if @dedupe[:record_partial] %>
@@ -28,16 +31,21 @@
             </span>
           </span>
         <% end %>
-        <% if record == keep_record %>
-          <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Suggested keeper</span>
-        <% else %>
-          <%= link_to "Preview merge →",
-                      url_for(action: :dedupe_preview,
-                              @dedupe[:delete_id_param] => record.id,
-                              @dedupe[:keep_id_param] => keep_record.id),
-                      data: { turbo: false },
-                      class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline whitespace-nowrap" %>
-        <% end %>
+        <div class="flex shrink-0 items-center gap-4">
+          <% if group.records.size > 2 %>
+            <%= render "dedupes/not_duplicate_row_button", record: record, records: group.records, tier: group.tier %>
+          <% end %>
+          <% if record == keep_record %>
+            <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">Suggested keeper</span>
+          <% else %>
+            <%= link_to "Preview merge →",
+                        url_for(action: :dedupe_preview,
+                                @dedupe[:delete_id_param] => record.id,
+                                @dedupe[:keep_id_param] => keep_record.id),
+                        data: { turbo: false },
+                        class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline whitespace-nowrap" %>
+          <% end %>
+        </div>
       </li>
     <% end %>
   </ul>

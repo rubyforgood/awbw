@@ -1,5 +1,6 @@
 class AddressesController < ApplicationController
   include AhoyTracking
+  include NotDuplicateMarking
   skip_before_action :preload_current_user_associations, raise: false
   skip_verify_authorized only: :options
 
@@ -18,6 +19,7 @@ class AddressesController < ApplicationController
   def dedupe_index
     authorize! Address, to: :dedupe?
     @groups = AddressServices::DuplicateFinder.new.groups
+    load_marked_pairs(Address.includes(:addressable))
   end
 
   def dedupe_perform
@@ -35,6 +37,8 @@ class AddressesController < ApplicationController
   end
 
   private
+
+  def not_duplicate_model = Address
 
   def merge_addresses(addressable)
     ActiveRecord::Base.transaction do

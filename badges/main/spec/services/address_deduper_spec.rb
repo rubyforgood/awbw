@@ -180,6 +180,30 @@ RSpec.describe AddressDeduper do
     expect(keep.la_supervisorial_district).to eq(3)
   end
 
+  it "leaves two partial copies alone once the address that linked them is marked apart" do
+    full = address
+    no_street = address(street_address: "")
+    no_zip = address(zip_code: "")
+    expect(described_class.matching_sets([ full, no_street, no_zip ]).size).to eq(1)
+
+    NotDuplicatePair.mark!([ full, no_street ])
+    NotDuplicatePair.mark!([ full, no_zip ])
+
+    expect(described_class.matching_sets([ full, no_street, no_zip ])).to contain_exactly([ full ], [ no_street ], [ no_zip ])
+  end
+
+  it "keeps addresses marked as not duplicates apart while merging the rest" do
+    keep = address
+    apart = address
+    extra = address
+    NotDuplicatePair.mark!([ keep, apart ])
+
+    described_class.new(person).call
+
+    expect(person.addresses.reload).to contain_exactly(keep, apart)
+    expect(Address.exists?(extra.id)).to be(false)
+  end
+
   describe ".merge_duplicates" do
     it "keeps the owner's primary when its copy merges into an active duplicate" do
       address(primary: true, inactive: true)

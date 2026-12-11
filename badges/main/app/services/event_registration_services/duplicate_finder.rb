@@ -50,7 +50,7 @@ module EventRegistrationServices
 
     def components
       @components ||= begin
-        union = UnionFind.new(@registrations.map(&:id))
+        union = UnionFind.new(@registrations.map(&:id), apart: NotDuplicatePair.id_pairs_for(EventRegistration))
         cluster(union) { |registration| name_keys(registration) }
         cluster(union) { |registration| email_keys(registration) }
         cluster(union) { |registration| Array(filemaker_key(registration)) }
