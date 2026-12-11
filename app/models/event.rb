@@ -634,6 +634,10 @@ class Event < ApplicationRecord
     ce_hours_offered.to_f.positive?
   end
 
+  def ce_deadlines?
+    ce_eligible? && (ce_hours_request_deadline.present? || ce_payment_due_deadline.present?)
+  end
+
   def scholarship_eligible?
     cost_cents.to_i.positive? || scholarship_form.present?
   end

@@ -690,7 +690,8 @@ RSpec.describe "Notifications", type: :request do
                  custom_message: "See you tomorrow!",
                  custom_subject: "Reminder: see you tomorrow",
                  hide_event_card: true,
-                 hide_ticket_button: true)
+                 hide_ticket_button: true,
+                 hide_ce_deadlines: true)
         end
 
         it "carries the composed message, subject, and hide choices onto the resent copy" do
@@ -701,6 +702,7 @@ RSpec.describe "Notifications", type: :request do
           expect(resent.custom_subject).to eq("Reminder: see you tomorrow")
           expect(resent.hide_event_card).to be(true)
           expect(resent.hide_ticket_button).to be(true)
+          expect(resent.hide_ce_deadlines).to be(true)
         end
 
         it "carries the linked callout and resource onto the resent copy" do

@@ -730,6 +730,18 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe "#ce_deadlines?" do
+    it "is true when the event offers CE and has either deadline" do
+      expect(build(:event, ce_hours_offered: 6, ce_hours_request_deadline: Date.current)).to be_ce_deadlines
+      expect(build(:event, ce_hours_offered: 6, ce_payment_due_deadline: Time.current)).to be_ce_deadlines
+    end
+
+    it "is false without CE hours or without a deadline" do
+      expect(build(:event, ce_hours_offered: nil, ce_hours_request_deadline: Date.current)).not_to be_ce_deadlines
+      expect(build(:event, ce_hours_offered: 6)).not_to be_ce_deadlines
+    end
+  end
+
   describe "#ce_eligible?" do
     it "is true when the event offers a positive number of CE hours" do
       expect(build(:event, ce_hours_offered: 6)).to be_ce_eligible
