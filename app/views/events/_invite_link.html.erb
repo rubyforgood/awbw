@@ -1,0 +1,17 @@
+<% if event.persisted? && event.invite_only? && event.invite_token.present? %>
+  <div class="mt-3 border-t border-blue-200 pt-3">
+    <label for="event_invite_link" class="mb-1 block text-sm font-medium text-gray-700">Invite link</label>
+    <input type="text"
+           id="event_invite_link"
+           value="<%= event_url(event, invite: event.invite_token) %>"
+           readonly
+           class="w-full rounded border-gray-300 bg-white px-2 py-1 font-mono text-xs text-gray-700">
+    <div class="mt-1 flex items-center justify-between gap-2">
+      <p class="text-xs text-gray-500">Anyone with this link can view and register.</p>
+      <%= link_to "Reset link",
+                  reset_invite_link_event_path(event),
+                  data: { turbo_method: :patch, turbo_confirm: "Reset the invite link? The current link will stop working for anyone who hasn't registered yet." },
+                  class: "text-xs whitespace-nowrap text-red-700 underline hover:text-red-900" %>
+    </div>
+  </div>
+<% end %>

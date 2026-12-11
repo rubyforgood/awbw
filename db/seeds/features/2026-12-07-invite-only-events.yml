@@ -1,0 +1,14 @@
+name: "Make an event invite-only"
+area: events
+display_status: admin_facing
+released_on: 2026-12-07
+pr_number: 3177
+action_path: /events
+summary: >-
+  Check Invite only on an event to hide it from the events list, homepage,
+  and search. Only people with its invite link, and current registrants, can
+  view the event and register.
+pro_tips:
+  - "Copy the invite link from the event's Visibility panel once you save."
+  - "Reset link issues a new one; the old link stops working right away."
+  - "Published and Publicly visible still decide whether invitees must sign in."

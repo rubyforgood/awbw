@@ -49,8 +49,9 @@
     </div>
   <% end %>
 
-  <%# ---- SOCIAL SHARE SIDEBAR ---- %>
-  <%= render "events/social_share_sidebar", share_url: event_url(@event), share_title: @event.title %>
+  <% unless @event.invite_only? %>
+    <%= render "events/social_share_sidebar", share_url: event_url(@event), share_title: @event.title %>
+  <% end %>
 </div>
 
 <%# ---- DISPLAY TEMPLATE ---- (frames the admin-curated content; honors autoshow_*) %>

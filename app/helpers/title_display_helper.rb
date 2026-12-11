@@ -46,6 +46,17 @@ module TitleDisplayHelper
       fragments << content_tag(:span, safe_join(visibility_badges, " "), class: "inline-flex items-center gap-1.5 flex-nowrap")
     end
 
+    # --- Invite-only badge ---
+    if !home_page && record.respond_to?(:invite_only?) && record.invite_only?
+      icon = content_tag(:span, content_tag(:i, "", class: "fa-solid fa-envelope-open-text"), class: "inline-flex justify-center w-4")
+      fragments << content_tag(
+        :span,
+        icon + content_tag(:span, "Invite only", class: "ml-1"),
+        class: "inline-flex items-center pl-1.5 pr-2.5 py-0.5 rounded-full
+              text-xs font-medium bg-slate-100 text-slate-700 whitespace-nowrap"
+      )
+    end
+
     # --- Hidden from search badge (publicly accessible, but excluded from portal searches) ---
     if !home_page && record.respond_to?(:hidden_from_search?) && record.hidden_from_search? &&
        allowed_to?(:update?, record)

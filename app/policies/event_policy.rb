@@ -3,6 +3,7 @@ class EventPolicy < ApplicationPolicy
   #
   # override or add new rules here that are not defined in ApplicationPolicy
   authorize :person, optional: true, allow_nil: true
+  authorize :event_invites, optional: true, allow_nil: true
 
   def index?
     true
@@ -58,7 +59,15 @@ class EventPolicy < ApplicationPolicy
   def show?
     return true if admin? || owner?
 
-    visible_to_viewer?
+    access? && visible_to_viewer?
+  end
+
+  # The invite gate: an invite-only event opens only to holders of its invite link,
+  # its active registrants, its owner, and admins. Every other event passes.
+  def access?
+    return true unless record.invite_only?
+
+    admin? || owner? || invited?
   end
 
   # Who can see the public "Your event team" roster. Mirrors event visibility for
@@ -67,11 +76,11 @@ class EventPolicy < ApplicationPolicy
   def staff?
     return true if admin?
 
-    visible_to_viewer?
+    access? && visible_to_viewer?
   end
 
   def register?
-    authenticated? && record.published?
+    authenticated? && record.published? && access?
   end
 
   def edit?
@@ -112,6 +121,10 @@ class EventPolicy < ApplicationPolicy
 
   def dashboard?
     admin? || owner?
+  end
+
+  def reset_invite_link?
+    manage?
   end
 
   def edit_staff?
@@ -216,6 +229,7 @@ class EventPolicy < ApplicationPolicy
                   :published,
                   :publicly_visible,
                   :publicly_featured,
+                  :invite_only,
                   category_ids: [],
                   sector_ids: [],
                   primary_asset_attributes: [ :id, :file, :_destroy ],
@@ -240,6 +254,15 @@ class EventPolicy < ApplicationPolicy
     return false if record.ended? && !record.published?
 
     record.publicly_visible? || (authenticated? && record.published?)
+  end
+
+  def invited?
+    record.invite_token_matches?(event_invites&.dig(record.id.to_s)) || registered?
+  end
+
+  def registered?
+    authenticated? && user.person_id.present? &&
+      record.event_registrations.active.exists?(registrant_id: user.person_id)
   end
 
   def owner?
@@ -273,10 +296,11 @@ class EventPolicy < ApplicationPolicy
           ])
         )
         .published
-        .where("events.end_date >= :ended_cutoff OR people.id = :person_id", ended_cutoff:, person_id: user.person_id)
+        .where("(events.end_date >= :ended_cutoff AND (events.invite_only = FALSE OR events.created_by_id = :user_id)) OR people.id = :person_id",
+               ended_cutoff:, user_id: user.id, person_id: user.person_id)
         .distinct
     else
-      relation.publicly_visible.published.where(end_date: ended_cutoff..)
+      relation.publicly_visible.published.listed.where(end_date: ended_cutoff..)
     end
   end
 end
