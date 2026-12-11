@@ -39,7 +39,7 @@ module NotDuplicateMarking
   def load_marked_pairs(scope = not_duplicate_model)
     @show_marked = params[:show_marked].present?
     @marked = NotDuplicatePair.marked(scope)
-    toggled = { event_id: params[:event_id].presence, show_marked: ("1" unless @show_marked) }.compact
+    toggled = { match: params[:match].presence, event_id: params[:event_id].presence, show_marked: ("1" unless @show_marked) }.compact
     @marked_toggle_path = url_for(action: :dedupe_index, **toggled, anchor: "not-duplicates")
   end
 end

@@ -1,7 +1,7 @@
 <%# locals: (record:, records:, tier: nil) %>
 <%= button_to "Not a duplicate",
               url_for(action: :dedupe_dismiss),
-              params: { record_ids: records.map(&:id), odd_one_out_id: record.id, tier: tier, event_id: params[:event_id].presence, show_marked: params[:show_marked].presence }.compact,
+              params: { record_ids: records.map(&:id), odd_one_out_id: record.id, tier: tier, match: params[:match].presence, event_id: params[:event_id].presence, show_marked: params[:show_marked].presence }.compact,
               form: { data: { turbo_confirm: "Mark ID #{record.id} as not a duplicate of the others in this group? The others stay suggested." } },
               title: "Stop suggesting this one with the others in this group",
               class: "cursor-pointer text-sm whitespace-nowrap text-gray-500 hover:text-gray-700 hover:underline" %>

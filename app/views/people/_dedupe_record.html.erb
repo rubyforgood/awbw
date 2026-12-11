@@ -1,6 +1,6 @@
 <%# A dedupe candidate's line: name and email open the person's edit page in a
     new tab. Locals: record. %>
-<% edit_path = edit_person_path(record, return_to: "dedupe") %>
+<% edit_path = edit_person_path(record, return_to: "dedupe", match: params[:match].presence) %>
 <% link_hover = "hover:underline #{DomainTheme.text_class_for(:people, intensity: 700, hover: true)}" %>
 <span class="text-gray-800">
   <%= link_to record.full_name.presence || "(no name)", edit_path, target: "_blank", rel: "noopener", class: link_hover %>

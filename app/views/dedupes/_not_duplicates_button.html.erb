@@ -1,7 +1,7 @@
 <%# locals: (records:, label_plural:, tier: nil) %>
 <%= button_to "Not duplicates",
               url_for(action: :dedupe_dismiss),
-              params: { record_ids: records.map(&:id), tier: tier, event_id: params[:event_id].presence, show_marked: params[:show_marked].presence }.compact,
+              params: { record_ids: records.map(&:id), tier: tier, match: params[:match].presence, event_id: params[:event_id].presence, show_marked: params[:show_marked].presence }.compact,
               form: { data: { turbo_confirm: "Mark these #{records.size} #{label_plural.downcase} as not duplicates? They won't be suggested together again." } },
               form_class: "shrink-0",
               title: "Stop suggesting these as duplicates of each other",

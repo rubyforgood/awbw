@@ -26,6 +26,8 @@ inside a pill `<nav>` carrying the state in a query param, so the choice is
 shareable/bookmarkable. Canonical uses:
 
 - The **Active / Inactive** registrant filter, each segment carrying its count.
+- The people dedupe page's **match type** filter
+  (`app/views/dedupes/_match_filter.html.erb`), listing only the types found.
 - The scholarships report's **Separate # & $ / Combined** layout toggle
   (`app/views/events/_scholarships_report_toggle.html.erb`), which merges a `view`
   param onto the current filters
