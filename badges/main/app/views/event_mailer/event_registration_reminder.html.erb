@@ -35,7 +35,7 @@
 
   <%#
     The grey event-details card. In preview the wrapper always renders (hidden
-    when the admin ticked "hide") so the reminder-preview controller can toggle it
+    when the admin unticked it) so the reminder-preview controller can toggle it
     live; a real send just omits it when hidden.
   %>
   <% if @preview %>
@@ -46,12 +46,18 @@
     <%= render "event_details_card", event: @event, time_zone: @time_zone %>
   <% end %>
 
-  <%= render "ce_deadlines", event: @event %>
+  <% if @preview %>
+    <div id="reminder-ce-deadlines" data-reminder-preview-target="ceDeadlines" style="<%= "display: none;" if @hide_ce_deadlines %>">
+      <%= render "ce_deadlines", event: @event %>
+    </div>
+  <% elsif !@hide_ce_deadlines %>
+    <%= render "ce_deadlines", event: @event %>
+  <% end %>
 </div>
 
 <%#
   The "View ticket" button. In preview the wrapper always renders (hidden when
-  the admin ticked "hide") so the reminder-preview controller can toggle it live;
+  the admin unticked it) so the reminder-preview controller can toggle it live;
   a real send just omits it when hidden.
 %>
 <% if @event_registration.persisted? && @event_registration.slug.present? %>
