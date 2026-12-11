@@ -19,7 +19,6 @@ class UsersController < ApplicationController
 
   before_action :set_user, only: [ :show, :edit, :update, :destroy,
                                    :toggle_lock_status, :confirm_email,
-                                   :revoke_access,
                                    :confirm_email_change, :process_email_change,
                                    :confirm_email_manual, :process_email_manual ]
 
@@ -277,14 +276,6 @@ class UsersController < ApplicationController
     )
 
     redirect_to @user, notice: result.summary
-  end
-
-  def revoke_access
-    authorize! @user, to: :revoke_access?
-
-    AccountRoles.end_all!(@user, reason: "revoked", by: current_user)
-
-    redirect_to user_path(@user), notice: "All access revoked for #{@user.email}."
   end
 
   # =========================================================

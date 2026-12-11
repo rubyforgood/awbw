@@ -809,55 +809,6 @@ RSpec.describe "/users", type: :request do
   end
 
   # ---------------------------------------
-  # REVOKE ACCESS
-  # ---------------------------------------
-  describe "POST /revoke_access" do
-    let(:user) { create(:user) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "ends all access" do
-        AccountRoles.grant!(user, :basic)
-        AccountRoles.grant!(user, :member)
-
-        post revoke_access_user_url(user)
-
-        expect(user.reload.roles.active).to be_empty
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "revokes a super user's access and clears the admin flag" do
-        super_user = create(:user, super_user: true)
-        AccountRoles.grant!(super_user, :basic)
-
-        post revoke_access_user_url(super_user)
-
-        super_user.reload
-        expect(super_user.roles.active).to be_empty
-        expect(super_user.super_user?).to be(false)
-        expect(response).to redirect_to(user_path(super_user))
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        post revoke_access_user_url(user)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as guest" do
-      it "redirects to new user session path" do
-        post revoke_access_user_url(user)
-        expect(response).to redirect_to(new_user_session_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
   # CHANGE PASSWORD
   # ---------------------------------------
   describe "POST /update_password" do
