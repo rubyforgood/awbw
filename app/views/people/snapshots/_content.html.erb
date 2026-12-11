@@ -96,6 +96,13 @@
       <%= link_to "User", user_path(person.user), class: footer_link_class %>
     <% end %>
 
+    <% if allowed_to?(:send_sign_in_instructions?, person) %>
+      <%= render "sign_in_instructions/button",
+                 person: person,
+                 class: "#{footer_link_class} text-sm",
+                 form_class: "inline" %>
+    <% end %>
+
     <%= link_to "Activity", person_activity_path(person), class: footer_link_class %>
     <%= link_to "Comments & communications", comments_and_communications_path(person_id: person.id), class: footer_link_class %>
   </div>

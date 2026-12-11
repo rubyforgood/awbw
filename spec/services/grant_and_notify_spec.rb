@@ -33,6 +33,15 @@ RSpec.describe GrantAndNotify do
     expect(result).to be_sent
   end
 
+  it "sends to a person who already has a login" do
+    person = create(:person)
+
+    result = described_class.call(person: person)
+
+    expect(result.status).to eq(:sent)
+    expect(result.user).to eq(person.user)
+  end
+
   it "creates an account for a person and sends the link" do
     person = create(:person_without_user, email: "new-person@example.com")
 

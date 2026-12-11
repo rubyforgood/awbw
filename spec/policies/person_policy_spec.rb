@@ -129,6 +129,20 @@ RSpec.describe PersonPolicy, type: :policy do
     end
   end
 
+  describe "#send_sign_in_instructions?" do
+    context "with admin user" do
+      subject { policy_for(record: searchable_person, user: admin_user) }
+
+      it { is_expected.to be_allowed_to(:send_sign_in_instructions?) }
+    end
+
+    context "with a regular user" do
+      subject { policy_for(record: searchable_person, user: regular_user) }
+
+      it { is_expected.not_to be_allowed_to(:send_sign_in_instructions?) }
+    end
+  end
+
   describe "#own_record?" do
     context "with admin user looking at someone else" do
       subject { policy_for(record: non_searchable_person, user: admin_user) }

@@ -11,6 +11,12 @@ RSpec.describe "Person snapshots", type: :request do
   context "as an admin" do
     before { sign_in create(:user, :admin) }
 
+    it "offers a sign-in link action in the footer" do
+      get person_snapshot_path(person)
+
+      expect(response.body).to include(person_sign_in_instructions_path(person))
+    end
+
     it "renders the snapshot sections" do
       event = create(:event, title: "Facilitator Training", facilitator_training: true,
                      start_date: Date.new(2025, 6, 4), end_date: Date.new(2025, 6, 6))

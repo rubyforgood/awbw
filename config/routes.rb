@@ -52,7 +52,6 @@ Rails.application.routes.draw do
     end
     resources :comments, only: [ :create, :update ]
     resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
-    resource :sign_in_instructions, only: :create, module: :users
   end
 
   get "contact_us", to: "contact_us#index"
@@ -341,6 +340,7 @@ Rails.application.routes.draw do
     resources :memberships, only: [ :index, :new, :create ], controller: "people/memberships"
     resource :billing_portal, only: [ :create ], controller: "people/billing_portals"
     resource :snapshot, only: [ :show ], controller: "people/snapshots"
+    resource :sign_in_instructions, only: :create, module: :people
   end
   resources :comments_and_communications, only: [ :index, :show ] do
     collection do

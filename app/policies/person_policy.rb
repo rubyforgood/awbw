@@ -40,6 +40,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def snapshot? = admin?
+  def send_sign_in_instructions? = admin?
 
   # Admins get a lock on cards for profiles non-admins can't open.
   def hidden_profile_marker?

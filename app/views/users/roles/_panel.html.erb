@@ -14,8 +14,10 @@
                label: "Super admin",
                checked: user.super_user? || user.has_role?(:super_admin) %>
   </div>
-  <div class="mt-4 border-t border-gray-100 pt-3">
-    <p class="mb-2 text-xs text-gray-500">Grants Basic access if needed and emails a 30-minute sign-in link.</p>
-    <%= render "sign_in_instructions/button", user: user %>
-  </div>
+  <% if user.person %>
+    <div class="mt-4 border-t border-gray-100 pt-3">
+      <p class="mb-2 text-xs text-gray-500">Grants Basic access if needed and emails a 30-minute sign-in link.</p>
+      <%= render "sign_in_instructions/button", person: user.person %>
+    </div>
+  <% end %>
 </div>

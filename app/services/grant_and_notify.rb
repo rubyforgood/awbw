@@ -1,6 +1,20 @@
 class GrantAndNotify
   Result = Data.define(:status, :user, :notification) do
     def sent? = status.in?(%i[sent created restored])
+
+    def message
+      email = user&.email
+
+      case status
+      when :created then "Account created and sign-in link sent to #{email}."
+      when :restored then "Access restored and sign-in link sent to #{email}."
+      when :sent then "Sign-in link sent to #{email}."
+      when :inactive then "#{email} is inactive — reactivate it before sending a sign-in link."
+      when :locked then "#{email} is locked — unlock it before sending a sign-in link."
+      when :no_email then "Add an email address before sending a sign-in link."
+      else "A sign-in link could not be sent."
+      end
+    end
   end
 
   def self.call(user: nil, person: nil, sender: nil, bulk: false)

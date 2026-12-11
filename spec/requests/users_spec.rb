@@ -239,6 +239,20 @@ RSpec.describe "/users", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("[data-person-email]")).to be_nil
       end
 
+      it "offers a sign-in link through the person when the login has one" do
+        person = create(:person)
+
+        get user_url(person.user)
+
+        expect(response.body).to include(person_sign_in_instructions_path(person))
+      end
+
+      it "leaves the sign-in link off a login with no person" do
+        get user_url(user)
+
+        expect(response.body).not_to include("Send sign-in link")
+      end
+
       it "labels an admin, locked account with chips beside the email" do
         user.update_columns(super_user: true, locked_at: Time.current)
 
