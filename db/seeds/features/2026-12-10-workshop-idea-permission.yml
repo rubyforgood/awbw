@@ -1,0 +1,9 @@
+name: "Workshop ideas ask for permission to share"
+area: content
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3198
+action_path: "/workshop_ideas/new"
+summary: >-
+  New workshop ideas need the same permission-to-share checkbox as story ideas. Each
+  idea's page shows whether permission was given; older ideas show a dash.

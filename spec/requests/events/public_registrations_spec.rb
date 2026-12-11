@@ -1408,7 +1408,7 @@ RSpec.describe "Events::PublicRegistrations", type: :request do
     end
 
     it "keeps one event registration, CE registration, and license, and every submission of each form" do
-      3.times { apply }
+      3.times { |round| apply(need: "Our training budget was cut, round #{round}") }
 
       expect(Person.count).to eq(1)
       expect(EventRegistration.count).to eq(1)

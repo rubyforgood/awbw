@@ -5,6 +5,19 @@
       <%= render 'shared/errors', resource: @workshop %>
     <% end %>
 
+    <% workshop_idea = f.object.workshop_idea %>
+    <% selected_sector_ids = @submitted_sector_ids || f.object.sectors.map(&:id) %>
+    <% selected_category_ids = @submitted_category_ids || f.object.categories.map(&:id) %>
+    <% if workshop_idea %>
+      <div class="mb-6 flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3">
+        <i class="fas fa-arrow-up-from-bracket text-blue-600"></i>
+        <span class="text-sm font-medium text-blue-800">
+          <%= f.object.persisted? ? "Promoted from" : "Promoting from" %>
+          <%= link_to workshop_idea.title, edit_workshop_idea_path(workshop_idea), class: "underline hover:text-blue-600" %>
+        </span>
+      </div>
+    <% end %>
+
     <!-- Row 1 -->
     <div class="mb-6 grid grid-cols-1 gap-6 md:grid-cols-3">
       <div>
@@ -292,7 +305,7 @@
           </svg>
         </button>
 
-        <div id="tags" class="hidden rounded-b-md border border-gray-300 p-4">
+        <div id="tags" class="<%= "hidden" unless f.object.new_record? && workshop_idea %> rounded-b-md border border-gray-300 p-4">
           <div class="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4 shadow-sm">
             <!-- Header -->
             <h3 class="mb-3 text-base font-semibold text-gray-800">
@@ -311,7 +324,7 @@
                   <!-- # To ensure unchecked boxes are submitted -->
                   <%= check_box_tag "workshop[sector_ids][]",
                                     sector.id,
-                                    @workshop.sector_ids.include?(sector.id),
+                                    selected_sector_ids.include?(sector.id),
                                     id: id,
                                     class: "h-4 w-4 text-blue-600 rounded" %>
 
@@ -355,7 +368,7 @@
                       <!-- # To ensure unchecked boxes are submitted -->
                       <%= check_box_tag "workshop[category_ids][]",
                                         category.id,
-                                        @workshop.category_ids.include?(category.id),
+                                        selected_category_ids.include?(category.id),
                                         id: id,
                                         class: "h-4 w-4 text-blue-600 rounded" %>
 
@@ -521,6 +534,9 @@
         </button>
 
         <div id="images" class="rounded-b-md border border-gray-300 p-4">
+          <% if workshop_idea %>
+            <%= render "shared/promote_idea_assets", record: f.object, idea: workshop_idea, idea_label: "workshop idea", record_label: "workshop" %>
+          <% end %>
           <%= render "shared/form_image_fields", f: f, include_primary_asset: true %>
         </div>
       </div>
@@ -540,23 +556,5 @@
                   class: button_classes(:secondary_outline) %>
       <%= f.button :submit, class: button_classes(:primary) %>
     </div>
-
-    <% if @workshop_idea %>
-      <div class="mt-6">
-        <%= label_tag :promote_idea_assets, class: "flex items-start space-x-3 cursor-pointer" do %>
-          <%= check_box_tag :promote_idea_assets, true, false, class: "mt-1 h-5 w-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500" %>
-
-          <div class="ml-2 flex flex-col">
-            <span class="font-medium text-gray-900">
-              If the workshop idea was submitted with attachments, check this box to transfer them to this new workshop.
-            </span>
-
-            <p class="mt-1 text-sm text-gray-500">
-              (This will override any attachments uploaded in the form below once you click submit.)
-            </p>
-          </div>
-        <% end %>
-      </div>
-    <% end %>
   <% end %>
 </div>

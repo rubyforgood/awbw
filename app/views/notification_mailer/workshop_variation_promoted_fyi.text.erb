@@ -1,0 +1,31 @@
+Workshop variation idea published
+=================================
+
+<%= @workshop_variation.title %>
+<% if @workshop_variation.windows_type.present? %>
+(<%= @workshop_variation.windows_type.short_name %>)
+<% end %>
+
+<% if @workshop_variation.workshop.present? %>
+A variation of <%= @workshop_variation.workshop.title %>
+<% end %>
+
+<% if @user.present? %>
+Idea submitted by <%= @user.full_name %>
+<% end %>
+
+------------------------------------------------------------
+
+<% if @workshop_variation.detail(length: nil).present? %>
+<%= @workshop_variation.detail(length: nil) %>
+<% end %>
+
+------------------------------------------------------------
+
+View variation:
+<%= polymorphic_url(@workshop_variation) %>
+
+<% if @workshop_variation_idea.present? %>
+View original idea:
+<%= polymorphic_url(@workshop_variation_idea) %>
+<% end %>

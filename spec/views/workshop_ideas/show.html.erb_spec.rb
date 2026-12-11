@@ -6,7 +6,7 @@ RSpec.describe "workshop_ideas/show", type: :view do
                                title: "MyTitle", description: "MyDescription") }
 
   before(:each) do
-    assign(:workshop_idea, workshop_idea)
+    assign(:workshop_idea, workshop_idea.decorate)
     allow(view).to receive(:current_user).and_return(user)
   end
 

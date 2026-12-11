@@ -48,6 +48,11 @@ module TagAssignable
     )
   end
 
+  # The tags a rejected form posted, so its re-render keeps them checked; nil when none were posted.
+  def submitted_tag_ids(key, field)
+    params.dig(key, field)&.compact_blank&.map(&:to_i)
+  end
+
   def primary_tag_ids(key, field)
     Array(params[key][field].presence).map(&:to_i).first(1)
   end

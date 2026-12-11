@@ -45,16 +45,19 @@ class WorkshopVariationsController < ApplicationController
 
   def create
     @workshop_variation = current_user.workshop_variations_as_creator.build(workshop_variation_params)
+    @workshop_variation.author ||= @workshop_variation.workshop_variation_idea&.author_person
     authorize! @workshop_variation
 
     success = false
 
     WorkshopVariation.transaction do
       if @workshop_variation.save
+        just_published = @workshop_variation.saved_change_to_published?(to: true)
         # assign_associations(@workshop_variation)
         if params[:promote_idea_assets] == "true"
           @workshop_variation.attach_assets_from_idea!
         end
+        notify_idea_published if just_published
         success = true
       end
     rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved, ActiveRecord::RecordNotUnique => e
@@ -102,7 +105,9 @@ class WorkshopVariationsController < ApplicationController
     authorize! @workshop_variation
 
     if @workshop_variation.update(workshop_variation_params)
+      just_published = @workshop_variation.saved_change_to_published?(to: true)
       @workshop_variation.attach_assets_from_idea! if params[:promote_idea_assets] == "true"
+      notify_idea_published if just_published
       flash[:notice] = "Workshop Variation updated successfully."
       redirect_to @workshop_variation, status: :see_other
     else
@@ -113,6 +118,12 @@ class WorkshopVariationsController < ApplicationController
   end
 
   private
+
+  def notify_idea_published
+    NotificationServices::NotifyIdeaPublished.call(
+      record: @workshop_variation, idea: @workshop_variation.workshop_variation_idea, kind: :workshop_variation_promoted)
+  end
+
   # def assign_associations(workshop_variation)
   #   # Convert checkbox values into categorizable_items updates
   #   selected_category_ids = Array(params[:workshop_variation][:category_ids]).reject(&:blank?).map(&:to_i)

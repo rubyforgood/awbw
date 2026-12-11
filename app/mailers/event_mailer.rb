@@ -52,7 +52,7 @@ class EventMailer < ApplicationMailer
     )
   end
 
-  def event_registration_reminder(event_registration, custom_message: nil, custom_subject: nil, hide_event_card: false, hide_ticket_button: false, linked_callout: nil, linked_resource: nil, preview: false)
+  def event_registration_reminder(event_registration, custom_message: nil, custom_subject: nil, hide_event_card: false, hide_ticket_button: false, hide_ce_deadlines: false, linked_callout: nil, linked_resource: nil, preview: false)
     @event_registration = event_registration
     @event = event_registration.event.decorate
     @person = event_registration.registrant
@@ -64,6 +64,7 @@ class EventMailer < ApplicationMailer
     # When true, the "View ticket" button (and its lead-in line) is dropped — the
     # admin chose a plain informational email with no link to the registrant's ticket.
     @hide_ticket_button = hide_ticket_button
+    @hide_ce_deadlines = hide_ce_deadlines
     # When true, the HTML body always renders the custom-message container (even
     # when blank) with hooks the on-page preview's Stimulus controller fills in
     # live. Never set on a real send.

@@ -1,14 +1,27 @@
-<%= form_tag(workshop_ideas_path, method: :get, class: "space-y-4") do |f| %>
-  <!-- Filters Header -->
-  <div>
-    <h3 class="text-sm font-semibold tracking-wide text-gray-500 uppercase">Search filters</h3>
-  </div>
-  <!-- Search Fields -->
-  <div class="mb-0 grid grid-cols-1 gap-4 px-4 py-0 md:grid-cols-3">
-    <%= render "shared/filter_text", param: :title, placeholder: "Title", submit: true, wrapper_class: nil %>
-    <%= render "shared/filter_text", param: :author_name, placeholder: "Author name", submit: true, wrapper_class: nil %>
+<%= form_tag(workshop_ideas_path, method: :get, class: "space-y-4", data: { controller: "collection", turbo_action: "replace" }) do %>
+  <% params.permit(:sort, :direction, :created_by_person_id, :number_of_items_per_page).each do |name, value| %>
+    <%= hidden_field_tag name, value, id: nil if value.present? %>
+  <% end %>
+  <div class="mb-6 flex flex-col md:flex-row md:items-end md:gap-4">
+    <!-- Title -->
+    <%= render "shared/filter_text", param: :title, label: "Title", submit: true,
+          wrapper_class: "mb-3 w-full md:mb-0 md:flex-1" %>
+
+    <!-- Author name -->
+    <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
+          wrapper_class: "mb-3 w-full md:mb-0 md:w-64" %>
+
+    <!-- Organization -->
+    <div class="w-full md:w-auto md:min-w-[220px]">
+      <%= label_tag :organization_id, "Organization", class: search_label_class %>
+      <%= select_tag :organization_id,
+                     options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
+                     include_blank: "All organizations",
+                     class: search_field_class(extra: "search-select-placeholder") %>
+    </div>
+
     <!-- Clear filters -->
-    <div class="flex items-end sm:justify-end">
+    <div class="w-full md:w-auto">
       <%= render "shared/search_clear", url: workshop_ideas_path %>
     </div>
   </div>

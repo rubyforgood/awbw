@@ -228,6 +228,22 @@ RSpec.describe EventMailer, type: :mailer do
         expect(mail.body.encoded).to include("CE payment due by")
         expect(mail.body.encoded).to include("August 15, 2026")
       end
+
+      context "with the CE deadlines hidden" do
+        let(:mail) { described_class.event_registration_reminder(event_registration, hide_ce_deadlines: true) }
+
+        it "omits them from the HTML and plain-text bodies" do
+          expect(mail.html_part.body.encoded).not_to include("Request CE credit by")
+          expect(mail.text_part.body.encoded).not_to include("Request CE credit by")
+        end
+
+        it "still renders them, hidden, in preview mode so the live toggle can reveal them" do
+          preview = described_class.event_registration_reminder(event_registration, hide_ce_deadlines: true, preview: true)
+          box = Nokogiri::HTML(preview.html_part.body.decoded).at_css("#reminder-ce-deadlines")
+          expect(box["style"]).to include("display: none")
+          expect(box.text).to include("Request CE credit by")
+        end
+      end
     end
 
     context "with a custom subject" do

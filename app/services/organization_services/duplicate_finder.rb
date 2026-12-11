@@ -180,7 +180,7 @@ module OrganizationServices
 
     def candidate_groups
       @candidate_groups ||= begin
-        union = UnionFind.new(@organizations.map(&:id))
+        union = UnionFind.new(@organizations.map(&:id), apart: NotDuplicatePair.id_pairs_for(Organization))
 
         link_names(union)
         link_typos(union)

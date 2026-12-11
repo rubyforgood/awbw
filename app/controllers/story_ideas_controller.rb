@@ -1,4 +1,6 @@
 class StoryIdeasController < ApplicationController
+  SORTABLE_COLUMNS = %w[author name windows_type workshop organization updated_at created_at promoted].freeze
+
   include TagAssignable, StoryIdeaFormVariables
   before_action :set_story_idea, only: [ :show, :edit, :update, :destroy ]
 
@@ -8,9 +10,11 @@ class StoryIdeasController < ApplicationController
     base_scope = authorized_scope(StoryIdea.with_author_credit
                                            .includes(:windows_type, :organization, :updated_by, story_idea_workshops: :workshop))
     filtered = base_scope.search_by_params(params)
-    @story_ideas = filtered.order(created_at: :desc).matches_first(:title, params[:query])
-                           .paginate(page: params[:page], per_page: per_page)
-                           .decorate
+    @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : "created_at"
+    @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+    sorted = apply_sort(filtered, @sort, @sort_direction)
+    sorted = sorted.matches_first(:title, params[:query]) if params[:sort].blank?
+    @story_ideas = sorted.paginate(page: params[:page], per_page: per_page).decorate
     @story_ideas_count = filtered.count == base_scope.count ? base_scope.count : "#{filtered.count}/#{base_scope.count}"
     @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
   end
@@ -113,6 +117,34 @@ class StoryIdeasController < ApplicationController
 
   private
 
+  def apply_sort(scope, column, direction)
+    dir = direction.to_sym
+    sql_dir = dir == :asc ? "ASC" : "DESC"
+    case column
+    when "author"
+      scope.order_by_author(direction)
+    when "name"
+      scope.reorder(id: dir)
+    when "windows_type"
+      scope.left_joins(:windows_type).reorder(WindowsType.arel_table[:short_name].public_send(dir))
+    when "workshop"
+      # Sorts on the same text the column displays: a link's typed-in title wins over its workshop's.
+      workshop_title = <<~SQL.squish
+        (SELECT MIN(COALESCE(NULLIF(siw.external_workshop_title, ''), w.title))
+         FROM story_ideas_workshops siw
+         LEFT JOIN workshops w ON w.id = siw.workshop_id
+         WHERE siw.story_idea_id = story_ideas.id)
+      SQL
+      scope.reorder(Arel.sql("#{workshop_title} #{sql_dir}"))
+    when "organization"
+      scope.left_joins(:organization).reorder(Organization.arel_table[:name].public_send(dir))
+    when "promoted"
+      scope.reorder(Arel.sql("EXISTS (SELECT 1 FROM stories WHERE stories.story_idea_id = story_ideas.id) #{sql_dir}"))
+    else
+      scope.reorder(column => dir)
+    end
+  end
+
   def set_story_idea
     @story_idea = StoryIdea.find(params[:id])
   end
@@ -121,7 +153,7 @@ class StoryIdeasController < ApplicationController
     params.require(:story_idea).permit(
       :title, :rhino_body, :youtube_url,
       :permission_given, :funder_only, :author_credit_preference,
-      :co_author_id, :co_author_credit_preference, :spotlighted_facilitator_id,
+      :author_id, :co_author_id, :co_author_credit_preference, :spotlighted_facilitator_id,
       :windows_type_id, :organization_id,
       :created_by_id, :updated_by_id,
       category_ids: [],
