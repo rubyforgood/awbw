@@ -281,6 +281,7 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/scholarships/edit.html.erb"             => "admin-only bg-blue-100",
     "app/views/grants/edit.html.erb"                   => "admin-only bg-blue-100",
     "app/views/organizations/edit.html.erb"            => "admin-only bg-blue-100",
+    "app/views/organizations/snapshots/show.html.erb"  => "admin-only bg-blue-100",
     "app/views/payments/edit.html.erb"                 => "admin-only bg-blue-100",
     "app/views/payments/index.html.erb"                => "admin-only bg-blue-100",
     "app/views/payments/show.html.erb"                 => "admin-only bg-blue-100",

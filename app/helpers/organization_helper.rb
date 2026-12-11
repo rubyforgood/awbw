@@ -46,15 +46,19 @@ module OrganizationHelper
 
     hover_title = [ organization.name, subtitle ].compact_blank.join(" — ")
 
-    link_to organization_path(organization),
-            data: { turbo_prefetch: false }.merge(data),
-            title: hover_title,
-            class: "group relative flex items-center gap-2
-                    w-full #{padding}
-                    border #{border} #{bg} #{hover_bg} rounded-lg
-                    transition-colors duration-200
-                    font-medium #{shadow} leading-none
-                    overflow-hidden" do
+    snapshot_link = organization_snapshot_link(
+      organization,
+      compact: compact,
+      link_class: compact ? "absolute top-0.5 right-0.5 z-10" : "absolute top-1 right-1 z-10"
+    )
+
+    card = link_to organization_path(organization),
+                  data: { turbo_prefetch: false }.merge(data),
+                  title: hover_title,
+                  class: "group flex items-center gap-2
+                          #{padding} #{snapshot_link ? (compact ? "pr-7" : "pr-10") : ""} #{hover_bg}
+                          transition-colors duration-200
+                          font-medium leading-none" do
       # --- Logo ---
       logo = if organization.respond_to?(:logo) && organization.logo.attached?
         image_tag organization.logo,
@@ -94,13 +98,24 @@ module OrganizationHelper
 
       label_tag = if label.present?
         content_tag(:span, label,
-                    class: "absolute top-1 right-1 px-1.5 py-0.5 rounded text-2xs font-semibold bg-gray-200 text-gray-600")
+                    class: "absolute top-1 #{snapshot_link ? "right-9" : "right-1"} px-1.5 py-0.5 rounded text-2xs font-semibold bg-gray-200 text-gray-600")
       else
         "".html_safe
       end
 
       label_tag + logo + text_block
     end
+
+    content_tag(:div, safe_join([ card, snapshot_link ].compact),
+                class: "relative w-full
+                        border #{border} #{bg} rounded-lg #{shadow}
+                        overflow-hidden")
+  end
+
+  def organization_snapshot_link(organization, link_class: nil, data: {}, compact: false)
+    return unless allowed_to?(:snapshot?, organization)
+
+    snapshot_link(organization_snapshot_path(organization), name: organization.name, link_class:, data:, compact:)
   end
 
   def organization_activity_path(organization)

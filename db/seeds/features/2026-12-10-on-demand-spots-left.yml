@@ -1,0 +1,12 @@
+name: "On-demand training spots an organization has left"
+area: people
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3200
+action_path: "/organizations"
+summary: >-
+  An organization's snapshot shows how many on-demand training spots it has left.
+  Each person who completes the 2-day training through the organization earns it 10 spots.
+pro_tips:
+  - "Someone who is signed up for on-demand training but hasn't finished holds a spot until that training ends."
+  - "Cancelled, no-show and transferred-out registrations don't use a spot."
