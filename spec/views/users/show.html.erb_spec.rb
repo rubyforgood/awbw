@@ -44,64 +44,9 @@ RSpec.describe "users/show", type: :view do
       expect(rendered).not_to include("Account status")
     end
 
-    it "puts the last login and login count in the progress heading" do
+    it "shows the last login and login count" do
       expect(rendered).to include("Last login #{user.current_sign_in_at.strftime("%b %-d, %Y")}", "3 logins")
       expect(rendered).not_to include("Current login", "Sign-in count")
-    end
-  end
-
-  # --------------------------------------------------
-  # INVITE BUTTON
-  # --------------------------------------------------
-  context "when user is unconfirmed" do
-    let(:admin) { create(:user, :admin) }
-    let(:unconfirmed_user) do
-      create(:user, :unconfirmed, :no_basic, email: "unconfirmed@example.com")
-    end
-
-    before do
-      assign(:user, unconfirmed_user.decorate)
-      assign(:account_events, Ahoy::Event.none.paginate(page: 1))
-      assign(:comments, unconfirmed_user.comments.none.paginate(page: 1))
-      allow(view).to receive(:current_user).and_return(admin)
-      allow(view).to receive(:allowed_to?).and_return(true)
-      render
-    end
-
-    it "shows invite button" do
-      expect(rendered).to have_button("Send email invite")
-    end
-  end
-
-  context "when user has portal access" do
-    let(:admin) { create(:user, :admin) }
-
-    before do
-      AccountRoles.grant!(user, :basic)
-      assign(:user, user.decorate)
-      allow(view).to receive(:current_user).and_return(admin)
-      allow(view).to receive(:allowed_to?).and_return(true)
-      render
-    end
-
-    it "does not show invite button" do
-      expect(rendered).not_to have_button("Send email invite")
-    end
-  end
-
-  context "when user is confirmed without access" do
-    let(:admin) { create(:user, :admin) }
-    let(:user) { create(:user, :no_basic) }
-
-    before do
-      assign(:user, user.decorate)
-      allow(view).to receive(:current_user).and_return(admin)
-      allow(view).to receive(:allowed_to?).and_return(true)
-      render
-    end
-
-    it "shows the invite button" do
-      expect(rendered).to have_button("Send email invite")
     end
   end
 

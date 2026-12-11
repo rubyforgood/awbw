@@ -14,7 +14,6 @@ class UserPolicy < ApplicationPolicy
   def process_email_change? = admin?
   def confirm_email_manual? = admin?
   def process_email_manual? = admin?
-  def send_invite? = admin?
   def revoke_access? = admin?
   def search? = admin?
   def change_password? = basic?

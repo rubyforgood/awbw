@@ -80,7 +80,7 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
-      it "offers an invite to a super user without basic access, and a check once invited" do
+      it "shows access without invite actions, and a check once invited" do
         uninvited_admin = create(:user, :admin, :no_basic, email: "admin-uninvited@example.com")
         invited_admin = create(:user, :admin, email: "admin-invited@example.com")
         AccountRoles.grant!(invited_admin, :basic)
@@ -88,19 +88,20 @@ RSpec.describe "/users", type: :request do
         get users_url(search: "admin-"), headers: { "Turbo-Frame" => "users_results" }
 
         rows = Nokogiri::HTML(response.body).css("tr[id]").index_by { |row| row["id"] }
-        expect(rows["user_row_#{uninvited_admin.id}"].text).to include("Send invite")
-        expect(rows["user_row_#{invited_admin.id}"].css(".fa-check-circle")).not_to be_empty
-        expect(rows["user_row_#{invited_admin.id}"].text).not_to include("Send invite")
+        expect(rows["user_row_#{uninvited_admin.id}"].css("td")[2].css(".fa-check-circle")).to be_empty
+        expect(rows["user_row_#{invited_admin.id}"].css("td")[2].css(".fa-check-circle")).not_to be_empty
+        expect(response.body).not_to include("Send invite", "Re-invite")
       end
 
-      it "shows a revoked account with a re-invite action" do
+      it "shows a revoked account without a re-invite action" do
         revoked = create(:user, email: "revoked@example.com")
         AccountRoles.grant!(revoked, :basic)
         AccountRoles.end!(revoked, :basic, reason: "revoked")
 
         get users_url(search: "revoked@"), headers: { "Turbo-Frame" => "users_results" }
 
-        expect(response.body).to include("Revoked", "Re-invite")
+        expect(response.body).to include("Revoked")
+        expect(response.body).not_to include("Re-invite", "Send invite")
       end
 
       it "links the email, person and admin cells to the user's show page" do
@@ -246,31 +247,14 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include("fa-user-shield", "Admin", "fa-lock", "Locked")
       end
 
-      it "offers Send email invite on the timeline for an account that was never invited" do
-        never_invited = create(:user, :no_basic, confirmed_at: nil, welcome_instructions_sent_at: nil)
-
-        get user_url(never_invited)
-
-        html = Nokogiri::HTML(response.body)
-        expect(html.css("ol form[action^='#{send_invite_user_path(never_invited)}'] button").map(&:text)).to eq([ "Send email invite" ])
-      end
-
-      it "offers Confirm or resend email under an unconfirmed step" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
+      it "keeps the timeline informational with no account actions" do
+        user.update_columns(confirmed_at: nil, locked_at: Time.current)
 
         get user_url(user)
 
-        expect(response.body).to include(confirm_email_manual_user_path(user), "Confirm or resend email")
-      end
-
-      it "offers Unlock on a locked account" do
-        user.update_columns(locked_at: Time.current)
-
-        get user_url(user)
-
-        buttons = Nokogiri::HTML(response.body).css("ol form button").map(&:text)
-        expect(buttons).to include("Unlock account")
-        expect(buttons).not_to include("Send reset password email")
+        timeline = Nokogiri::HTML(response.body).at_css("ol")
+        expect(timeline.css("form, a")).to be_empty
+        expect(timeline.text).to include("Not confirmed yet", "Locked")
       end
 
       it "shows the account progress timeline with the last login" do
@@ -806,91 +790,6 @@ RSpec.describe "/users", type: :request do
       it "redirects to root" do
         post process_email_manual_user_path(user), params: { confirm_action: "confirm" }
         expect(response).to redirect_to(root_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
-  # SEND INVITATION
-  # ---------------------------------------
-  describe "POST /send_invite" do
-    let(:user) { create(:user, :no_basic, confirmed_at: nil) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "grants basic and issues a sign-in code" do
-        post send_invite_user_url(user)
-
-        user.reload
-        expect(user.has_role?(:basic)).to be(true)
-        expect(user.passwordless_tokens.available.count).to eq(1)
-        expect(user.roles.find_by(role: "basic").created_by).to eq(admin)
-      end
-
-      it "sends the invite email" do
-        expect {
-          post send_invite_user_url(user)
-        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
-      end
-
-      it "redirects with notice" do
-        post send_invite_user_url(user)
-        expect(flash[:notice]).to include("Invitation sent")
-        expect(response).to redirect_to(users_path)
-      end
-
-      it "returns to the user's show page when invited from its timeline" do
-        post send_invite_user_url(user, return_to: "user")
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "returns to the form submissions index with the row highlighted when invited from there" do
-        submission = create(:form_submission)
-        post send_invite_user_url(user, return_to: "form_submissions", form_submission_id: submission.id)
-
-        expect(response).to redirect_to(
-          form_submissions_path(highlight: submission.id, anchor: "form-submission-row-#{submission.id}")
-        )
-      end
-
-      it "refuses to invite an account that already has access" do
-        AccountRoles.grant!(user, :basic)
-
-        expect {
-          post send_invite_user_url(user)
-        }.not_to have_enqueued_mail(PasswordlessMailer, :sign_in)
-        expect(flash[:notice]).to include("already has access")
-      end
-
-      it "invites a super user who has no basic access" do
-        super_user = create(:user, :no_basic, super_user: true)
-
-        expect {
-          post send_invite_user_url(super_user)
-        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
-
-        expect(super_user.reload.has_role?(:basic)).to be(true)
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "does not grant access and redirects to root" do
-        post send_invite_user_url(user)
-        user.reload
-        expect(user.has_role?(:basic)).to be(false)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as guest" do
-      it "does not grant access and redirects to sign in" do
-        post send_invite_user_url(user)
-        user.reload
-        expect(user.has_role?(:basic)).to be(false)
-        expect(response).to redirect_to(new_user_session_path)
       end
     end
   end

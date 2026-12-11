@@ -28,17 +28,6 @@
       <% if step.detail %>
         <span class="block"><%= step.detail %></span>
       <% end %>
-      <% if step.key == :access_granted_at && !account.basic_access? && allowed_to?(:send_invite?, account) %>
-        <%= button_to(account.basic_revoked_at.present? ? "Re-invite" : "Send email invite",
-                      send_invite_user_path(account, return_to: "user"),
-                      method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm)) %>
-      <% elsif step.key == :confirmed_at && account.confirmed_at.nil? %>
-        <%= link_to "Confirm or resend email", confirm_email_manual_user_path(account),
-                    class: button_classes(:primary_outline, size: :sm, extra: "mt-2") %>
-      <% elsif step.state == :locked %>
-        <%= button_to "Unlock account", toggle_lock_status_user_path(account, return_to: "user"),
-                      method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm) %>
-      <% end %>
     </li>
   <% end %>
 </ol>

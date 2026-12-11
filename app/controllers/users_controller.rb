@@ -19,7 +19,7 @@ class UsersController < ApplicationController
 
   before_action :set_user, only: [ :show, :edit, :update, :destroy,
                                    :toggle_lock_status, :confirm_email,
-                                   :send_invite, :revoke_access,
+                                   :revoke_access,
                                    :confirm_email_change, :process_email_change,
                                    :confirm_email_manual, :process_email_manual ]
 
@@ -92,7 +92,6 @@ class UsersController < ApplicationController
       end
     end
 
-    # do NOT have Devise send confirmation email - we'll handle that manually after creation via send_invite
     @user.skip_confirmation_notification!
 
     # Optional: assign random password if none provided
@@ -278,50 +277,6 @@ class UsersController < ApplicationController
     )
 
     redirect_to @user, notice: result.summary
-  end
-
-  # ---------------------------------------------------------
-  # SEND INVITATION
-  # ---------------------------------------------------------
-  def send_invite
-    authorize! @user
-
-    if @user.basic_access?
-      redirect_to user_path(@user), notice: "#{@user.email} already has access."
-      return
-    end
-
-    GrantAndNotify.call(@user, sender: current_user)
-
-    # Back to the form submissions index with the row highlighted, when invited
-    # from there; back to the submission itself when invited from its processing
-    # panel; the users index otherwise.
-    if params[:return_to] == "user"
-      redirect_to user_path(@user), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    if params[:return_to] == "form_submissions" && params[:form_submission_id].present?
-      redirect_to form_submissions_path(anchor: helpers.form_submission_row_id(params[:form_submission_id]), highlight: params[:form_submission_id]), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    if params[:return_to] == "form_submission" && params[:form_submission_id].present?
-      redirect_to form_submission_path(params[:form_submission_id]), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    redirect_to users_path(search: params[:search],
-                           super_user: params[:super_user],
-                           access: params[:access],
-                           confirmed: params[:confirmed],
-                           inactive: params[:inactive],
-                           locked: params[:locked],
-                           sort: params[:sort],
-                           direction: params[:direction],
-                           page: params[:page],
-                           number_of_items_per_page: params[:number_of_items_per_page]),
-                notice: "Invitation sent to #{@user.email}."
   end
 
   def revoke_access

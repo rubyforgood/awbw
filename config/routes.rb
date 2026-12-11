@@ -42,7 +42,6 @@ Rails.application.routes.draw do
       patch :dedupe_update_keep
     end
     member do
-      post :send_invite
       post :revoke_access
       post :toggle_lock_status
       post :confirm_email

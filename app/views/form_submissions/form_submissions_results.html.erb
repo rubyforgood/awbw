@@ -102,10 +102,7 @@
               </td>
               <td class="px-4 py-3 hidden" data-column-toggle-col="user_account">
                 <% if submission.person&.user %>
-                  <%= render "users/confirmed_status", user: submission.person.user, invite_params: { return_to: "form_submissions", form_submission_id: submission.id } %>
-                <% elsif submission.person %>
-                  <%= link_to "Create user", new_user_path(person_id: submission.person.id),
-                              class: button_classes(:secondary_outline, extra: "whitespace-nowrap"), data: { turbo_frame: "_top" } %>
+                  <%= render "users/confirmed_status", user: submission.person.user %>
                 <% else %>
                   <span class="text-gray-300">—</span>
                 <% end %>
