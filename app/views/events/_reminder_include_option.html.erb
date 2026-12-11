@@ -1,0 +1,17 @@
+<%# One "include in the email" checkbox. Ticked submits "0" for the hide param;
+    unticked falls back to the hidden field's "1".
+    Locals: param, hidden, label, hint, toggle_target, status_target, action. %>
+<div class="rounded-lg border border-gray-200 px-4 py-3">
+  <%= hidden_field_tag param, "1", id: nil %>
+  <label class="flex cursor-pointer items-start gap-3">
+    <%= check_box_tag param, "0", !hidden,
+          class: "mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500",
+          data: { reminder_preview_target: toggle_target, action: "reminder-preview##{action}" } %>
+    <span>
+      <span class="block text-sm font-medium text-gray-800"><%= label %></span>
+      <span class="block text-sm text-gray-500"><%= hint %></span>
+    </span>
+  </label>
+  <%# The preview change is visual only, so announce it to screen readers. %>
+  <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="<%= status_target %>"></p>
+</div>

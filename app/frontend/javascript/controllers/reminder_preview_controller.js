@@ -79,14 +79,14 @@ export default class extends Controller {
     if (!this.hasCardStatusTarget || !this.hasEventCardToggleTarget) return
 
     this.cardStatusTarget.textContent = this.eventCardToggleTarget.checked
-      ? "Event details box hidden from the email."
-      : "Event details box shown in the email."
+      ? "Event details box shown in the email."
+      : "Event details box hidden from the email."
   }
 
   syncEventCard() {
     if (!this.hasEventCardTarget || !this.hasEventCardToggleTarget) return
 
-    this.eventCardTarget.style.display = this.eventCardToggleTarget.checked ? "none" : ""
+    this.eventCardTarget.style.display = this.eventCardToggleTarget.checked ? "" : "none"
   }
 
   // Action handler. Announces as well as syncing — the connect callbacks use
@@ -97,14 +97,14 @@ export default class extends Controller {
     if (!this.hasTicketStatusTarget || !this.hasTicketButtonToggleTarget) return
 
     this.ticketStatusTarget.textContent = this.ticketButtonToggleTarget.checked
-      ? "View ticket button hidden from the email."
-      : "View ticket button shown in the email."
+      ? "View ticket button shown in the email."
+      : "View ticket button hidden from the email."
   }
 
   syncTicketButton() {
     if (!this.hasTicketButtonTarget || !this.hasTicketButtonToggleTarget) return
 
-    this.ticketButtonTarget.style.display = this.ticketButtonToggleTarget.checked ? "none" : ""
+    this.ticketButtonTarget.style.display = this.ticketButtonToggleTarget.checked ? "" : "none"
   }
 
   toggleCeDeadlines() {
@@ -113,14 +113,14 @@ export default class extends Controller {
     if (!this.hasCeDeadlinesStatusTarget || !this.hasCeDeadlinesToggleTarget) return
 
     this.ceDeadlinesStatusTarget.textContent = this.ceDeadlinesToggleTarget.checked
-      ? "CE deadlines box hidden from the email."
-      : "CE deadlines box shown in the email."
+      ? "CE deadlines box shown in the email."
+      : "CE deadlines box hidden from the email."
   }
 
   syncCeDeadlines() {
     if (!this.hasCeDeadlinesTarget || !this.hasCeDeadlinesToggleTarget) return
 
-    this.ceDeadlinesTarget.style.display = this.ceDeadlinesToggleTarget.checked ? "none" : ""
+    this.ceDeadlinesTarget.style.display = this.ceDeadlinesToggleTarget.checked ? "" : "none"
   }
 
   // Swaps the preview's "Open …" button to the picked callout (label + the sample

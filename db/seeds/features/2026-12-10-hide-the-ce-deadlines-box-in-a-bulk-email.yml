@@ -5,6 +5,6 @@ released_on: 2026-12-10
 action_path: "/events/1/preview_reminder"
 pr_number: 3199
 summary: >-
-  When composing a bulk email for an event with CE deadlines, tick "Hide the CE
-  deadlines box" to leave out the request and payment dates when your message isn't
+  When composing a bulk email for an event with CE deadlines, untick "CE
+  deadlines" to leave out the request and payment dates when your message isn't
   about CE.

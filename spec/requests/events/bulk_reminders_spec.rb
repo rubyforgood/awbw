@@ -284,6 +284,13 @@ RSpec.describe "Events::BulkReminders", type: :request do
     end
   end
 
+  it "submits the hide choice when an include box is unticked" do
+    get preview_reminder_event_path(event)
+
+    fields = Nokogiri::HTML(response.body).css("input[name=hide_ticket_button]")
+    expect(fields.map { |field| [ field["type"], field["value"] ] }).to eq([ [ "hidden", "1" ], [ "checkbox", "0" ] ])
+  end
+
   describe "hiding the CE deadlines box" do
     before { event.update!(ce_hours_offered: 6, ce_hours_request_deadline: Date.new(2026, 7, 1)) }
 
@@ -292,7 +299,7 @@ RSpec.describe "Events::BulkReminders", type: :request do
 
       checkbox = Nokogiri::HTML(response.body).at_css("#hide_ce_deadlines")
       expect(checkbox).to be_present
-      expect(checkbox["checked"]).to be_nil
+      expect(checkbox["checked"]).to be_present
     end
 
     it "leaves the checkbox out when the event has no CE deadlines" do
@@ -307,7 +314,7 @@ RSpec.describe "Events::BulkReminders", type: :request do
       get preview_reminder_event_path(event, hide_ce_deadlines: "1")
 
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#hide_ce_deadlines")["checked"]).to be_present
+      expect(html.at_css("#hide_ce_deadlines")["checked"]).to be_nil
       expect(html.at_css("#reminder-ce-deadlines")["style"]).to include("display: none")
     end
 
@@ -340,39 +347,39 @@ RSpec.describe "Events::BulkReminders", type: :request do
   end
 
   describe "the compose page" do
-    it "offers a checkbox to hide the event details box" do
+    it "offers a checkbox to include the event details" do
       get preview_reminder_event_path(event)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("hide_event_card")
-      expect(response.body).to include("Hide the event details")
+      expect(response.body).to include("Include in the email", "Event details")
     end
 
-    it "offers a checkbox to hide the View ticket button" do
+    it "offers a checkbox to include the View ticket button" do
       get preview_reminder_event_path(event)
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("hide_ticket_button")
-      expect(response.body).to include("Hide the \"View ticket\" button")
+      expect(Nokogiri::HTML(response.body).at_css("label:has(#hide_ticket_button)").text).to include("\"View ticket\" button")
     end
 
-    it "reflects a carried-over hidden ticket-button choice: checkbox ticked and the button pre-hidden in the live preview" do
+    it "reflects a carried-over hidden ticket-button choice: checkbox unticked and the button pre-hidden in the live preview" do
       get preview_reminder_event_path(event, hide_ticket_button: "1")
 
       expect(response).to have_http_status(:ok)
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#hide_ticket_button")["checked"]).to be_present
+      expect(html.at_css("#hide_ticket_button")["checked"]).to be_nil
       button = html.at_css("#reminder-ticket-button")
       expect(button).to be_present
       expect(button["style"]).to include("display: none")
     end
 
-    it "reflects a carried-over hidden choice: checkbox ticked and the card pre-hidden in the live preview" do
+    it "reflects a carried-over hidden choice: checkbox unticked and the card pre-hidden in the live preview" do
       get preview_reminder_event_path(event, hide_event_card: "1")
 
       expect(response).to have_http_status(:ok)
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#hide_event_card")["checked"]).to be_present
+      expect(html.at_css("#hide_event_card")["checked"]).to be_nil
       # In preview the card stays in the DOM but rendered hidden, so the Stimulus
       # toggle can reveal it live without a round-trip.
       card = html.at_css("#reminder-event-card")
@@ -427,11 +434,11 @@ RSpec.describe "Events::BulkReminders", type: :request do
   describe "the compose page for an on-demand event" do
     let(:event) { create(:event, title: "Self-Paced Training", on_demand: true, cost_cents: 10_000) }
 
-    it "pre-checks the hide box and pre-hides the card in the live preview" do
+    it "leaves the event details unticked and pre-hides the card in the live preview" do
       get preview_reminder_event_path(event)
 
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#hide_event_card")["checked"]).to be_present
+      expect(html.at_css("#hide_event_card")["checked"]).to be_nil
       expect(html.at_css("#reminder-event-card")["style"]).to include("display: none")
     end
 
@@ -439,7 +446,7 @@ RSpec.describe "Events::BulkReminders", type: :request do
       get preview_reminder_event_path(event, hide_event_card: "0")
 
       html = Nokogiri::HTML(response.body)
-      expect(html.at_css("#hide_event_card")["checked"]).to be_nil
+      expect(html.at_css("#hide_event_card")["checked"]).to be_present
       expect(html.at_css("#reminder-event-card")["style"].to_s).not_to include("display: none")
     end
 
@@ -469,13 +476,13 @@ RSpec.describe "Events::BulkReminders", type: :request do
     end
 
     # The bounce-back carries the choice as an explicit 0, otherwise the on-demand
-    # default would silently re-check the box the admin just cleared.
-    it "keeps the box unchecked through an empty-recipient bounce-back" do
+    # default would silently untick the event details the admin just ticked.
+    it "keeps the event details ticked through an empty-recipient bounce-back" do
       post confirm_reminder_event_path(event), params: { registration_ids: [], hide_event_card: "0" }
 
       expect(response.headers["Location"]).to include("hide_event_card=0")
       follow_redirect!
-      expect(Nokogiri::HTML(response.body).at_css("#hide_event_card")["checked"]).to be_nil
+      expect(Nokogiri::HTML(response.body).at_css("#hide_event_card")["checked"]).to be_present
     end
   end
 

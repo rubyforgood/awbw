@@ -138,62 +138,38 @@
                 Accepts basic HTML — bold, italics, links, lists, and line breaks.
               </p>
             </div>
-            <div>
-              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <%= check_box_tag :hide_event_card, "1", @hide_event_card,
-                      class: "rounded border-gray-300 text-blue-600 focus:ring-blue-500",
-                      data: { reminder_preview_target: "eventCardToggle", action: "reminder-preview#toggleEventCard" } %>
-                Hide the event details box
-              </label>
-              <p class="mt-1.5 ml-6 text-xs text-gray-400">
-                Leaves out the grey box with the event's date, time, cost, and location.
-              </p>
-              <%# The toggle's only feedback is the preview below, which a screen
-                  reader never sees change. Announce it instead. %>
-              <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="cardStatus"></p>
-            </div>
-            <% if @event.ce_deadlines? %>
-              <div>
-                <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                  <%= check_box_tag :hide_ce_deadlines, "1", @hide_ce_deadlines,
-                        class: "rounded border-gray-300 text-blue-600 focus:ring-blue-500",
-                        data: { reminder_preview_target: "ceDeadlinesToggle", action: "reminder-preview#toggleCeDeadlines" } %>
-                  Hide the CE deadlines box
-                </label>
-                <p class="mt-1.5 ml-6 text-xs text-gray-400">
-                  Leaves out the box with the dates to request and pay for CE credit.
-                </p>
-                <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="ceDeadlinesStatus"></p>
+            <fieldset>
+              <legend class="mb-2 font-semibold text-gray-700">Include in the email</legend>
+              <div class="grid gap-4 <%= "md:grid-cols-2" if @callout_link_options.any? %>">
+                <% if @callout_link_options.any? %>
+                  <div class="rounded-lg border border-gray-200 px-4 py-3">
+                    <%= label_tag :callout_link, "Button to a ticket callout", class: "block text-sm font-medium text-gray-800" %>
+                    <p id="callout_link_hint" class="text-sm text-gray-500">
+                      Opens each person's own copy. Left out if their ticket doesn't show that callout.
+                    </p>
+                    <%= select_tag :callout_link,
+                          grouped_options_for_select(@callout_link_options, @callout_link),
+                          include_blank: "No callout button",
+                          class: "mt-2 w-full rounded border-gray-300 shadow-sm px-3 py-2 text-sm bg-white",
+                          aria: { describedby: "callout_link_hint" },
+                          data: { reminder_preview_target: "calloutLinkSelect", action: "reminder-preview#updateCalloutLink" } %>
+                  </div>
+                <% end %>
+                <div class="space-y-4">
+                  <%= render "events/reminder_include_option", param: :hide_event_card, hidden: @hide_event_card,
+                        label: "Event details", hint: "Date, time, cost, and location",
+                        toggle_target: "eventCardToggle", status_target: "cardStatus", action: "toggleEventCard" %>
+                  <% if @event.ce_deadlines? %>
+                    <%= render "events/reminder_include_option", param: :hide_ce_deadlines, hidden: @hide_ce_deadlines,
+                          label: "CE deadlines", hint: "Dates to request and pay for CE credit",
+                          toggle_target: "ceDeadlinesToggle", status_target: "ceDeadlinesStatus", action: "toggleCeDeadlines" %>
+                  <% end %>
+                  <%= render "events/reminder_include_option", param: :hide_ticket_button, hidden: @hide_ticket_button,
+                        label: "\"View ticket\" button", hint: "Opens each person's own ticket",
+                        toggle_target: "ticketButtonToggle", status_target: "ticketStatus", action: "toggleTicketButton" %>
+                </div>
               </div>
-            <% end %>
-            <div>
-              <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
-                <%= check_box_tag :hide_ticket_button, "1", @hide_ticket_button,
-                      class: "rounded border-gray-300 text-blue-600 focus:ring-blue-500",
-                      data: { reminder_preview_target: "ticketButtonToggle", action: "reminder-preview#toggleTicketButton" } %>
-                Hide the "View ticket" button
-              </label>
-              <p class="text-xs text-gray-400 mt-1.5 ml-6">
-                Leaves out the "View ticket" button and its lead-in line — send a plain informational email with no link to the registrant's ticket.
-              </p>
-              <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="ticketStatus"></p>
-            </div>
-            <% if @callout_link_options.any? %>
-              <div>
-                <h3 class="mb-2 font-semibold text-gray-700">Link to a ticket callout</h3>
-                <p class="mb-2 text-gray-600">
-                  Adds an "Open …" button that takes each recipient straight to their own copy of
-                  that callout — or one document on it — instead of a general Portal link.
-                  Recipients whose ticket doesn't show that callout (unpublished, gated, or
-                  transferred out) get the email without the button.
-                </p>
-                <%= select_tag :callout_link,
-                      grouped_options_for_select(@callout_link_options, @callout_link),
-                      include_blank: "No callout button",
-                      class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 text-sm bg-white",
-                      data: { reminder_preview_target: "calloutLinkSelect", action: "reminder-preview#updateCalloutLink" } %>
-              </div>
-            <% end %>
+            </fieldset>
           </div>
         </div>
       <% end %>

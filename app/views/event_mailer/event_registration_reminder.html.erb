@@ -35,7 +35,7 @@
 
   <%#
     The grey event-details card. In preview the wrapper always renders (hidden
-    when the admin ticked "hide") so the reminder-preview controller can toggle it
+    when the admin unticked it) so the reminder-preview controller can toggle it
     live; a real send just omits it when hidden.
   %>
   <% if @preview %>
@@ -57,7 +57,7 @@
 
 <%#
   The "View ticket" button. In preview the wrapper always renders (hidden when
-  the admin ticked "hide") so the reminder-preview controller can toggle it live;
+  the admin unticked it) so the reminder-preview controller can toggle it live;
   a real send just omits it when hidden.
 %>
 <% if @event_registration.persisted? && @event_registration.slug.present? %>
