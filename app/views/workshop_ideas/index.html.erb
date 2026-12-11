@@ -1,10 +1,11 @@
 <% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <div class="<%= DomainTheme.bg_class_for(:workshop_ideas) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
   <div class="space-y-6">
         <!-- Header -->
         <div class="mb-6 flex items-center justify-between">
           <h1 class="text-primary font-display text-2xl font-semibold">
-            <%= WorkshopIdea.model_name.human.pluralize %> (<%= number_with_delimiter(@workshop_ideas_count) %>)
+            <%= WorkshopIdea.model_name.human.pluralize %> (<%= @workshop_ideas_count.is_a?(Integer) ? number_with_delimiter(@workshop_ideas_count) : @workshop_ideas_count %>)
           </h1>
           <div class="flex gap-2">
             <%= link_to "New #{WorkshopIdea.model_name.human.downcase}",
@@ -16,24 +17,27 @@
         <!-- Filter form -->
         <%= render "search_boxes" %>
 
-        <div class="rounded-xl bg-white p-6">
-          <div class="overflow-x-auto">
-          <table class="w-full border-collapse border border-gray-200">
-            <thead class="bg-gray-100">
+        <% sort_link = sort_header_link(frame: "_top",
+                                        path: ->(p) { workshop_ideas_path(p) },
+                                        base: params.permit(:title, :author_name, :organization_id, :created_by_person_id, :number_of_items_per_page).to_h.symbolize_keys) %>
+        <div class="overflow-x-auto rounded-xl bg-white p-6">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
             <tr>
-              <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700">Main Image</th>
-              <th class="w-1/6 px-4 py-2 text-left text-sm font-semibold text-gray-700">Title</th>
-              <th class="w-1/6 px-4 py-2 text-left text-sm font-semibold text-gray-700">Timeframe</th>
-              <th class="w-1/6 px-4 py-2 text-left text-sm font-semibold text-gray-700">Author</th>
-              <th class="w-1/6 px-4 py-2 text-left text-sm font-semibold text-gray-700">Organization</th>
-              <th class="w-[60px] px-4 py-2 text-center text-sm font-semibold text-gray-700">Promoted?</th>
-              <th class="w-[80px] px-4 py-2 text-center text-sm font-semibold text-gray-700">Actions</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><span class="pl-3">Image</span></th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><%= sort_link.call("title", "Title") %></th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><%= sort_link.call("author", "Author") %></th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><%= sort_link.call("windows_type", "Windows audience") %></th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><%= sort_link.call("timeframe", "Timeframe") %></th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700"><%= sort_link.call("organization", "Organization") %></th>
+              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"><%= sort_link.call("updated_at", "Updated") %></th>
+              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700"><%= sort_link.call("promoted", "Promoted to workshop") %></th>
+              <th class="px-4 py-2 text-center text-sm font-medium text-gray-700">Actions</th>
             </tr>
             </thead>
-
-            <tbody class="divide-y divide-gray-200">
+            <tbody class="divide-y divide-gray-200 bg-white">
             <% @workshop_ideas.each do |workshop_idea| %>
-              <tr class="transition-colors duration-150 hover:bg-gray-50">
+              <tr class="hover:bg-gray-50">
                 <td>
                   <div class="p-3">
                     <%= render "assets/display_image",
@@ -44,27 +48,30 @@
                                file: workshop_idea.display_image %>
                   </div>
                 </td>
-                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.title %></td>
-                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.time_frame_total %></td>
+                <td class="px-4 py-2 text-sm text-gray-800">
+                  <%= link_to workshop_idea.title, workshop_idea_path(workshop_idea),
+                              class: "font-bold hover:underline #{DomainTheme.text_class_for(:workshop_ideas, hover: true)}" %>
+                </td>
                 <td class="px-4 py-2 text-sm text-gray-800"><%= credited_author_link(workshop_idea, class: eyebrow_link_class) %></td>
-                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.organization&.name %></td>
-                <td class="px-4 py-2 text-center text-sm text-gray-800">
+                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.windows_type&.short_name %></td>
+                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.time_frame_total %></td>
+                <td class="px-4 py-2 text-sm text-gray-800"><%= workshop_idea.organization_link %></td>
+                <td class="px-4 py-2 text-center text-sm text-gray-500">
+                  <%= workshop_idea.updated_at.strftime("%b %d, %Y") %>
+                </td>
+                <td class="px-4 py-2 text-center text-sm text-gray-500">
                   <% if workshop_idea.workshops.any? %>
-                    <span class='fa fa-check-circle text-green-500'></span>
-                  <% else %>
-                    <span>--</span>
+                    <%= link_to "Workshop", workshop_path(workshop_idea.workshops.last),
+                                class: button_classes(:secondary_outline) %>
                   <% end %>
                 </td>
-
-                <!-- Actions -->
-                <td class="flex justify-center gap-2 px-4 py-2">
-                  <%= link_to 'Edit', edit_workshop_idea_path(workshop_idea), class: button_classes(:secondary_outline) %>
+                <td class="px-4 py-2 text-center text-sm text-gray-500">
+                  <%= link_to "Edit", edit_workshop_idea_path(workshop_idea), class: button_classes(:secondary_outline) %>
                 </td>
               </tr>
             <% end %>
             </tbody>
           </table>
-        </div>
         </div>
 
         <!-- Empty state -->
@@ -75,10 +82,16 @@
         <% end %>
 
         <!-- Pagination -->
-        <div class="mt-6 flex justify-center">
-          <div class="pagination">
+        <div class="mt-6 grid grid-cols-1 items-end gap-4 md:grid-cols-3">
+          <div class="pagination flex justify-center md:col-start-2">
             <%= tailwind_paginate @workshop_ideas %>
           </div>
+          <%= form_tag(workshop_ideas_path, method: :get, class: "justify-self-center md:justify-self-end", data: { controller: "collection", turbo_action: "replace" }) do %>
+            <% params.permit(:title, :author_name, :organization_id, :created_by_person_id, :sort, :direction).each do |name, value| %>
+              <%= hidden_field_tag name, value, id: nil %>
+            <% end %>
+            <%= render "shared/per_page_select" %>
+          <% end %>
         </div>
   </div>
 </div>

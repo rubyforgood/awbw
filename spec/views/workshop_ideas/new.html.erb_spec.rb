@@ -11,8 +11,8 @@ RSpec.describe "workshop_ideas/new", type: :view do
     assign(:windows_types, [])
     assign(:sectors, [])
     assign(:categories_grouped, [])
-    assign(:potential_series_workshops, [])
-    assign(:users, User.none)
+    assign(:selected_sector_ids, [])
+    assign(:selected_category_ids, [])
     assign(:organizations, [])
   end
 

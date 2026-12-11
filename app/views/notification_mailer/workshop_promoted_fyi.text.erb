@@ -1,0 +1,27 @@
+Workshop idea published
+=======================
+
+<%= @workshop.title %>
+<% if @workshop.windows_type.present? %>
+(<%= @workshop.windows_type.short_name %>)
+<% end %>
+
+<% if @user.present? %>
+Idea submitted by <%= @user.full_name %>
+<% end %>
+
+------------------------------------------------------------
+
+<% if @workshop.detail(length: nil).present? %>
+<%= @workshop.detail(length: nil) %>
+<% end %>
+
+------------------------------------------------------------
+
+View workshop:
+<%= polymorphic_url(@workshop) %>
+
+<% if @workshop_idea.present? %>
+View original idea:
+<%= polymorphic_url(@workshop_idea) %>
+<% end %>

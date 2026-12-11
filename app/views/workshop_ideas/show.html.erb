@@ -43,13 +43,16 @@
         </div>
         <div>
           <span class="font-semibold text-gray-700">Organization:</span>
-          <% if @workshop_idea.organization && allowed_to?(:show?, @workshop_idea.organization) %>
-            <%= link_to @workshop_idea.organization.name,
-                        organization_path(@workshop_idea.organization),
-                        data: { turbo_frame: "_top" },
-                        class: "inline-block px-3 py-1 rounded-md text-sm font-medium #{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.text_class_for(:organizations)} #{DomainTheme.bg_class_for(:organizations, intensity: 100, hover: true)}" %>
+          <%= @workshop_idea.organization_link(link_class: "inline-block px-3 py-1 rounded-md text-sm font-medium #{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.text_class_for(:organizations)} #{DomainTheme.bg_class_for(:organizations, intensity: 100, hover: true)}") || "—" %>
+        </div>
+        <div>
+          <span class="font-semibold text-gray-700">Permission given:</span>
+          <% if @workshop_idea.permission_given.nil? %>
+            —
+          <% elsif @workshop_idea.permission_given? %>
+            <%= render "shared/badge", label: "Yes", classes: "bg-green-100 text-green-700 border-green-200" %>
           <% else %>
-            <%= @workshop_idea.organization&.name || "—" %>
+            <%= render "shared/badge", label: "No", classes: "bg-red-100 text-red-700 border-red-200" %>
           <% end %>
         </div>
         <div>
@@ -64,7 +67,29 @@
         </div>
       </div>
 
-      <% if @workshop_idea.staff_notes.present? %>
+      <% if @workshop_idea.sectors.any? %>
+        <div class="mt-3 border-t border-gray-200 pt-3">
+          <span class="font-semibold text-gray-700">Sectors:</span>
+          <div class="mt-1 flex flex-wrap gap-1">
+            <% @workshop_idea.sectors.sort_by(&:name).each do |sector| %>
+              <%= render "sectors/tagging_label", sector: sector, is_primary: false %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @workshop_idea.categories.any? %>
+        <div class="mt-2">
+          <span class="font-semibold text-gray-700">Categories:</span>
+          <div class="mt-1 flex flex-wrap gap-1">
+            <% @workshop_idea.categories.each do |category| %>
+              <%= render "categories/tagging_label", category: category, is_primary: false %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @workshop_idea.staff_notes.present? && allowed_to?(:manage?, WorkshopIdea) %>
         <div class="mt-3 border-t border-gray-200 pt-3">
           <span class="font-semibold text-gray-700">Staff notes:</span>
           <%= @workshop_idea.staff_notes %>
@@ -72,38 +97,8 @@
       <% end %>
     </div>
 
-    <% if @workshop_idea.description.present? %>
-      <div class="text-sm text-gray-600">
-        <p><strong>Description:</strong> <%= @workshop_idea.description %></p>
-      </div>
-    <% end %>
+    <%= render "assets/display_assets", resource: @workshop_idea, link: true, align: :start %>
 
-    <%= render "assets/display_assets", resource: @workshop_idea, link: true %>
-
-    <%
-      sections = [
-        ["Objective",          @workshop_idea.rhino_objective],
-        ["Materials",          @workshop_idea.rhino_materials],
-        ["Optional materials", @workshop_idea.rhino_optional_materials],
-        ["Setup",              @workshop_idea.rhino_setup],
-        ["Introduction",       @workshop_idea.rhino_introduction],
-        ["Opening circle",     @workshop_idea.rhino_opening_circle],
-        ["Warm up",            @workshop_idea.rhino_warm_up],
-        ["Visualization",      @workshop_idea.rhino_visualization],
-        ["Demonstration",      @workshop_idea.rhino_demonstration],
-        ["Creation",           @workshop_idea.rhino_creation],
-        ["Closing",            @workshop_idea.rhino_closing],
-        ["Tips",               @workshop_idea.rhino_tips],
-        ["Notes",              @workshop_idea.rhino_notes],
-      ]
-    %>
-    <% sections.each do |label, content| %>
-      <% if content.present? %>
-        <div class="mb-4">
-          <h3 class="mb-1 text-sm font-semibold text-gray-700"><%= label %></h3>
-          <div class="text-gray-900"><%= content %></div>
-        </div>
-      <% end %>
-    <% end %>
+    <%= render "body_sections", workshop_idea: @workshop_idea %>
   </div>
 </div>

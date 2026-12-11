@@ -1,0 +1,17 @@
+Your workshop idea has been published
+
+Hello <%= @recipient_name %>,
+
+We are happy to share that your workshop idea is now a published workshop in the AWBW Portal! You can check it out at the link below.
+
+Thank you for sharing your idea with us and helping other facilitators bring the healing power of art to their communities!
+
+<%= @workshop.title %>
+
+<% if @workshop.published? %>
+View workshop:
+<%= workshop_url(@workshop) %>
+<% end %>
+
+--
+This is an automated message from AWBW.

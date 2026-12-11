@@ -8,6 +8,36 @@ RSpec.describe WorkshopIdeaPolicy, type: :policy do
     described_class.new(record, user: user)
   end
 
+  def in_production
+    allow(Rails.env).to receive(:production?).and_return(true)
+  end
+
+  %i[new? create?].each do |rule|
+    describe "##{rule}" do
+      let(:idea) { WorkshopIdea.new }
+
+      it "allows an admin, including in production" do
+        admin = build_stubbed(:user, :admin)
+        expect(policy_for(record: idea, user: admin)).to be_allowed_to(rule)
+        in_production
+        expect(policy_for(record: idea, user: admin)).to be_allowed_to(rule)
+      end
+
+      it "allows any signed-in user outside production" do
+        expect(policy_for(record: idea, user: credited_user)).to be_allowed_to(rule)
+      end
+
+      it "denies a non-admin in production" do
+        in_production
+        expect(policy_for(record: idea, user: credited_user)).not_to be_allowed_to(rule)
+      end
+
+      it "denies a guest" do
+        expect(policy_for(record: idea, user: nil)).not_to be_allowed_to(rule)
+      end
+    end
+  end
+
   describe "#show?" do
     it "allows an admin" do
       idea = build_stubbed(:workshop_idea, created_by: build_stubbed(:user))
