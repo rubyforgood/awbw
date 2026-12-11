@@ -49,6 +49,9 @@
         <% if allowed_to?(:index?, Person) %>
           <%= link_to "People", people_path, class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
         <% end %>
+        <% if @person.user && allowed_to?(:show?, @person.user) %>
+          <%= link_to "User account", user_path(@person.user), class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
+        <% end %>
         <%= render "people/change_requests_link", person: @person, link_class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
         <% if allowed_to?(:edit?, @person) && !own_profile %>
           <%= link_to edit_person_path(@person),
