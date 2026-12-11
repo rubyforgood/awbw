@@ -1,0 +1,12 @@
+name: "Find idea submitters, spotlighted facilitators and more on the people list"
+area: people
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3195
+summary: >-
+  The admin-only Role filter on the people list can now find idea submitters, spotlighted
+  facilitators, and the authors of community news, resources and videos.
+pro_tips:
+  - "Idea submitters covers story, workshop and workshop variation ideas."
+  - "The other new choices count published work only."
+action_path: /people

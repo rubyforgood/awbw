@@ -501,6 +501,12 @@ RSpec.describe "/stories", type: :request do
           expect(checkbox["checked"]).to be_present
         end
 
+        it "opens the form for an idea filed without an organization" do
+          get new_story_url(story_idea_id: create(:story_idea, organization: nil).id)
+
+          expect(response).to have_http_status(:ok)
+        end
+
         it "leaves the funder-only box unchecked when promoting a regular idea" do
           get new_story_url(story_idea_id: story_idea.id)
 

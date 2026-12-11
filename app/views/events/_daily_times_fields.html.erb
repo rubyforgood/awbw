@@ -1,0 +1,39 @@
+<%# Per-day start/end times for a multi-day event, revealed by the checkbox with no
+    JS (the parent's group/daily hides the shared time inputs while it's checked).
+    Locals: f (the event form builder). %>
+<% event = f.object %>
+<div class="rounded-lg border border-gray-200 bg-white p-3">
+  <label class="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700">
+    <%= f.check_box :custom_daily_times, { checked: event.custom_daily_times?, class: "rounded border-gray-300 text-blue-600 focus:ring-blue-500" } %>
+    Set different times for each day
+  </label>
+  <p class="mt-1 text-xs text-gray-500">
+    Attendance sign-in opens and closes on each day's own times.
+  </p>
+
+  <div class="mt-3 hidden space-y-2 group-has-checked/daily:block">
+    <%= f.fields_for :event_days, event.event_days_for_form do |df| %>
+      <% date = event.event_dates[df.object.day_number - 1] %>
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-end gap-3">
+        <%= df.hidden_field :day_number %>
+        <div class="text-sm text-gray-700">
+          <span class="font-medium">Day <%= df.object.day_number %></span>
+          <span class="block text-xs text-gray-500"><%= date&.strftime("%a, %b %-d") %></span>
+        </div>
+        <div>
+          <%= df.label :start_time, "Start", class: "mb-0.5 block text-xs text-gray-600" %>
+          <%= df.text_field :start_time, type: "time",
+                class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
+        </div>
+        <div>
+          <%= df.label :end_time, "End", class: "mb-0.5 block text-xs text-gray-600" %>
+          <%= df.text_field :end_time, type: "time",
+                class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
+        </div>
+      </div>
+    <% end %>
+    <% if event.event_dates_truncated? %>
+      <p class="text-xs text-gray-500">Days after day <%= event.day_count %> use the event's start and end times.</p>
+    <% end %>
+  </div>
+</div>

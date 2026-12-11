@@ -710,6 +710,15 @@ RSpec.describe "/users", type: :request do
         get confirm_email_change_user_path(user)
         expect(response).to have_http_status(:success)
       end
+
+      it "offers Continue as the only way forward, with sending decided by the checkbox" do
+        user.update_columns(unconfirmed_email: "new@example.com")
+        get confirm_email_change_user_path(user)
+        page = Capybara.string(response.body)
+        expect(page).to have_checked_field("Send confirmation email")
+        expect(page).to have_button("Continue")
+        expect(page).to have_no_link("Skip")
+      end
     end
 
     context "as regular_user" do

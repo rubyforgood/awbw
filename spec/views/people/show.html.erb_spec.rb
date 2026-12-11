@@ -21,6 +21,29 @@ RSpec.describe "people/show", type: :view do
     end
   end
 
+  describe "user account link" do
+    it "links to the person's user account when the viewer can open it" do
+      allow(view).to receive(:allowed_to?).with(:show?, person.user).and_return(true)
+      render
+      expect(rendered).to have_link("User account", href: user_path(person.user))
+    end
+
+    it "is hidden when the viewer cannot open the account" do
+      render
+      expect(rendered).not_to have_link("User account")
+    end
+
+    context "when the person has no login" do
+      let(:person) { create(:person, user: nil) }
+
+      it "is hidden" do
+        allow(view).to receive(:allowed_to?).with(:show?, anything).and_return(true)
+        render
+        expect(rendered).not_to have_link("User account")
+      end
+    end
+  end
+
   describe "pending email-change chip" do
     context "when the viewer is authorized to see the email change" do
       before do

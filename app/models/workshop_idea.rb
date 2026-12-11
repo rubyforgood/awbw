@@ -1,7 +1,10 @@
 class WorkshopIdea < ApplicationRecord
   include AuthorCreditable
+  include Communicable
   # The submitter is the author when none is named.
   credits_creator
+
+  TIME_COLUMNS = %w[time_intro time_demonstration time_opening time_opening_circle time_warm_up time_creation time_closing].freeze
 
   belongs_to :author, class_name: "Person", inverse_of: :workshop_ideas_as_author, optional: true
   belongs_to :created_by, class_name: "User"
@@ -10,19 +13,13 @@ class WorkshopIdea < ApplicationRecord
   belongs_to :organization, optional: true
 
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
-  has_many :notifications, as: :noticeable, dependent: :nullify
+  has_many :categorizable_items, dependent: :destroy, inverse_of: :categorizable, as: :categorizable
+  has_many :sectorable_items, dependent: :destroy, inverse_of: :sectorable, as: :sectorable
+  has_many :categories, through: :categorizable_items
+  has_many :sectors, through: :sectorable_items
   has_many :comments, -> { newest_first }, as: :commentable, dependent: :destroy
   accepts_nested_attributes_for :comments, allow_destroy: true, reject_if: proc { |attrs| attrs["body"].blank? }
-  has_many :workshops
-  has_many :workshop_series_children, # When this workshop is the parent in a series
-           -> { order(:position) },
-           class_name: "WorkshopSeriesMembership",
-           foreign_key: "workshop_parent_id",
-           dependent: :destroy
-  has_many :workshop_series_parents, # When this workshop is the child in a series
-           class_name: "WorkshopSeriesMembership",
-           foreign_key: "workshop_child_id",
-           dependent: :destroy
+  has_many :workshops, dependent: :restrict_with_error
   # Images
   has_one_attached :header
   # Asset associations
@@ -35,17 +32,20 @@ class WorkshopIdea < ApplicationRecord
   before_save :set_time_frame
 
   validates :title, presence: true, uniqueness: { case_sensitive: false }, length: { maximum: 255 }
+  # Ideas filed before the checkbox existed stay editable.
+  validates :permission_given, acceptance: { allow_nil: false }, on: :create
 
   def name
     title
   end
 
+  def communications_email
+    author_person&.preferred_email
+  end
+
   # Nested attributes
   accepts_nested_attributes_for :primary_asset, reject_if: :all_blank, allow_destroy: true
   accepts_nested_attributes_for :gallery_assets, reject_if: :all_blank, allow_destroy: true
-  accepts_nested_attributes_for :workshop_series_children,
-                                reject_if: proc { |attributes| attributes["workshop_child_id"].blank? },
-                                allow_destroy: true
 
   has_rich_text :rhino_objective
   has_rich_text :rhino_materials
@@ -95,9 +95,7 @@ class WorkshopIdea < ApplicationRecord
   end
 
   def time_frame_total
-    total_minutes = time_intro.to_i + time_demonstration.to_i +
-      time_opening.to_i + time_opening_circle.to_i + time_warm_up.to_i +
-      time_creation.to_i + time_closing.to_i
+    total_minutes = TIME_COLUMNS.sum { |column| self[column].to_i }
 
     return "00:00" if total_minutes == 0
 

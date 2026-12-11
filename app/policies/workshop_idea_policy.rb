@@ -6,11 +6,11 @@ class WorkshopIdeaPolicy < ApplicationPolicy
   end
 
   def new?
-    admin? # Temp block until stakeholders are ready
+    admin? || submissions_open?
   end
 
   def create?
-    admin? # Temp block until stakeholders are ready
+    admin? || submissions_open?
   end
 
   def update?
@@ -27,5 +27,11 @@ class WorkshopIdeaPolicy < ApplicationPolicy
   relation_scope do |relation|
     next relation if admin?
     relation.none
+  end
+
+  private
+
+  def submissions_open?
+    basic? && !Rails.env.production?
   end
 end

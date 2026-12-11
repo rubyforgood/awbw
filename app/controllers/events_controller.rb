@@ -135,9 +135,9 @@ class EventsController < ApplicationController
 
     per_page = params[:number_of_items_per_page].presence || 25
     @count_display = count_display(people.count)
-    @sort = params[:sort].presence_in(ATTENDEE_SORTS)
+    @sort = params[:sort].presence_in(AttendeesSort::SORTS)
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
-    people = people.reorder(Arel.sql("#{attendee_sort_sql(@sort)} #{@sort_direction}")).order(:first_name, :last_name, :id) if @sort
+    people = AttendeesSort.new(people, registrations: attendee_registrations).apply(@sort, @sort_direction)
     @people = people.paginate(page: params[:page], per_page: per_page)
     @roster = AttendeesRoster.new(@people, events: attendee_events, registrations: attendee_registrations)
     render :attendees_results
@@ -523,10 +523,11 @@ class EventsController < ApplicationController
     @custom_subject = params.key?(:custom_subject) ? params[:custom_subject].to_s : helpers.default_reminder_subject(@event)
     # Same absent-vs-present logic as the message: on-demand training defaults to
     # hiding the box (its dates/times/cost describe nothing), but an explicit "0"
-    # from a bounce-back means the admin unticked it and we respect that.
+    # from a bounce-back means the admin ticked it back on and we respect that.
     @hide_event_card = params.key?(:hide_event_card) ? hide_event_card_param : @event.on_demand?
-    # The ticket button shows by default — only hidden when the admin explicitly ticks it.
+    # The ticket button shows by default — only hidden when the admin unticks it.
     @hide_ticket_button = hide_ticket_button_param
+    @hide_ce_deadlines = hide_ce_deadlines_param
     @callout_link = params[:callout_link].presence
     linked_callout, linked_resource = reminder_callout_link_param
     @callout_link_options = reminder_callout_link_options(@sample_registration)
@@ -534,7 +535,7 @@ class EventsController < ApplicationController
     if @sample_registration
       # Render in preview mode so the custom-message container is always present
       # in the markup for the live preview, even before any text is typed.
-      mail = EventMailer.event_registration_reminder(@sample_registration, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, linked_callout:, linked_resource:, preview: true)
+      mail = EventMailer.event_registration_reminder(@sample_registration, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, hide_ce_deadlines: @hide_ce_deadlines, linked_callout:, linked_resource:, preview: true)
       @reminder_preview_html = mail.html_part&.body&.decoded
     end
   end
@@ -551,6 +552,7 @@ class EventsController < ApplicationController
     @custom_subject = params[:custom_subject].to_s
     @hide_event_card = hide_event_card_param
     @hide_ticket_button = hide_ticket_button_param
+    @hide_ce_deadlines = hide_ce_deadlines_param
     @callout_link = params[:callout_link].presence
     linked_callout, linked_resource = reminder_callout_link_param
 
@@ -572,7 +574,7 @@ class EventsController < ApplicationController
       @callout_link_skipped = @event_registrations.reject { |reg| RegistrantCalloutLink.new(reg, linked_callout, resource: linked_resource).path }
     end
 
-    mail = EventMailer.event_registration_reminder(@event_registrations.first, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, linked_callout:, linked_resource:)
+    mail = EventMailer.event_registration_reminder(@event_registrations.first, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, hide_ce_deadlines: @hide_ce_deadlines, linked_callout:, linked_resource:)
     @reminder_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
@@ -611,6 +613,7 @@ class EventsController < ApplicationController
         custom_subject: custom_subject.presence,
         hide_event_card: hide_event_card,
         hide_ticket_button: hide_ticket_button,
+        hide_ce_deadlines: hide_ce_deadlines_param,
         linked_callout: linked_callout,
         linked_resource: linked_resource
       )
@@ -1029,27 +1032,6 @@ class EventsController < ApplicationController
       .order(:first_name, :last_name)
   end
 
-  # Attendee roster columns the database can sort across every page; the rest
-  # are derived per row and sort within the page.
-  ATTENDEE_SORTS = %w[first last sector age events].freeze
-
-  def attendee_sort_sql(sort)
-    case sort
-    when "first" then "people.first_name"
-    when "last" then "people.last_name"
-    when "sector"
-      "(SELECT MIN(sectors.name) FROM sectorable_items JOIN sectors ON sectors.id = sectorable_items.sector_id " \
-        "WHERE sectorable_items.sectorable_type = 'Person' AND sectorable_items.sectorable_id = people.id AND sectorable_items.is_primary)"
-    when "age"
-      "(SELECT MIN(categories.position) FROM categorizable_items JOIN categories ON categories.id = categorizable_items.category_id " \
-        "JOIN category_types ON category_types.id = categories.category_type_id " \
-        "WHERE categorizable_items.categorizable_type = 'Person' AND categorizable_items.categorizable_id = people.id " \
-        "AND categorizable_items.is_primary AND category_types.name = #{ActiveRecord::Base.connection.quote(AgeGroupTaggable::AGE_RANGE_CATEGORY_TYPE)})"
-    when "events"
-      "(#{attendee_registrations.joins(:event).where("event_registrations.registrant_id = people.id").select("MAX(events.start_date)").to_sql})"
-    end
-  end
-
   # param => EventRegistration scope for the registration-level filters the
   # cross-event attendees index shares with the registrants roster. (payment_status
   # and funder are already applied to attendee_registrations, so they're not here.)
@@ -1190,14 +1172,18 @@ class EventsController < ApplicationController
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
 
-  # Whether the admin ticked "hide the event details box" on the compose page.
+  # Whether the admin unticked "Event details" on the compose page.
   def hide_event_card_param
     ActiveModel::Type::Boolean.new.cast(params[:hide_event_card]) || false
   end
 
-  # Whether the admin ticked "hide the View ticket button" on the compose page.
+  # Whether the admin unticked the "View ticket" button on the compose page.
   def hide_ticket_button_param
     ActiveModel::Type::Boolean.new.cast(params[:hide_ticket_button]) || false
+  end
+
+  def hide_ce_deadlines_param
+    ActiveModel::Type::Boolean.new.cast(params[:hide_ce_deadlines]) || false
   end
 
   # The compose-page draft carried back to the picker when the admin bounces back
@@ -1210,6 +1196,7 @@ class EventsController < ApplicationController
       custom_subject: params[:custom_subject].to_s,
       hide_event_card: (hide_event_card_param ? "1" : "0"),
       hide_ticket_button: (hide_ticket_button_param ? "1" : "0"),
+      hide_ce_deadlines: (hide_ce_deadlines_param ? "1" : "0"),
       callout_link: params[:callout_link].presence
     }
   end

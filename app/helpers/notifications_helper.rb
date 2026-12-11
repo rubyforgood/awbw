@@ -10,7 +10,8 @@ module NotificationsHelper
     "Scholarship" => Scholarship,
     "TopicSubscription" => TopicSubscription,
     "Story" => Story,
-    "StoryIdea" => StoryIdea
+    "StoryIdea" => StoryIdea,
+    "WorkshopIdea" => WorkshopIdea
   }.freeze
 
   # The record a communications-index visitor came from — set by a record's

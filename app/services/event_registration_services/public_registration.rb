@@ -65,12 +65,17 @@ module EventRegistrationServices
       on_file = person_on_file
       ActiveRecord::Base.transaction do
         person = on_file&.lock! || create_person
-        record_news_subscription(person)
-
         # Resolve the registration before creating affiliations so each one can record
         # which registration created it. Capture `existing` first — the find_by must
         # see prior state, not the row we're about to create.
         existing = @event.event_registrations.find_by(registrant: person)
+        resubmitted = existing&.status != "cancelled" &&
+          IdenticalResubmission.find(person:, form: @registration_form, digest: answers_digest)
+        if resubmitted
+          return Result.new(success?: true, event_registration: existing, form_submission: resubmitted, errors: [])
+        end
+
+        record_news_subscription(person)
         event_registration = existing || create_event_registration(person)
 
         # find_organization only ever finds, so a matched org already existed and the
@@ -162,6 +167,12 @@ module EventRegistrationServices
       return "One of your answers is too long. Please shorten it and try again." if column.blank?
 
       "Your #{column.humanize.downcase} is too long. Please shorten it and try again."
+    end
+
+    def answers_digest
+      @answers_digest ||= IdenticalResubmission.digest(
+        @event.id, @form_params, @scholarship_requested, @scholarship_params, @continuing_education_params
+      )
     end
 
     def field_value(key)
@@ -336,7 +347,8 @@ module EventRegistrationServices
     end
 
     def create_form_submission(person)
-      submission = FormSubmission.create!(person: person, form: @registration_form, event: @event, role: "registration")
+      submission = FormSubmission.create!(person: person, form: @registration_form, event: @event, role: "registration",
+                                          metadata: { IdenticalResubmission::DIGEST_KEY => answers_digest })
       submission.persist_answers(@form_params, skip_identifiers: [ "confirm_email" ])
       OtherResponses::CaptureFromSubmission.call(submission)
       Quotes::CaptureFromSubmission.call(submission)

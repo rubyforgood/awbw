@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 // above the rendered email. The actual send re-sanitizes the message server-side,
 // so injecting the raw values here is only for the on-page preview.
 export default class extends Controller {
-  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect"]
+  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "ceDeadlines", "ceDeadlinesToggle", "ceDeadlinesStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect", "calloutLinkToggle", "calloutLinkFields"]
 
   inputTargetConnected() {
     this.update()
@@ -41,12 +41,24 @@ export default class extends Controller {
     this.syncTicketButton()
   }
 
+  ceDeadlinesTargetConnected() {
+    this.syncCeDeadlines()
+  }
+
+  ceDeadlinesToggleTargetConnected() {
+    this.syncCeDeadlines()
+  }
+
   calloutLinkTargetConnected() {
     this.updateCalloutLink()
   }
 
   calloutLinkSelectTargetConnected() {
-    this.updateCalloutLink()
+    this.syncCalloutLink()
+  }
+
+  calloutLinkToggleTargetConnected() {
+    this.syncCalloutLink()
   }
 
   update() {
@@ -71,14 +83,14 @@ export default class extends Controller {
     if (!this.hasCardStatusTarget || !this.hasEventCardToggleTarget) return
 
     this.cardStatusTarget.textContent = this.eventCardToggleTarget.checked
-      ? "Event details box hidden from the email."
-      : "Event details box shown in the email."
+      ? "Event details box shown in the email."
+      : "Event details box hidden from the email."
   }
 
   syncEventCard() {
     if (!this.hasEventCardTarget || !this.hasEventCardToggleTarget) return
 
-    this.eventCardTarget.style.display = this.eventCardToggleTarget.checked ? "none" : ""
+    this.eventCardTarget.style.display = this.eventCardToggleTarget.checked ? "" : "none"
   }
 
   // Action handler. Announces as well as syncing — the connect callbacks use
@@ -89,14 +101,47 @@ export default class extends Controller {
     if (!this.hasTicketStatusTarget || !this.hasTicketButtonToggleTarget) return
 
     this.ticketStatusTarget.textContent = this.ticketButtonToggleTarget.checked
-      ? "View ticket button hidden from the email."
-      : "View ticket button shown in the email."
+      ? "View ticket button shown in the email."
+      : "View ticket button hidden from the email."
   }
 
   syncTicketButton() {
     if (!this.hasTicketButtonTarget || !this.hasTicketButtonToggleTarget) return
 
-    this.ticketButtonTarget.style.display = this.ticketButtonToggleTarget.checked ? "none" : ""
+    this.ticketButtonTarget.style.display = this.ticketButtonToggleTarget.checked ? "" : "none"
+  }
+
+  toggleCeDeadlines() {
+    this.syncCeDeadlines()
+
+    if (!this.hasCeDeadlinesStatusTarget || !this.hasCeDeadlinesToggleTarget) return
+
+    this.ceDeadlinesStatusTarget.textContent = this.ceDeadlinesToggleTarget.checked
+      ? "CE deadlines box shown in the email."
+      : "CE deadlines box hidden from the email."
+  }
+
+  syncCeDeadlines() {
+    if (!this.hasCeDeadlinesTarget || !this.hasCeDeadlinesToggleTarget) return
+
+    this.ceDeadlinesTarget.style.display = this.ceDeadlinesToggleTarget.checked ? "" : "none"
+  }
+
+  toggleCalloutLink() {
+    this.syncCalloutLink()
+
+    if (this.calloutLinkToggleTarget.checked) this.calloutLinkSelectTarget.focus()
+  }
+
+  // A disabled select is neither submitted nor held to `required`, so an unticked
+  // callout button sends no pick.
+  syncCalloutLink() {
+    if (!this.hasCalloutLinkToggleTarget || !this.hasCalloutLinkSelectTarget) return
+
+    const included = this.calloutLinkToggleTarget.checked
+    this.calloutLinkSelectTarget.disabled = !included
+    if (this.hasCalloutLinkFieldsTarget) this.calloutLinkFieldsTarget.classList.toggle("hidden", !included)
+    this.updateCalloutLink()
   }
 
   // Swaps the preview's "Open …" button to the picked callout (label + the sample
@@ -105,7 +150,7 @@ export default class extends Controller {
     if (!this.hasCalloutLinkTarget || !this.hasCalloutLinkSelectTarget) return
 
     const option = this.calloutLinkSelectTarget.selectedOptions[0]
-    const label = option?.value ? option.dataset.label : ""
+    const label = !this.calloutLinkSelectTarget.disabled && option?.value ? option.dataset.label : ""
     this.calloutLinkTarget.style.display = label ? "" : "none"
     if (!label) return
 

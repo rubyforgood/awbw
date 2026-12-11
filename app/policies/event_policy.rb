@@ -211,6 +211,7 @@ class EventPolicy < ApplicationPolicy
                   :featured,
                   :start_date, :start_date_date, :start_date_time,
                   :end_date, :end_date_date, :end_date_time,
+                  :custom_daily_times,
                   :registration_close_date, :registration_close_date_date, :registration_close_date_time,
                   :published,
                   :publicly_visible,
@@ -222,7 +223,8 @@ class EventPolicy < ApplicationPolicy
                   registration_ticket_callouts_attributes: [ :id, :builtin_key, :title, :subtitle, :description, :callout_type, :icon_class, :color_class, :display_from, :payment_access_gated, :ce_payment_access_gated, :attended_gated, :published, :reset_to_default, :_destroy,
                     { registration_ticket_callout_forms_attributes: [ :id, :form_id, :display_from, :_destroy ] },
                     { registration_ticket_callout_resources_attributes: [ :id, :resource_id, :subtitle, :page_content, :_destroy ] } ],
-                  event_staffs_attributes: [ :id, :person_id, :title, :expected_to_attend, :bio, :_destroy ]
+                  event_staffs_attributes: [ :id, :person_id, :title, :expected_to_attend, :bio, :_destroy ],
+                  event_days_attributes: [ :id, :day_number, :start_time, :end_time ]
         ]
 
     permitted.prepend(:ga4_snippet, :gtm_head_snippet, :gtm_body_snippet) if admin?

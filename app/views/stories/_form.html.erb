@@ -155,47 +155,7 @@
   <% end %>
 
   <% if story_idea %>
-    <% idea_assets = story_idea.assets.select { |a| a.file.attached? } %>
-    <% if idea_assets.any? %>
-      <% idea_blob_ids = Set.new(idea_assets.map { |a| a.file.blob_id }) %>
-      <% story_blob_ids = Set.new(f.object.assets.select { |a| a.file.attached? }.map { |a| a.file.blob_id }) %>
-      <% assets_already_transferred = idea_blob_ids.subset?(story_blob_ids) %>
-      <% unless assets_already_transferred && params[:admin] != "true" %>
-        <div class="rounded-lg border border-blue-200 bg-blue-50 p-4 mt-6">
-          <div class="flex items-start space-x-3">
-            <%= label_tag :promote_idea_assets, class: "flex items-start space-x-3 cursor-pointer" do %>
-              <%= check_box_tag :promote_idea_assets, true, f.object.new_record?, class: "mt-1 h-5 w-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500" %>
-              <div class="flex flex-col">
-                <span class="text-gray-900 font-medium">
-                  Check this box to transfer attachments from the story idea.
-                </span>
-                <p class="text-amber-600 text-sm mt-1 font-medium">
-                  <i class="fas fa-triangle-exclamation"></i>
-                  This will replace any existing attachments on this story once you click submit.
-                </p>
-              </div>
-            <% end %>
-          </div>
-
-          <h3 class="text-sm font-semibold text-gray-700 mt-4 mb-2 ml-8"><%= link_to "Story idea attachments:", edit_story_idea_path(story_idea, anchor: "attachments"), class: "underline hover:text-blue-600" %></h3>
-          <div class="flex flex-wrap gap-4 ml-8">
-            <% first_gallery = true %>
-            <% idea_assets.sort_by(&:id).each do |asset| %>
-              <% promoted_label = if first_gallery && asset.type == "GalleryAsset"
-                   first_gallery = false
-                   "Primary asset"
-                 else
-                   asset.type.underscore.humanize
-                 end %>
-              <div class="flex flex-col items-center">
-                <%= render "assets/display_image", resource: story_idea, item: asset, variant: :gallery %>
-                <span class="text-xs text-gray-500 mt-1"><%= promoted_label %></span>
-              </div>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
-    <% end %>
+    <%= render "shared/promote_idea_assets", record: f.object, idea: story_idea, idea_label: "story idea", record_label: "story" %>
   <% end %>
 
   <%= render "shared/form_image_fields", f: f, include_primary_asset: true,
@@ -238,60 +198,66 @@
   </div>
 
   <% if story_idea %>
-    <div class="flex flex-col md:flex-row md:space-x-4">
-      <div class="flex-1 mb-4 md:mb-0">
-        Story idea author credit:
-        <br>
-        <%= credited_author_link(story_idea) %>
-        <%= render "shared/author_credit_warning", record: story_idea %>
-      </div>
+    <div class="mt-4">
+      <div class="font-medium mb-1 text-gray-700">Story idea author credit</div>
+      <%= credited_author_link(story_idea) %>
+      <%= render "shared/author_credit_warning", record: story_idea %>
     </div>
   <% end %>
 
-  <div class="flex flex-col md:flex-row md:space-x-4">
-    <div class="flex-1 mb-4 md:mb-0">
-      <% story_author = author_picker_person(f.object) %>
-      <%= f.input :author_id,
-                  collection: story_author.present? ? [[ story_author.remote_search_label[:label], story_author.id ]] : [],
-                  prompt: "Select an author",
-                  selected: story_author&.id,
-                  hint: "Defaults to the creator on a new story; change to credit someone else.",
-                  label: (f.object.author ? (
-                    link_to "Story author",
-                            person_path(f.object.author),
-                            class: "hover:underline") : "Story author").html_safe,
-                  label_html: { class: "block font-medium mb-1 text-gray-700" },
-                  input_html: {
-                    data: { controller: "remote-select",
-                            remote_select_model_value: "person" }
-                  } %>
-      <%= render "shared/author_credit_note", record: f.object %>
-      <%= render "shared/author_credit_field", f: f %>
-      <%= render "shared/author_credit_warning", record: f.object %>
+  <%# Each column spans two shared rows (picker, credit preference) so they line up across columns. %>
+  <div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 [&_.ts-control]:flex-nowrap! [&_.ts-control_.item]:truncate">
+    <div class="grid-cols-1 md:row-span-2 md:grid md:grid-rows-subgrid">
+      <div>
+        <% story_author = author_picker_person(f.object) %>
+        <%= f.input :author_id,
+                    collection: story_author.present? ? [[ story_author.remote_search_label[:label], story_author.id ]] : [],
+                    prompt: "Select an author",
+                    selected: story_author&.id,
+                    hint: "Defaults to the creator on a new story; change to credit someone else.",
+                    label: (f.object.author ? (
+                      link_to "Story author",
+                              person_path(f.object.author),
+                              class: "hover:underline") : "Story author").html_safe,
+                    label_html: { class: "block font-medium mb-1 text-gray-700" },
+                    input_html: {
+                      data: { controller: "remote-select",
+                              remote_select_model_value: "person" }
+                    } %>
+        <%= render "shared/author_credit_note", record: f.object %>
+      </div>
+      <div>
+        <%= render "shared/author_credit_field", f: f %>
+        <%= render "shared/author_credit_warning", record: f.object %>
+      </div>
     </div>
 
-    <div class="flex-1 mb-4 md:mb-0">
-      <% story_co_author = f.object.co_author %>
-      <%= f.input :co_author_id,
-                  collection: story_co_author.present? ? [[ story_co_author.remote_search_label[:label], story_co_author.id ]] : [],
-                  prompt: "Select a second author",
-                  selected: story_co_author&.id,
-                  hint: "Optional. Credits a second author alongside the first.",
-                  label: (f.object.co_author ? (
-                    link_to "Second author",
-                            person_path(f.object.co_author),
-                            class: "hover:underline") : "Second author").html_safe,
-                  label_html: { class: "block font-medium mb-1 text-gray-700" },
-                  input_html: {
-                    data: { controller: "remote-select",
-                            remote_select_model_value: "person" }
-                  } %>
-      <%= render "shared/author_credit_field", f: f,
-                 attribute: :co_author_credit_preference, label: "Second author credit preference",
-                 hint: "The second author's profile decides what renders." %>
+    <div class="grid-cols-1 md:row-span-2 md:grid md:grid-rows-subgrid">
+      <div>
+        <% story_co_author = f.object.co_author %>
+        <%= f.input :co_author_id,
+                    collection: story_co_author.present? ? [[ story_co_author.remote_search_label[:label], story_co_author.id ]] : [],
+                    prompt: "Select a second author",
+                    selected: story_co_author&.id,
+                    hint: "Optional. Credits a second author alongside the first.",
+                    label: (f.object.co_author ? (
+                      link_to "Second author",
+                              person_path(f.object.co_author),
+                              class: "hover:underline") : "Second author").html_safe,
+                    label_html: { class: "block font-medium mb-1 text-gray-700" },
+                    input_html: {
+                      data: { controller: "remote-select",
+                              remote_select_model_value: "person" }
+                    } %>
+      </div>
+      <div>
+        <%= render "shared/author_credit_field", f: f,
+                   attribute: :co_author_credit_preference, label: "Second author credit preference",
+                   hint: "The second author's profile decides what renders." %>
+      </div>
     </div>
 
-    <div class="flex-1 mb-4 md:mb-0">
+    <div>
       <%= f.input :spotlighted_facilitator_id,
                   collection: f.object.spotlighted_facilitator.present? ? [[ f.object.spotlighted_facilitator.remote_search_label[:label], f.object.spotlighted_facilitator_id ]] : [],
                   prompt: "Select a facilitator",

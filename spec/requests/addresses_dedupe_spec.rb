@@ -50,6 +50,29 @@ RSpec.describe "Address dedupe", type: :request do
       expect(person.addresses.count).to eq(3)
     end
 
+    it "marks a set as not duplicates, so it's neither listed nor merged" do
+      post dedupe_dismiss_addresses_path, params: { record_ids: org_addresses.map(&:id) }
+
+      expect(response).to redirect_to(dedupe_index_addresses_path)
+      follow_redirect!
+      expect(response.body).not_to include("Merge 1 duplicate")
+      expect(response.body).to include("Marked as not duplicates (1)")
+
+      post dedupe_perform_addresses_path, params: { addressable_sgid: sgid(org) }
+      expect(org.addresses.count).to eq(2)
+    end
+
+    it "lists marked addresses with their owner and undoes a mark" do
+      NotDuplicatePair.mark!(org_addresses)
+
+      get dedupe_index_addresses_path(show_marked: "1")
+      expect(response.body).to include("Duplicate Org — 1 Main St", "Undo")
+
+      expect {
+        delete dedupe_restore_addresses_path, params: { pair_id: NotDuplicatePair.last.id }
+      }.to change(NotDuplicatePair, :count).by(-1)
+    end
+
     it "rejects a signed id minted for another purpose" do
       post dedupe_perform_addresses_path, params: { addressable_sgid: org.to_sgid.to_s }
 
@@ -68,6 +91,10 @@ RSpec.describe "Address dedupe", type: :request do
       post dedupe_perform_addresses_path
       expect(response).to redirect_to(root_path)
       expect(org.addresses.count).to eq(2)
+
+      post dedupe_dismiss_addresses_path, params: { record_ids: org_addresses.map(&:id) }
+      expect(response).to redirect_to(root_path)
+      expect(NotDuplicatePair.count).to eq(0)
     end
   end
 

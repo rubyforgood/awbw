@@ -1,7 +1,8 @@
-# Workshop and organization links shared by the story and story idea decorators.
+# Workshop links, plus the organization link, shared by the story and story idea decorators.
 # Each link shows only when the viewer may open its target; otherwise its name is plain text.
 module StoryReferenceLinks
   extend ActiveSupport::Concern
+  include ::OrganizationLinkable
 
   def workshop_links(link_class: "hover:underline")
     parts = workshop_references.map { |reference| workshop_reference_link(reference, link_class) }.compact
@@ -10,12 +11,6 @@ module StoryReferenceLinks
 
   def workshop_reference_count
     workshop_references.size
-  end
-
-  def organization_link(link_class: "hover:underline")
-    return if organization.nil?
-    return organization.name unless h.allowed_to?(:show?, organization)
-    h.link_to(organization.name, h.organization_path(organization), class: link_class, data: { turbo_frame: "_top" })
   end
 
   private

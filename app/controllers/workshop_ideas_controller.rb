@@ -1,23 +1,32 @@
 class WorkshopIdeasController < ApplicationController
+  SORTABLE_COLUMNS = %w[title timeframe author windows_type organization updated_at created_at promoted].freeze
+
+  include TagAssignable
   before_action :set_workshop_idea, only: [ :show, :edit, :update, :destroy ]
 
   def index
     authorize!
     per_page = params[:number_of_items_per_page].presence || 25
-    base_scope = authorized_scope(WorkshopIdea.with_author_credit.includes(:workshops, :organization))
+    base_scope = authorized_scope(WorkshopIdea.with_author_credit.includes(:workshops, :organization, :windows_type))
     filtered = base_scope.search(params.slice(:title, :author_name))
     filtered = filtered.created_by_person(params[:created_by_person_id]) if params[:created_by_person_id].present?
     # Ideas carry an organization directly or credit through the org's active facilitators.
     if params[:organization_id].present?
       organization = Organization.find_by(id: params[:organization_id])
-      filtered = organization ? filtered.merge(organization.affiliated_workshop_ideas) : filtered.none
+      filtered = organization ? filtered.where(id: organization.affiliated_workshop_ideas.select(:id)) : filtered.none
     end
-    @workshop_ideas_count = filtered.size
-    @workshop_ideas = filtered.paginate(page: params[:page], per_page: per_page).decorate
+    @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : "created_at"
+    @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
+    @workshop_ideas = apply_sort(filtered, @sort, @sort_direction).paginate(page: params[:page], per_page: per_page).decorate
+    total = base_scope.count
+    matching = filtered.count
+    @workshop_ideas_count = matching == total ? total : "#{matching}/#{total}"
+    @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
   end
 
   def show
     authorize! @workshop_idea
+    @workshop_idea = @workshop_idea.decorate
   end
 
   def new
@@ -33,7 +42,7 @@ class WorkshopIdeasController < ApplicationController
     @workshop_idea.author ||= current_user.person
     authorize! @workshop_idea
 
-    if @workshop_idea.save
+    if save_with_tags
       NotificationServices::NotifyAuthors.call(record: @workshop_idea, kind: :idea_submitted)
       NotificationServices::CreateNotification.call(
         noticeable: @workshop_idea,
@@ -52,11 +61,6 @@ class WorkshopIdeasController < ApplicationController
       set_form_variables
       render :new, status: :unprocessable_content
     end
-  rescue ActiveRecord::RecordNotUnique => e
-    Rails.logger.error "WorkshopIdea create failed: #{e.class} - #{e.message}"
-    @workshop_idea.errors.add(:base, "could not be saved due to a conflict. Please try again.")
-    set_form_variables
-    render :new, status: :unprocessable_content
   end
 
   def edit
@@ -64,48 +68,87 @@ class WorkshopIdeasController < ApplicationController
     set_form_variables
   end
 
-
   def update
     authorize! @workshop_idea
-    if @workshop_idea.update(workshop_idea_params)
+    @workshop_idea.assign_attributes(workshop_idea_params)
+
+    if save_with_tags
       redirect_to @workshop_idea, notice: "Workshop idea was successfully updated.", status: :see_other
     else
       set_form_variables
       render :edit, status: :unprocessable_content
     end
-  rescue ActiveRecord::RecordNotUnique => e
-    Rails.logger.error "WorkshopIdea update failed: #{e.class} - #{e.message}"
-    @workshop_idea.errors.add(:base, "could not be saved due to a conflict. Please try again.")
-    set_form_variables
-    render :edit, status: :unprocessable_content
   end
 
   def destroy
     authorize! @workshop_idea
-    @workshop_idea.destroy!
-    redirect_to workshop_ideas_path, notice: "Workshop idea was successfully destroyed."
+    if @workshop_idea.destroy
+      redirect_to workshop_ideas_path, notice: "Workshop idea was successfully destroyed.", status: :see_other
+    else
+      redirect_to edit_workshop_idea_path(@workshop_idea), alert: @workshop_idea.errors.full_messages.to_sentence, status: :see_other
+    end
   end
 
-  # Optional hooks for setting variables for forms or index
+  private
+
+  def save_with_tags
+    WorkshopIdea.transaction do
+      saved = @workshop_idea.save
+      # The form for a promoted idea has no tag fields, so its tags stay as they are.
+      assign_associations(@workshop_idea) if saved && params[:workshop_idea].key?(:category_ids)
+      saved
+    end
+  rescue ActiveRecord::RecordNotUnique => e
+    Rails.logger.error "WorkshopIdea save failed: #{e.class} - #{e.message}"
+    @workshop_idea.errors.add(:base, "could not be saved due to a conflict. Please try again.")
+    false
+  end
+
+  def apply_sort(scope, column, direction)
+    dir = direction.to_sym
+    sql_dir = dir == :asc ? "ASC" : "DESC"
+    case column
+    when "author"
+      scope.order_by_author(direction)
+    when "timeframe"
+      ideas = WorkshopIdea.arel_table
+      total_minutes = WorkshopIdea::TIME_COLUMNS.map { |time| ideas.coalesce(ideas[time], Arel::Nodes.build_quoted(0)) }.reduce(:+)
+      scope.reorder(total_minutes.public_send(dir))
+    when "windows_type"
+      scope.left_joins(:windows_type).reorder(WindowsType.arel_table[:short_name].public_send(dir))
+    when "organization"
+      scope.left_joins(:organization).reorder(Organization.arel_table[:name].public_send(dir))
+    when "promoted"
+      scope.reorder(Arel.sql("EXISTS (SELECT 1 FROM workshops WHERE workshops.workshop_idea_id = workshop_ideas.id) #{sql_dir}"))
+    else
+      scope.reorder(column => dir)
+    end
+  end
+
   def set_form_variables
-    @potential_series_workshops = authorized_scope(Workshop.published).includes(:windows_type).order(:title)
-    @sectors = Sector.published
+    @sectors = Sector.published.order(:name)
+    @selected_sector_ids = submitted_tag_ids(:workshop_idea, :sector_ids) || @workshop_idea.sector_ids
+    @selected_category_ids = submitted_tag_ids(:workshop_idea, :category_ids) || @workshop_idea.category_ids
     @windows_types = WindowsType.all
     @organizations = authorized_scope(Organization.all, as: :currently_affiliated).order(:name).includes(:windows_type)
-    @users = User.invited.includes(:person).references(:person).order(Arel.sql("LOWER(people.first_name), LOWER(people.last_name), LOWER(users.email), LOWER(people.email_2), LOWER(people.email)"))
-    @categories_grouped =
-      Category
-        .includes(:category_type)
-        .published
-        .order(:position, :name)
-        .group_by(&:category_type)
-        .select { |type, _| type.nil? || (type.published? && !type.story_specific? && !type.profile_specific?) }
-        .sort_by { |type, _| type&.name.to_s.downcase }
+    @categories_grouped = workshop_categories_grouped
     @workshop_idea.build_primary_asset if @workshop_idea.primary_asset.blank?
     @workshop_idea.gallery_assets.build
   end
 
-  private
+  # Submitters pick who the workshop is for; staff add the rest of the tags when reviewing.
+  def workshop_categories_grouped
+    grouped = Category
+      .includes(:category_type)
+      .published
+      .order(:position, :name)
+      .group_by(&:category_type)
+      .select { |type, _| type&.published? && !type.story_specific? && !type.profile_specific? }
+      .sort_by { |type, _| [ type.name == AgeGroupTaggable::AGE_RANGE_CATEGORY_TYPE ? 0 : 1, type.name.downcase ] }
+    return grouped if allowed_to?(:edit?, @workshop_idea)
+
+    grouped.select { |type, _| type.name == AgeGroupTaggable::AGE_RANGE_CATEGORY_TYPE }
+  end
 
   def set_workshop_idea
     @workshop_idea = WorkshopIdea.find(params[:id])
@@ -114,8 +157,8 @@ class WorkshopIdeasController < ApplicationController
   # Strong parameters
   def workshop_idea_params
     params.require(:workshop_idea).permit(
-      :title, :staff_notes, :author_credit_preference,
-      :created_by_id, :updated_by_id, :windows_type_id, :organization_id,
+      :title, :staff_notes, :author_id, :author_credit_preference, :permission_given,
+      :windows_type_id, :organization_id,
       :time_closing, :time_creation, :time_demonstration,
       :time_hours, :time_intro, :time_minutes,
       :time_opening, :time_opening_circle, :time_warm_up,
@@ -174,9 +217,8 @@ class WorkshopIdeasController < ApplicationController
       primary_asset_attributes: [ :id, :file, :_destroy ],
       gallery_assets_attributes: [ :id, :file, :_destroy ],
 
-      workshop_series_children_attributes: [ :id, :workshop_child_id, :workshop_parent_id, :theme_name,
-                                            :series_description, :series_description_spanish,
-                                            :position, :_destroy ],
+      comments_attributes: [ :id, :topic, :body, :flagged, :_destroy ],
+      notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES
     )
   end
 end

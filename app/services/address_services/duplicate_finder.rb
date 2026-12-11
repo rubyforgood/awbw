@@ -31,10 +31,14 @@ module AddressServices
       addressable = addresses.first.addressable
       return unless addressable
 
-      duplicate_sets = AddressDeduper.matching_sets(addresses).select { |set| set.size > 1 }
+      duplicate_sets = AddressDeduper.matching_sets(addresses, kept_apart: kept_apart).select { |set| set.size > 1 }
       return if duplicate_sets.empty?
 
       Group.new(addressable: addressable, duplicate_sets: duplicate_sets)
+    end
+
+    def kept_apart
+      @kept_apart ||= NotDuplicatePair.id_pairs_for(Address)
     end
   end
 end

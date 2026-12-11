@@ -42,6 +42,42 @@ RSpec.describe "/workshop_variations", type: :request do
              workshop: workshop)
     end
 
+    describe "emailing the idea's author once the variation is published" do
+      let(:author) { create(:person, email: "author@example.com") }
+      let(:promotion) { valid_attributes.merge(author_id: author.id, workshop_variation_idea_id: workshop_variation_idea.id) }
+      let(:notices) { Notification.where(noticeable: WorkshopVariation.last).pluck(:kind, :recipient_email) }
+
+      it "stays quiet until the variation is published, then emails the author and staff once" do
+        post workshop_variations_path, params: { workshop_variation: promotion }
+        variation = WorkshopVariation.last
+        expect(variation.notifications).to be_empty
+
+        %w[1 0 1].each do |published|
+          patch workshop_variation_path(variation), params: { workshop_variation: { published: published } }
+        end
+
+        expect(notices).to contain_exactly(
+          [ "workshop_variation_promoted", "author@example.com" ],
+          [ "workshop_variation_promoted_fyi", Setting.programs_email ]
+        )
+      end
+
+      it "emails when the variation is created already published, copying its attachments too" do
+        create(:gallery_asset, :with_file, owner: workshop_variation_idea)
+
+        post workshop_variations_path, params: { workshop_variation: promotion.merge(published: "1"), promote_idea_assets: "true" }
+
+        expect(notices.map(&:first)).to contain_exactly("workshop_variation_promoted", "workshop_variation_promoted_fyi")
+      end
+
+      it "sends nothing for a variation that didn't come from an idea" do
+        post workshop_variations_path, params: { workshop_variation: promotion.merge(workshop_variation_idea_id: "", published: "1") }
+
+        expect(WorkshopVariation.last).to be_published
+        expect(notices).to be_empty
+      end
+    end
+
     describe "GET /new with workshop_variation_idea_id" do
       it "renders successfully" do
         get new_workshop_variation_path(workshop_variation_idea_id: workshop_variation_idea.id)

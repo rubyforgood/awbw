@@ -17,8 +17,8 @@
         from a breakdown drill-in. Defaults to every registrant the roster holds.
       program_status_event: - the event the Program status column was judged at, so
         the header can name it. Omit on a cross-event list.
-      sort_link: - a sort_header_link for a paginated list; columns with a `sort:`
-        key sort on the server through it, the rest within the page. %>
+      sort_link: - a sort_header_link for a paginated list; every column then sorts
+        on the server through its `sort:` key (AttendeesSort). %>
 <% program_status_event = local_assigns[:program_status_event] %>
 <% show_event_column = local_assigns.fetch(:show_event_column, false) %>
 <% show_affiliation_status = local_assigns.fetch(:show_affiliation_status, false) %>
@@ -43,13 +43,13 @@
           <% columns = [
                { index: 0, align: "text-left", parts: [ { label: "First", key: "first", sort: "first" }, { label: "Last", key: "last", sort: "last" } ] },
                { index: 1, align: "text-left", parts: [ { label: "Primary sector", key: "sector", sort: "sector" }, { label: "Primary age group", key: "age", sort: "age" } ] },
-               { label: "Organization", index: 2, align: "text-left" },
-               { label: program_status_column_label(program_status_event), note: program_status_column_note(program_status_event), index: 3, align: "text-left" },
-               { label: "Location", index: 4, align: "text-left" },
-               { label: "Scholarship", index: 5, align: "text-center" },
-               { label: "CE", index: 6, align: "text-center" }
+               { label: "Organization", index: 2, sort: "organization", align: "text-left" },
+               { label: program_status_column_label(program_status_event), note: program_status_column_note(program_status_event), index: 3, sort: "program_status", align: "text-left" },
+               { label: "Location", index: 4, sort: "location", align: "text-left" },
+               { label: "Scholarship", index: 5, sort: "scholarship", align: "text-center" },
+               { label: "CE", index: 6, sort: "ce", align: "text-center" }
              ] %>
-          <% columns.insert(4, { label: "Affiliation status", index: 8, align: "text-left" }) if show_affiliation_status %>
+          <% columns.insert(4, { label: "Affiliation status", index: 8, sort: "affiliation_status", align: "text-left" }) if show_affiliation_status %>
           <% columns << { label: "Events attended", index: 7, sort: "events", align: "text-left" } if show_event_column %>
           <%# Single-event roster only, so it never coexists with the cross-event
               "Events attended" column — both are the row's last cell (index 7). %>

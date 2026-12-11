@@ -38,6 +38,26 @@ RSpec.describe EventRegistrationServices::BulkPayment do
     end
   end
 
+  describe "an identical resubmission" do
+    it "returns the saved submission without recording or emailing it again" do
+      first = described_class.call(event: event, form: form, form_params: base_form_params)
+
+      second = nil
+      expect { second = described_class.call(event: event, form: form, form_params: base_form_params) }
+        .to change(FormSubmission, :count).by(0)
+        .and change(Notification, :count).by(0)
+
+      expect(second.form_submission).to eq(first.form_submission)
+    end
+
+    it "records a second submission for a different number of attendees" do
+      described_class.call(event: event, form: form, form_params: base_form_params)
+
+      expect { described_class.call(event: event, form: form, form_params: base_form_params(field_id("number_of_attendees") => "4")) }
+        .to change(FormSubmission, :count).by(1)
+    end
+  end
+
   describe "matching the payer" do
     it "reuses an existing person whose email is stored as their secondary email" do
       existing = create(:person, first_name: "Pat", last_name: "Payer", email: "pat.work@example.com", email_2: "pat@example.com")

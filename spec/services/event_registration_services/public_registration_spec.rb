@@ -817,7 +817,7 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
 
     it "keeps a single event registration but appends a second form submission" do
       described_class.call(event: event, registration_form: form, form_params: params)
-      described_class.call(event: event, registration_form: form, form_params: params)
+      described_class.call(event: event, registration_form: form, form_params: params.merge(field_id("pronouns") => "they/them"))
 
       person = Person.find_by!(email: "rae@example.com")
       expect(event.event_registrations.where(registrant: person).count).to eq(1)
@@ -1219,6 +1219,38 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
         registration_form: form,
         form_params: base_form_params(first_name: "Jane", last_name: "Doe", email: "jane@example.com")
       )
+    end
+  end
+
+  describe "an identical resubmission" do
+    let(:params) { base_form_params(first_name: "Jane", last_name: "Doe", email: "jane@example.com") }
+
+    it "returns the saved registration and submission without recording or emailing them again" do
+      first = described_class.call(event: event, registration_form: form, form_params: params)
+
+      second = nil
+      expect { second = described_class.call(event: event, registration_form: form, form_params: params) }
+        .to change(FormSubmission, :count).by(0)
+        .and change(Notification, :count).by(0)
+
+      expect(second).to be_success
+      expect([ second.event_registration, second.form_submission ]).to eq([ first.event_registration, first.form_submission ])
+    end
+
+    it "treats a newly requested scholarship as a change" do
+      described_class.call(event: event, registration_form: form, form_params: params)
+
+      expect { described_class.call(event: event, registration_form: form, form_params: params, scholarship_requested: true) }
+        .to change(FormSubmission, :count).by(1)
+    end
+
+    it "re-registers a registration cancelled since the first submission" do
+      first = described_class.call(event: event, registration_form: form, form_params: params)
+      first.event_registration.update!(status: "cancelled")
+
+      described_class.call(event: event, registration_form: form, form_params: params)
+
+      expect(first.event_registration.reload.status).to eq("registered")
     end
   end
 

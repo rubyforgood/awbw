@@ -138,5 +138,30 @@ RSpec.describe PersonServices::DuplicateFinder do
 
       expect(finder.groups.map(&:records)).to eq([ [ b, c ] ])
     end
+
+    it "doesn't pair two people whose only link was someone marked apart from them" do
+      by_name = person(first_name: "Jane", last_name: "Doe", email: "jane@example.com")
+      linking = person(first_name: "Jane", last_name: "Doe", email: "shared@example.com")
+      by_email = person(first_name: "Omar", last_name: "Reyes", email: "omar@example.com", email_2: "shared@example.com")
+      expect(described_class.new.groups.first.records).to contain_exactly(by_name, linking, by_email)
+
+      NotDuplicatePair.mark!([ linking, by_name ])
+      NotDuplicatePair.mark!([ linking, by_email ])
+
+      expect(described_class.new.groups).to be_empty
+    end
+
+    it "reports only the reasons the people left in a group still share" do
+      a = person(first_name: "Jane", last_name: "Doe", email: "jane@example.com")
+      b = person(first_name: "Jane", last_name: "Doe", email: "shared@example.com")
+      odd = person(first_name: "Omar", last_name: "Reyes", email: "omar@example.com", email_2: "shared@example.com")
+      NotDuplicatePair.mark!([ odd, a ])
+      NotDuplicatePair.mark!([ odd, b ])
+
+      group = described_class.new.groups.first
+
+      expect(group.records).to contain_exactly(a, b)
+      expect(group.reasons).to eq([ "Same name" ])
+    end
   end
 end

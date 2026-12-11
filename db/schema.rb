@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -478,6 +478,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
     t.index ["created_by_id"], name: "index_event_attendance_time_entries_on_created_by_id"
     t.index ["event_registration_id", "signed_out_at"], name: "index_attendance_entries_on_registration_and_signed_out"
     t.index ["updated_by_id"], name: "index_event_attendance_time_entries_on_updated_by_id"
+  end
+
+  create_table "event_days", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.bigint "event_id", null: false
+    t.integer "day_number", null: false
+    t.datetime "starts_at", null: false
+    t.datetime "ends_at", null: false
+    t.integer "created_by_id"
+    t.integer "updated_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_event_days_on_created_by_id"
+    t.index ["event_id", "day_number"], name: "index_event_days_on_event_id_and_day_number", unique: true
+    t.index ["updated_by_id"], name: "index_event_days_on_updated_by_id"
   end
 
   create_table "event_forms", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
@@ -1395,6 +1409,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
     t.index ["organization_user_id"], name: "index_monthly_reports_on_organization_user_id"
   end
 
+  create_table "not_duplicate_pairs", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.string "record_type", null: false
+    t.bigint "first_record_id", null: false
+    t.bigint "second_record_id", null: false
+    t.integer "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_not_duplicate_pairs_on_created_by_id"
+    t.index ["record_type", "first_record_id", "second_record_id"], name: "index_not_duplicate_pairs_on_type_and_records", unique: true
+    t.index ["record_type", "second_record_id"], name: "index_not_duplicate_pairs_on_record_type_and_second_record_id"
+  end
+
   create_table "notifications", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.boolean "bulk", default: false, null: false
     t.string "channel", default: "autoemail", null: false
@@ -1428,6 +1454,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
     t.integer "sender_id"
     t.datetime "updated_at", precision: nil, null: false
     t.integer "updated_by_id"
+    t.boolean "hide_ce_deadlines", default: false, null: false
     t.index ["created_by_id"], name: "index_notifications_on_created_by_id"
     t.index ["kind"], name: "index_notifications_on_kind"
     t.index ["linked_callout_id"], name: "index_notifications_on_linked_callout_id"
@@ -2520,6 +2547,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
     t.text "warm_up_spanish"
     t.integer "windows_type_id", null: false
     t.integer "organization_id"
+    t.boolean "permission_given"
     t.index ["author_id"], name: "index_workshop_ideas_on_author_id"
     t.index ["created_by_id"], name: "index_workshop_ideas_on_created_by_id"
     t.index ["organization_id"], name: "index_workshop_ideas_on_organization_id"
@@ -2804,6 +2832,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
   add_foreign_key "discounts", "users", column: "created_by_id"
   add_foreign_key "discounts", "users", column: "updated_by_id"
   add_foreign_key "event_attendance_time_entries", "event_registrations"
+  add_foreign_key "event_days", "events"
+  add_foreign_key "event_days", "users", column: "created_by_id"
+  add_foreign_key "event_days", "users", column: "updated_by_id"
   add_foreign_key "event_forms", "events"
   add_foreign_key "event_forms", "forms"
   add_foreign_key "event_forms", "users", column: "created_by_id"
@@ -2881,6 +2912,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_151853) do
   add_foreign_key "memberships", "users", column: "updated_by_id"
   add_foreign_key "monthly_reports", "affiliations", column: "organization_user_id"
   add_foreign_key "monthly_reports", "organizations"
+  add_foreign_key "not_duplicate_pairs", "users", column: "created_by_id"
   add_foreign_key "notifications", "notifications", column: "parent_notification_id"
   add_foreign_key "notifications", "notifications", column: "root_notification_id"
   add_foreign_key "notifications", "people"

@@ -1,0 +1,12 @@
+<%# Staff picker for who an idea credits. Locals: f. %>
+<% author = author_picker_person(f.object) %>
+<%= f.input :author_id,
+            as: :select,
+            label: (f.object.author ? link_to("Author", person_path(f.object.author), class: "hover:underline") : "Author"),
+            collection: author ? [[ author.remote_search_label[:label], author.id ]] : [],
+            include_blank: true,
+            selected: author&.id,
+            hint: "Credited author. Defaults to whoever submits the idea.",
+            label_html: { class: "block font-medium mb-1 text-gray-700" },
+            input_html: { data: { controller: "remote-select", remote_select_model_value: "person" } } %>
+<%= render "shared/author_credit_note", record: f.object %>

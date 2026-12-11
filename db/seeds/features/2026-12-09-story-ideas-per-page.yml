@@ -1,0 +1,8 @@
+name: "Choose how many story ideas show per page"
+area: stories
+display_status: admin_facing
+released_on: 2026-12-09
+action_path: "/story_ideas"
+summary: >-
+  Use the per page dropdown at the bottom right of the story ideas list to show more or
+  fewer ideas at once. Your search, filters and sort stay in place.

@@ -1,0 +1,11 @@
+name: "Preview a workshop idea's attachments when promoting it"
+area: content
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3198
+action_path: "/workshop_ideas"
+pro_tips:
+  - "Uncheck the box in the Images/attachments section to leave them behind."
+summary: >-
+  Promoting a workshop idea shows its attachments and copies them to the new workshop by
+  default. The first image becomes the workshop's main image.
