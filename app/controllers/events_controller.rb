@@ -508,6 +508,7 @@ class EventsController < ApplicationController
     @hide_event_card = params.key?(:hide_event_card) ? hide_event_card_param : @event.on_demand?
     # The ticket button shows by default — only hidden when the admin explicitly ticks it.
     @hide_ticket_button = hide_ticket_button_param
+    @hide_ce_deadlines = hide_ce_deadlines_param
     @callout_link = params[:callout_link].presence
     linked_callout, linked_resource = reminder_callout_link_param
     @callout_link_options = reminder_callout_link_options(@sample_registration)
@@ -515,7 +516,7 @@ class EventsController < ApplicationController
     if @sample_registration
       # Render in preview mode so the custom-message container is always present
       # in the markup for the live preview, even before any text is typed.
-      mail = EventMailer.event_registration_reminder(@sample_registration, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, linked_callout:, linked_resource:, preview: true)
+      mail = EventMailer.event_registration_reminder(@sample_registration, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, hide_ce_deadlines: @hide_ce_deadlines, linked_callout:, linked_resource:, preview: true)
       @reminder_preview_html = mail.html_part&.body&.decoded
     end
   end
@@ -532,6 +533,7 @@ class EventsController < ApplicationController
     @custom_subject = params[:custom_subject].to_s
     @hide_event_card = hide_event_card_param
     @hide_ticket_button = hide_ticket_button_param
+    @hide_ce_deadlines = hide_ce_deadlines_param
     @callout_link = params[:callout_link].presence
     linked_callout, linked_resource = reminder_callout_link_param
 
@@ -553,7 +555,7 @@ class EventsController < ApplicationController
       @callout_link_skipped = @event_registrations.reject { |reg| RegistrantCalloutLink.new(reg, linked_callout, resource: linked_resource).path }
     end
 
-    mail = EventMailer.event_registration_reminder(@event_registrations.first, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, linked_callout:, linked_resource:)
+    mail = EventMailer.event_registration_reminder(@event_registrations.first, custom_message: @custom_message, custom_subject: @custom_subject, hide_event_card: @hide_event_card, hide_ticket_button: @hide_ticket_button, hide_ce_deadlines: @hide_ce_deadlines, linked_callout:, linked_resource:)
     @reminder_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
@@ -592,6 +594,7 @@ class EventsController < ApplicationController
         custom_subject: custom_subject.presence,
         hide_event_card: hide_event_card,
         hide_ticket_button: hide_ticket_button,
+        hide_ce_deadlines: hide_ce_deadlines_param,
         linked_callout: linked_callout,
         linked_resource: linked_resource
       )
@@ -1170,6 +1173,10 @@ class EventsController < ApplicationController
     ActiveModel::Type::Boolean.new.cast(params[:hide_ticket_button]) || false
   end
 
+  def hide_ce_deadlines_param
+    ActiveModel::Type::Boolean.new.cast(params[:hide_ce_deadlines]) || false
+  end
+
   # The compose-page draft carried back to the picker when the admin bounces back
   # (no recipients picked), so nothing they composed is lost. Nil values drop out
   # of the URL.
@@ -1180,6 +1187,7 @@ class EventsController < ApplicationController
       custom_subject: params[:custom_subject].to_s,
       hide_event_card: (hide_event_card_param ? "1" : "0"),
       hide_ticket_button: (hide_ticket_button_param ? "1" : "0"),
+      hide_ce_deadlines: (hide_ce_deadlines_param ? "1" : "0"),
       callout_link: params[:callout_link].presence
     }
   end

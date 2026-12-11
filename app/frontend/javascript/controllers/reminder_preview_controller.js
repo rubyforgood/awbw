@@ -7,7 +7,7 @@ import { Controller } from "@hotwired/stimulus"
 // above the rendered email. The actual send re-sanitizes the message server-side,
 // so injecting the raw values here is only for the on-page preview.
 export default class extends Controller {
-  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect"]
+  static targets = ["input", "message", "subjectInput", "subjectPreview", "eventCard", "eventCardToggle", "cardStatus", "ticketButton", "ticketButtonToggle", "ticketStatus", "ceDeadlines", "ceDeadlinesToggle", "ceDeadlinesStatus", "calloutLink", "calloutLinkButton", "calloutLinkLabel", "calloutLinkSelect"]
 
   inputTargetConnected() {
     this.update()
@@ -39,6 +39,14 @@ export default class extends Controller {
 
   ticketButtonToggleTargetConnected() {
     this.syncTicketButton()
+  }
+
+  ceDeadlinesTargetConnected() {
+    this.syncCeDeadlines()
+  }
+
+  ceDeadlinesToggleTargetConnected() {
+    this.syncCeDeadlines()
   }
 
   calloutLinkTargetConnected() {
@@ -97,6 +105,22 @@ export default class extends Controller {
     if (!this.hasTicketButtonTarget || !this.hasTicketButtonToggleTarget) return
 
     this.ticketButtonTarget.style.display = this.ticketButtonToggleTarget.checked ? "none" : ""
+  }
+
+  toggleCeDeadlines() {
+    this.syncCeDeadlines()
+
+    if (!this.hasCeDeadlinesStatusTarget || !this.hasCeDeadlinesToggleTarget) return
+
+    this.ceDeadlinesStatusTarget.textContent = this.ceDeadlinesToggleTarget.checked
+      ? "CE deadlines box hidden from the email."
+      : "CE deadlines box shown in the email."
+  }
+
+  syncCeDeadlines() {
+    if (!this.hasCeDeadlinesTarget || !this.hasCeDeadlinesToggleTarget) return
+
+    this.ceDeadlinesTarget.style.display = this.ceDeadlinesToggleTarget.checked ? "none" : ""
   }
 
   // Swaps the preview's "Open …" button to the picked callout (label + the sample

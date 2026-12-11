@@ -152,6 +152,20 @@
                   reader never sees change. Announce it instead. %>
               <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="cardStatus"></p>
             </div>
+            <% if @event.ce_deadlines? %>
+              <div>
+                <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
+                  <%= check_box_tag :hide_ce_deadlines, "1", @hide_ce_deadlines,
+                        class: "rounded border-gray-300 text-blue-600 focus:ring-blue-500",
+                        data: { reminder_preview_target: "ceDeadlinesToggle", action: "reminder-preview#toggleCeDeadlines" } %>
+                  Hide the CE deadlines box
+                </label>
+                <p class="mt-1.5 ml-6 text-xs text-gray-400">
+                  Leaves out the box with the dates to request and pay for CE credit.
+                </p>
+                <p class="sr-only" role="status" aria-live="polite" data-reminder-preview-target="ceDeadlinesStatus"></p>
+              </div>
+            <% end %>
             <div>
               <label class="flex items-center gap-2 text-sm font-semibold text-gray-700">
                 <%= check_box_tag :hide_ticket_button, "1", @hide_ticket_button,

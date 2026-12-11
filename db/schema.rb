@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_115355) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -1453,6 +1453,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_115355) do
     t.integer "sender_id"
     t.datetime "updated_at", precision: nil, null: false
     t.integer "updated_by_id"
+    t.boolean "hide_ce_deadlines", default: false, null: false
     t.index ["created_by_id"], name: "index_notifications_on_created_by_id"
     t.index ["kind"], name: "index_notifications_on_kind"
     t.index ["linked_callout_id"], name: "index_notifications_on_linked_callout_id"

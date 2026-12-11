@@ -151,7 +151,7 @@ RSpec.describe "Events::BulkReminders", type: :request do
     it "redirects back to the picker when nothing is selected" do
       post confirm_reminder_event_path(event), params: { registration_ids: [] }
 
-      expect(response).to redirect_to(preview_reminder_event_path(event, custom_message: "", custom_subject: "", hide_event_card: "0", hide_ticket_button: "0"))
+      expect(response).to redirect_to(preview_reminder_event_path(event, custom_message: "", custom_subject: "", hide_event_card: "0", hide_ticket_button: "0", hide_ce_deadlines: "0"))
       expect(flash[:alert]).to be_present
     end
 
@@ -281,6 +281,61 @@ RSpec.describe "Events::BulkReminders", type: :request do
       reminder = ActionMailer::Base.deliveries.find { |m| m.to == [ jane.registrant.preferred_email ] }
       expect(reminder).to be_present
       expect(reminder.html_part.body.encoded).not_to include("View ticket")
+    end
+  end
+
+  describe "hiding the CE deadlines box" do
+    before { event.update!(ce_hours_offered: 6, ce_hours_request_deadline: Date.new(2026, 7, 1)) }
+
+    it "offers the checkbox when the event has CE deadlines" do
+      get preview_reminder_event_path(event)
+
+      checkbox = Nokogiri::HTML(response.body).at_css("#hide_ce_deadlines")
+      expect(checkbox).to be_present
+      expect(checkbox["checked"]).to be_nil
+    end
+
+    it "leaves the checkbox out when the event has no CE deadlines" do
+      event.update!(ce_hours_request_deadline: nil)
+
+      get preview_reminder_event_path(event)
+
+      expect(Nokogiri::HTML(response.body).at_css("#hide_ce_deadlines")).to be_nil
+    end
+
+    it "restores a carried-over choice in the checkbox and the live preview" do
+      get preview_reminder_event_path(event, hide_ce_deadlines: "1")
+
+      html = Nokogiri::HTML(response.body)
+      expect(html.at_css("#hide_ce_deadlines")["checked"]).to be_present
+      expect(html.at_css("#reminder-ce-deadlines")["style"]).to include("display: none")
+    end
+
+    it "notes the omission on the confirm page and carries the choice to the send" do
+      post confirm_reminder_event_path(event), params: { registration_ids: [ jane.id ], hide_ce_deadlines: "1" }
+
+      expect(response.body).to include("CE deadlines box hidden")
+      expect(response.body).not_to include("Request CE credit by")
+      expect(Nokogiri::HTML(response.body).at_css("input[name=hide_ce_deadlines]")["value"]).to eq("1")
+    end
+
+    it "hides the box in the delivered email when checked" do
+      perform_enqueued_jobs do
+        post send_reminder_event_path(event), params: { registration_ids: [ jane.id ], hide_ce_deadlines: "1" }
+      end
+
+      reminder = ActionMailer::Base.deliveries.find { |m| m.to == [ jane.registrant.preferred_email ] }
+      expect(reminder.html_part.body.encoded).not_to include("Request CE credit by")
+      expect(Notification.where(kind: "event_registration_reminder").map(&:hide_ce_deadlines)).to all(be(true))
+    end
+
+    it "keeps the box in the delivered email when left unchecked" do
+      perform_enqueued_jobs do
+        post send_reminder_event_path(event), params: { registration_ids: [ jane.id ] }
+      end
+
+      reminder = ActionMailer::Base.deliveries.find { |m| m.to == [ jane.registrant.preferred_email ] }
+      expect(reminder.html_part.body.encoded).to include("Request CE credit by")
     end
   end
 
