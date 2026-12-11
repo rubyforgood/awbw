@@ -81,6 +81,10 @@ class PersonPolicy < ApplicationPolicy
     admin? || (profiles_open? && owner?)
   end
 
+  def visibility?
+    edit?
+  end
+
   def edit_own_profile?
     profiles_open? && owner?
   end
