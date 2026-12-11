@@ -5,6 +5,12 @@
     <% if person.preferred_email.present? %>
       <p class="text-sm text-gray-600"><%= person.preferred_email %></p>
     <% end %>
+    <% if allowed_to?(:send_sign_in_instructions?, person) %>
+      <%= render "sign_in_instructions/button",
+                 person: person,
+                 class: "cursor-pointer text-sm text-gray-600 hover:underline",
+                 form_class: "inline" %>
+    <% end %>
     <p class="mt-1 text-xs text-gray-400">
       <span title="<%= person.updated_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Updated <%= person.updated_at.strftime("%b %-d, %Y") %></span>
       ·
@@ -94,13 +100,6 @@
 
     <% if person.user.present? %>
       <%= link_to "User", user_path(person.user), class: footer_link_class %>
-    <% end %>
-
-    <% if allowed_to?(:send_sign_in_instructions?, person) %>
-      <%= render "sign_in_instructions/button",
-                 person: person,
-                 class: "#{footer_link_class} text-sm",
-                 form_class: "inline" %>
     <% end %>
 
     <%= link_to "Activity", person_activity_path(person), class: footer_link_class %>
