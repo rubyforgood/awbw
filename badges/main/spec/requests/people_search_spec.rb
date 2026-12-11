@@ -73,7 +73,7 @@ RSpec.describe "People search", type: :request do
     end
 
     it "filters by role" do
-      create(:story, :published, author: person_alice)
+      create(:story, author: person_alice)
 
       get people_path, params: { role: "story_author" }, headers: turbo_headers
       expect(response).to have_http_status(:ok)

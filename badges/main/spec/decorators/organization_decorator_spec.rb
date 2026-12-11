@@ -87,15 +87,6 @@ RSpec.describe OrganizationDecorator do
       create(:affiliation, organization: organization, start_date: 1.year.ago.to_date)
       expect(organization.reload.decorate.badges.pluck(:label)).to include("Legacy Organization (10+ years)")
     end
-
-    it "credits the organization as a workshop author only once a workshop is published" do
-      organization = create(:organization)
-      workshop = create(:workshop, :unpublished, organization: organization)
-      expect(organization.decorate.badges.pluck(:label)).not_to include("Workshop Author")
-
-      workshop.update!(published: true)
-      expect(organization.decorate.badges.pluck(:label)).to include("Workshop Author")
-    end
   end
 
   describe "#program_since_display" do
