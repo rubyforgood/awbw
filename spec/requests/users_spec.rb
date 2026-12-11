@@ -255,14 +255,6 @@ RSpec.describe "/users", type: :request do
         expect(html.css("ol form[action^='#{send_invite_user_path(never_invited)}'] button").map(&:text)).to eq([ "Send email invite" ])
       end
 
-      it "offers Revoke all access on the timeline for an account with access" do
-        AccountRoles.grant!(user, :basic)
-
-        get user_url(user)
-
-        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to include("Revoke all access")
-      end
-
       it "offers Confirm or resend email under an unconfirmed step" do
         user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
 
@@ -281,12 +273,12 @@ RSpec.describe "/users", type: :request do
         expect(buttons).not_to include("Send reset password email")
       end
 
-      it "shows the account progress timeline" do
+      it "shows the account progress timeline with the last login" do
         user.update_columns(current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
 
         get user_url(user)
 
-        expect(response.body).to include("Account progress", "Current login", "Nov 20, 2026")
+        expect(response.body).to include("Account progress", "Last login Nov 20, 2026")
       end
 
       it "sends the Users link back to the filtered list at the row when opened from it" do

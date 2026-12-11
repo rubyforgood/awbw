@@ -51,7 +51,10 @@
   </div>
 
   <div class="mt-5 border-t border-gray-100 pt-4">
-    <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Account progress</h4>
+    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+      <h4 class="text-sm font-semibold text-gray-700 uppercase">Account progress</h4>
+      <span class="text-xs text-gray-500"><%= user.last_login_summary %></span>
+    </div>
     <%= render "users/account_milestones", account: user %>
   </div>
 

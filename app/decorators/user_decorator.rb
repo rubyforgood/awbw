@@ -58,9 +58,22 @@ class UserDecorator < ApplicationDecorator
     "Last logged in #{last_sign_in_at.strftime("%b %-d, %Y")}"
   end
 
+  ACTIVE_ACCESS_ROLES = %w[basic member super_admin].freeze
+
+  def active_access_roles
+    roles.select { |role| role.ended_at.nil? && ACTIVE_ACCESS_ROLES.include?(role.role) }
+  end
+
+  def access_grant
+    @access_grant ||= active_access_roles.select(&:granted_at).min_by(&:granted_at)
+  end
+
   def access_granted_at
-    roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }
-         .map(&:granted_at).compact.min
+    access_grant&.granted_at
+  end
+
+  def access_granted_by
+    access_grant&.created_by
   end
 
   def access_label
@@ -73,9 +86,7 @@ class UserDecorator < ApplicationDecorator
 
   ACCOUNT_MILESTONES = [
     [ "Created", "Created", :created_at ],
-    [ "Access granted", "No access yet", :access_granted_at ],
-    [ "Confirmed", "Not confirmed yet", :confirmed_at ],
-    [ "Current login", "No logins yet", :latest_sign_in_at ]
+    [ "Confirmed", "Not confirmed yet", :confirmed_at ]
   ].freeze
 
   MILESTONE_TEXT_CLASSES = {
@@ -84,53 +95,69 @@ class UserDecorator < ApplicationDecorator
     locked: "text-red-700",
     inactive: "text-gray-500",
     admin_granted: "text-gray-700",
-    admin_revoked: "text-gray-500"
+    revoked: "text-gray-500"
   }.freeze
 
-  ADMIN_CHANGE_LABELS = { "auth.admin_granted" => "Made admin", "auth.admin_revoked" => "Admin removed" }.freeze
-
-  # A later step implies the earlier ones, except access: a confirmed account can
-  # still be waiting for an admin to grant basic access.
   def account_milestones
     dates = ACCOUNT_MILESTONES.map { |_, _, attribute| public_send(attribute) }
-    states = ACCOUNT_MILESTONES.each_with_index.map do |(_, _, attribute), index|
-      if attribute == :access_granted_at
-        if basic_revoked_at.present? && access_granted_at.nil?
-          :admin_revoked
-        elsif access_granted_at.present?
-          :reached
-        else
-          :pending
-        end
-      else
-        dates.drop(index).any?(&:present?) ? :reached : :pending
-      end
+    states = ACCOUNT_MILESTONES.each_with_index.map do |_, index|
+      dates.drop(index).any?(&:present?) ? :reached : :pending
     end
 
     ACCOUNT_MILESTONES.each_with_index.map do |(reached_label, pending_label, attribute), index|
       state = states[index]
-      label = state == :admin_revoked ? "Access revoked" : (state == :reached ? reached_label : pending_label)
-      date = state == :admin_revoked ? basic_revoked_at : dates[index]
-      detail = milestone_detail_for(state, index)
-      Milestone.new(label:, date: short_date(date), detail:, state:, key: attribute)
+      Milestone.new(
+        label: state == :reached ? reached_label : pending_label,
+        date: short_date(dates[index]),
+        detail: (milestone_detail(index) if state == :reached),
+        state:,
+        key: attribute
+      )
     end
   end
 
-  # Admin grants and removals slot in by date among the reached steps, ahead of a Locked or Inactive stop.
   def account_timeline
-    times = ACCOUNT_MILESTONES.map { |_, _, attribute| public_send(attribute) }
-    times[1] = basic_revoked_at if basic_revoked_at.present? && access_granted_at.nil?
-    steps = account_milestones.zip(times)
-    admin_changes.each do |event|
-      index = steps.index { |step, time| step.state == :pending || time&.after?(event.time) } || steps.size
-      steps.insert(index, [ admin_change_milestone(event), event.time ])
-    end
-    [ *steps.map(&:first), account_stop ].compact
+    [ *account_milestones, access_state_milestone, current_admin_milestone, account_stop ].compact
   end
 
-  def admin_changes
-    @admin_changes ||= Ahoy::Event.where(name: ADMIN_CHANGE_LABELS.keys, resource_type: "User", resource_id: id)
-      .includes(:user).order(:time).to_a
+  # The current access state only earns a step when it says something the Created
+  # step doesn't: access granted after the account existed, never granted, or revoked.
+  def access_state_milestone
+    if access_granted_at
+      return if created_at && access_granted_at <= created_at + 1.minute
+
+      Milestone.new(label: "Access granted", date: short_date(access_granted_at),
+                    detail: access_granted_by && "By #{access_granted_by.full_name}",
+                    state: :reached, key: :access_granted_at)
+    elsif basic_revoked_at
+      Milestone.new(label: "Access revoked", date: short_date(basic_revoked_at),
+                    detail: basic_revoked_by && "By #{basic_revoked_by.full_name}",
+                    state: :revoked, key: :access_granted_at)
+    else
+      Milestone.new(label: "No access yet", date: nil, detail: nil, state: :pending, key: :access_granted_at)
+    end
+  end
+
+  def current_admin_milestone
+    return unless super_user? || has_role?(:super_admin)
+
+    role = roles.detect { |candidate| candidate.ended_at.nil? && candidate.role == "super_admin" }
+    if role&.granted_at
+      Milestone.new(label: "Super admin", date: short_date(role.granted_at),
+                    detail: role.created_by && "By #{role.created_by.full_name}", state: :admin_granted)
+    else
+      event = admin_granted_event
+      detail = "By #{event.user.full_name}" if event&.user
+      detail ||= "Date not recorded" if event.nil?
+      Milestone.new(label: "Super admin", date: event && short_date(event.time), detail:, state: :admin_granted)
+    end
+  end
+
+  def last_login_summary
+    return "Never logged in" if latest_sign_in_at.nil?
+
+    label = "Last login #{short_date(latest_sign_in_at)}"
+    sign_in_count.positive? ? "#{label} · #{h.pluralize(sign_in_count, "login")}" : label
   end
 
   def locked_by_failed_logins?
@@ -229,22 +256,7 @@ class UserDecorator < ApplicationDecorator
   def milestone_detail(index)
     case ACCOUNT_MILESTONES[index].last
     when :created_at then created_by && "By #{created_by.full_name}"
-    when :latest_sign_in_at then h.pluralize(sign_in_count, "login") if sign_in_count.positive?
     end
-  end
-
-  def milestone_detail_for(state, index)
-    if state == :admin_revoked
-      basic_revoked_by && "By #{basic_revoked_by.full_name}"
-    elsif state == :reached
-      milestone_detail(index)
-    end
-  end
-
-  def admin_change_milestone(event)
-    state = event.name == "auth.admin_granted" ? :admin_granted : :admin_revoked
-    Milestone.new(label: ADMIN_CHANGE_LABELS.fetch(event.name), date: short_date(event.time),
-                  detail: event.user && "By #{event.user.full_name}", state:)
   end
 
   def lock_reason

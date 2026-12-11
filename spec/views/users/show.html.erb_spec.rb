@@ -13,7 +13,7 @@ RSpec.describe "users/show", type: :view do
   end
 
   before do
-    assign(:user, user)
+    assign(:user, user.decorate)
     assign(:account_events, Ahoy::Event.none.paginate(page: 1))
     assign(:comments, user.comments.none.paginate(page: 1))
   end
@@ -44,9 +44,9 @@ RSpec.describe "users/show", type: :view do
       expect(rendered).not_to include("Account status")
     end
 
-    it "puts the login count under the current login on the timeline" do
-      expect(rendered).to include("Current login", user.current_sign_in_at.strftime("%b %-d, %Y"), "3 logins")
-      expect(rendered).not_to include("Sign-in count")
+    it "puts the last login and login count in the progress heading" do
+      expect(rendered).to include("Last login #{user.current_sign_in_at.strftime("%b %-d, %Y")}", "3 logins")
+      expect(rendered).not_to include("Current login", "Sign-in count")
     end
   end
 
@@ -60,7 +60,7 @@ RSpec.describe "users/show", type: :view do
     end
 
     before do
-      assign(:user, unconfirmed_user)
+      assign(:user, unconfirmed_user.decorate)
       assign(:account_events, Ahoy::Event.none.paginate(page: 1))
       assign(:comments, unconfirmed_user.comments.none.paginate(page: 1))
       allow(view).to receive(:current_user).and_return(admin)
@@ -78,7 +78,7 @@ RSpec.describe "users/show", type: :view do
 
     before do
       AccountRoles.grant!(user, :basic)
-      assign(:user, user)
+      assign(:user, user.decorate)
       allow(view).to receive(:current_user).and_return(admin)
       allow(view).to receive(:allowed_to?).and_return(true)
       render
@@ -94,7 +94,7 @@ RSpec.describe "users/show", type: :view do
     let(:user) { create(:user, :no_basic) }
 
     before do
-      assign(:user, user)
+      assign(:user, user.decorate)
       allow(view).to receive(:current_user).and_return(admin)
       allow(view).to receive(:allowed_to?).and_return(true)
       render
