@@ -6,7 +6,7 @@ pr_number: 3200
 action_path: "/organizations"
 summary: >-
   Click the snapshot icon on an organization's card, profile or edit page to see its
-  program status, facilitators, sectors, age groups and primary contact in a pop-up,
+  program status, facilitators, active memberships, sectors, age groups and primary contact in a pop-up,
   without leaving the page.
 pro_tips:
   - "The facilitator counts show how many are 2-day trained, on-demand trained, or have no training on file."

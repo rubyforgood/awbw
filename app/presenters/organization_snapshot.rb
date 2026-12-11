@@ -27,6 +27,11 @@ class OrganizationSnapshot
     (facilitator_ids - trained_facilitator_ids(on_demand: false) - trained_facilitator_ids(on_demand: true)).size
   end
 
+  # Active and ending carry the membership directory's meanings: both cover today, ending has renewal off.
+  def active_membership_count = @active_membership_count ||= memberships.active.count
+
+  def ending_membership_count = @ending_membership_count ||= memberships.ending.count
+
   # Spots count everyone who trained through this organization, including people who have since left.
   def live_trainee_count
     @live_trainee_count ||= linked_registrations("live").attended.distinct.count(:registrant_id)
@@ -50,6 +55,10 @@ class OrganizationSnapshot
   end
 
   private
+
+  def memberships
+    Membership.where(person_id: organization.affiliations.active.select(:person_id))
+  end
 
   def facilitator_ids
     @facilitator_ids ||= organization.active_facilitators.map(&:id)

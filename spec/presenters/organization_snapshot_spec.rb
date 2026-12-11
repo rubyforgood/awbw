@@ -87,6 +87,28 @@ RSpec.describe OrganizationSnapshot do
     end
   end
 
+  describe "membership counts" do
+    it "counts the current people's active and ending memberships, once per membership" do
+      member = facilitator
+      create(:affiliation, person: member, organization:, title: "Director", start_date: 1.year.ago)
+      create(:membership, person: member)
+      create(:membership, :renewal_off, person: facilitator)
+      create(:membership, person: facilitator, start_date: 2.years.ago.to_date)
+      create(:membership, person: facilitator, start_date: 1.month.from_now.to_date)
+
+      expect(snapshot.active_membership_count).to eq(1)
+      expect(snapshot.ending_membership_count).to eq(1)
+    end
+
+    it "leaves out people who have left the organization" do
+      former = create(:person)
+      create(:affiliation, :facilitator, person: former, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
+      create(:membership, person: former)
+
+      expect(snapshot.active_membership_count).to eq(0)
+    end
+  end
+
   describe "#primary_contacts" do
     it "lists people on active primary-contact affiliations once" do
       contact = create(:person)
