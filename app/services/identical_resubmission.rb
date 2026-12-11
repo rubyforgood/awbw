@@ -16,14 +16,12 @@ class IdenticalResubmission
     latest if latest&.metadata&.[](DIGEST_KEY) == digest
   end
 
-  # An upload compares by name and size: a resubmit sends the same file again.
   def self.normalize(value)
     case value
     when Hash then value.to_h { |key, nested| [ key.to_s, normalize(nested) ] }.sort.to_h
     when Array then value.map { |nested| normalize(nested) }
     when String then value.strip
-    else
-      value.respond_to?(:original_filename) ? [ value.original_filename, value.size ] : value
+    else value
     end
   end
   private_class_method :normalize

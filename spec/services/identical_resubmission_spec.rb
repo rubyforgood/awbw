@@ -13,12 +13,6 @@ RSpec.describe IdenticalResubmission do
     it "changes when an answer changes" do
       expect(described_class.digest({ "1" => "Sam" })).not_to eq(described_class.digest({ "1" => "Sammy" }))
     end
-
-    it "compares uploads by file name and size" do
-      upload = -> { Rack::Test::UploadedFile.new(StringIO.new("hello"), "text/plain", original_filename: "note.txt") }
-
-      expect(described_class.digest({ "1" => upload.call })).to eq(described_class.digest({ "1" => upload.call }))
-    end
   end
 
   describe ".find" do
