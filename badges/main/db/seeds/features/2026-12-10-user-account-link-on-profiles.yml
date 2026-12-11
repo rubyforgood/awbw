@@ -1,0 +1,8 @@
+name: "Open a person's user account from their profile"
+area: people
+display_status: admin_facing
+released_on: 2026-12-10
+action_path: "/people"
+summary: >-
+  A person's profile now has a "User account" link at the top, so you can go straight
+  to their login details without opening the edit page first.
