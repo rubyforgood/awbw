@@ -1,0 +1,12 @@
+name: "One button on the email change page"
+area: communications
+display_status: admin_facing
+released_on: 2026-12-11
+pr_number: 3204
+action_path: "/users"
+summary: >-
+  After you change someone's login email, the "Send confirmation email" checkbox
+  decides whether they're emailed, and Continue is the only button. The Skip
+  button is gone.
+pro_tips:
+  - "Not ready to email them? Uncheck the box. The change stays pending, and you can send it later with \"Confirm or resend email\" on their user page."

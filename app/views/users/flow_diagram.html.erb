@@ -335,7 +335,7 @@ flowchart TD
     C["Interstitial page:<br/>'Email change saved'"]:::system
     D{"fa:fa-question Admin chooses to<br/>send confirmation<br/>email?"}:::decision
     E["fa:fa-envelope Confirmation email<br/>sent to new address"]:::system
-    F["fa:fa-triangle-exclamation Skip — no email sent<br/>Warning icon shown on<br/>users index and user show page"]:::admin
+    F["fa:fa-triangle-exclamation Box unchecked — no email sent<br/>Warning icon shown on<br/>users index and user show page"]:::admin
     G{"fa:fa-clock User clicks<br/>confirm link<br/>in email?"}:::decision
     H["fa:fa-circle-check New email becomes<br/>active, old email<br/>replaced"]:::success
     I["fa:fa-clock Link not clicked"]:::error
@@ -344,7 +344,7 @@ flowchart TD
 
     A --> B --> C --> D
     D -- "Yes" --> E --> G
-    D -- "No / Skip" --> F --> K
+    D -- "No" --> F --> K
     G -- "Yes" --> H
     G -- "No / too late" --> I --> J
     E --> K
