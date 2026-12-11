@@ -252,6 +252,34 @@ class NotificationMailerPreview < ActionMailer::Preview
     NotificationMailer.workshop_promoted_fyi(notification)
   end
 
+  def workshop_variation_promoted
+    variation = WorkshopVariation.where.not(workshop_variation_idea_id: nil).first || WorkshopVariation.first
+    person = variation&.author || variation&.created_by&.person
+    notification = find_valid_notification("workshop_variation_promoted") ||
+      Notification.create!(
+        noticeable: variation,
+        notification_type: 0,
+        kind: "workshop_variation_promoted",
+        person: person,
+        recipient_role: "person",
+        recipient_email: person&.preferred_email || "preview@example.com"
+      )
+    NotificationMailer.workshop_variation_promoted(notification)
+  end
+
+  def workshop_variation_promoted_fyi
+    variation = WorkshopVariation.where.not(workshop_variation_idea_id: nil).first || WorkshopVariation.first
+    notification = find_valid_notification("workshop_variation_promoted_fyi") ||
+      Notification.create!(
+        noticeable: variation,
+        notification_type: 0,
+        kind: "workshop_variation_promoted_fyi",
+        recipient_role: "admin",
+        recipient_email: programs_email
+      )
+    NotificationMailer.workshop_variation_promoted_fyi(notification)
+  end
+
   def account_email_changed
     user = User.first
     NotificationMailer.account_email_changed(Notification.new(noticeable: user, kind: "account_email_changed", recipient_email: user.email))

@@ -1,0 +1,20 @@
+Your workshop variation idea has been published
+
+Hello <%= @recipient_name %>,
+
+We are happy to share that your workshop variation idea is now published in the AWBW Portal! You can check it out at the link below.
+
+Thank you for sharing your idea with us and helping other facilitators bring the healing power of art to their communities!
+
+<%= @workshop_variation.title %>
+<% if @workshop_variation.workshop.present? %>
+A variation of <%= @workshop_variation.workshop.title %>
+<% end %>
+
+<% if @workshop_variation.published? %>
+View variation:
+<%= workshop_variation_url(@workshop_variation) %>
+<% end %>
+
+--
+This is an automated message from AWBW.

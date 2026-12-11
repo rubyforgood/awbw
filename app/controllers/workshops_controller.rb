@@ -137,18 +137,8 @@ class WorkshopsController < ApplicationController
 
   private
 
-  # Workshops written in-house send nothing; only one that came from an idea has a submitter waiting to hear.
   def notify_idea_published
-    return unless @workshop.workshop_idea
-    return if @workshop.notifications.exists?(kind: %w[workshop_promoted workshop_promoted_fyi])
-
-    NotificationServices::NotifyAuthors.call(record: @workshop, kind: :workshop_promoted)
-    NotificationServices::CreateNotification.call(
-      noticeable: @workshop,
-      kind: :workshop_promoted_fyi,
-      recipient_role: :admin,
-      recipient_email: Setting.programs_email,
-      notification_type: 0)
+    NotificationServices::NotifyIdeaPublished.call(record: @workshop, idea: @workshop.workshop_idea, kind: :workshop_promoted)
   end
 
   def set_show

@@ -45,6 +45,8 @@ class Notification < ApplicationRecord
     story_shared_with_funder
     workshop_promoted
     workshop_promoted_fyi
+    workshop_variation_promoted
+    workshop_variation_promoted_fyi
     workshop_log_submitted
     workshop_log_submitted_fyi
 

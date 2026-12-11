@@ -456,6 +456,7 @@ The services that change a membership or invoice return a `Result` (`success?`, 
 
 - `NotificationServices::CreateNotification` — Notification creation
 - `NotificationServices::NotifyAuthors` — Notifies a record's credited author and co-author (story, workshop, and workshop variation ideas; stories)
+- `NotificationServices::NotifyIdeaPublished` — Emails the author and sends staff an FYI, once, when a workshop or workshop variation that came from an idea is published
 - `NotificationServices::PersistDeliveredEmail` — Email delivery tracking
 
 ### User Management
