@@ -16,10 +16,6 @@ class DeviseMailer < Devise::Mailer
   def confirmation_instructions(record, token, opts = {})
     # Preview requests render the body only; the after_actions above are skipped.
     @preview = opts.delete(:preview) { false }
-    # The confirmation sender arrives as a plain id in opts (GlobalID-safe for
-    # async delivery); pull it out before super so Devise doesn't fold it into
-    # the headers.
-    @confirmation_sender_id = opts.delete(:sender_id)
     @record = record
     @token  = token
     @user = record
@@ -68,24 +64,15 @@ class DeviseMailer < Devise::Mailer
     return unless @mail && @record
 
     kind = notification_kind_for_devise_action[action_name]
-
-    # For email changes (reconfirmation), use account_email_change_requested instead
-    if action_name == "confirmation_instructions" && @record.try(:pending_reconfirmation?)
-      kind = "account_email_change_requested"
-    end
-
     return unless kind # don’t create fyi emails for Devise mailers you don’t care about
-
-    recipient_email = (kind == "account_email_change_requested") ? @record.unconfirmed_email : @record.email
 
     notification = NotificationServices::CreateNotification.call(
       noticeable: @record,
       person: @record.try(:person),
       recipient_role: :person,
-      recipient_email: recipient_email,
+      recipient_email: @record.email,
       kind: kind,
       notification_type: 1,
-      sender: confirmation_sender, # the staff member who triggered it, when one did
       deliver: false # Devise already sent the email, so no need to deliver via the job
     )
 
@@ -106,31 +93,14 @@ class DeviseMailer < Devise::Mailer
       "unlock_instructions" => "auth.unlock_email_sent"
     }[action_name]
 
-    # For email changes (reconfirmation), use a specific event name
-    if action_name == "confirmation_instructions" && @record.try(:pending_reconfirmation?)
-      event_name = "auth.email_change_requested_email_sent"
-    end
-
     return unless event_name
 
     properties = { record_id: @record.id, record_type: "User" }
 
-    if event_name == "auth.email_change_requested_email_sent"
-      properties[:changes] = { email: { after: @record.unconfirmed_email } }
-    end
-
     Analytics::AhoyTracker.track_auth_event(
       event_name,
       properties,
-      user: confirmation_sender || Current.user
+      user: Current.user
     )
-  end
-
-  # The staff member who triggered this confirmation, resolved from the id passed
-  # through the mailer opts. Memoized so create_notification_record and
-  # track_devise_email_event share one lookup.
-  def confirmation_sender
-    return @confirmation_sender if defined?(@confirmation_sender)
-    @confirmation_sender = @confirmation_sender_id ? User.find_by(id: @confirmation_sender_id) : nil
   end
 end
