@@ -17,8 +17,7 @@ class UsersController < ApplicationController
       '$.updated_at', '$.updated_by_id')) = 0
   SQL
 
-  before_action :set_user, only: [ :show, :edit, :update, :destroy,
-                                   :toggle_lock_status, :confirm_email ]
+  before_action :set_user, only: [ :show, :edit, :update, :destroy, :confirm_email ]
 
   def index
     authorize!
@@ -189,31 +188,6 @@ class UsersController < ApplicationController
           )
         end
       end
-    end
-  end
-
-  # ---------------------------------------------------------
-  # LOCK / UNLOCK
-  # ---------------------------------------------------------
-
-  def toggle_lock_status
-    authorize! @user, to: :toggle_lock_status?
-
-    if @user.locked_at.present?
-      # Unlock the user
-      @user.update(locked_at: nil, failed_attempts: 0)
-      message = "User has been unlocked."
-    else
-      # Lock the user
-      @user.update(locked_at: Time.current)
-      message = "User has been locked."
-    end
-
-    return redirect_to(user_path(@user), notice: message, status: :see_other) if params[:return_to] == "user"
-
-    respond_to do |format|
-      format.turbo_stream { flash.now[:notice] = message }
-      format.html { redirect_to user_path(@user), notice: message }
     end
   end
 

@@ -16,9 +16,6 @@ RSpec.describe DeviseMailer, type: :mailer do
         described_class.confirmation_instructions(user, token).deliver_now
       end
     end
-
-    # unlock_instructions not tested here — app uses unlock_strategy: :none
-    # so user_unlock_url route doesn't exist and the view can't render
   end
 
   describe "#confirmation_instructions" do
@@ -89,8 +86,5 @@ RSpec.describe DeviseMailer, type: :mailer do
         described_class.confirmation_instructions(user, token).deliver_now
       end
     end
-
-    # unlock_instructions not tested here — app uses unlock_strategy: :none
-    # so user_unlock_url route doesn't exist and the view can't render
   end
 end

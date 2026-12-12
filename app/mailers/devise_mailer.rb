@@ -29,13 +29,6 @@ class DeviseMailer < Devise::Mailer
     @mail = super
   end
 
-  def unlock_instructions(record, token, opts = {})
-    @record = record
-    @token  = token
-    opts[:subject] = "AWBW Portal: Unlock instructions for #{record.full_name}"
-    @mail   = super
-  end
-
   def default_url_options
     Rails.application.config.action_mailer.default_url_options
   end
@@ -54,8 +47,7 @@ class DeviseMailer < Devise::Mailer
 
   def notification_kind_for_devise_action
     {
-      "confirmation_instructions"   => "account_confirmation",
-      "unlock_instructions"         => "account_unlock"
+      "confirmation_instructions" => "account_confirmation"
     }
   end
 
@@ -89,8 +81,7 @@ class DeviseMailer < Devise::Mailer
     return unless @record.is_a?(User)
 
     event_name = {
-      "confirmation_instructions" => "auth.confirmation_email_sent",
-      "unlock_instructions" => "auth.unlock_email_sent"
+      "confirmation_instructions" => "auth.confirmation_email_sent"
     }[action_name]
 
     return unless event_name

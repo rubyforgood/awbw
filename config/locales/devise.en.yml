@@ -21,8 +21,6 @@ en:
         subject: "AWBW portal: Welcome instructions"
       reset_password_instructions:
         subject: "AWBW portal: Password reset request"
-      unlock_instructions:
-        subject: "AWBW portal: Unlock instructions"
     omniauth_callbacks:
       failure: "Could not authenticate you from %{kind} because \"%{reason}\"."
       success: "Successfully authenticated from %{kind} account."
@@ -46,10 +44,6 @@ en:
       signed_in: "Signed in successfully."
       signed_out: "Signed out successfully."
       already_signed_out: "Signed out successfully."
-    unlocks:
-      send_instructions: "You will receive an email with instructions for how to unlock your account in a few minutes."
-      send_paranoid_instructions: "If your account exists, you will receive an email with instructions for how to unlock it in a few minutes."
-      unlocked: "Your account has been unlocked successfully. Please sign in to continue."
   errors:
     messages:
       already_confirmed: "was already confirmed, please try signing in"

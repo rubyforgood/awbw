@@ -18,8 +18,7 @@ Rails.application.routes.draw do
   end
   devise_for :users,
              controllers: { registrations: "registrations",
-                            confirmations: "confirmations",
-                            unlocks: "unlocks" }
+                            confirmations: "confirmations" }
   devise_scope :user do
     get "/confirm/:confirmation_token", to: "confirmations#show", as: :confirm
   end
@@ -42,7 +41,6 @@ Rails.application.routes.draw do
       patch :dedupe_update_keep
     end
     member do
-      post :toggle_lock_status
       post :confirm_email
     end
     resources :comments, only: [ :create, :update ]
