@@ -107,7 +107,7 @@ RSpec.describe Membership::LaunchSeed do
       expect(result.created_count).to eq(0)
       expect(result.skipped_no_access).to eq(
         "no user account" => 1,
-        "not invited" => 1,
+        "no basic access" => 1,
         "locked" => 1,
         "inactive" => 1
       )
