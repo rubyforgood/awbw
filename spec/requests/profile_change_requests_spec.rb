@@ -128,6 +128,16 @@ RSpec.describe "Profile change requests", type: :request do
       expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil, unconfirmed_email: nil)
     end
 
+    it "sends the approval notice to the new email for a self-submitted change" do
+      request = create(:profile_change_request, :primary_email, person: person, requested_by: person.user,
+                       requested_value: "changed@example.com")
+
+      post approve_profile_change_request_path(request)
+
+      notification = Notification.where(kind: "profile_change_reviewed", noticeable: request).last
+      expect(notification.recipient_email).to eq("changed@example.com")
+    end
+
     it "keeps the reviewer note when approving" do
       request = create(:profile_change_request, :secondary_email, person: person, requested_value: "second@example.com")
 
@@ -227,12 +237,15 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include(owner_user.full_name)
     end
 
-    it "says a staff-filed request's review email goes to the admin only" do
-      create(:profile_change_request, :primary_email, person: person, requested_by: admin)
+    it "previews the new address for a staff-filed primary email request" do
+      create(:profile_change_request, :primary_email, person: person, requested_by: admin,
+                                                     requested_value: "new@example.com")
 
       get profile_change_requests_path(status: "pending"), headers: { "Turbo-Frame" => "profile_change_requests_results" }
 
-      expect(response.body).to include("An email will be sent to admin only")
+      expect(response.body).to include("An email will be sent")
+      expect(response.body).to include("new@example.com")
+      expect(response.body).not_to include("admin only")
     end
 
     it "filters the queue to staff-filed or self-submitted requests" do

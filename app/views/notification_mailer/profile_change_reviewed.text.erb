@@ -5,9 +5,9 @@ Update on your change request
 Thank you for helping us keep your information up to date!
 
 We've <%= @request.review_outcome %> your request to <%= @request.requested_change %>.
-<% if !@request.declined? && @request.field == "primary_email" -%>
+<% if @request.review_outcome == "approved" && @request.field == "primary_email" -%>
 
-Check your inbox at <%= @request.requested_value %> for a confirmation link to finish the change.
+Your login email is now <%= @request.requested_value %>. Sign in from that address to confirm it — use the sign-in page to request a link if needed.
 <% end -%>
 <% if @request.reviewer_note.present? -%>
 
