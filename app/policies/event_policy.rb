@@ -48,7 +48,7 @@ class EventPolicy < ApplicationPolicy
   # report past what the viewer is allowed to see.
   relation_scope(:reportable) do |relation|
     next relation if admin?
-    next relation.none unless authenticated?
+    next relation.none unless basic?
     relation.where(created_by_id: user.id)
   end
 
@@ -71,7 +71,7 @@ class EventPolicy < ApplicationPolicy
   end
 
   def register?
-    authenticated? && record.published?
+    (admin? || member?) && record.published?
   end
 
   def edit?
@@ -239,11 +239,11 @@ class EventPolicy < ApplicationPolicy
   def visible_to_viewer?
     return false if record.ended? && !record.published?
 
-    record.publicly_visible? || (authenticated? && record.published?)
+    record.publicly_visible? || (member? && record.published?)
   end
 
   def owner?
-    return false unless authenticated?
+    return false unless basic?
     return false unless record.is_a?(Event)
     record.created_by == user
   end
@@ -252,7 +252,7 @@ class EventPolicy < ApplicationPolicy
   # unfiltered report pages, so a user who owns no events doesn't land on a suite
   # of empty reports.
   def owns_events?
-    authenticated? && Event.exists?(created_by_id: user.id)
+    basic? && Event.exists?(created_by_id: user.id)
   end
 
   relation_scope do |relation|
@@ -260,7 +260,7 @@ class EventPolicy < ApplicationPolicy
 
     ended_cutoff = Event::CARD_ARCHIVE_AGE.ago
 
-    if authenticated?
+    if member?
       relation
         .joins(
           ActiveRecord::Base.sanitize_sql_array([

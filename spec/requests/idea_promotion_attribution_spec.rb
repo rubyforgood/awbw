@@ -3,7 +3,7 @@ require "rails_helper"
 # An idea belongs to whoever submitted it. The record promoted from it keeps that
 # author, while its creator is the staff member who did the promoting.
 RSpec.describe "Idea and promotion attribution", type: :request do
-  let(:submitter) { create(:user, :with_person) }
+  let(:submitter) { create(:user, :member, :with_person) }
   let(:admin) { create(:user, :with_person, super_user: true) }
   let(:windows_type) { create(:windows_type) }
   let(:organization) { create(:organization) }

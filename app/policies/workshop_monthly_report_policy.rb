@@ -1,6 +1,6 @@
 class WorkshopMonthlyReportPolicy < ApplicationPolicy
   def index?
-    authenticated?
+    admin? || member?
   end
 
   def show?
@@ -19,7 +19,7 @@ class WorkshopMonthlyReportPolicy < ApplicationPolicy
   private
 
   def affiliated_with?
-    return false unless authenticated?
+    return false unless basic?
     return false unless record.organization
     record.organization.affiliations.exists?(person_id: user.person_id)
   end

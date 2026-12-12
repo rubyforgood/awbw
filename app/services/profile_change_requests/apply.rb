@@ -209,11 +209,17 @@ module ProfileChangeRequests
       type_message = apply_email_type(:email_type)
       return Result.new(applied: true, message: type_message || "Email already matches; nothing to send.") unless changing_address
 
-      user.unconfirmed_email = requested
+      user.email = requested
+      user.confirmed_at = nil
+      user.unconfirmed_email = nil
+      user.skip_reconfirmation!
+      user.skip_confirmation_notification!
       user.email_type = @request.proposed_email_type if @request.proposed_email_type.present?
-      user.save(validate: false)
-      UserServices::ProcessEmailChange.call(user: user, send_confirmation: true, current_user: @reviewer)
-      Result.new(applied: true, message: [ "Confirmation email sent to #{requested}.", type_message ].compact.join(" "))
+      unless user.save
+        return Result.new(applied: false, message: user.errors.full_messages.to_sentence)
+      end
+
+      Result.new(applied: true, message: [ "Email changed to #{requested}.", type_message ].compact.join(" "))
     end
 
     def apply_secondary_email

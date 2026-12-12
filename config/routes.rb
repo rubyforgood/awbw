@@ -18,8 +18,7 @@ Rails.application.routes.draw do
   end
   devise_for :users,
              controllers: { registrations: "registrations",
-                            confirmations: "confirmations",
-                            unlocks: "unlocks" }
+                            confirmations: "confirmations" }
   devise_scope :user do
     get "/confirm/:confirmation_token", to: "confirmations#show", as: :confirm
   end
@@ -42,16 +41,10 @@ Rails.application.routes.draw do
       patch :dedupe_update_keep
     end
     member do
-      post :send_invite
-      post :revoke_access
-      post :toggle_lock_status
       post :confirm_email
-      get :confirm_email_change
-      post :process_email_change
-      get :confirm_email_manual
-      post :process_email_manual
     end
     resources :comments, only: [ :create, :update ]
+    resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
   end
 
   get "contact_us", to: "contact_us#index"
@@ -187,6 +180,8 @@ Rails.application.routes.draw do
       patch :update_attendance
       patch :toggle_post_survey
     end
+    resource :account, only: %i[create update], controller: "event_registrations/accounts"
+    resource :welcome, only: :create, controller: "event_registrations/welcomes"
     resources :comments, only: [ :create, :update ]
   end
   resources :topic_subscriptions, except: [ :show ] do
@@ -338,6 +333,7 @@ Rails.application.routes.draw do
     resources :memberships, only: [ :index, :new, :create ], controller: "people/memberships"
     resource :billing_portal, only: [ :create ], controller: "people/billing_portals"
     resource :snapshot, only: [ :show ], controller: "people/snapshots"
+    resource :sign_in_instructions, only: :create, module: :people
   end
   resources :comments_and_communications, only: [ :index, :show ] do
     collection do

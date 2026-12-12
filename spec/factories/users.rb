@@ -60,8 +60,25 @@ FactoryBot.define do
       locked_at { Time.current }
     end
 
-    trait :invited do
-      after(:create) { |user| AccountRoles.grant!(user, :basic) }
+    # A signed-in account is always basic (sign-in requires it), so every
+    # created user gets the account floor unless it opts out with :no_basic.
+    transient do
+      grant_basic { true }
+    end
+
+    after(:create) do |user, context|
+      next unless context.grant_basic
+
+      # Insert the role directly so test setup writes no auth.access_granted event.
+      user.roles.create!(role: "basic", granted_at: Time.current)
+    end
+
+    trait :no_basic do
+      grant_basic { false }
+    end
+
+    trait :member do
+      after(:create) { |user| AccountRoles.grant!(user, :member) }
     end
 
     trait :admin do

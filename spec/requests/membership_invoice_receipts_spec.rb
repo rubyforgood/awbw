@@ -19,7 +19,7 @@ RSpec.describe "Membership invoice receipts", type: :request do
   end
 
   it "does not show invoice details to the member" do
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     get receipt_membership_invoice_path(invoice)
 

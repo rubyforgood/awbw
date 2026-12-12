@@ -1,12 +1,22 @@
 <% content_for(:page_bg_class, "public") %>
 <% if @token_value.present? %>
   <%= render layout: "devise/auth_card", locals: { title: "Welcome!", links: false } do %>
-    <div class="text-center">
-      <%= button_to "Sign in to AWBW",
-                    submit_passwordless_token_path(identifier: @identifier, token: @token_value),
-                    method: :patch,
-                    class: button_classes(:primary, extra: "w-full justify-center") %>
-    </div>
+    <%= form_with url: submit_passwordless_token_path(identifier: @identifier, token: @token_value),
+                  method: :patch,
+                  class: "space-y-4" do |f| %>
+      <div class="space-y-1">
+        <div class="flex items-center justify-center gap-2 text-sm text-gray-700">
+          <%= check_box_tag :remember_me, "1", false, class: "rounded border-gray-300" %>
+          <%= label_tag :remember_me, "Keep me signed in on this device" %>
+        </div>
+        <p class="text-center text-xs text-gray-500">
+          Don't check this on a shared or public device.
+        </p>
+      </div>
+      <div class="text-center">
+        <%= f.submit "Sign in to AWBW", class: button_classes(:primary, extra: "w-full justify-center") %>
+      </div>
+    <% end %>
   <% end %>
 <% else %>
   <%= render layout: "devise/auth_card", locals: { title: "Check your email", subtitle: "If that email has access to the portal, we sent a sign-in link and a 6-digit code.", links: false } do %>

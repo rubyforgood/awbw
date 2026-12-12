@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Events", type: :request do
-  let(:user)  { create(:user) }
+  let(:user)  { create(:user, :member) }
   let(:admin) { create(:user, :admin) }
   let(:event) { create(:event) }
 
@@ -166,7 +166,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "still says Registration closed under View ticket" do
-        registrant = create(:user, :with_person)
+        registrant = create(:user, :member, :with_person)
         closed_event = create(:event, :published, start_date: 3.days.from_now, end_date: 4.days.from_now,
           registration_close_date: 1.day.ago)
         create(:event_registration, event: closed_event, registrant: registrant.person, status: "registered")
@@ -185,7 +185,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "keeps a registered, ended card grey" do
-        registrant = create(:user, :with_person)
+        registrant = create(:user, :member, :with_person)
         ended_event = create(:event, :published, start_date: 2.weeks.ago, end_date: 2.weeks.ago + 1.day)
         create(:event_registration, event: ended_event, registrant: registrant.person, status: "registered")
         sign_in registrant
@@ -208,7 +208,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "displays start time in Pacific (PT) for user with time_zone PT" do
-        user_pt = create(:user)
+        user_pt = create(:user, :member)
         sign_in user_pt
         get event_url(event_with_fixed_times)
         expect(response).to be_successful
@@ -218,7 +218,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "displays start time in Eastern for user with time_zone America/New_York" do
-        user_et = create(:user, time_zone: "Eastern Time (US & Canada)")
+        user_et = create(:user, :member, time_zone: "Eastern Time (US & Canada)")
         sign_in user_et
         get event_url(event_with_fixed_times)
 
@@ -241,13 +241,13 @@ RSpec.describe "Events", type: :request do
       end
 
       it "allows a facilitator who didn't register to view" do
-        sign_in create(:user, :facilitator)
+        sign_in create(:user, :facilitator, :member)
         get event_path(ended_event)
         expect(response).to have_http_status(:ok)
       end
 
       it "allows registered user to view" do
-        user_with_person = create(:user, :with_person)
+        user_with_person = create(:user, :member, :with_person)
         sign_in user_with_person
         create(:event_registration, event: ended_event, registrant: user_with_person.person, status: "registered")
         get event_path(ended_event)
@@ -297,7 +297,7 @@ RSpec.describe "Events", type: :request do
     # once the details are visible. A free event keeps payment access open so
     # these isolate the drip-date gate.
     context "add-to-calendar videoconference gating for a registered viewer" do
-      let(:registrant) { create(:user, :with_person) }
+      let(:registrant) { create(:user, :member, :with_person) }
       let(:vc_event) do
         create(:event, :published, :publicly_visible, cost_cents: 0,
                        start_date: 6.days.from_now, end_date: 6.days.from_now + 2.hours,
@@ -326,7 +326,7 @@ RSpec.describe "Events", type: :request do
     end
 
     context "videoconference details for a cancelled registrant" do
-      let(:registrant) { create(:user, :with_person) }
+      let(:registrant) { create(:user, :member, :with_person) }
       let(:vc_event) do
         create(:event, :published, :publicly_visible, cost_cents: 0, autoshow_videoconference_link: true,
                        start_date: 10.minutes.from_now, end_date: 2.hours.from_now,
@@ -2821,7 +2821,7 @@ RSpec.describe "Events", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include('data-controller="column-toggle"')
-        expect(response.body).to include("User account")
+        expect(response.body).to include("Account")
       end
 
       it "renders confirmed column header hidden by default" do
@@ -2841,22 +2841,22 @@ RSpec.describe "Events", type: :request do
       end
 
       context "when registrant has a confirmed user without access" do
-        let(:person) { create(:person, user: create(:user)) }
+        let(:person) { create(:person, user: create(:user, :no_basic)) }
 
-        it "shows invite button" do
+        it "offers to give basic access" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Send invite")
+          expect(response.body).to include("Give basic access")
         end
       end
 
       context "when registrant has an unconfirmed user without access" do
-        let(:person) { create(:person, user: create(:user, :unconfirmed)) }
+        let(:person) { create(:person, user: create(:user, :unconfirmed, :no_basic)) }
 
-        it "shows invite button" do
+        it "offers to give basic access" do
           get registrants_event_path(event)
 
-          expect(response.body).to include("Send invite")
+          expect(response.body).to include("Give basic access")
         end
       end
 
@@ -3370,7 +3370,6 @@ RSpec.describe "Events", type: :request do
       expect(response.body).to include("Onboarding")
       expect(response.body).to include("Mailchimp")
       expect(response.body).to include("CMS")
-      expect(response.body).to include("Portal invite")
       expect(response.body).to include("License #")
       expect(response.body).to include("Event attendance")
       expect(response.body).to include("Onboard")
@@ -4468,7 +4467,7 @@ RSpec.describe "Events", type: :request do
       end
 
       it "allows a facilitator who didn't register to view" do
-        sign_in create(:user, :facilitator)
+        sign_in create(:user, :facilitator, :member)
         get staff_event_path(ended_event)
         expect(response).to have_http_status(:ok)
       end

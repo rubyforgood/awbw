@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe PersonPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
-  let(:facilitator_user) { create(:user, :facilitator) }
+  let(:facilitator_user) { persisted_basic_user(:facilitator) }
   let(:owner_user) { build_stubbed(:user).tap { |user| allow(user).to receive(:basic_access?).and_return(true) } }
 
   let(:searchable_person) { build_stubbed(:person, profile_is_searchable: true, user: build_stubbed(:user)) }
@@ -126,6 +126,20 @@ RSpec.describe PersonPolicy, type: :policy do
       subject { policy_for(record: searchable_person, user: nil) }
 
       it { is_expected.not_to be_allowed_to(:snapshot?) }
+    end
+  end
+
+  describe "#send_sign_in_instructions?" do
+    context "with admin user" do
+      subject { policy_for(record: searchable_person, user: admin_user) }
+
+      it { is_expected.to be_allowed_to(:send_sign_in_instructions?) }
+    end
+
+    context "with a regular user" do
+      subject { policy_for(record: searchable_person, user: regular_user) }
+
+      it { is_expected.not_to be_allowed_to(:send_sign_in_instructions?) }
     end
   end
 
@@ -616,7 +630,7 @@ RSpec.describe PersonPolicy, type: :policy do
   end
 
   describe "params_filter on CE-tied licenses" do
-    let(:owner) { create(:user, :with_person) }
+    let(:owner) { persisted_basic_user(:with_person) }
     let(:person) { owner.person }
     let(:locked) { create(:professional_license, person: person, kind: "LMFT") }
     let(:unlocked) { create(:professional_license, person: person, kind: "LCSW") }

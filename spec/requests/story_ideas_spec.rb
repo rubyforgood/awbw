@@ -7,7 +7,7 @@ RSpec.describe "/story_ideas", type: :request do
   let(:workshop)     { create(:workshop) }
   let(:organization)      { create(:organization) }
 
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
   let(:admin)        { create(:user, :admin) }
 
   let(:valid_attributes) do
@@ -365,7 +365,7 @@ RSpec.describe "/story_ideas", type: :request do
       end
 
       it "confirms to the idea's authors and an admin" do
-        submitter = create(:user, :with_person)
+        submitter = create(:user, :member, :with_person)
         co_author = create(:person, email: "co-author@example.com")
         sign_in submitter
 
@@ -379,7 +379,7 @@ RSpec.describe "/story_ideas", type: :request do
       end
 
       it "creates admin and submitter notifications and enqueues mailer jobs" do
-        submitter = create(:user, :with_person)
+        submitter = create(:user, :member, :with_person)
         sign_in submitter
         clear_enqueued_jobs
 

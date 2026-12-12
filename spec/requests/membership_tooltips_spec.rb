@@ -7,7 +7,7 @@ RSpec.describe "Membership tooltips", type: :request do
 
   let(:person) { create(:person, :without_audit) }
   let(:admin) { create(:user, :admin, time_zone: "Pacific Time (US & Canada)") }
-  let(:member) { create(:user, :invited, person: person, time_zone: "Pacific Time (US & Canada)") }
+  let(:member) { create(:user, person: person, time_zone: "Pacific Time (US & Canada)") }
   let(:membership) { create(:membership, person: person) }
 
   def add_card

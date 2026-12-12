@@ -38,11 +38,8 @@
           <% end %>
         <% end %>
         <% if @person.user.nil? && allowed_to?(:create?, User) %>
-          <div class="admin-only text-2xs inline-flex items-center gap-2 rounded-full border border-black/5 bg-white py-1 pr-1 pl-3 font-semibold tracking-wide text-gray-700 uppercase">
+          <div class="admin-only text-2xs inline-flex items-center rounded-full border border-black/5 bg-white px-3 py-1 font-semibold tracking-wide text-gray-700 uppercase">
             No user!
-            <%= link_to "Create user",
-                          new_user_path(person_id: @person.id),
-                          class: "rounded-full bg-brand-yellow-400 hover:bg-brand-yellow-500 text-primary px-3 py-1" %>
           </div>
         <% end %>
         <%= link_to "Home", root_path, class: "text-sm text-gray-600 hover:text-primary px-2 py-1" %>

@@ -20,7 +20,7 @@ class MembershipInvoicePolicy < ApplicationPolicy
   private
 
   def owner?
-    return false unless authenticated? && record.is_a?(MembershipInvoice)
+    return false unless basic? && record.is_a?(MembershipInvoice)
     record.person == user&.person
   end
 end

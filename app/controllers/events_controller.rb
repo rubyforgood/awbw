@@ -247,7 +247,7 @@ class EventsController < ApplicationController
     registrant_includes = [ { user: :roles }, { avatar_attachment: :blob } ]
     registrant_includes += [ :contact_methods, { affiliations: :organization } ] if request.format.csv?
     scope = @event.event_registrations
-      .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
+      .includes(:event, :comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
       .joins(:registrant)
     scope = scope.keyword(params[:keyword]) if params[:keyword].present?
     scope = scope.payment_status(params[:payment_status]) if params[:payment_status].present?
@@ -293,6 +293,22 @@ class EventsController < ApplicationController
     end
     if params[:readiness].in?(%w[ not_ready ready survey_pending certificate_due completed ])
       @event_registrations.select! { |r| @readiness[r.id].status.to_s == params[:readiness] }
+    end
+
+    @memberships_by_person = {}
+    if @event.facilitator_training? && @event_registrations.any?
+      @memberships_by_person = Membership
+        .where(person_id: @event_registrations.map(&:registrant_id))
+        .order(:start_date)
+        .group_by(&:person_id)
+    end
+
+    people_without_user = @event_registrations.map(&:registrant).select { |person| person.user.nil? }
+    conflict_emails = people_without_user.filter_map { |person| person.preferred_email.to_s.strip.downcase.presence }.uniq
+    users_by_email = User.where(email: conflict_emails).index_by(&:email)
+    @email_conflicts_by_person_id = people_without_user.each_with_object({}) do |person, conflicts|
+      user = users_by_email[person.preferred_email.to_s.strip.downcase]
+      conflicts[person.id] = user if user && user.person_id != person.id
     end
 
     @survey_completions = EventSurveyCompletions.new(@event, @event_registrations.map(&:registrant_id))
@@ -437,9 +453,9 @@ class EventsController < ApplicationController
   def preview_reminder
     authorize! @event
     @event = @event.decorate
-    @invite_mode = invite_mode?
+    @welcome_mode = welcome_mode?
     @ce_eligible = @event.ce_eligible?
-    @comp_membership_on_invite = @invite_mode && @event.facilitator_training? && !@event.on_demand?
+    @comp_membership_on_invite = @welcome_mode && @event.facilitator_training? && !@event.on_demand?
     registrant_includes = [ :user, :contact_methods, :addresses, :topic_subscriptions ]
     registrant_includes << :memberships if @comp_membership_on_invite
     all_registrations = @event.event_registrations
@@ -454,15 +470,18 @@ class EventsController < ApplicationController
     @event_registrations = all_registrations.select { |r| r.registrant.preferred_email.present? }
 
     @not_auto_comped = []
-    if @invite_mode
-      @event_registrations = @event_registrations.select do |registration|
-        registration.registrant.user.nil? || !registration.registrant.user.basic_access?
+    if @welcome_mode
+      @event_registrations = @event_registrations.reject do |registration|
+        registration.welcome_sent_at.present? ||
+          registration.registrant.user&.basic_revoked_at.present?
       end
 
       if @comp_membership_on_invite
+        invitable_ids = @event_registrations.map(&:id).to_set
         @not_auto_comped = all_registrations.select do |registration|
           registration.status.in?(EventRegistration::ACTIVE_STATUSES) &&
-            (registration.registrant.user&.basic_access? || registration.registrant.preferred_email.blank?) &&
+            !invitable_ids.include?(registration.id) &&
+            registration.registrant.user&.basic_revoked_at.blank? &&
             registration.registrant.memberships.empty?
         end
       end
@@ -491,7 +510,7 @@ class EventsController < ApplicationController
 
     # Invite mode sends the fixed portal welcome email — no editable subject/message,
     # just a read-only preview built from a sample recipient.
-    return build_invite_preview(@sample_registration) if @invite_mode
+    return build_welcome_preview(@sample_registration) if @welcome_mode
 
     days_until_event = @event.start_date.present? ? (@event.start_date.to_date - Date.current).to_i : nil
     # Pre-fill the editable message with the standard reminder sentence (days
@@ -527,7 +546,7 @@ class EventsController < ApplicationController
   def confirm_reminder
     authorize! @event, to: :send_reminder?
     @event = @event.decorate
-    @invite_mode = invite_mode?
+    @welcome_mode = welcome_mode?
     @event_registrations = selected_reminder_registrations
     @custom_message = params[:custom_message].to_s
     @custom_subject = params[:custom_subject].to_s
@@ -542,9 +561,9 @@ class EventsController < ApplicationController
       return
     end
 
-    if @invite_mode
-      build_invite_preview(@event_registrations.first)
-      @reminder_subject = @invite_subject
+    if @welcome_mode
+      build_welcome_preview(@event_registrations.first)
+      @reminder_subject = @welcome_subject
       return
     end
 
@@ -569,7 +588,7 @@ class EventsController < ApplicationController
       return
     end
 
-    return send_bulk_invites(registrations) if invite_mode?
+    return send_bulk_invites(registrations) if welcome_mode?
 
     custom_message = params[:custom_message].to_s
     custom_subject = params[:custom_subject].to_s
@@ -1126,43 +1145,30 @@ class EventsController < ApplicationController
     @attendee_topic_types = TopicSubscriptionType.active.ordered
   end
 
-  def invite_mode?
-    params[:mode] == "invite"
+  def welcome_mode?
+    params[:mode] == "invite" && @event&.facilitator_training?
   end
 
-  # Sends the portal welcome/invite email to each selected registrant, creating a
-  # user account for anyone who doesn't have one yet (PersonInviter skips people
-  # who already have a confirmed account). Each invite is delivered async and logs
-  # its own communication record, so there's no separate per-recipient notification
-  # or admin FYI here.
   def send_bulk_invites(registrations)
-    comp_membership = @event.facilitator_training? && !@event.on_demand?
-    invited = registrations.count do |reg|
-      PersonInviter.call(
-        person: reg.registrant,
+    welcomed = registrations.count do |registration|
+      EventRegistrationServices::EventWelcomeInviter.call(
+        event_registration: registration,
         sender: current_user,
-        bulk: true,
-        comp_membership: comp_membership
+        bulk: true
       ).invited
     end
 
-    track_view("events.send_invites", { event_id: @event.id, recipient_count: invited })
-    redirect_to registrants_event_path(@event), notice: "Portal invite emails are being sent to #{invited} #{'person'.pluralize(invited)}.", status: :see_other
+    track_view("events.send_invites", { event_id: @event.id, recipient_count: welcomed })
+    redirect_to registrants_event_path(@event), notice: "Welcome emails are being sent to #{welcomed} #{'person'.pluralize(welcomed)}.", status: :see_other
   end
 
-  # Builds the read-only invite-email preview shown in invite mode. For a registrant
-  # with no account, a throwaway in-memory user carries the name into the template;
-  # the preview flag keeps rendering side-effect-free (no notification logged).
-  def build_invite_preview(sample_registration)
+  def build_welcome_preview(sample_registration)
     return unless sample_registration
 
     person = sample_registration.registrant
     sample_user = person.user || User.new(person: person, email: person.preferred_email)
-    sample_token = PasswordlessToken.new(user: sample_user, identifier: SecureRandom.uuid,
-                                        timeout_at: PasswordlessToken::TTL.from_now)
-    sample_token.token = "234567"
-    mail = PasswordlessMailer.sign_in(sample_token, invite: true, sender: current_user, preview: true)
-    @invite_subject = mail.subject
+    mail = WelcomeMailer.training(sample_user)
+    @welcome_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
 
@@ -1388,7 +1394,7 @@ class EventsController < ApplicationController
       row << (registration.checklist_step_completed?(step) ? "Yes" : "No")
     end
     account_status = registration.account_status
-    row << { "none" => "No account", "not_invited" => "Not invited", "invited" => "Invited", "confirmed" => "Confirmed" }.fetch(account_status, account_status.to_s.humanize)
+    row << { "none" => "No account", "not_invited" => "No access", "invited" => "Access (unconfirmed)", "confirmed" => "Access (confirmed)" }.fetch(account_status, account_status.to_s.humanize)
     row << (account_status.in?(%w[invited confirmed]) ? "Yes" : "No")
     (1..day_count).each do |day|
       row << (registration.public_send("completed_day_#{day}") ? "Yes" : "No")

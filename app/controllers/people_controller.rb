@@ -301,8 +301,6 @@ class PeopleController < ApplicationController
     @person.reject_matching_legal_first_name = true
 
     if save_person_and_login_email(login_email)
-      return redirect_to confirm_email_change_user_path(@person.user) if login_email
-
       redirect_to person_update_return_path, notice: "Person was successfully updated."
     else
       set_form_variables
@@ -1011,6 +1009,9 @@ class PeopleController < ApplicationController
   def change_login_email(email)
     user = @person.user
     user.email = email
+    user.confirmed_at = nil
+    user.unconfirmed_email = nil
+    user.skip_reconfirmation!
     user.skip_confirmation_notification!
     return true if user.save
 

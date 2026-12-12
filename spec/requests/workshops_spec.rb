@@ -84,7 +84,7 @@ RSpec.describe "/workshops", type: :request do
 
   # --- STORIES THAT USE THIS WORKSHOP ----------------------------------------
   describe "GET /show stories section" do
-    let(:user) { create(:user) }
+    let(:user) { create(:user, :member) }
     let(:workshop) { create(:workshop, published: true) }
     let(:frame_headers) { { "Turbo-Frame" => "show_lazy" } }
 

@@ -116,7 +116,10 @@ RSpec.describe "Events::BulkReminders", type: :request do
     end
 
     it "applies the same Inactive registrants filter in invite mode" do
-      [ jane, sam, cancelled, no_show, transferred_out ].each { |reg| reg.registrant.user&.update_columns(confirmed_at: nil) }
+      [ jane, sam, cancelled, no_show, transferred_out ].each do |reg|
+        reg.registrant.user&.roles&.destroy_all
+        reg.registrant.user&.update_columns(confirmed_at: nil)
+      end
 
       get preview_reminder_event_path(event, mode: "invite")
       expect(response.body).to include('<select name="inactive"')

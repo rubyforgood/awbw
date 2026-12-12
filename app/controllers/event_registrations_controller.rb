@@ -81,12 +81,20 @@ class EventRegistrationsController < ApplicationController
     @event_registration = EventRegistration.new(event_registration_params)
     authorize! @event_registration
 
-    if @event_registration.save
-      respond_to do |format|
-        format.html {
-          redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
-        }
-      end
+    saved = false
+
+    EventRegistration.transaction do
+      saved = @event_registration.save
+      raise ActiveRecord::Rollback unless saved
+
+      EventRegistrationServices::GrantPortalAccess.call(
+        person: @event_registration.registrant,
+        by: current_user
+      )
+    end
+
+    if saved
+      redirect_to confirm_event_registration_path(@event_registration, return_to: params[:return_to])
     else
       redirect_after_failed_create(@event_registration.errors.full_messages.to_sentence)
     end
@@ -358,7 +366,7 @@ class EventRegistrationsController < ApplicationController
   end
 
   def confirm
-    @event_registration = EventRegistration.includes(registrant: :user, event: :location).find(params[:id])
+    @event_registration = EventRegistration.includes(registrant: [ user: :roles ], event: :location).find(params[:id])
     authorize! @event_registration, to: :confirm?
     @person = @event_registration.registrant
     @user = @person.user
@@ -369,14 +377,11 @@ class EventRegistrationsController < ApplicationController
     @event_registration = EventRegistration.includes(registrant: :user).find(params[:id])
     authorize! @event_registration, to: :process_confirm?
 
-    result = EventRegistrationServices::ProcessConfirmation.call(
+    result = EventRegistrationServices::FollowUpActions.call(
       event_registration: @event_registration,
       person: @event_registration.registrant,
-      create_user: params[:create_user] == "1",
-      send_invite: params[:send_invite] == "1",
       send_confirmation_email: params[:send_confirmation_email] == "1",
-      send_admin_fyi: params[:send_admin_fyi] == "1",
-      current_user: current_user
+      send_admin_fyi: params[:send_admin_fyi] == "1"
     )
 
     case params[:return_to]
@@ -626,7 +631,7 @@ class EventRegistrationsController < ApplicationController
   end
 
   def set_event_registration
-    @event_registration = EventRegistration.includes({ registrant: [ :user, { affiliations: :organization } ] }, { event: [ :location, :event_forms ] }, :organizations, comments: [ :created_by, :updated_by ]).find(params[:id])
+    @event_registration = EventRegistration.includes({ registrant: [ { user: :roles }, { affiliations: :organization } ] }, { event: [ :location, :event_forms ] }, :organizations, comments: [ :created_by, :updated_by ]).find(params[:id])
   end
 
   # Back to the report in read mode, scrolled to the day cell that was edited, keeping

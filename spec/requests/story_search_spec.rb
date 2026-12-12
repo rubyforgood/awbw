@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Story search", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
 
   let!(:summit) { create(:story, :published, title: "Annual Summit") }
   let!(:retreat) { create(:story, :published, title: "Quiet Retreat") }

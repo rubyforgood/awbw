@@ -154,9 +154,9 @@ class EventRegistration < ApplicationRecord
   # Login-account filter options (the .account_status scope's vocabulary).
   ACCOUNT_STATUS_FILTER_OPTIONS = [
     [ "No account", "none" ],
-    [ "Not invited", "not_invited" ],
-    [ "Invited", "invited" ],
-    [ "Confirmed", "confirmed" ]
+    [ "No access", "not_invited" ],
+    [ "Access (unconfirmed)", "invited" ],
+    [ "Access (confirmed)", "confirmed" ]
   ].freeze
   # Comment filter options (the .comment_status scope's vocabulary).
   COMMENT_STATUS_FILTER_OPTIONS = [

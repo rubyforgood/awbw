@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "/workshop_ideas", type: :request do
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
   let(:admin)        { create(:user, super_user: true) }
   let(:windows_type) { create(:windows_type) }
 
@@ -212,6 +212,14 @@ RSpec.describe "/workshop_ideas", type: :request do
         )
 
         post workshop_ideas_path, params: { workshop_idea: valid_attributes }
+      end
+
+      it "does not create and returns 422 with invalid params" do
+        expect {
+          post workshop_ideas_path, params: { workshop_idea: invalid_attributes }
+        }.not_to change(WorkshopIdea, :count)
+
+        expect(response).to have_http_status(:unprocessable_content)
       end
 
       it "handles RecordNotUnique gracefully" do

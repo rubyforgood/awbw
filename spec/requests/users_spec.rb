@@ -50,7 +50,7 @@ RSpec.describe "/users", type: :request do
       end
 
       it "links each email to the user's show page, with no Edit or View buttons" do
-        user = create(:user, email: "row-link@example.com")
+        user = create(:user, :no_basic, email: "row-link@example.com")
 
         get users_url(search: "row-link"), headers: { "Turbo-Frame" => "users_results" }
 
@@ -80,27 +80,28 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
-      it "offers an invite to a super user without basic access, and a check once invited" do
-        uninvited_admin = create(:user, :admin, email: "admin-uninvited@example.com")
+      it "shows access without invite actions, and a check once invited" do
+        uninvited_admin = create(:user, :admin, :no_basic, email: "admin-uninvited@example.com")
         invited_admin = create(:user, :admin, email: "admin-invited@example.com")
         AccountRoles.grant!(invited_admin, :basic)
 
         get users_url(search: "admin-"), headers: { "Turbo-Frame" => "users_results" }
 
         rows = Nokogiri::HTML(response.body).css("tr[id]").index_by { |row| row["id"] }
-        expect(rows["user_row_#{uninvited_admin.id}"].text).to include("Send invite")
-        expect(rows["user_row_#{invited_admin.id}"].css(".fa-check-circle")).not_to be_empty
-        expect(rows["user_row_#{invited_admin.id}"].text).not_to include("Send invite")
+        expect(rows["user_row_#{uninvited_admin.id}"].css("td")[2].css(".fa-check-circle")).to be_empty
+        expect(rows["user_row_#{invited_admin.id}"].css("td")[2].css(".fa-check-circle")).not_to be_empty
+        expect(response.body).not_to include("Send invite", "Re-invite")
       end
 
-      it "shows a revoked account with a re-invite action" do
+      it "shows a revoked account without a re-invite action" do
         revoked = create(:user, email: "revoked@example.com")
         AccountRoles.grant!(revoked, :basic)
         AccountRoles.end!(revoked, :basic, reason: "revoked")
 
         get users_url(search: "revoked@"), headers: { "Turbo-Frame" => "users_results" }
 
-        expect(response.body).to include("Revoked", "Re-invite")
+        expect(response.body).to include("Revoked")
+        expect(response.body).not_to include("Re-invite", "Send invite")
       end
 
       it "links the email, person and admin cells to the user's show page" do
@@ -238,6 +239,20 @@ RSpec.describe "/users", type: :request do
         expect(Nokogiri::HTML(response.body).at_css("[data-person-email]")).to be_nil
       end
 
+      it "offers a sign-in link through the person when the login has one" do
+        person = create(:person)
+
+        get user_url(person.user)
+
+        expect(response.body).to include(person_sign_in_instructions_path(person))
+      end
+
+      it "leaves the sign-in link off a login with no person" do
+        get user_url(user)
+
+        expect(response.body).not_to include("Send sign-in link")
+      end
+
       it "labels an admin, locked account with chips beside the email" do
         user.update_columns(super_user: true, locked_at: Time.current)
 
@@ -246,47 +261,22 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include("fa-user-shield", "Admin", "fa-lock", "Locked")
       end
 
-      it "offers Send email invite on the timeline for an account that was never invited" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: nil)
+      it "keeps the timeline informational with no account actions" do
+        user.update_columns(confirmed_at: nil, locked_at: Time.current)
 
         get user_url(user)
 
-        html = Nokogiri::HTML(response.body)
-        expect(html.css("ol form[action^='#{send_invite_user_path(user)}'] button").map(&:text)).to eq([ "Send email invite" ])
+        timeline = Nokogiri::HTML(response.body).at_css("ol")
+        expect(timeline.css("form, a")).to be_empty
+        expect(timeline.text).to include("Not confirmed yet", "Locked")
       end
 
-      it "offers Revoke access on the timeline for an account with access" do
-        AccountRoles.grant!(user, :basic)
-
-        get user_url(user)
-
-        expect(Nokogiri::HTML(response.body).css("ol form button").map(&:text)).to include("Revoke access")
-      end
-
-      it "offers Confirm or resend email under an unconfirmed step" do
-        user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
-
-        get user_url(user)
-
-        expect(response.body).to include(confirm_email_manual_user_path(user), "Confirm or resend email")
-      end
-
-      it "offers Unlock on a locked account" do
-        user.update_columns(locked_at: Time.current)
-
-        get user_url(user)
-
-        buttons = Nokogiri::HTML(response.body).css("ol form button").map(&:text)
-        expect(buttons).to include("Unlock account")
-        expect(buttons).not_to include("Send reset password email")
-      end
-
-      it "shows the account progress timeline" do
+      it "shows the account progress timeline with the last login" do
         user.update_columns(current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
 
         get user_url(user)
 
-        expect(response.body).to include("Account progress", "Current login", "Nov 20, 2026")
+        expect(response.body).to include("Account progress", "Last login Nov 20, 2026")
       end
 
       it "sends the Users link back to the filtered list at the row when opened from it" do
@@ -468,13 +458,14 @@ RSpec.describe "/users", type: :request do
         it "updates the user" do
           patch user_url(user), params: { user: new_attributes }
           user.reload
-          expect(user.email).not_to eq(new_attributes[:email]) # bc confirmable hasn't gone through yet
-          expect(user.unconfirmed_email).to eq(new_attributes[:email])
+          expect(user.email).to eq(new_attributes[:email])
+          expect(user.unconfirmed_email).to be_nil
+          expect(user.confirmed_at).to be_nil
         end
 
-        it "redirects to email change interstitial when email changes" do
+        it "redirects to the updated user when email changes" do
           patch user_url(user), params: { user: new_attributes }
-          expect(response).to redirect_to(confirm_email_change_user_path(user))
+          expect(response).to redirect_to(user_url(user))
         end
 
         it "redirects to the updated user when email does not change" do
@@ -581,77 +572,6 @@ RSpec.describe "/users", type: :request do
   end
 
   # ---------------------------------------
-  # TOGGLE LOCK
-  # ---------------------------------------
-  describe "POST /toggle_lock_status" do
-    let(:user) { create(:user) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "locks user" do
-        post toggle_lock_status_user_url(user)
-        user.reload
-        expect(user.locked_at).not_to be_nil
-        expect(flash[:notice]).to eq("User has been locked.")
-      end
-
-      it "unlocks user" do
-        user.update!(locked_at: Time.current)
-        post toggle_lock_status_user_url(user)
-        user.reload
-        expect(user.locked_at).to be_nil
-        expect(user.failed_attempts).to eq(0)
-      end
-
-      it "redirects to the user's show page" do
-        post toggle_lock_status_user_url(user)
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "reloads user show after unlocking from its timeline, even for a Turbo request" do
-        user.update_columns(locked_at: Time.current)
-        post toggle_lock_status_user_url(user, return_to: "user"), headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-        expect(response).to redirect_to(user_path(user))
-        expect(response).to have_http_status(:see_other)
-      end
-
-      it "records the admin who locked the account as updated_by" do
-        user.update_columns(updated_by_id: create(:user, :admin).id)
-        post toggle_lock_status_user_url(user)
-        expect(user.reload.updated_by).to eq(admin)
-      end
-
-      it "records the admin who unlocked the account as updated_by" do
-        user.update_columns(locked_at: Time.current, updated_by_id: create(:user, :admin).id)
-        post toggle_lock_status_user_url(user)
-        expect(user.reload.updated_by).to eq(admin)
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-      it "does not change lock status" do
-        original = user.locked_at
-        post toggle_lock_status_user_url(user)
-        user.reload
-        expect(user.locked_at).to eq(original)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as guest" do
-      it "does not change lock status" do
-        original = user.locked_at
-        post toggle_lock_status_user_url(user)
-        user.reload
-        expect(user.locked_at).to eq(original)
-        expect(response).to redirect_to(new_user_session_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
   # CONFIRM EMAIL
   # ---------------------------------------
   describe "POST /confirm_email" do
@@ -664,8 +584,19 @@ RSpec.describe "/users", type: :request do
         post confirm_email_user_url(user)
         user.reload
         expect(user.confirmed_at).not_to be_nil
-        expect(flash[:notice]).to eq("Email has been manually confirmed.")
+        expect(flash[:notice]).to eq("Email confirmed.")
         expect(response).to redirect_to(user_path(user))
+      end
+
+      it "confirms a pending email change" do
+        user.update_columns(confirmed_at: Time.current, unconfirmed_email: "new@example.com")
+
+        post confirm_email_user_url(user)
+
+        user.reload
+        expect(user.email).to eq("new@example.com")
+        expect(user.unconfirmed_email).to be_nil
+        expect(flash[:notice]).to eq("Email changed to new@example.com.")
       end
 
       it "records the admin who confirmed the email as updated_by" do
@@ -691,259 +622,6 @@ RSpec.describe "/users", type: :request do
         post confirm_email_user_url(user)
         user.reload
         expect(user.confirmed_at).to be_nil
-        expect(response).to redirect_to(new_user_session_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
-  # EMAIL CHANGE INTERSTITIAL
-  # ---------------------------------------
-  describe "GET /confirm_email_change" do
-    let(:user) { create(:user) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "renders the email change interstitial" do
-        user.update_columns(unconfirmed_email: "new@example.com")
-        get confirm_email_change_user_path(user)
-        expect(response).to have_http_status(:success)
-      end
-
-      it "offers Continue as the only way forward, with sending decided by the checkbox" do
-        user.update_columns(unconfirmed_email: "new@example.com")
-        get confirm_email_change_user_path(user)
-        page = Capybara.string(response.body)
-        expect(page).to have_checked_field("Send confirmation email")
-        expect(page).to have_button("Continue")
-        expect(page).to have_no_link("Skip")
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        get confirm_email_change_user_path(user)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-  end
-
-  describe "POST /process_email_change" do
-    let(:user) { create(:user) }
-
-    context "as admin" do
-      before do
-        sign_in admin
-        user.update_columns(unconfirmed_email: "new@example.com")
-      end
-
-      it "sends confirmation email when selected" do
-        post process_email_change_user_path(user), params: { send_confirmation: "1" }
-        expect(response).to redirect_to(user_path(user))
-        expect(flash[:notice]).to include("confirmation email has been sent")
-      end
-
-      it "skips confirmation email when not selected" do
-        post process_email_change_user_path(user)
-        expect(response).to redirect_to(user_path(user))
-        expect(flash[:notice]).to eq("User was successfully updated.")
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        post process_email_change_user_path(user)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
-  # MANUAL EMAIL CONFIRMATION INTERSTITIAL
-  # ---------------------------------------
-  describe "GET /confirm_email_manual" do
-    let(:user) { create(:user, confirmed_at: nil) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "renders the manual confirmation interstitial" do
-        get confirm_email_manual_user_path(user)
-        expect(response).to have_http_status(:success)
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        get confirm_email_manual_user_path(user)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-  end
-
-  describe "POST /process_email_manual" do
-    let(:user) { create(:user, confirmed_at: nil) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "manually confirms email" do
-        post process_email_manual_user_path(user), params: { confirm_action: "confirm" }
-        user.reload
-        expect(user.confirmed_at).not_to be_nil
-        expect(flash[:notice]).to include("manually confirmed")
-      end
-
-      it "resends confirmation email" do
-        post process_email_manual_user_path(user), params: { confirm_action: "resend" }
-        expect(response).to redirect_to(user_path(user))
-        expect(flash[:notice]).to include("Confirmation email has been resent")
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        post process_email_manual_user_path(user), params: { confirm_action: "confirm" }
-        expect(response).to redirect_to(root_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
-  # SEND INVITATION
-  # ---------------------------------------
-  describe "POST /send_invite" do
-    let(:user) { create(:user, confirmed_at: nil) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "grants basic and issues a sign-in code" do
-        post send_invite_user_url(user)
-
-        user.reload
-        expect(user.has_role?(:basic)).to be(true)
-        expect(user.passwordless_tokens.available.count).to eq(1)
-        expect(user.roles.find_by(role: "basic").created_by).to eq(admin)
-      end
-
-      it "sends the invite email" do
-        expect {
-          post send_invite_user_url(user)
-        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
-      end
-
-      it "redirects with notice" do
-        post send_invite_user_url(user)
-        expect(flash[:notice]).to include("Invitation sent")
-        expect(response).to redirect_to(users_path)
-      end
-
-      it "returns to the user's show page when invited from its timeline" do
-        post send_invite_user_url(user, return_to: "user")
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "returns to the form submissions index with the row highlighted when invited from there" do
-        submission = create(:form_submission)
-        post send_invite_user_url(user, return_to: "form_submissions", form_submission_id: submission.id)
-
-        expect(response).to redirect_to(
-          form_submissions_path(highlight: submission.id, anchor: "form-submission-row-#{submission.id}")
-        )
-      end
-
-      it "refuses to invite an account that already has access" do
-        AccountRoles.grant!(user, :basic)
-
-        expect {
-          post send_invite_user_url(user)
-        }.not_to have_enqueued_mail(PasswordlessMailer, :sign_in)
-        expect(flash[:notice]).to include("already has access")
-      end
-
-      it "invites a super user who has no basic access" do
-        super_user = create(:user, super_user: true)
-
-        expect {
-          post send_invite_user_url(super_user)
-        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
-
-        expect(super_user.reload.has_role?(:basic)).to be(true)
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "does not grant access and redirects to root" do
-        post send_invite_user_url(user)
-        user.reload
-        expect(user.has_role?(:basic)).to be(false)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as guest" do
-      it "does not grant access and redirects to sign in" do
-        post send_invite_user_url(user)
-        user.reload
-        expect(user.has_role?(:basic)).to be(false)
-        expect(response).to redirect_to(new_user_session_path)
-      end
-    end
-  end
-
-  # ---------------------------------------
-  # REVOKE ACCESS
-  # ---------------------------------------
-  describe "POST /revoke_access" do
-    let(:user) { create(:user) }
-
-    context "as admin" do
-      before { sign_in admin }
-
-      it "ends basic access" do
-        AccountRoles.grant!(user, :basic)
-
-        post revoke_access_user_url(user)
-
-        expect(user.reload.has_role?(:basic)).to be(false)
-        expect(response).to redirect_to(user_path(user))
-      end
-
-      it "refuses to revoke a super user's basic access" do
-        super_user = create(:user, super_user: true)
-        AccountRoles.grant!(super_user, :basic)
-
-        post revoke_access_user_url(super_user)
-
-        expect(super_user.reload.has_role?(:basic)).to be(true)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as regular_user" do
-      before { sign_in regular_user }
-
-      it "redirects to root" do
-        post revoke_access_user_url(user)
-        expect(response).to redirect_to(root_path)
-      end
-    end
-
-    context "as guest" do
-      it "redirects to new user session path" do
-        post revoke_access_user_url(user)
         expect(response).to redirect_to(new_user_session_path)
       end
     end

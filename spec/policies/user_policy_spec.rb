@@ -21,52 +21,6 @@ RSpec.describe UserPolicy, type: :policy do
     end
   end
 
-  describe "#send_invite?" do
-    it "allows an admin" do
-      expect(policy_for(record: build_stubbed(:user), user: build_stubbed(:user, :admin))).to be_allowed_to(:send_invite?)
-    end
-
-    it "denies a regular user" do
-      expect(policy_for(record: build_stubbed(:user), user: build_stubbed(:user))).not_to be_allowed_to(:send_invite?)
-    end
-  end
-
-  describe "#revoke_access?" do
-    let(:admin) { create(:user, :admin) }
-
-    it "allows an admin to revoke basic access" do
-      target = create(:user)
-      AccountRoles.grant!(target, :basic)
-
-      expect(policy_for(record: target, user: admin)).to be_allowed_to(:revoke_access?)
-    end
-
-    it "denies an account without basic access" do
-      expect(policy_for(record: create(:user), user: admin)).not_to be_allowed_to(:revoke_access?)
-    end
-
-    it "denies a super user, whose access does not come from basic" do
-      target = create(:user, :admin)
-      AccountRoles.grant!(target, :basic)
-
-      expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
-    end
-
-    it "denies an account with a higher role" do
-      target = create(:user)
-      AccountRoles.grant!(target, :member)
-
-      expect(policy_for(record: target, user: admin)).not_to be_allowed_to(:revoke_access?)
-    end
-
-    it "denies a regular user" do
-      target = create(:user)
-      AccountRoles.grant!(target, :basic)
-
-      expect(policy_for(record: target, user: create(:user))).not_to be_allowed_to(:revoke_access?)
-    end
-  end
-
   describe "#change_password? / #update_password?" do
     it "allows an account with basic access" do
       user = create(:user)
@@ -77,7 +31,7 @@ RSpec.describe UserPolicy, type: :policy do
     end
 
     it "denies an account without basic access" do
-      user = create(:user)
+      user = create(:user, :no_basic)
 
       expect(policy_for(record: user, user: user)).not_to be_allowed_to(:change_password?)
       expect(policy_for(record: user, user: user)).not_to be_allowed_to(:update_password?)

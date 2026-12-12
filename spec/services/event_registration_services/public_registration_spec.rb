@@ -24,6 +24,18 @@ RSpec.describe EventRegistrationServices::PublicRegistration do
     }
   end
 
+  describe "portal access" do
+    let(:params) { base_form_params(first_name: "Sam", last_name: "Rowe", email: "sam-portal@example.com") }
+
+    it "creates the registrant's user account with basic access" do
+      result = described_class.call(event: event, registration_form: form, form_params: params)
+      user = result.event_registration.registrant.reload.user
+
+      expect(user).to be_present
+      expect(user.basic_access?).to be(true)
+    end
+  end
+
   describe "change attribution" do
     let(:params) { base_form_params(first_name: "Sam", last_name: "Rowe", email: "sam@example.com") }
 

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Person profile stories section", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:owner_user) { create(:user, :invited, :with_person) }
+  let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
 
   before { sign_in admin }
@@ -97,7 +97,7 @@ RSpec.describe "Person profile stories section", type: :request do
   end
 
   context "as a different, non-admin viewer" do
-    before { sign_in create(:user, :facilitator) }
+    before { sign_in create(:user, :facilitator, :member) }
 
     def make_viewable(profile_person)
       profile_person.update!(profile_is_searchable: true)

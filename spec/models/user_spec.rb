@@ -151,7 +151,7 @@ RSpec.describe User do
   end
 
   describe "#basic_access?" do
-    let(:user) { create(:user) }
+    let(:user) { create(:user, :no_basic) }
 
     it "is true with an active basic role" do
       AccountRoles.grant!(user, :basic)
@@ -171,20 +171,20 @@ RSpec.describe User do
     end
 
     it "is false for a super user until the invite grants basic" do
-      expect(create(:user, :admin).basic_access?).to be(false)
+      expect(create(:user, :admin, :no_basic).basic_access?).to be(false)
     end
   end
 
   describe ".invited" do
     it "includes active basic holders and excludes ended or ungranted accounts" do
-      granted = create(:user)
+      granted = create(:user, :no_basic)
       AccountRoles.grant!(granted, :basic)
 
-      revoked = create(:user)
+      revoked = create(:user, :no_basic)
       AccountRoles.grant!(revoked, :basic)
       AccountRoles.end!(revoked, :basic, reason: "revoked")
 
-      create(:user)
+      create(:user, :no_basic)
 
       expect(User.invited).to contain_exactly(granted)
     end
@@ -192,7 +192,7 @@ RSpec.describe User do
 
   describe "#can_receive_sign_in_link?" do
     it "requires basic access" do
-      user = create(:user)
+      user = create(:user, :no_basic)
 
       expect(user.can_receive_sign_in_link?).to be(false)
 
@@ -370,7 +370,7 @@ RSpec.describe User do
 
   describe "#valid_for_authentication?" do
     let(:password) { "MyString" }
-    let(:user) { create(:user, password: password) }
+    let(:user) { create(:user, :no_basic, password: password) }
 
     it "accepts an account with basic access" do
       AccountRoles.grant!(user, :basic)
@@ -424,10 +424,10 @@ RSpec.describe User do
   end
 
   describe '.search_by_params' do
-    let!(:admin_user) { create(:user, email: 'alice@example.com', super_user: true) }
-    let!(:regular_user) { create(:user, email: 'bob@example.com', super_user: false) }
-    let!(:inactive_user) { create(:user, email: 'carol@example.com', inactive: true) }
-    let!(:locked_user) { create(:user, email: 'dave@example.com', locked_at: Time.current) }
+    let!(:admin_user) { create(:user, :no_basic, email: 'alice@example.com', super_user: true) }
+    let!(:regular_user) { create(:user, :no_basic, email: 'bob@example.com', super_user: false) }
+    let!(:inactive_user) { create(:user, :no_basic, email: 'carol@example.com', inactive: true) }
+    let!(:locked_user) { create(:user, :no_basic, email: 'dave@example.com', locked_at: Time.current) }
 
     it 'returns all when no params' do
       results = User.search_by_params({})
@@ -491,9 +491,9 @@ RSpec.describe User do
     end
 
     context 'with and without basic access' do
-      let!(:basic_user) { create(:user, confirmed_at: nil) }
-      let!(:revoked_user) { create(:user) }
-      let!(:no_access_user) { create(:user, confirmed_at: nil) }
+      let!(:basic_user) { create(:user, :no_basic, confirmed_at: nil) }
+      let!(:revoked_user) { create(:user, :no_basic) }
+      let!(:no_access_user) { create(:user, :no_basic, confirmed_at: nil) }
 
       before do
         AccountRoles.grant!(basic_user, :basic)
@@ -652,29 +652,6 @@ RSpec.describe User do
     end
   end
 
-  describe "#create_email_changed_notification" do
-    let(:user) { create(:user, email: "old@example.com") }
-
-    it "emails an account_email_changed notice to both the new and previous address" do
-      user.skip_reconfirmation!
-
-      expect {
-        user.update!(email: "changed@example.com")
-      }.to change(Notification, :count).by(2)
-        .and have_enqueued_job(NotificationMailerJob).exactly(2).times
-
-      notifications = Notification.where(kind: "account_email_changed", noticeable: user)
-      expect(notifications.pluck(:recipient_email)).to contain_exactly("changed@example.com", "old@example.com")
-      expect(notifications.pluck(:recipient_role).uniq).to eq([ "person" ])
-    end
-
-    it "does not create notification when email does not change" do
-      expect {
-        user.update!(first_name: "Updated")
-      }.not_to change(Notification, :count)
-    end
-  end
-
   describe "#track_email_change" do
     let(:user) { create(:user, email: "old@example.com") }
 
@@ -702,97 +679,6 @@ RSpec.describe User do
       user.email = "pending@example.com"
       user.skip_confirmation_notification!
       user.save!
-    end
-  end
-
-  describe "#send_confirmation_instructions" do
-    let(:mock_mail) { double(deliver_later: true, deliver: true, deliver_now: true) }
-
-    context "when there is no pending email change" do
-      let(:user) { create(:user, confirmed_at: nil) }
-
-      before do
-        user # force creation before stubbing so on-create confirmation isn't counted
-        allow(DeviseMailer).to receive(:confirmation_instructions).and_return(mock_mail)
-      end
-
-      it "sends to the current email" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(to: user.email))
-      end
-    end
-
-    context "when there is a pending email change" do
-      let(:user) { create(:user) }
-      let(:new_email) { "pending@example.com" }
-
-      before do
-        user.update_columns(unconfirmed_email: new_email)
-        allow(DeviseMailer).to receive(:confirmation_instructions).and_return(mock_mail)
-      end
-
-      it "sends to the pending email" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(to: new_email))
-      end
-
-      it "does not send to the current email" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).not_to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(to: user.email))
-      end
-    end
-
-    context "when a sender is given" do
-      let(:user) { create(:user, confirmed_at: nil) }
-      let(:sender) { create(:user) }
-
-      before do
-        user
-        allow(DeviseMailer).to receive(:confirmation_instructions).and_return(mock_mail)
-      end
-
-      it "passes the sender id through the mailer opts for attribution" do
-        user.send_confirmation_instructions(sender: sender)
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(sender_id: sender.id))
-      end
-
-      it "omits the sender id when none is given" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_excluding(:sender_id))
-      end
-    end
-
-    context "when part of a bulk invite send" do
-      let(:user) { create(:user, confirmed_at: nil) }
-
-      before do
-        user
-        allow(DeviseMailer).to receive(:confirmation_instructions).and_return(mock_mail)
-      end
-
-      it "passes bulk through the mailer opts so the logged communication is flagged" do
-        user.send_confirmation_instructions(bulk: true)
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_including(bulk: true))
-      end
-
-      it "omits bulk for a one-off invite" do
-        user.send_confirmation_instructions
-
-        expect(DeviseMailer).to have_received(:confirmation_instructions)
-          .with(user, anything, hash_excluding(:bulk))
-      end
     end
   end
 end

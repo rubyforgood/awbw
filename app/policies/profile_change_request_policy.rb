@@ -37,13 +37,13 @@ class ProfileChangeRequestPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    next relation.none unless authenticated?
+    next relation.none unless basic?
     relation.where(person: user.person)
   end
 
   private
 
   def owner?
-    authenticated? && user.person_id.present? && user.person_id == record.person_id
+    basic? && user.person_id.present? && user.person_id == record.person_id
   end
 end

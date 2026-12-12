@@ -47,53 +47,42 @@ RSpec.describe UserDecorator do
   end
 
   describe "#account_milestones" do
-    it "marks the steps an account without access hasn't reached as pending" do
+    it "marks confirmation pending on an account that hasn't confirmed" do
       user = build(:user, :unconfirmed, created_at: Time.zone.local(2026, 10, 3, 12))
 
       milestones = user.decorate.account_milestones
 
-      expect(milestones.map(&:state)).to eq(%i[reached pending pending pending])
-      expect(milestones.map(&:label)).to eq([ "Created", "No access yet", "Not confirmed yet", "No logins yet" ])
-      expect(milestones.map(&:date)).to eq([ "Oct 3, 2026", nil, nil, nil ])
+      expect(milestones.map(&:state)).to eq(%i[reached pending])
+      expect(milestones.map(&:label)).to eq([ "Created", "Not confirmed yet" ])
+      expect(milestones.map(&:date)).to eq([ "Oct 3, 2026", nil ])
     end
 
     it "counts an undated created step as reached when a later one is" do
-      user = build(:user, created_at: nil, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
+      user = build(:user, created_at: nil, confirmed_at: Time.zone.local(2026, 11, 20, 12))
 
       milestones = user.decorate.account_milestones
 
-      expect(milestones.map(&:state)).to eq(%i[reached pending reached reached])
-      expect(milestones.last.label).to eq("Current login")
+      expect(milestones.map(&:state)).to eq(%i[reached reached])
+      expect(milestones.last.label).to eq("Confirmed")
       expect(milestones.last.date).to eq("Nov 20, 2026")
     end
+  end
 
-    it "shows access revoked with the date and actor" do
-      user = create(:user)
-      admin = create(:user, :admin)
-      AccountRoles.grant!(user, :basic)
-      AccountRoles.end!(user, :basic, reason: "revoked", by: admin)
-
-      milestone = user.reload.decorate.account_milestones[1]
-
-      expect(milestone.state).to eq(:admin_revoked)
-      expect(milestone.label).to eq("Access revoked")
-      expect(milestone.date).to eq(Time.current.strftime("%b %-d, %Y"))
-      expect(milestone.detail).to start_with("By ")
-    end
-
-    it "keeps access pending when the account is confirmed without an access role" do
-      user = build(:user, confirmed_at: Time.zone.local(2026, 11, 12, 12))
-
-      milestone = user.decorate.account_milestones[1]
-
-      expect(milestone.state).to eq(:pending)
-      expect(milestone.label).to eq("No access yet")
-    end
-
-    it "dates the last login from the latest sign-in, not the one before it" do
+  describe "#last_login_summary" do
+    it "dates the latest sign-in, not the one before it" do
       user = build(:user, current_sign_in_at: Time.zone.local(2026, 11, 20, 12), last_sign_in_at: Time.zone.local(2026, 1, 2, 12))
 
-      expect(user.decorate.account_milestones.last.date).to eq("Nov 20, 2026")
+      expect(user.decorate.last_login_summary).to eq("Last login Nov 20, 2026")
+    end
+
+    it "counts the logins" do
+      user = build(:user, last_sign_in_at: Time.zone.local(2026, 10, 15, 12), sign_in_count: 33)
+
+      expect(user.decorate.last_login_summary).to eq("Last login Oct 15, 2026 · 33 logins")
+    end
+
+    it "says when the login has never signed in" do
+      expect(build(:user, current_sign_in_at: nil, last_sign_in_at: nil).decorate.last_login_summary).to eq("Never logged in")
     end
   end
 
@@ -174,6 +163,21 @@ RSpec.describe UserDecorator do
       expect(decorated.account_state_detail(:active)).to eq("Last login Nov 20, 2026")
     end
 
+    it "reads unconfirmed once access is granted" do
+      user = create(:user, :unconfirmed)
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :unconfirmed, :never_logged_in ])
+      expect(decorated.account_state_detail(:unconfirmed)).to eq("Login email not confirmed")
+    end
+
+    it "does not call an unconfirmed, previously used account never logged in" do
+      user = create(:user, :unconfirmed, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :unconfirmed ])
+    end
+
     it "reads locked and no access" do
       user = build(:user, locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts,
                           confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12)).decorate
@@ -181,6 +185,16 @@ RSpec.describe UserDecorator do
       expect(user.account_states).to eq([ :no_access, :locked ])
       expect(user.account_states.map { |state| user.account_state_detail(state) })
         .to eq([ "Created Oct 3, 2026", "#{Devise.maximum_attempts} failed logins · Nov 12, 2026" ])
+    end
+  end
+
+  describe "#header_badges" do
+    it "flags an unconfirmed login" do
+      expect(build(:user, :unconfirmed).decorate.header_badges).to include("Unconfirmed")
+    end
+
+    it "does not flag a confirmed login" do
+      expect(build(:user).decorate.header_badges).not_to include("Unconfirmed")
     end
   end
 
@@ -200,40 +214,100 @@ RSpec.describe UserDecorator do
   end
 
   describe "#account_timeline" do
-    it "slots admin changes in by date, ahead of a lock" do
-      user = create(:user, created_at: Time.zone.local(2024, 1, 8, 12),
-                    confirmed_at: Time.zone.local(2024, 1, 11, 12), current_sign_in_at: Time.zone.local(2026, 11, 2, 12),
-                    locked_at: Time.zone.local(2026, 11, 12, 12))
-      AccountRoles.grant!(user, :basic)
-      user.roles.find_by(role: "basic").update_columns(granted_at: Time.zone.local(2024, 1, 9, 12))
-      granter = create(:user, :with_person)
-      [ [ "auth.admin_granted", Time.zone.local(2025, 3, 3, 12) ], [ "auth.admin_revoked", Time.zone.local(2026, 11, 5, 12) ] ].each do |name, time|
-        create(:ahoy_event, name:, time:, user: granter, properties: { resource_type: "User", resource_id: user.id })
-      end
+    it "reads created then confirmed, leaving access out when it came with the account" do
+      user = create(:user)
 
       timeline = user.reload.decorate.account_timeline
 
-      expect(timeline.map(&:label)).to eq([ "Created", "Access granted", "Confirmed", "Made admin", "Current login", "Admin removed", "Locked" ])
-      expect(timeline[3].detail).to eq("By #{granter.person.full_name}")
+      expect(timeline.map(&:label)).to eq([ "Created", "Confirmed" ])
+      expect(timeline.map(&:state)).to eq(%i[reached reached])
     end
 
-    it "keeps an admin change ahead of steps not reached yet" do
-      user = create(:user, :unconfirmed, created_at: Time.zone.local(2026, 10, 3, 12))
-      create(:ahoy_event, name: "auth.admin_granted", time: Time.zone.local(2026, 10, 4, 12),
-                          properties: { resource_type: "User", resource_id: user.id })
+    it "adds access granted when it came after the account existed" do
+      user = create(:user, :no_basic, created_at: Time.zone.local(2026, 10, 3, 12),
+                    confirmed_at: Time.zone.local(2026, 10, 4, 12))
+      granter = create(:user, :with_person)
+      AccountRoles.grant!(user, :basic, by: granter)
 
-      expect(user.decorate.account_timeline.map(&:label)).to eq([ "Created", "Made admin", "No access yet", "Not confirmed yet", "No logins yet" ])
+      timeline = user.reload.decorate.account_timeline
+
+      expect(timeline.map(&:label)).to eq([ "Created", "Confirmed", "Access granted" ])
+      expect(timeline.last.detail).to eq("By #{granter.person.full_name}")
+    end
+
+    it "ends on no access yet when basic was never granted" do
+      user = create(:user, :unconfirmed, :no_basic)
+
+      timeline = user.reload.decorate.account_timeline
+
+      expect(timeline.map(&:label)).to eq([ "Created", "Not confirmed yet", "No access yet" ])
+      expect(timeline.last.state).to eq(:pending)
+    end
+
+    it "shows revoked access with the date and actor" do
+      user = create(:user)
+      admin = create(:user, :with_person)
+      AccountRoles.end!(user, :basic, reason: "revoked", by: admin)
+
+      milestone = user.reload.decorate.account_timeline.last
+
+      expect(milestone.state).to eq(:revoked)
+      expect(milestone.label).to eq("Access revoked")
+      expect(milestone.date).to eq(Time.current.strftime("%b %-d, %Y"))
+      expect(milestone.detail).to eq("By #{admin.person.full_name}")
+    end
+
+    it "shows a current super admin once, after the confirmed step" do
+      granter = create(:user, :with_person)
+      user = create(:user, :no_basic)
+      AccountRoles.grant!(user, :super_admin, by: granter)
+      user.update!(super_user: true)
+
+      timeline = user.reload.decorate.account_timeline
+
+      expect(timeline.map(&:label)).to eq([ "Created", "Confirmed", "Super admin" ])
+      expect(timeline.last.date).to eq(Time.current.strftime("%b %-d, %Y"))
+      expect(timeline.last.detail).to eq("By #{granter.person.full_name}")
+    end
+
+    it "dates a legacy admin from the grant event, or says it predates tracking" do
+      user = create(:user, :admin)
+      granter = create(:user, :with_person)
+      create(:ahoy_event, name: "auth.admin_granted", user: granter, time: Time.zone.local(2025, 3, 3, 12),
+             properties: { resource_type: "User", resource_id: user.id })
+
+      milestone = user.reload.decorate.account_timeline.last
+
+      expect([ milestone.label, milestone.date, milestone.detail ])
+        .to eq([ "Super admin", "Mar 3, 2025", "By #{granter.person.full_name}" ])
+      expect(create(:user, :admin).decorate.account_timeline.last.detail).to eq("Date not recorded")
+    end
+
+    it "leaves removed admin history in account activity, not the timeline" do
+      user = create(:user)
+      create(:ahoy_event, name: "auth.admin_granted", time: Time.zone.local(2025, 3, 3, 12),
+             properties: { resource_type: "User", resource_id: user.id })
+      create(:ahoy_event, name: "auth.admin_revoked", time: Time.zone.local(2026, 11, 5, 12),
+             properties: { resource_type: "User", resource_id: user.id })
+
+      expect(user.reload.decorate.account_timeline.map(&:label)).to eq([ "Created", "Confirmed" ])
+    end
+
+    it "ends on a lock after the current-state steps" do
+      user = create(:user, locked_at: Time.zone.local(2026, 11, 12, 12))
+
+      expect(user.decorate.account_timeline.last.label).to eq("Locked")
     end
   end
 
   describe "milestone details" do
-    it "names who created the account and counts logins" do
+    it "names who created the account" do
       creator = create(:user, :with_person)
-      user = create(:user, created_by: creator, sign_in_count: 1, current_sign_in_at: Time.current)
+      user = create(:user, created_by: creator)
 
       details = user.decorate.account_milestones.map(&:detail)
 
-      expect(details).to eq([ "By #{creator.person.full_name}", nil, nil, "1 login" ])
+      expect(details).to eq([ "By #{creator.person.full_name}", nil ])
     end
   end
 end

@@ -354,19 +354,15 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).not_to include(form_submission_path(old))
       end
 
-      it "shows the person's account status with an invite or create-user action" do
+      it "shows the account column without create-user or invite actions" do
         no_account = create(:form_submission, person: create(:person, user: nil))
-        with_account = create(:form_submission)
+        with_account = create(:form_submission, person: create(:person, :without_access))
         with_account.person.user.update_columns(confirmed_at: nil, welcome_instructions_sent_at: nil)
 
         get form_submissions_path, headers: frame_headers
 
-        expect(response.body).to include(new_user_path(person_id: no_account.person_id))
-        expect(response.body).to include(
-          CGI.escapeHTML(send_invite_user_path(with_account.person.user,
-                                               return_to: "form_submission",
-                                               form_submission_id: with_account.id))
-        )
+        expect(response.body).not_to include(new_user_path(person_id: no_account.person_id))
+        expect(response.body).not_to include("Create user", "Send invite", "Re-invite")
       end
     end
 
@@ -486,7 +482,7 @@ RSpec.describe "FormSubmissions", type: :request do
       before { travel_to Time.current.midday }
 
       let(:form) { create(:form, role: "reinstatement", name: "Collaboration agreement (reinstatement)") }
-      let(:person) { create(:person, user: nil) }
+      let(:person) { create(:person, user: nil, email: "returning@example.com") }
       let(:submission) { create(:form_submission, form: form, person: person) }
 
       it "is absent on a submission without an agreement scenario" do
@@ -544,7 +540,7 @@ RSpec.describe "FormSubmissions", type: :request do
         expect(response.body).to include("Reinstatement agreement", "Returning facilitator")
         expect(response.body).to include("New Org")
         expect(response.body).to include("Old Org")
-        expect(response.body).to include(new_user_path(person_id: person.id))
+        expect(response.body).to include(person_sign_in_instructions_path(person))
         expect(response.body).to include(
           CGI.escapeHTML(edit_person_path(person, return_to: "form_submission",
                                           form_submission_id: submission.id, anchor: "affiliations"))

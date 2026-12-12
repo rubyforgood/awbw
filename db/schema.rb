@@ -573,6 +573,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_013954) do
     t.boolean "w9_requested", default: false, null: false
     t.date "marked_attended_on"
     t.bigint "returned_to_registration_id"
+    t.datetime "welcome_sent_at"
     t.index ["checkout_session_id"], name: "index_event_registrations_on_checkout_session_id"
     t.index ["created_by_id"], name: "index_event_registrations_on_created_by_id"
     t.index ["event_id"], name: "index_event_registrations_on_event_id"
