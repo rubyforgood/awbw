@@ -14,17 +14,18 @@ RSpec.describe "Changing a linked person's email", type: :system do
     dismiss_confirm(/login email changes too/) { click_button "Save" }
 
     expect(page).to have_field("Person record email", with: "new@example.com")
-    expect(user.reload.unconfirmed_email).to be_nil
+    expect(user.reload).to have_attributes(email: "login@example.com", unconfirmed_email: nil)
   end
 
-  it "sends the change to the login once accepted" do
+  it "changes the login email immediately once accepted" do
     visit edit_person_path(person, admin: true)
     fill_in "Person record email", with: "new@example.com"
 
     accept_confirm { click_button "Save" }
 
-    expect(page).to have_content("Email change saved")
-    expect(user.reload.unconfirmed_email).to eq("new@example.com")
+    expect(page).to have_content("Person was successfully updated.")
+    expect(user.reload).to have_attributes(email: "new@example.com", unconfirmed_email: nil, confirmed_at: nil)
+    expect(person.reload.email).to eq("new@example.com")
   end
 
   it "saves without asking on the regular edit page" do

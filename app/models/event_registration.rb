@@ -469,7 +469,7 @@ class EventRegistration < ApplicationRecord
   }
   # Mirrors EventRegistration#account_status (none / not_invited / invited /
   # confirmed) as a DB filter, joining the registrant's login account.
-  # "not_invited" is an umbrella for everyone who still needs an invite (no
+  # "not_invited" is an umbrella for everyone without basic access (no
   # account at all, or an account that was never granted basic).
   scope :account_status, ->(value) {
     # Guard every subquery against NULL person_id (system/audit users) — a NULL in

@@ -68,7 +68,7 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include(user_path(user, page: 1, search: "return-row", return_to: "users", highlight: user.id).gsub("&", "&amp;"))
       end
 
-      it "keeps the red lock in Access for locked accounts, not unconfirmed ones" do
+      it "marks unconfirmed accounts with a clock in Access, and locked ones with a lock" do
         unconfirmed = create(:user, :unconfirmed, email: "access-unconfirmed@example.com")
         locked = create(:user, :locked, email: "access-locked@example.com")
 
@@ -76,7 +76,7 @@ RSpec.describe "/users", type: :request do
 
         rows = Nokogiri::HTML(response.body).css("tr[id]").index_by { |row| row["id"] }
         expect(rows["user_row_#{unconfirmed.id}"].css(".fa-lock")).to be_empty
-        expect(rows["user_row_#{unconfirmed.id}"].text).to include("--")
+        expect(rows["user_row_#{unconfirmed.id}"].at_css(".fa-clock")["title"]).to include("Unconfirmed")
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 

@@ -38,7 +38,7 @@ class UserDecorator < ApplicationDecorator
     [ ("Inactive" if inactive?), ("Locked" if locked_at.present?), ("Unconfirmed" if confirmed_at.nil?) ].compact
   end
 
-  # What staff must undo before this login can sign in; confirming is the invite's job.
+  # What staff must undo before this login can sign in; confirming is handled by the sign-in link.
   def sign_in_blocks
     [ ("deactivated" if inactive?), ("locked" if locked_at.present?) ].compact
   end
@@ -183,7 +183,7 @@ class UserDecorator < ApplicationDecorator
   }.freeze
 
   # Unfinished setup, then whatever blocks the login (Inactive or Locked), each its own
-  # row: unlocking a never-invited account still leaves it unable to log in.
+  # row: unlocking a no-access account still leaves it unable to log in.
   def account_states
     setup = []
     if access_granted_at.nil?
