@@ -14,7 +14,6 @@ module Users
         format.html { redirect_back_or_to user_path(@user), notice: "#{managed_role.humanize} access added." }
         format.turbo_stream do
           flash.now[:notice] = "#{managed_role.humanize} access added."
-          render :change
         end
       end
     end
@@ -35,7 +34,6 @@ module Users
         format.html { redirect_back_or_to user_path(@user), notice: message }
         format.turbo_stream do
           flash.now[:notice] = message
-          render :change
         end
       end
     end
