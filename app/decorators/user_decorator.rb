@@ -80,8 +80,8 @@ class UserDecorator < ApplicationDecorator
     "Access granted #{access_granted_at.strftime("%b %-d, %Y")}" if access_granted_at
   end
 
-  Milestone = Data.define(:label, :date, :detail, :state, :key) do
-    def initialize(key: nil, **) = super
+  Milestone = Data.define(:label, :date, :detail, :state, :key, :at) do
+    def initialize(key: nil, at: nil, **rest) = super(key: key, at: at, **rest)
   end
 
   ACCOUNT_MILESTONES = [
@@ -111,13 +111,25 @@ class UserDecorator < ApplicationDecorator
         date: short_date(dates[index]),
         detail: (milestone_detail(index) if state == :reached),
         state:,
-        key: attribute
+        key: attribute,
+        at: dates[index]
       )
     end
   end
 
   def account_timeline
-    [ *account_milestones, access_state_milestone, current_admin_milestone, account_stop ].compact
+    steps = [ *account_milestones, access_state_milestone, current_admin_milestone, account_stop ].compact
+    keyed = steps.each_with_index.sort_by do |step, index|
+      [ timeline_rank(step), step.at ? 0 : 1, step.at.to_i, index ]
+    end
+    keyed.map(&:first)
+  end
+
+  def timeline_rank(step)
+    return 0 if step.key == :created_at
+    return 2 if %i[locked inactive].include?(step.state)
+
+    1
   end
 
   # The current access state only earns a step when it says something the Created
@@ -128,11 +140,11 @@ class UserDecorator < ApplicationDecorator
 
       Milestone.new(label: "Access granted", date: short_date(access_granted_at),
                     detail: access_granted_by && "By #{access_granted_by.full_name}",
-                    state: :reached, key: :access_granted_at)
+                    state: :reached, key: :access_granted_at, at: access_granted_at)
     elsif basic_revoked_at
       Milestone.new(label: "Access revoked", date: short_date(basic_revoked_at),
                     detail: basic_revoked_by && "By #{basic_revoked_by.full_name}",
-                    state: :revoked, key: :access_granted_at)
+                    state: :revoked, key: :access_granted_at, at: basic_revoked_at)
     else
       Milestone.new(label: "No access yet", date: nil, detail: nil, state: :pending, key: :access_granted_at)
     end
@@ -144,12 +156,14 @@ class UserDecorator < ApplicationDecorator
     role = roles.detect { |candidate| candidate.ended_at.nil? && candidate.role == "super_admin" }
     if role&.granted_at
       Milestone.new(label: "Super admin", date: short_date(role.granted_at),
-                    detail: role.created_by && "By #{role.created_by.full_name}", state: :admin_granted)
+                    detail: role.created_by && "By #{role.created_by.full_name}", state: :admin_granted,
+                    at: role.granted_at)
     else
       event = admin_granted_event
       detail = "By #{event.user.full_name}" if event&.user
       detail ||= "Date not recorded" if event.nil?
-      Milestone.new(label: "Super admin", date: event && short_date(event.time), detail:, state: :admin_granted)
+      Milestone.new(label: "Super admin", date: event && short_date(event.time), detail:, state: :admin_granted,
+                    at: event&.time)
     end
   end
 
@@ -168,7 +182,7 @@ class UserDecorator < ApplicationDecorator
     return Milestone.new(label: "Inactive", date: nil, detail: "By staff", state: :inactive) if inactive?
     return unless locked_at
 
-    Milestone.new(label: "Locked", date: short_date(locked_at), detail: lock_reason, state: :locked)
+    Milestone.new(label: "Locked", date: short_date(locked_at), detail: lock_reason, state: :locked, at: locked_at)
   end
 
   AMBER_BADGE = "bg-amber-50 text-amber-700 border-amber-200".freeze

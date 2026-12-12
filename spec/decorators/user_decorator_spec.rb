@@ -276,7 +276,7 @@ RSpec.describe UserDecorator do
       create(:ahoy_event, name: "auth.admin_granted", user: granter, time: Time.zone.local(2025, 3, 3, 12),
              properties: { resource_type: "User", resource_id: user.id })
 
-      milestone = user.reload.decorate.account_timeline.last
+      milestone = user.reload.decorate.account_timeline.detect { |step| step.label == "Super admin" }
 
       expect([ milestone.label, milestone.date, milestone.detail ])
         .to eq([ "Super admin", "Mar 3, 2025", "By #{granter.person.full_name}" ])
