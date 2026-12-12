@@ -177,6 +177,7 @@ class UserDecorator < ApplicationDecorator
     inactive: { label: "Inactive", icon: "fa-solid fa-ban", classes: "bg-gray-50 text-gray-600 border-gray-200" },
     locked: { label: "Locked", icon: "fa-solid fa-lock", classes: "bg-red-50 text-red-700 border-red-200" },
     no_access: { label: "No access", icon: "fa-solid fa-envelope", classes: AMBER_BADGE },
+    unconfirmed: { label: "Unconfirmed", icon: "fa-solid fa-clock", classes: AMBER_BADGE },
     never_logged_in: { label: "No logins yet", icon: "fa-solid fa-hourglass-half", classes: AMBER_BADGE },
     active: { label: "Active", icon: "fa-solid fa-circle-check", classes: "bg-green-50 text-green-700 border-green-200" }
   }.freeze
@@ -184,9 +185,15 @@ class UserDecorator < ApplicationDecorator
   # Unfinished setup, then whatever blocks the login (Inactive or Locked), each its own
   # row: unlocking a never-invited account still leaves it unable to log in.
   def account_states
-    setup = if access_granted_at.nil? then :no_access elsif latest_sign_in_at.nil? then :never_logged_in end
+    setup = []
+    if access_granted_at.nil?
+      setup << :no_access
+    else
+      setup << :unconfirmed if confirmed_at.nil?
+      setup << :never_logged_in if latest_sign_in_at.nil?
+    end
     blocked = if inactive? then :inactive elsif locked_at then :locked end
-    [ setup, blocked ].compact.presence || [ :active ]
+    [ *setup, blocked ].compact.presence || [ :active ]
   end
 
   def account_state_badge(state)
@@ -198,6 +205,7 @@ class UserDecorator < ApplicationDecorator
     when :inactive then "Deactivated by staff"
     when :locked then "#{lock_reason} · #{short_date(locked_at)}"
     when :no_access then created_at ? "Created #{short_date(created_at)}" : "No access granted"
+    when :unconfirmed then "Login email not confirmed"
     when :never_logged_in then "Access granted #{short_date(access_granted_at)}"
     else "Last login #{short_date(latest_sign_in_at)}"
     end
@@ -221,8 +229,8 @@ class UserDecorator < ApplicationDecorator
   end
 
   def header_badges
-    states = [ (:inactive if inactive?), (:locked if locked_at) ].compact
-    badges = states.map { |state| h.render("shared/badge", **ACCOUNT_STATES.fetch(state)) }
+    states = [ (:unconfirmed if confirmed_at.nil?), (:inactive if inactive?), (:locked if locked_at) ].compact
+    badges = states.map { |state| account_state_badge(state) }
     h.safe_join([ (admin_badge if super_user?), *badges ].compact)
   end
 

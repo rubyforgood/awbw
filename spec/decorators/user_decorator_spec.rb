@@ -163,6 +163,21 @@ RSpec.describe UserDecorator do
       expect(decorated.account_state_detail(:active)).to eq("Last login Nov 20, 2026")
     end
 
+    it "reads unconfirmed once access is granted" do
+      user = create(:user, :unconfirmed)
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :unconfirmed, :never_logged_in ])
+      expect(decorated.account_state_detail(:unconfirmed)).to eq("Login email not confirmed")
+    end
+
+    it "does not call an unconfirmed, previously used account never logged in" do
+      user = create(:user, :unconfirmed, current_sign_in_at: Time.zone.local(2026, 11, 20, 12))
+
+      decorated = user.reload.decorate
+      expect(decorated.account_states).to eq([ :unconfirmed ])
+    end
+
     it "reads locked and no access" do
       user = build(:user, locked_at: Time.zone.local(2026, 11, 12, 12), failed_attempts: Devise.maximum_attempts,
                           confirmed_at: nil, created_at: Time.zone.local(2026, 10, 3, 12)).decorate
@@ -170,6 +185,16 @@ RSpec.describe UserDecorator do
       expect(user.account_states).to eq([ :no_access, :locked ])
       expect(user.account_states.map { |state| user.account_state_detail(state) })
         .to eq([ "Created Oct 3, 2026", "#{Devise.maximum_attempts} failed logins · Nov 12, 2026" ])
+    end
+  end
+
+  describe "#header_badges" do
+    it "flags an unconfirmed login" do
+      expect(build(:user, :unconfirmed).decorate.header_badges).to include("Unconfirmed")
+    end
+
+    it "does not flag a confirmed login" do
+      expect(build(:user).decorate.header_badges).not_to include("Unconfirmed")
     end
   end
 
