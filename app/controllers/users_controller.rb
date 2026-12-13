@@ -9,7 +9,7 @@ class UsersController < ApplicationController
       '$.locked_at', '$.failed_attempts', '$.unlock_token',
       '$.confirmed_at', '$.confirmation_token', '$.confirmation_sent_at',
       '$.email', '$.unconfirmed_email', '$.super_user', '$.inactive',
-      '$.encrypted_password', '$.reset_password_token', '$.reset_password_sent_at',
+      '$.encrypted_password',
       '$.welcome_instructions_token', '$.welcome_instructions_created_at',
       '$.welcome_instructions_sent_at', '$.welcome_instructions_sent_by_id',
       '$.sign_in_count', '$.current_sign_in_at', '$.last_sign_in_at',

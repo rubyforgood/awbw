@@ -38,8 +38,6 @@ FactoryBot.define do
     # person_id { "" }
     # created_by_id { 1 }
     # updated_by_id { 1 }
-    # reset_password_token { "MyString" }
-    # reset_password_sent_at { "2025-10-25 22:57:35" }
     # remember_created_at { "2025-10-25 22:57:35" }
     # sign_in_count { 1 }
     # current_sign_in_at { "2025-10-25 22:57:35" }

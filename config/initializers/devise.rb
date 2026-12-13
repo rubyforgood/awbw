@@ -9,7 +9,6 @@ Devise.setup do |config|
   # ==> Mailer Configuration
   # mailer_sender is unset on purpose: config.mailer below is DeviseMailer, whose
   # own `default from:` takes precedence over it.
-  config.sign_in_after_reset_password = true
 
   # Use Turbo-compatible HTTP status codes
   config.responder.error_status = :unprocessable_content
@@ -186,16 +185,6 @@ Devise.setup do |config|
 
   # Warn on the last attempt before the account is locked.
   config.last_attempt_warning = true
-
-  # ==> Configuration for :recoverable
-  #
-  # Defines which key will be used when recovering the password for an account
-  # config.reset_password_keys = [ :email ]
-
-  # Time interval you can reset your password with a reset password key.
-  # Don't put a too small interval or your users won't have the time to
-  # change their passwords.
-  config.reset_password_within = 7.days
 
   # ==> Configuration for :encryptable
   # Allow you to use another encryption algorithm besides bcrypt (default). You can use
