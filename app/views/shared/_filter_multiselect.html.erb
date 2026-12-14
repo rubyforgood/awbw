@@ -9,7 +9,8 @@
       selected      – array of selected values, type-matched to the option values
       placeholder   – text shown while nothing is selected (optional)
       wrapper_class – optional wrapper width (defaults to w-full md:w-64)
-      hint          – optional HTML rendered as muted help text under the select %>
+      hint          – optional HTML rendered as muted help text under the select
+      field_class   – optional select classes (defaults to the transparent ts-flat field) %>
 <div class="min-w-0 <%= local_assigns.fetch(:wrapper_class, "w-full md:w-64") %>">
   <%= label_tag param, label, class: search_label_class %>
   <%= select_tag "#{param}[]",
@@ -17,7 +18,7 @@
                  id: param,
                  multiple: true,
                  include_blank: false,
-                 class: search_field_class(extra: "ts-flat"),
+                 class: local_assigns.fetch(:field_class, search_field_class(extra: "ts-flat")),
                  data: { searchable_checkbox_target: "select", placeholder: local_assigns[:placeholder],
                          hide_placeholder: true } %>
   <% if local_assigns[:hint].present? %>

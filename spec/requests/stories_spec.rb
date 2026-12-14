@@ -168,22 +168,23 @@ RSpec.describe "/stories", type: :request do
       it "filters by a picked author or organization" do
         author = create(:person)
         authored = create(:story, :published, title: "Authored story", author: author)
+        co_authored = create(:story, :published, title: "Co-authored story", author: create(:person), co_author: author)
         org_story = create(:story, :published, title: "Org story", organization: organization)
 
-        get stories_url(credited_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
-        expect(response.body).to include(authored.title)
+        get stories_url(author_or_organization_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
+        expect(response.body).to include(authored.title, co_authored.title)
         expect(response.body).not_to include(org_story.title)
 
-        get stories_url(credited_sgid: organization.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
+        get stories_url(author_or_organization_sgid: organization.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
         expect(response.body).to include(org_story.title, published_story.title)
         expect(response.body).not_to include(authored.title)
       end
 
       it "combines author and organization into one picker" do
-        get stories_url(credited_sgid: organization.to_sgid.to_s)
+        get stories_url(author_or_organization_sgid: organization.to_sgid.to_s)
 
         page = Capybara.string(response.body)
-        expect(page).to have_select("credited_sgid", selected: "#{organization.name} · Organization")
+        expect(page).to have_select("author_or_organization_sgid", selected: "#{organization.name} · Organization")
         expect(page).to have_no_field("author_name")
         expect(page).to have_no_select("organization_id")
       end
@@ -978,7 +979,7 @@ RSpec.describe "/stories", type: :request do
         expect(page).to have_field("visibility_publicly_featured")
         expect(page).to have_field("author_name")
         expect(page).to have_select("organization_id")
-        expect(page).to have_no_select("credited_sgid")
+        expect(page).to have_no_select("author_or_organization_sgid")
       end
 
       it "shows each group's primary as a chip and lists the rest under +N more" do

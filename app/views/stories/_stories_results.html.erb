@@ -1,6 +1,6 @@
 <%= turbo_stream.replace("stories_count", partial: "stories_count") %>
 <%
-  sort_base = params.permit(:title, :query, :author_name, :published, :year, :author_id, :organization_id, :credited_sgid, :publicly_featured, :number_of_items_per_page, sector_ids: []).to_h.symbolize_keys
+  sort_base = params.permit(:title, :query, :author_name, :published, :year, :author_id, :organization_id, :author_or_organization_sgid, :publicly_featured, :number_of_items_per_page, sector_ids: []).to_h.symbolize_keys
   sort_link = sort_header_link(frame: "stories_results", path: ->(p) { stories_path(p) }, base: sort_base)
 %>
 <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm <%= 'animate-fade blur-on-submit' if @stories.any? %>">
