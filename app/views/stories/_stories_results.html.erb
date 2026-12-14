@@ -54,14 +54,14 @@
 
             <td class="px-4 py-2 text-sm">
               <% more_tag_links = story.more_tag_links %>
-              <div class="flex max-w-sm min-w-52 flex-wrap items-center gap-1">
-                <%= story.windows_audience_chip %>
-                <% if (sector = story.lead_tag_sector) %>
-                  <%= render "sectors/tagging_label", sector: sector, is_primary: sector == story.primary_sector, compact: true %>
-                <% end %>
+              <div class="flex max-w-sm min-w-60 flex-wrap items-center gap-1">
                 <% if (category = story.lead_tag_audience_category) %>
                   <%= render "categories/tagging_label", category: category, is_primary: category == story.primary_category, name_only: true, compact: true, **audience_tagging_label_colors(category) %>
                 <% end %>
+                <% if (sector = story.lead_tag_sector) %>
+                  <%= render "sectors/tagging_label", sector: sector, is_primary: sector == story.primary_sector, compact: true %>
+                <% end %>
+                <%= story.windows_audience_chip %>
                 <% if more_tag_links.any? %>
                   <div class="group relative">
                     <span class="inline-flex cursor-help items-center rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-medium text-gray-600">+<%= more_tag_links.size %> more</span>
