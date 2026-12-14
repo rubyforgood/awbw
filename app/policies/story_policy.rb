@@ -48,7 +48,6 @@ class StoryPolicy < ApplicationPolicy
     return spotlighted if openly && person.anonymous_contributions?
 
     authored = relation.where(author_id: person.id)
-      .or(relation.where(author_id: nil, created_by_id: User.where(person_id: person.id).select(:id)))
     co_authored = relation.where(co_author_id: person.id)
     if openly
       authored = authored.credited_openly

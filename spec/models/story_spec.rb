@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Story, type: :model do
-  it_behaves_like "author_creditable", factory: :story, org_credited: false
+  it_behaves_like "author_creditable", factory: :story, org_credited: false, lists_unauthored_under_submitter: false
 
   describe "#missing_author_label" do
     it "credits unattributed stories to AWBW Facilitator" do
