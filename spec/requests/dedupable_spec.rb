@@ -900,6 +900,81 @@ RSpec.describe "Dedupable concern", type: :request do
       end
     end
 
+    describe "filtering by match type" do
+      let!(:coded) { %w[a b].map { |name| create(:person, first_name: "Cody", last_name: name * 3, email: "cody-#{name}@example.com", filemaker_code: "FM777", user: nil) } }
+      let!(:named) { %w[c d].map { |name| create(:person, first_name: "Jane", last_name: "Doe", email: "jane-#{name}@example.com", user: nil) } }
+      let(:page) { Nokogiri::HTML(response.body) }
+      let(:listed_ids) { page.css("li[id^='dedupe-record-']").map { |row| row["id"].delete_prefix("dedupe-record-").to_i } }
+      let(:filter_labels) { page.css("#dedupe-match-filter a").map { |link| link.text.squish } }
+
+      it "offers each match type found, with its count" do
+        get dedupe_index_people_path
+
+        expect(listed_ids).to match_array((coded + named).map(&:id))
+        expect(filter_labels).to eq([ "All (2)", "Same name (1)", "Same FileMaker code (1)" ])
+      end
+
+      it "shows only the groups that matched that way" do
+        get dedupe_index_people_path(match: "filemaker_code")
+
+        expect(listed_ids).to match_array(coded.map(&:id))
+        expect(page.at_css("#dedupe-group-count").text).to eq("1")
+        expect(page.at_css("#dedupe-match-filter a[aria-current]").text.squish).to eq("Same FileMaker code (1)")
+      end
+
+      it "ignores an unknown match type" do
+        get dedupe_index_people_path(match: "bogus")
+
+        expect(listed_ids).to match_array((coded + named).map(&:id))
+      end
+
+      it "keeps the filters when nothing matches the chosen one" do
+        get dedupe_index_people_path(match: "email")
+
+        expect(listed_ids).to be_empty
+        expect(response.body).to include("No possible duplicates match this filter")
+        expect(filter_labels).to include("All (2)", "Shared email (0)")
+      end
+
+      it "carries the filter through the preview and back after the merge" do
+        get dedupe_index_people_path(match: "filemaker_code")
+        preview = page.css("a").find { |link| link.text.include?("Preview merge") }["href"]
+        expect(preview).to include("match=filemaker_code")
+
+        get preview
+        preview_page = Nokogiri::HTML(response.body)
+        expect(preview_page.at_css("input[name='match']")["value"]).to eq("filemaker_code")
+        expect(preview_page.css("a").find { |link| link.text.include?("Cancel") }["href"]).to eq(dedupe_index_people_path(match: "filemaker_code"))
+
+        post dedupe_perform_people_path, params: { person_to_delete_id: coded.last.id, person_to_keep_id: coded.first.id, match: "filemaker_code" }
+        expect(response).to redirect_to(dedupe_index_people_path(match: "filemaker_code"))
+      end
+
+      it "carries the filter through a person's edit page" do
+        person = coded.first
+        row = dedupe_index_people_path(match: "filemaker_code", anchor: "dedupe-record-#{person.id}")
+
+        get dedupe_index_people_path(match: "filemaker_code")
+        expect(page.css("a").pluck("href")).to include(edit_person_path(person, return_to: "dedupe", match: "filemaker_code"))
+
+        get edit_person_path(person, return_to: "dedupe", match: "filemaker_code")
+        edit_page = Nokogiri::HTML(response.body)
+        expect(edit_page.css("a").pluck("href")).to include(row)
+        expect(edit_page.at_css("input[name='match']")["value"]).to eq("filemaker_code")
+
+        patch person_path(person), params: { person: { first_name: "Updated" }, return_to: "dedupe", match: "filemaker_code" }
+        expect(response).to redirect_to(row)
+      end
+
+      it "refreshes the filter counts when a group is marked as not duplicates" do
+        post dedupe_dismiss_people_path, params: { record_ids: coded.map(&:id), match: "filemaker_code" }, as: :turbo_stream
+
+        filter = Nokogiri::HTML.fragment(response.body).at_css("turbo-stream[target='dedupe-match-filter'] template")
+        expect(filter.css("a").map { |link| link.text.squish }).to eq([ "All (1)", "Same name (1)", "Same FileMaker code (0)" ])
+        expect(response.body).to match(/target="dedupe-group-count"><template>0</)
+      end
+    end
+
     describe "GET dedupe_preview" do
       let!(:keep) { create(:person, first_name: "Keep", last_name: "Person", user: nil) }
       let!(:delete_rec) { create(:person, first_name: "Delete", last_name: "Person", user: nil) }

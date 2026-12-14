@@ -5,7 +5,7 @@ module Dedupable
   include NotDuplicateMarking
 
   included do
-    helper_method :dedupe_return
+    helper_method :dedupe_return, :dedupe_list_path, :dedupe_carried_params
   end
 
   CandidateGroup = Struct.new(:label, :records, :reasons, :tier, keyword_init: true)
@@ -98,7 +98,7 @@ module Dedupable
     mc = config[:model_class]
     authorize! mc, to: :dedupe?
 
-    @possible_duplicate_groups = dedupe_candidate_groups(config)
+    load_candidate_groups(config)
     load_marked_pairs
     @dedupe = build_dedupe_vars(config)
     @just_merged = dedupe_just_merged(config)
@@ -113,10 +113,10 @@ module Dedupable
     mn = mc.model_name.singular
 
     if params["#{mn}_to_delete_id"].blank? || params["#{mn}_to_keep_id"].blank?
-      return redirect_to url_for(action: :dedupe_index)
+      return redirect_to dedupe_list_path
     end
     if params["#{mn}_to_delete_id"] == params["#{mn}_to_keep_id"]
-      return redirect_to url_for(action: :dedupe_index),
+      return redirect_to dedupe_list_path,
         alert: "You must select two different #{mc.model_name.human.pluralize.downcase} to dedupe."
     end
 
@@ -125,7 +125,7 @@ module Dedupable
     unless @record_to_delete && @record_to_keep
       missing = [ @record_to_delete ? nil : params["#{mn}_to_delete_id"],
                   @record_to_keep ? nil : params["#{mn}_to_keep_id"] ].compact
-      return redirect_to url_for(action: :dedupe_index),
+      return redirect_to dedupe_list_path,
         alert: "#{mc.model_name.human} not found (ID: #{missing.join(', ')})."
     end
     deduper = ModelDeduper.new(model_class: mc, movable_attachments: config[:movable_attachments],
@@ -179,13 +179,13 @@ module Dedupable
                             .unhandled_references(record_to_delete)
     if unhandled.any?
       tables = unhandled.map { |ref| ref[:table] }.uniq.join(", ")
-      return redirect_to url_for(action: :dedupe_index),
+      return redirect_to dedupe_list_path,
         alert: "Can't merge: #{tables} still reference this #{mc.model_name.human.downcase} and the deduper doesn't reassign them. A developer needs to teach ModelDeduper about them before merging."
     end
 
     blocks = Array(config[:merge_blocks]&.call(record_to_keep, record_to_delete))
     if blocks.any?
-      return redirect_to url_for(action: :dedupe_index), alert: "Can't merge: #{blocks.join(' ')}"
+      return redirect_to dedupe_list_path, alert: "Can't merge: #{blocks.join(' ')}"
     end
 
     keep_param_key = "#{mn}_to_keep"
@@ -233,12 +233,12 @@ module Dedupable
     flash[:dedupe_merged] = { "deleted_label" => dedupe_merged_label(config, record_to_delete).to_s,
                               "kept_id" => record_to_keep.id }
     label = mc.model_name.human.pluralize
-    redirect_to dedupe_return&.dig(:path) || url_for(action: :dedupe_index),
+    redirect_to dedupe_return&.dig(:path) || dedupe_list_path,
       notice: "#{label} merged successfully. '#{dedupe_merged_label(config, record_to_delete)}' was merged into '#{dedupe_merged_label(config, record_to_keep)}'."
   rescue ActionPolicy::Unauthorized
     raise
   rescue StandardError => e
-    redirect_to url_for(action: :dedupe_index),
+    redirect_to dedupe_list_path,
       alert: "Error merging: #{e.message}"
   end
 
@@ -253,7 +253,7 @@ module Dedupable
       format.turbo_stream do
         config = dedupe_config
         flash.now[:notice] = notice
-        @possible_duplicate_groups = dedupe_candidate_groups(config)
+        load_candidate_groups(config)
         @group_ids = group_ids
         @remaining_groups = @possible_duplicate_groups.select { |group| group.records.all? { |record| group_ids.include?(record.id) } }
         @dedupe = build_dedupe_vars(config)
@@ -262,6 +262,11 @@ module Dedupable
       end
     end
   end
+
+  # The dedupe index, still narrowed to the match type it was filtered by.
+  def dedupe_list_path = url_for(action: :dedupe_index, match: params[:match].presence, only_path: true)
+
+  def dedupe_carried_params = { match: params[:match].presence, **dedupe_return&.dig(:params).to_h }.compact
 
   # Where a merge started from outside the dedupe index returns to, with the params that carry it.
   def dedupe_return
@@ -373,6 +378,8 @@ module Dedupable
   #   merge_blocks:       Lambda(keep, delete) returning an array of reasons this particular merge is
   #                       unsafe (e.g. both people already have memberships). Any reason disables
   #                       the preview's merge button and refuses the POST (optional)
+  #   match_filters:      Hash of { match key => label } offered as filters on the index; needs a
+  #                       candidate_finder whose groups respond to #matches (those keys) (optional)
   #   record_extras:      Lambda(record) returning extra detail string for index listing (optional)
   #   record_partial:     Partial rendering a record's whole line on the index (local: record), in place
   #                       of record_label + record_extras — e.g. to link it or add a hover card (optional)
@@ -398,6 +405,19 @@ module Dedupable
     return Array(finder.call) if finder
 
     Dedupable.name_groups(config[:model_class])
+  end
+
+  def load_candidate_groups(config)
+    groups = dedupe_candidate_groups(config)
+    filters = config[:match_filters].to_h
+    @match_filter = params[:match].presence_in(filters.keys)
+    @possible_duplicate_groups = @match_filter ? groups.select { |group| group.matches.include?(@match_filter) } : groups
+    return if filters.empty? || groups.empty?
+
+    counts = groups.flat_map(&:matches).tally
+    @match_options = [ [ nil, "All", groups.size ] ] + filters.filter_map do |key, label|
+      [ key, label, counts.fetch(key, 0) ] if counts.key?(key) || key == @match_filter
+    end
   end
 
   def dedupe_search_hint(model_class)

@@ -82,6 +82,26 @@ RSpec.describe PersonServices::DuplicateFinder do
         .to include(a_string_matching(/Different FileMaker codes \(FM1, FM2\)/))
     end
 
+    it "says nothing about FileMaker codes when only one person has any" do
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay@example.com", filemaker_code: "FM1, FM2")
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay2@example.com")
+
+      expect(described_class.new.groups.first.reasons).to eq([ "Same name" ])
+    end
+
+    it "lists every way a group matched, by filter key" do
+      person(first_name: "Bob", last_name: "Smith", email: "bob@example.com", filemaker_code: "FM1")
+      person(first_name: "Robert", last_name: "Smith", email: "bob@example.com", filemaker_code: "FM1")
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay@example.com", filemaker_code: "FM2")
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay2@example.com", filemaker_code: "FM3")
+
+      matches = described_class.new.groups.to_h { |group| [ group.label, group.matches ] }
+
+      expect(matches).to eq("Bob Smith" => %w[name_variant email filemaker_code],
+                            "Fay Nguyen" => %w[name different_filemaker_codes])
+      expect(described_class::MATCH_FILTERS.keys).to include(*matches.values.flatten)
+    end
+
     it "groups people with the same date of birth and last name" do
       dob = Date.new(1990, 5, 1)
       a = person(first_name: "Gene", last_name: "Rivers", email: "g1@example.com", date_of_birth: dob)

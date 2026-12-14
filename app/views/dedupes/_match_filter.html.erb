@@ -1,0 +1,14 @@
+<%# locals: (options:, selected:, domain:) -%>
+<%# options: [ [ match key or nil for all, label, group count ], … ] %>
+<nav id="dedupe-match-filter"
+     class="<%= DomainTheme.bg_class_for(domain, intensity: 100) %> inline-flex scroll-mt-24 flex-wrap rounded-lg p-0.5 text-sm font-medium"
+     aria-label="Match type filter">
+  <% options.each do |key, label, count| %>
+    <% active = key == selected %>
+    <%= link_to url_for(action: :dedupe_index, match: key, show_marked: params[:show_marked].presence, anchor: "dedupe-match-filter"),
+                aria: { current: ("true" if active) },
+                class: "px-3 py-1 rounded-md transition-colors #{active ? "bg-white text-gray-800 shadow-sm" : "#{DomainTheme.text_class_for(domain, intensity: 700)} hover:underline"}" do %>
+      <%= label %> <span class="text-gray-500">(<%= number_with_delimiter(count) %>)</span>
+    <% end %>
+  <% end %>
+</nav>

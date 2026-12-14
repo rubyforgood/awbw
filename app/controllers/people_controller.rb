@@ -388,6 +388,7 @@ class PeopleController < ApplicationController
       model_class: Person,
       domain: :people,
       candidate_finder: -> { PersonServices::DuplicateFinder.new.groups },
+      match_filters: PersonServices::DuplicateFinder::MATCH_FILTERS,
       # Staff compare real names here, not the profile's display preference
       # ("Mae B." / "Mae") that Person#name gives.
       record_label: ->(person) { person.full_name },
@@ -978,7 +979,7 @@ class PeopleController < ApplicationController
     if params[:return_to] == "data_health"
       helpers.data_health_return_path(params[:check])
     elsif params[:return_to] == "dedupe"
-      dedupe_index_people_path(anchor: "dedupe-record-#{@person.id}")
+      dedupe_index_people_path(match: params[:match].presence, anchor: "dedupe-record-#{@person.id}")
     elsif params[:return_to] == CommentsHelper::FEED_RETURN_TO
       helpers.feed_return_path
     elsif params[:return_to] == "registration_link" && params[:event_registration_id].present?

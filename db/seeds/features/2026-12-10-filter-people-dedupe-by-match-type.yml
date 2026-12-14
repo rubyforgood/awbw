@@ -1,0 +1,13 @@
+name: "Filter possible duplicate people by how they match"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-10
+pr_number: 3203
+action_path: "/people/dedupe_index"
+summary: >-
+  The people dedupe page can show just one kind of match, such as people with the
+  same FileMaker code. Each filter shows how many groups it has.
+pro_tips:
+  - "Filter by same name, nickname or legal name, shared email, date of birth, or the same or different FileMaker codes."
+  - "A group that matches in several ways shows up under each of those filters."
+  - "The filter stays on as you merge people, mark groups as not duplicates, or edit someone."
