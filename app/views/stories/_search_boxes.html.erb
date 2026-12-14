@@ -43,22 +43,10 @@
           selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "Any sector", hide_placeholder: true,
           wrapper_class: "min-w-[200px] pb-2" %>
 
-    <% if allowed_to?(:manage?, Story) %>
-      <div class="admin-only mb-2 rounded-md bg-blue-100 px-3 py-2">
-        <label class="inline-flex cursor-pointer items-center select-none">
-          <%= check_box_tag :publicly_featured, true, params[:publicly_featured].present?,
-                            id: "publicly_featured_toggle", class: "peer sr-only" %>
-          <i class="fa-regular fa-star text-gray-500 peer-checked:text-amber-500 peer-checked:[--fa-style:900]!"></i>
-          <span class="ml-1.5 text-sm text-gray-600 peer-checked:text-amber-700">Publicly featured</span>
-        </label>
-      </div>
-    <% end %>
-
     <!-- VISIBILITY -->
     <div class="min-w-[150px] pb-2">
       <%= render "shared/visibility_filter",
                  model_class: Story,
-                 except: allowed_to?(:manage?, Story) ? %i[publicly_featured] : [],
                  admin: allowed_to?(:manage?, Story),
                  authenticated: user_signed_in?,
                  label_class: search_label_class,

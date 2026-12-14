@@ -165,15 +165,6 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).not_to include("Plain education story", published_story.title)
       end
 
-      it "shows admins a publicly featured checkbox outside the visibility dropdown" do
-        get stories_url
-
-        page = Capybara.string(response.body)
-        expect(page).to have_css(".admin-only", text: "Publicly featured")
-        expect(page).to have_field("publicly_featured_toggle")
-        expect(page).to have_no_field("visibility_publicly_featured")
-      end
-
       it "filters by a picked author or organization" do
         author = create(:person)
         authored = create(:story, :published, title: "Authored story", author: author)
@@ -984,7 +975,6 @@ RSpec.describe "/stories", type: :request do
 
         page = Capybara.string(response.body)
         expect(page).to have_select("sector_ids", with_options: [ "Education" ])
-        expect(page).to have_no_field("publicly_featured_toggle")
         expect(page).to have_field("visibility_publicly_featured")
         expect(page).to have_field("author_name")
         expect(page).to have_select("organization_id")
