@@ -165,6 +165,15 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).not_to include("Plain education story", published_story.title)
       end
 
+      it "shows admins a publicly featured checkbox outside the visibility dropdown" do
+        get stories_url
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css(".admin-only", text: "Publicly featured")
+        expect(page).to have_field("publicly_featured_toggle")
+        expect(page).to have_no_field("visibility_publicly_featured")
+      end
+
       it "offers published sectors in the sector filter" do
         create(:sector, :published, name: "Education")
 
@@ -943,6 +952,17 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).to include(published_story.title)
         expect(response.body).to include(public_story.title)
         expect(response.body).not_to include(private_story.title)
+      end
+
+      it "offers the sector filter but not the admin-only publicly featured checkbox" do
+        create(:sector, :published, name: "Education")
+
+        get stories_url
+
+        page = Capybara.string(response.body)
+        expect(page).to have_select("sector_ids", with_options: [ "Education" ])
+        expect(page).to have_no_field("publicly_featured_toggle")
+        expect(page).to have_field("visibility_publicly_featured")
       end
 
       it "shows each group's primary as a chip and lists the rest under +N more" do

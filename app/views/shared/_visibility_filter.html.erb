@@ -2,7 +2,8 @@
 <% authenticated = local_assigns[:authenticated] || false %>
 <% button_text = local_assigns[:button_text] || "Visibility" %>
 <% show_label = local_assigns.fetch(:show_label, true) %>
-<% options = visibility_filter_options(model_class, admin: admin, authenticated: authenticated) %>
+<% options = visibility_filter_options(model_class, admin: admin, authenticated: authenticated)
+             .reject { |_label, param_name, _admin_only| local_assigns.fetch(:except, []).include?(param_name) } %>
 
 <% if options.any? %>
   <div class="relative">
