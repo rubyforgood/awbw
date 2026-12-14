@@ -15,9 +15,22 @@
     <%= render "shared/filter_text", param: :query, label: "Keywords", submit: true,
           field_class: search_field_class(extra: "bg-white"), wrapper_class: "w-52 pb-2" %>
 
-    <!-- AUTHOR NAME -->
-    <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[180px] pb-2" %>
+    <% if allowed_to?(:search?, Person) %>
+      <!-- AUTHOR OR ORGANIZATION -->
+      <% credited_label = @credited&.compound_search_label %>
+      <div class="min-w-[220px] pb-2">
+        <label for="credited_sgid" class="<%= search_label_class %>">Author or organization</label>
+        <%= select_tag :credited_sgid,
+              options_for_select(credited_label ? [ [ credited_label[:label], credited_label[:id] ] ] : [], credited_label&.dig(:id)),
+              include_blank: "Any author or organization",
+              class: search_field_class(extra: "bg-white"),
+              data: { controller: "remote-select", remote_select_model_value: "person_or_organization" } %>
+      </div>
+    <% else %>
+      <!-- AUTHOR NAME -->
+      <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
+            field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[180px] pb-2" %>
+    <% end %>
 
     <!-- YEAR -->
     <%= render "shared/filter_text", param: :year, label: "Year", placeholder: "e.g. 2025",
@@ -52,17 +65,19 @@
                  button_text: "All" %>
     </div>
 
-    <!-- ORGANIZATION -->
-    <div class="min-w-[200px] pb-2">
-      <label for="organization_id" class="<%= search_label_class %>">
-        Organization
-      </label>
-      <%= f.select :organization_id,
-                   options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
-                   { include_blank: "All organizations" },
-                   class: search_field_class(extra: "bg-white search-select-placeholder"),
-                   onchange: "this.form.requestSubmit()" %>
-    </div>
+    <% unless allowed_to?(:search?, Person) %>
+      <!-- ORGANIZATION -->
+      <div class="min-w-[200px] pb-2">
+        <label for="organization_id" class="<%= search_label_class %>">
+          Organization
+        </label>
+        <%= f.select :organization_id,
+                     options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
+                     { include_blank: "All organizations" },
+                     class: search_field_class(extra: "bg-white search-select-placeholder"),
+                     onchange: "this.form.requestSubmit()" %>
+      </div>
+    <% end %>
 
     <!-- CLEAR FILTERS -->
     <div class="min-w-[120px] pb-3">

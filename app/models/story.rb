@@ -131,6 +131,10 @@ class Story < ApplicationRecord
     where(co_author_credit_preference: nil).or(where.not(co_author_credit_preference: ANONYMOUS))
   }
 
+  scope :credited_to_person_or_organization, ->(record) {
+    record.is_a?(Organization) ? where(organization_id: record.id) : credited_to_person(record)
+  }
+
   scope :credited_to_person, ->(person) {
     if person
       where(author_id: person.id)

@@ -7,6 +7,9 @@ class StoriesController < ApplicationController
   def index
     authorize!
     @author = Person.find_by(id: params[:author_id]) if params[:author_id].present?
+    if params[:credited_sgid].present? && allowed_to?(:search?, Person)
+      @credited = GlobalID::Locator.locate_signed(params[:credited_sgid], only: [ Person, Organization ])
+    end
     if turbo_frame_request?
       per_page = params[:number_of_items_per_page].presence || 12
       base_scope = authorized_scope(Story.with_author_credit
@@ -17,6 +20,7 @@ class StoriesController < ApplicationController
                                                    :bookmarks, :primary_asset,
                                                    :story_idea, created_by: :person))
       filtered = base_scope.search_by_params(params)
+      filtered = filtered.credited_to_person_or_organization(@credited) if @credited
       sortable = %w[title updated_at created_at tags workshop author organization]
       @sort = sortable.include?(params[:sort]) ? params[:sort] : "created_at"
       @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
@@ -27,7 +31,7 @@ class StoriesController < ApplicationController
 
       render :stories_results
     else
-      @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
+      @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name) unless allowed_to?(:search?, Person)
       render :index
     end
   end

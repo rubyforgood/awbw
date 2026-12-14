@@ -174,6 +174,29 @@ RSpec.describe "/stories", type: :request do
         expect(page).to have_no_field("visibility_publicly_featured")
       end
 
+      it "filters by a picked author or organization" do
+        author = create(:person)
+        authored = create(:story, :published, title: "Authored story", author: author)
+        org_story = create(:story, :published, title: "Org story", organization: organization)
+
+        get stories_url(credited_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
+        expect(response.body).to include(authored.title)
+        expect(response.body).not_to include(org_story.title)
+
+        get stories_url(credited_sgid: organization.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
+        expect(response.body).to include(org_story.title, published_story.title)
+        expect(response.body).not_to include(authored.title)
+      end
+
+      it "combines author and organization into one picker" do
+        get stories_url(credited_sgid: organization.to_sgid.to_s)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_select("credited_sgid", selected: "#{organization.name} · Organization")
+        expect(page).to have_no_field("author_name")
+        expect(page).to have_no_select("organization_id")
+      end
+
       it "offers published sectors in the sector filter" do
         create(:sector, :published, name: "Education")
 
@@ -963,6 +986,9 @@ RSpec.describe "/stories", type: :request do
         expect(page).to have_select("sector_ids", with_options: [ "Education" ])
         expect(page).to have_no_field("publicly_featured_toggle")
         expect(page).to have_field("visibility_publicly_featured")
+        expect(page).to have_field("author_name")
+        expect(page).to have_select("organization_id")
+        expect(page).to have_no_select("credited_sgid")
       end
 
       it "shows each group's primary as a chip and lists the rest under +N more" do
