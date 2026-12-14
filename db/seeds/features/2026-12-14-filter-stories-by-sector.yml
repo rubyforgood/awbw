@@ -1,0 +1,12 @@
+name: "Filter the stories list by sector"
+area: stories
+display_status: admin_facing
+released_on: 2026-12-14
+action_path: /stories
+summary: >-
+  The stories list has a Sector filter. Pick one or more sectors to see every
+  story tagged with any of them, whether the sector is the story's primary tag
+  or not.
+pro_tips:
+  - Pair it with the Publicly featured visibility filter to find the strongest
+    stories in a sector.

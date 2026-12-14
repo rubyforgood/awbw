@@ -151,6 +151,28 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).not_to include(published_story.title)
       end
 
+      it "filters to publicly featured stories in the chosen sector" do
+        education = create(:sector, :published, name: "Education")
+        featured_story = create(:story, :published, :publicly_visible, :publicly_featured, title: "Featured education story")
+        featured_story.sectorable_items.create!(sector: education, is_primary: true)
+        plain_story = create(:story, :published, :publicly_visible, title: "Plain education story")
+        plain_story.sectorable_items.create!(sector: education, is_primary: true)
+
+        get stories_url(sector_ids: [ education.id ], publicly_featured: "1"), headers: { "Turbo-Frame" => "stories_results" }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.body).to include("Featured education story")
+        expect(response.body).not_to include("Plain education story", published_story.title)
+      end
+
+      it "offers published sectors in the sector filter" do
+        create(:sector, :published, name: "Education")
+
+        get stories_url
+
+        expect(Capybara.string(response.body)).to have_select("sector_ids", with_options: [ "Education" ])
+      end
+
       it "finds stories by sector, age range, and story population tag names in the keyword search" do
         sector_story = Story.create!(base_attributes.merge(title: "Sector tagged story", published: true))
         sector_story.sectorable_items.create!(sector: create(:sector, :published, name: "Military/Veterans"))

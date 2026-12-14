@@ -298,6 +298,19 @@ RSpec.describe Story, type: :model do
       expect(results).not_to include(published_story, draft_story, old_story)
     end
 
+    it 'filters by any of the given sector_ids, primary or not' do
+      education = create(:sector, :published)
+      health = create(:sector, :published)
+      primary_story = create(:story, :published)
+      primary_story.sectorable_items.create!(sector: education, is_primary: true)
+      secondary_story = create(:story, :published)
+      secondary_story.sectorable_items.create!(sector: health)
+
+      results = Story.search_by_params(sector_ids: [ "", education.id.to_s, health.id.to_s ])
+      expect(results).to include(primary_story, secondary_story)
+      expect(results).not_to include(published_story, draft_story, old_story)
+    end
+
     context 'when the query matches a credited person name' do
       let(:creator) { create(:user, person: create(:person, first_name: 'Zephyrina', last_name: 'Quackenbush')) }
       let(:facilitator) { create(:person, first_name: 'Bartholomew', last_name: 'Snazzlepants') }
