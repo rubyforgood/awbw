@@ -3,14 +3,14 @@
 # (PeopleHelper#person_record_targets) count them — so a note filed against one
 # always shows in the feed. Most follow full author-credit semantics (explicit
 # author, else the creating account's person, via AuthorCreditable#credited_to_person);
-# stories credit only their named authors, and story ideas name no author, so only
+# stories match only their author or co-author; story ideas name no author, so only
 # the creating account's person counts.
 # The differing scopes are named here once so the two call sites can't drift.
 module PersonCreditedRecords
   module_function
 
   def stories(person)
-    Story.credited_to_person(person)
+    Story.by_author_or_co_author(person.id)
   end
 
   def story_ideas(person)
