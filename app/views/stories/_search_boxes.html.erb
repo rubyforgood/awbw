@@ -5,7 +5,7 @@
                     turbo_frame: "stories_results" },
                     autocomplete: "off",
               class: "space-y-2" do |f| %>
-  <div class="flex flex-wrap items-end gap-4 xl:flex-nowrap">
+  <div class="flex flex-wrap items-start gap-4 xl:flex-nowrap">
     <!-- TITLE -->
     <%= render "shared/filter_text", param: :title, label: "Title contains", placeholder: "e.g. Art, Music…",
           wrapper_class: "min-w-[110px] flex-[0.7] pb-2",
@@ -18,7 +18,7 @@
     <!-- SECTOR -->
     <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
           options: @sector_options,
-          selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
+          selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education",
           field_class: search_field_class(extra: "ts-flat [&_input]:text-sm/6! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
     <% if allowed_to?(:index?, Person) %>
