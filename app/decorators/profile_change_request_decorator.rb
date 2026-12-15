@@ -75,7 +75,8 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     label, value = if field == "affiliation"
       [ pending_affiliation_label, (affiliation&.organization || organization)&.name || proposed_organization_name ]
     elsif email?
-      [ "New #{field_label.downcase}", PersonDecorator.email_with_type(requested_value, proposed_email_type) ]
+      email_label = field == "primary_email" ? "New login email" : "New #{field_label.downcase}"
+      [ email_label, PersonDecorator.email_with_type(requested_value, proposed_email_type) ]
     else
       [ field_label, requested_value.presence || details&.truncate(60) ]
     end

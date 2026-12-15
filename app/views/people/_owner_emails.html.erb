@@ -3,14 +3,14 @@
 <p class="mb-3 text-sm text-gray-600">AWBW staff change your email addresses and their types for you.</p>
 <% pending_requests = person.profile_change_requests.pending.where(field: ProfileChangeRequest::EMAIL_FIELDS).index_by(&:field) %>
 <% emails = [
-     { field: "primary_email", label: "Primary email", address: person.email_on_file, type: person.email_type },
+     { field: "primary_email", label: "Primary email", hint: "(your login email)", address: person.email_on_file, type: person.email_type },
      { field: "secondary_email", label: "Secondary email", address: person.email_2, type: person.email_2_type }
    ] %>
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
   <% emails.each do |email| %>
     <% pending = pending_requests[email[:field]] %>
     <div class="min-w-0">
-      <p class="text-sm font-medium text-gray-700"><%= email[:label] %></p>
+      <p class="text-sm font-medium text-gray-700"><%= email[:label] %><% if email[:hint] %> <span class="font-normal text-gray-500"><%= email[:hint] %></span><% end %></p>
       <% if email[:address].present? %>
         <p class="break-all text-gray-900">
           <!--email_off--><span class="font-medium"><%= email[:address] %></span><!--email_on-->
