@@ -8,12 +8,18 @@
   <div class="flex flex-wrap items-end gap-4 xl:flex-nowrap">
     <!-- TITLE -->
     <%= render "shared/filter_text", param: :title, label: "Title contains", placeholder: "e.g. Art, Music…",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[110px] flex-1 pb-2",
+          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[110px] flex-[0.7] pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- KEYWORDS -->
     <%= render "shared/filter_text", param: :query, label: "Keywords", placeholder: "e.g. healing, mural", submit: true,
           field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[130px] flex-1 pb-2" %>
+
+    <!-- SECTOR -->
+    <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
+          options: Sector.published.excluding_other.order(:name).map { |s| [ s.name, s.id ] },
+          selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
+          field_class: search_field_class(extra: "ts-flat bg-white! [&_input]:text-sm!"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
     <% if allowed_to?(:search?, Person) %>
       <!-- AUTHOR OR ORGANIZATION -->
@@ -37,14 +43,8 @@
           field_class: search_field_class(extra: "bg-white"), wrapper_class: "w-24 shrink-0 pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
-    <!-- SECTOR -->
-    <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
-          options: Sector.published.excluding_other.order(:name).map { |s| [ s.name, s.id ] },
-          selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
-          field_class: search_field_class(extra: "ts-flat bg-white! [&_input]:text-sm!"), wrapper_class: "w-36 shrink-0 pb-2" %>
-
     <!-- VISIBILITY -->
-    <div class="w-28 shrink-0 pb-2">
+    <div class="w-36 shrink-0 pb-2">
       <%= render "shared/visibility_filter",
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
