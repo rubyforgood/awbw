@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Story, type: :model do
-  it_behaves_like "author_creditable", factory: :story, org_credited: false
+  it_behaves_like "author_creditable", factory: :story, org_credited: false, lists_unauthored_under_submitter: false
 
   describe "#missing_author_label" do
     it "credits unattributed stories to AWBW Facilitator" do
@@ -295,6 +295,19 @@ RSpec.describe Story, type: :model do
 
       results = Story.search_by_params(organization_id: organization.id)
       expect(results).to include(org_story)
+      expect(results).not_to include(published_story, draft_story, old_story)
+    end
+
+    it 'filters by any of the given sector_ids, primary or not' do
+      education = create(:sector, :published)
+      health = create(:sector, :published)
+      primary_story = create(:story, :published)
+      primary_story.sectorable_items.create!(sector: education, is_primary: true)
+      secondary_story = create(:story, :published)
+      secondary_story.sectorable_items.create!(sector: health)
+
+      results = Story.search_by_params(sector_ids: [ "", education.id.to_s, health.id.to_s ])
+      expect(results).to include(primary_story, secondary_story)
       expect(results).not_to include(published_story, draft_story, old_story)
     end
 

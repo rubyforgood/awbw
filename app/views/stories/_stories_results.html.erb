@@ -1,6 +1,6 @@
 <%= turbo_stream.replace("stories_count", partial: "stories_count") %>
 <%
-  sort_base = params.permit(:title, :query, :author_name, :published, :year, :author_id, :number_of_items_per_page).to_h.symbolize_keys
+  sort_base = params.permit(:title, :query, :author_name, :published, :year, :author_id, :organization_id, :author_or_organization_sgid, :publicly_featured, :number_of_items_per_page, sector_ids: []).to_h.symbolize_keys
   sort_link = sort_header_link(frame: "stories_results", path: ->(p) { stories_path(p) }, base: sort_base)
 %>
 <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm <%= 'animate-fade blur-on-submit' if @stories.any? %>">
@@ -40,7 +40,7 @@
               </div>
 
               <!-- TITLE + BADGES, WORKSHOP BENEATH -->
-              <div class="min-w-80">
+              <div class="min-w-64">
                 <%= link_to title_with_badges(story).html_safe,
                                   story_path(story),
                                   target: story.external_link? ? "_blank" : "", rel: "noopener noreferrer",
@@ -54,14 +54,14 @@
 
             <td class="px-4 py-2 text-sm">
               <% more_tag_links = story.more_tag_links %>
-              <div class="flex max-w-sm min-w-52 flex-wrap items-center gap-1">
-                <%= story.windows_audience_chip %>
-                <% if (sector = story.lead_tag_sector) %>
-                  <%= render "sectors/tagging_label", sector: sector, is_primary: sector == story.primary_sector, compact: true %>
-                <% end %>
+              <div class="flex max-w-sm min-w-60 flex-wrap items-center gap-1">
                 <% if (category = story.lead_tag_audience_category) %>
                   <%= render "categories/tagging_label", category: category, is_primary: category == story.primary_category, name_only: true, compact: true, **audience_tagging_label_colors(category) %>
                 <% end %>
+                <% if (sector = story.lead_tag_sector) %>
+                  <%= render "sectors/tagging_label", sector: sector, is_primary: sector == story.primary_sector, compact: true %>
+                <% end %>
+                <%= story.windows_audience_chip %>
                 <% if more_tag_links.any? %>
                   <div class="group relative">
                     <span class="inline-flex cursor-help items-center rounded-md border border-gray-200 bg-white px-2 py-0.5 text-xs font-medium text-gray-600">+<%= more_tag_links.size %> more</span>
@@ -77,7 +77,7 @@
               </div>
             </td>
 
-            <td class="min-w-36 px-4 py-2 text-sm text-gray-800">
+            <td class="min-w-52 px-4 py-2 text-sm text-gray-800">
               <div><%= credited_author_link(story, class: "hover:underline", data: { turbo_frame: "_top" }) %></div>
               <% if story.organization %>
                 <div class="line-clamp-1 text-xs text-gray-500" title="<%= story.organization_name %>"><%= story.organization_link %></div>

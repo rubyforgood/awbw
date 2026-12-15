@@ -7,6 +7,9 @@ class StoriesController < ApplicationController
   def index
     authorize!
     @author = Person.find_by(id: params[:author_id]) if params[:author_id].present?
+    if params[:author_or_organization_sgid].present? && allowed_to?(:index?, Person)
+      @author_or_organization = GlobalID::Locator.locate_signed(params[:author_or_organization_sgid], only: [ Person, Organization ])
+    end
     if turbo_frame_request?
       per_page = params[:number_of_items_per_page].presence || 12
       base_scope = authorized_scope(Story.with_author_credit
@@ -17,6 +20,7 @@ class StoriesController < ApplicationController
                                                    :bookmarks, :primary_asset,
                                                    :story_idea, created_by: :person))
       filtered = base_scope.search_by_params(params)
+      filtered = by_author_or_organization(filtered) if @author_or_organization
       sortable = %w[title updated_at created_at tags workshop author organization]
       @sort = sortable.include?(params[:sort]) ? params[:sort] : "created_at"
       @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
@@ -27,7 +31,11 @@ class StoriesController < ApplicationController
 
       render :stories_results
     else
-      @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name)
+      @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name) unless allowed_to?(:index?, Person)
+      sectors = allowed_to?(:index?, Sector) ? Sector.all : Sector.published
+      @sector_options = sectors.excluding_other.order(:name).map do |sector|
+        [ sector.name, sector.id, sector.published? ? {} : { data: { admin_only: true } } ]
+      end
       render :index
     end
   end
@@ -179,6 +187,12 @@ class StoriesController < ApplicationController
   end
 
   private
+
+  def by_author_or_organization(stories)
+    return stories.where(organization: @author_or_organization) if @author_or_organization.is_a?(Organization)
+
+    authorized_scope(stories, as: :by_author, scope_options: { person: @author_or_organization })
+  end
 
   def notify_story_published
     return if @story.notifications.exists?(kind: %w[story_promoted story_shared_with_funder story_promoted_fyi])
