@@ -47,7 +47,6 @@ Resource.where(title: "Legacy Resource-Kind Example").first_or_create!(
   rhino_body: legacy_body,
   kind: "Resource",
   inactive: false,
-  legacy: true,
   published: true,
   created_by_id: User.all.sample&.id
 )

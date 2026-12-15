@@ -32,8 +32,6 @@ FactoryBot.define do
     # notes { "MyText" }
     # confirmed { false }
     # published { true }
-    # legacy { false }
-    # legacy_id { 1 }
     # super_user { false }
     # person_id { "" }
     # created_by_id { 1 }
