@@ -23,7 +23,6 @@
                  model_class: Resource,
                  admin: allowed_to?(:manage?, Resource),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 

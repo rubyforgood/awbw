@@ -26,7 +26,6 @@
                  model_class: CommunityNews,
                  admin: allowed_to?(:manage?, CommunityNews),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 

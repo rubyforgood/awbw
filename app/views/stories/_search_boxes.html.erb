@@ -30,7 +30,6 @@
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 
