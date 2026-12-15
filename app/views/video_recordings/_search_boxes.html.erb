@@ -38,32 +38,15 @@
     </div>
 
     <div class="flex flex-col gap-4 sm:flex-row">
-      <%# Categories dropdown %>
-      <div class="w-full">
-        <label class="<%= search_label_class %>" for="categories">Categories</label>
+      <%= render "shared/filter_multiselect", param: :categories, label: "Categories",
+            options: @category_types.flat_map { |ct| ct.categories.ordered_by_position_and_name.map { |c| [ "#{ct.name.titleize}: #{c.name}", c.id ] } },
+            selected: Array(params[:categories]).map(&:to_i), placeholder: "Any category",
+            wrapper_class: "w-full min-w-[200px]" %>
 
-        <%= select_tag "categories",
-                       options_for_select(
-                         @category_types.flat_map { |ct| ct.categories.ordered_by_position_and_name.map { |c| ["#{ct.name.titleize}: #{c.name}", c.id] } },
-                         Array(params[:categories]).map(&:to_i)
-                       ),
-                       multiple: true,
-                       include_blank: false,
-                       class: "w-full min-w-[200px]",
-                       data: { searchable_checkbox_target: "select" } %>
-      </div>
-
-      <%# Sectors dropdown %>
-      <div class="w-full">
-        <label class="<%= search_label_class %>" for="sectors">Sectors</label>
-
-        <%= select_tag "sectors",
-                       options_from_collection_for_select(@sectors, :id, :name, Array(params[:sectors]).map(&:to_i)),
-                       multiple: true,
-                       include_blank: false,
-                       class: "w-full min-w-[200px]",
-                       data: { searchable_checkbox_target: "select" } %>
-      </div>
+      <%= render "shared/filter_multiselect", param: :sectors, label: "Sectors",
+            options: @sectors.map { |s| [ s.name, s.id ] },
+            selected: Array(params[:sectors]).map(&:to_i), placeholder: "Any sector",
+            wrapper_class: "w-full min-w-[200px]" %>
     </div>
   <% end %>
 </div>
