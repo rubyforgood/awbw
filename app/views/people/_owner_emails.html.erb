@@ -21,6 +21,9 @@
       <% else %>
         <p class="text-gray-500 italic">None yet</p>
       <% end %>
+      <% if pending %>
+        <p class="mt-1 text-xs text-amber-700">Pending: <%= pending.requested_value %></p>
+      <% end %>
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <%= link_to new_profile_change_request_path(person_id: person, field: email[:field]),
                     target: "_blank", rel: "noopener",
@@ -28,7 +31,6 @@
           <%= pending ? "See your request" : (email[:address].present? ? "Request a change" : "Add a #{email[:label].downcase}") %>
           <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
         <% end %>
-        <%= render "people/pending_request_icon", request: pending if pending %>
       </div>
     </div>
   <% end %>

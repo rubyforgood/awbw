@@ -21,6 +21,7 @@
                       person_path(user.person),
                       class: "text-indigo-600 hover:underline" %>
         </p>
+        <%= render "people/pending_primary_email", person: user.person %>
         <p class="mt-0.5 text-xs text-gray-500"><%= user.last_login_summary %></p>
         <% if user.person.decorate.record_email_differs_from_login? %>
           <% differs_label = capture do %>Person email differs: <strong><%= user.person.email.presence || "none" %></strong><% end %>
