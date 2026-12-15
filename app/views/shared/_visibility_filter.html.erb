@@ -26,9 +26,9 @@
 
       <div
         id="visibility-filter-dropdown"
-        class="absolute top-full left-0 z-40 hidden w-full rounded-b-md border border-t-0 border-gray-300 bg-white shadow-sm">
+        class="absolute top-full left-0 z-40 hidden w-max min-w-full rounded-b-md border border-t-0 border-gray-300 bg-white shadow-sm">
         <% options.each do |label, param_name, admin_only| %>
-          <div class="mb-1 flex items-center gap-2 px-4 <%= 'admin-only bg-blue-100' if admin_only %>">
+          <div class="mb-1 flex items-center gap-2 px-4 whitespace-nowrap <%= 'admin-only bg-blue-100' if admin_only %>">
             <%= check_box_tag param_name,
                 true,
                 params[param_name].present?,

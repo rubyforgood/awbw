@@ -29,7 +29,7 @@
         <%= select_tag :author_or_organization_sgid,
               options_for_select(author_or_organization_label ? [ [ author_or_organization_label[:label], author_or_organization_label[:id] ] ] : [], author_or_organization_label&.dig(:id)),
               include_blank: "e.g. Jane Doe",
-              class: search_field_class(extra: "bg-white [&_input]:text-sm!"),
+              class: search_field_class(extra: "bg-white [&_input]:text-sm! md:[&_.ts-dropdown]:min-w-96"),
               data: { controller: "remote-select", remote_select_model_value: "person_or_organization" } %>
       </div>
     <% else %>
