@@ -35,12 +35,6 @@ class StoryPolicy < ApplicationPolicy
     profile_credits(viewable(relation), person, openly: true)
   end
 
-  # Stories filtered to one author. The person and admins match every credit;
-  # everyone else only credits the person didn't make anonymous.
-  relation_scope(:by_author) do |relation, person:|
-    author_credits(relation, person, openly: !(admin? || user&.person_id == person.id))
-  end
-
   private
 
   def viewable(relation)
@@ -53,19 +47,14 @@ class StoryPolicy < ApplicationPolicy
     spotlighted = relation.where(spotlighted_facilitator_id: person.id)
     return spotlighted if openly && person.anonymous_contributions?
 
-    spotlighted.or(author_credits(relation, person, openly:))
-  end
-
-  def author_credits(relation, person, openly:)
-    return relation.none if openly && person.anonymous_contributions?
-
     authored = relation.where(author_id: person.id)
+      .or(relation.where(author_id: nil, created_by_id: User.where(person_id: person.id).select(:id)))
     co_authored = relation.where(co_author_id: person.id)
     if openly
       authored = authored.credited_openly
       co_authored = co_authored.co_credited_openly
     end
-    authored.or(co_authored)
+    spotlighted.or(authored).or(co_authored)
   end
 
   # The named author, a credited co-author, or the submitter — the people who

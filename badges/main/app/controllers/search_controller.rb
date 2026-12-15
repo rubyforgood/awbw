@@ -47,24 +47,18 @@ class SearchController < ApplicationController
   private
 
   # Search people and organizations, listing organizations first (the more
-  # common funder/payer). Anyone who may browse both directories may search them.
+  # common funder/payer).
   def compound_results
-    authorize! Organization, to: :index?
-    authorize! Person, to: :index?
+    authorize! Organization, to: :search?
+    authorize! Person, to: :search?
 
     query = params[:q].to_s.strip
     return [] if query.blank?
 
-    organizations = authorized_scope(Organization.remote_search(query)).limit(25).to_a
-    people = authorized_scope(Person.remote_search(query)).limit(25).to_a
-    published_ids = {
-      Organization => Organization.published.where(id: organizations).ids,
-      Person => Person.published.where(id: people).ids
-    }
+    records = authorized_scope(Organization.remote_search(query)).limit(25).to_a +
+      authorized_scope(Person.remote_search(query)).limit(25).to_a
 
-    (organizations + people).map do |record|
-      record.compound_search_label.merge(admin_only: published_ids[record.class].exclude?(record.id))
-    end
+    records.map(&:compound_search_label)
   end
 
   def user_any_status_results

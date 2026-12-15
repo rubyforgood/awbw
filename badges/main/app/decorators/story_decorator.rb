@@ -55,7 +55,7 @@ class StoryDecorator < ApplicationDecorator
   def more_tag_links(link_class: "hover:underline")
     sector_links = tag_sectors.drop(1).map { |sector| tag_page_link(sector.name, { sector_names_all: sector.name }, link_class) }
     audience_links = tag_audience_categories.drop(1).map { |category| tag_page_link(category.name, { category_names_all: category.name }, link_class) }
-    audience_links + sector_links
+    sector_links + audience_links
   end
 
   def windows_audience_chip

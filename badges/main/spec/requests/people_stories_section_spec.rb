@@ -39,14 +39,6 @@ RSpec.describe "Person profile stories section", type: :request do
     expect(response.body).not_to include("Only Created Story")
   end
 
-  it "excludes unauthored stories the person only submitted" do
-    create(:story, :published, title: "Unauthored Story", created_by: owner_user, author: nil)
-
-    get_stories_section
-
-    expect(response.body).not_to include("Unauthored Story")
-  end
-
   it "marks a video story's still with a play icon" do
     create(:story, :published, title: "Video Story", author: person, youtube_url: "https://www.youtube.com/watch?v=abc123")
 

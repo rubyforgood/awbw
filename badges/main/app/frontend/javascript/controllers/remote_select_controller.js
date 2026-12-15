@@ -22,11 +22,6 @@ export default class extends Controller {
       searchField: "label",
       score: () => () => 1,
       create: false,
-      // Results flagged admin_only (hidden from non-admins) get the admin-only blue wash.
-      render: {
-        option: (data, escape) => `<div class="${data.admin_only ? "admin-only bg-blue-100" : ""}">${escape(data.label)}</div>`,
-        item: (data, escape) => `<div class="${data.admin_only ? "admin-only bg-blue-100" : ""}">${escape(data.label)}</div>`,
-      },
       load: (query, callback) => {
         if (!query.length) return callback();
 

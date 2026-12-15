@@ -151,56 +151,6 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).not_to include(published_story.title)
       end
 
-      it "filters to publicly featured stories in the chosen sector" do
-        education = create(:sector, :published, name: "Education")
-        featured_story = create(:story, :published, :publicly_visible, :publicly_featured, title: "Featured education story")
-        featured_story.sectorable_items.create!(sector: education, is_primary: true)
-        plain_story = create(:story, :published, :publicly_visible, title: "Plain education story")
-        plain_story.sectorable_items.create!(sector: education, is_primary: true)
-
-        get stories_url(sector_ids: [ education.id ], publicly_featured: "1"), headers: { "Turbo-Frame" => "stories_results" }
-
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Featured education story")
-        expect(response.body).not_to include("Plain education story", published_story.title)
-      end
-
-      it "filters by a picked author or organization" do
-        author = create(:person)
-        authored = create(:story, :published, title: "Authored story", author: author)
-        co_authored = create(:story, :published, title: "Co-authored story", author: create(:person), co_author: author)
-        org_story = create(:story, :published, title: "Org story", organization: organization)
-
-        get stories_url(author_or_organization_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
-        expect(response.body).to include(authored.title, co_authored.title)
-        expect(response.body).not_to include(org_story.title)
-
-        get stories_url(author_or_organization_sgid: organization.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
-        expect(response.body).to include(org_story.title, published_story.title)
-        expect(response.body).not_to include(authored.title)
-      end
-
-      it "combines author and organization into one picker" do
-        get stories_url(author_or_organization_sgid: organization.to_sgid.to_s)
-
-        page = Capybara.string(response.body)
-        expect(page).to have_select("author_or_organization_sgid", selected: "#{organization.name} · Organization")
-        expect(page).to have_no_field("author_name")
-        expect(page).to have_no_select("organization_id")
-      end
-
-      it "offers unpublished sectors in the sector filter, flagged admin-only" do
-        create(:sector, :published, name: "Education")
-        create(:sector, :unpublished, name: "Retired Sector")
-
-        get stories_url
-
-        page = Capybara.string(response.body)
-        expect(page).to have_select("sector_ids", with_options: [ "Education", "Retired Sector" ])
-        expect(page).to have_css("option[data-admin-only='true']", text: "Retired Sector")
-        expect(page).to have_no_css("option[data-admin-only]", text: "Education")
-      end
-
       it "finds stories by sector, age range, and story population tag names in the keyword search" do
         sector_story = Story.create!(base_attributes.merge(title: "Sector tagged story", published: true))
         sector_story.sectorable_items.create!(sector: create(:sector, :published, name: "Military/Veterans"))
@@ -961,41 +911,6 @@ RSpec.describe "/stories", type: :request do
   # ==========================================================
   # REGULAR USER (authenticated, not admin)
   # ==========================================================
-  describe "as a facilitator" do
-    let(:facilitator) { create(:user, :facilitator) }
-    let(:author) { create(:person) }
-
-    before { sign_in facilitator }
-
-    it "offers the author or organization picker while profiles are open" do
-      get stories_url
-
-      page = Capybara.string(response.body)
-      expect(page).to have_select("author_or_organization_sgid")
-      expect(page).to have_no_field("author_name")
-    end
-
-    it "keeps the author name and organization fields in production" do
-      allow(Rails.env).to receive(:production?).and_return(true)
-
-      get stories_url
-
-      page = Capybara.string(response.body)
-      expect(page).to have_field("author_name")
-      expect(page).to have_no_select("author_or_organization_sgid")
-    end
-
-    it "leaves out the picked author's anonymous credits" do
-      create(:story, :published, title: "Openly credited story", author: author)
-      create(:story, :published, title: "Anonymously credited story", author: author, author_credit_preference: "anonymous")
-
-      get stories_url(author_or_organization_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
-
-      expect(response.body).to include("Openly credited story")
-      expect(response.body).not_to include("Anonymously credited story")
-    end
-  end
-
   describe "as regular_user" do
     before { sign_in regular_user }
 
@@ -1006,21 +921,6 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).to include(published_story.title)
         expect(response.body).to include(public_story.title)
         expect(response.body).not_to include(private_story.title)
-      end
-
-      it "offers published sectors and the author name and organization fields" do
-        create(:sector, :published, name: "Education")
-        create(:sector, :unpublished, name: "Retired Sector")
-
-        get stories_url
-
-        page = Capybara.string(response.body)
-        expect(page).to have_select("sector_ids", with_options: [ "Education" ])
-        expect(page).to have_no_css("option", text: "Retired Sector")
-        expect(page).to have_field("visibility_publicly_featured")
-        expect(page).to have_field("author_name")
-        expect(page).to have_select("organization_id")
-        expect(page).to have_no_select("author_or_organization_sgid")
       end
 
       it "shows each group's primary as a chip and lists the rest under +N more" do

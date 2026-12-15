@@ -1,4 +1,4 @@
-RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_creator: false, anonymous_when_unattributed: false, lists_unauthored_under_submitter: true|
+RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_creator: false, anonymous_when_unattributed: false|
   model = factory.to_s.camelize.constantize
   names_author = model.column_names.include?("author_id")
   # What a record with nobody left to credit falls to: a generic label ("AWBW Staff"
@@ -214,16 +214,9 @@ RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_c
         expect(model.credited_to_person(person)).to include(record)
       end
 
-      if lists_unauthored_under_submitter
-        it "includes unauthored records their user created (legacy fallback)" do
-          record = create(factory, author: nil, created_by: their_user)
-          expect(model.credited_to_person(person)).to include(record)
-        end
-      else
-        it "excludes unauthored records their user created" do
-          record = create(factory, author: nil, created_by: their_user)
-          expect(model.credited_to_person(person)).not_to include(record)
-        end
+      it "includes unauthored records their user created (legacy fallback)" do
+        record = create(factory, author: nil, created_by: their_user)
+        expect(model.credited_to_person(person)).to include(record)
       end
 
       it "excludes records authored by someone else, even if their user created them" do
