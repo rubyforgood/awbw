@@ -189,12 +189,16 @@ RSpec.describe "/stories", type: :request do
         expect(page).to have_no_select("organization_id")
       end
 
-      it "offers published sectors in the sector filter" do
+      it "offers unpublished sectors in the sector filter, flagged admin-only" do
         create(:sector, :published, name: "Education")
+        create(:sector, :unpublished, name: "Retired Sector")
 
         get stories_url
 
-        expect(Capybara.string(response.body)).to have_select("sector_ids", with_options: [ "Education" ])
+        page = Capybara.string(response.body)
+        expect(page).to have_select("sector_ids", with_options: [ "Education", "Retired Sector" ])
+        expect(page).to have_css("option[data-admin-only='true']", text: "Retired Sector")
+        expect(page).to have_no_css("option[data-admin-only]", text: "Education")
       end
 
       it "finds stories by sector, age range, and story population tag names in the keyword search" do
@@ -969,13 +973,15 @@ RSpec.describe "/stories", type: :request do
         expect(response.body).not_to include(private_story.title)
       end
 
-      it "offers the sector filter but not the admin-only publicly featured checkbox" do
+      it "offers published sectors and the author name and organization fields" do
         create(:sector, :published, name: "Education")
+        create(:sector, :unpublished, name: "Retired Sector")
 
         get stories_url
 
         page = Capybara.string(response.body)
         expect(page).to have_select("sector_ids", with_options: [ "Education" ])
+        expect(page).to have_no_css("option", text: "Retired Sector")
         expect(page).to have_field("visibility_publicly_featured")
         expect(page).to have_field("author_name")
         expect(page).to have_select("organization_id")

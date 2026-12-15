@@ -32,7 +32,10 @@ class StoriesController < ApplicationController
       render :stories_results
     else
       @organizations = authorized_scope(Organization.all, as: :affiliated).order(:name) unless allowed_to?(:search?, Person)
-      @sector_options = Sector.published.excluding_other.order(:name).pluck(:name, :id)
+      sectors = allowed_to?(:index?, Sector) ? Sector.all : Sector.published
+      @sector_options = sectors.excluding_other.order(:name).map do |sector|
+        [ sector.name, sector.id, sector.published? ? {} : { data: { admin_only: true } } ]
+      end
       render :index
     end
   end

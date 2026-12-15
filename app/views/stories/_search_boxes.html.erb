@@ -24,7 +24,7 @@
     <% if allowed_to?(:search?, Person) %>
       <!-- AUTHOR OR ORGANIZATION -->
       <% author_or_organization_label = @author_or_organization&.compound_search_label %>
-      <div class="w-48 shrink-0 pb-2">
+      <div class="admin-only w-48 shrink-0 rounded-md bg-blue-100 px-2 pt-1 pb-2">
         <label for="author_or_organization_sgid" class="<%= search_label_class %>">Author or organization</label>
         <%= select_tag :author_or_organization_sgid,
               options_for_select(author_or_organization_label ? [ [ author_or_organization_label[:label], author_or_organization_label[:id] ] ] : [], author_or_organization_label&.dig(:id)),
