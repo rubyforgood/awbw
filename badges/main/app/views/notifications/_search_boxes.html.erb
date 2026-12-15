@@ -7,7 +7,7 @@
                       autocomplete: "off",
                 class: "flex items-end gap-3" do |f| %>
     <%= render "shared/filter_text", param: :email, label: "Email contains",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "flex-1",
+          wrapper_class: "flex-1",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <div class="w-32">
@@ -21,7 +21,7 @@
                        params[:record_type]
                      ),
                      { include_blank: "All" },
-                     class: search_field_class(extra: "appearance-none truncate pr-10 bg-white search-select-placeholder") %>
+                     class: search_field_class(extra: "appearance-none truncate pr-10 search-select-placeholder") %>
         <%= render "shared/select_chevron" %>
       </div>
     </div>
@@ -36,13 +36,13 @@
         <%= f.select :email_topic,
                      options_for_select(Notification::EMAIL_TOPICS.map(&:first), params[:email_topic]),
                      { include_blank: "All" },
-                     class: search_field_class(extra: "appearance-none truncate pr-10 bg-white search-select-placeholder") %>
+                     class: search_field_class(extra: "appearance-none truncate pr-10 search-select-placeholder") %>
         <%= render "shared/select_chevron" %>
       </div>
     </div>
 
     <%= render "shared/filter_text", param: :subject_line, label: "Subject contains",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "flex-1",
+          wrapper_class: "flex-1",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <div>
@@ -53,7 +53,7 @@
         <%= f.select :delivery_status,
                      options_for_select(Notification::STATUS_FILTER_OPTIONS, params[:delivery_status]),
                      { include_blank: "Any" },
-                     class: search_field_class(extra: "appearance-none pr-10 bg-white search-select-placeholder") %>
+                     class: search_field_class(extra: "appearance-none pr-10 search-select-placeholder") %>
         <%= render "shared/select_chevron" %>
       </div>
     </div>
@@ -66,7 +66,7 @@
         <%= f.select :responded_status,
                      options_for_select([ [ "Yes", "yes" ], [ "No", "no" ], [ "N/A", "na" ] ], params[:responded_status]),
                      { include_blank: "All" },
-                     class: search_field_class(extra: "appearance-none pr-10 bg-white search-select-placeholder") %>
+                     class: search_field_class(extra: "appearance-none pr-10 search-select-placeholder") %>
         <%= render "shared/select_chevron" %>
       </div>
     </div>

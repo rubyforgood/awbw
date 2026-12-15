@@ -34,7 +34,7 @@
                      (person ? options_for_select([ [ person.full_name, person.id ] ], person.id) : options_for_select([])),
                      include_blank: true, prompt: "Filter to one person…",
                      "aria-label": "Filter to one person's comments and communications",
-                     class: search_field_class(extra: "bg-white"),
+                     class: search_field_class,
                      data: { controller: "remote-select navigate-select",
                              remote_select_model_value: "person",
                              remote_select_exclude_value: person&.id,
@@ -43,13 +43,13 @@
     </div>
 
     <%= render "shared/filter_text", param: :query, label: "Keyword", placeholder: "Any text…", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "w-64",
+          wrapper_class: "w-64",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <div class="w-40">
       <label for="source" class="<%= search_label_class %>">Attached to</label>
       <%= f.select :source, options_for_select(attached_to_options, params[:source]), { include_blank: "All records" },
-                   class: search_field_class(extra: "bg-white search-select-placeholder"),
+                   class: search_field_class(extra: "search-select-placeholder"),
                    onchange: "this.form.requestSubmit()" %>
     </div>
 
@@ -58,7 +58,7 @@
       <%= select_tag :author_id,
                      options_for_select(User.where(id: params[:author_id]).map { |user| [ user.full_name_with_email, user.id ] }, params[:author_id]),
                      include_blank: true, prompt: "Search staff by name",
-                     class: search_field_class(extra: "bg-white"),
+                     class: search_field_class,
                      data: { controller: "remote-select", remote_select_model_value: "user" } %>
     </div>
 
@@ -81,7 +81,7 @@
        data-expandable-card-target="body">
     <%= render "shared/filter_text", param: :subject, label: "Subject or topic",
           placeholder: "Comment topic / email subject…",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[150px] grow",
+          wrapper_class: "min-w-[150px] grow",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <div class="w-32">
@@ -89,7 +89,7 @@
       <%= f.select :follow_up,
                    options_for_select([ [ "Needed", "needed" ], [ "Responded", "responded" ], [ "None needed", "none" ] ], params[:follow_up]),
                    { include_blank: "All" },
-                   class: search_field_class(extra: "bg-white search-select-placeholder"),
+                   class: search_field_class(extra: "search-select-placeholder"),
                    onchange: "this.form.requestSubmit()" %>
     </div>
 
@@ -104,14 +104,14 @@
     <div class="w-36">
       <label for="from" class="<%= search_label_class %>">From date</label>
       <%= f.date_field :from, value: params[:from],
-                       class: date_filter_class(search_field_class(extra: "bg-white"), params[:from]),
+                       class: date_filter_class(search_field_class, params[:from]),
                        onchange: "this.form.requestSubmit()" %>
     </div>
 
     <div class="w-36">
       <label for="to" class="<%= search_label_class %>">To date</label>
       <%= f.date_field :to, value: params[:to],
-                       class: date_filter_class(search_field_class(extra: "bg-white"), params[:to]),
+                       class: date_filter_class(search_field_class, params[:to]),
                        onchange: "this.form.requestSubmit()" %>
     </div>
 
@@ -122,7 +122,7 @@
       <%= f.select :email_topic,
                    options_for_select(Notification::EMAIL_TOPICS.map(&:first), params[:email_topic]),
                    { include_blank: "All" },
-                   class: search_field_class(extra: "truncate bg-white search-select-placeholder"),
+                   class: search_field_class(extra: "truncate search-select-placeholder"),
                    onchange: "this.form.requestSubmit()" %>
     </div>
   </div>

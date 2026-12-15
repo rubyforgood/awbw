@@ -15,7 +15,7 @@
   <div class="flex flex-wrap items-end gap-6 md:flex-nowrap">
     <!-- KEYWORDS -->
     <%= render "shared/filter_text", param: :query, label: "Keywords", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[200px] flex-1 pb-2" %>
+          wrapper_class: "min-w-[200px] flex-1 pb-2" %>
 
     <!-- VISIBILITY -->
     <div class="min-w-[150px] pb-2">
@@ -23,7 +23,6 @@
                  model_class: Resource,
                  admin: allowed_to?(:manage?, Resource),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 

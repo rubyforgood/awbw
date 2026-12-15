@@ -361,14 +361,8 @@ input.date-filter-empty::-webkit-datetime-edit {
   font-size: 0.875rem;   /* text-sm, to match the neighboring placeholders */
 }
 
-/* Tom Select "flat" variant: the wrapper inherits the field's bordered box,
-   so the inner control is transparent and borderless — no box-within-a-box.
-   Used for optional searchable-selects (e.g. the event location) so the field
-   reads as not-required. */
-.ts-wrapper.ts-flat {
-  @apply bg-transparent;
-}
-
+/* Tom Select "flat" variant: the wrapper inherits the field's bordered box and
+   background, so the inner control is transparent and borderless — no box-within-a-box. */
 /* The multiselect control keeps a `!py-2` (from the searchable-checkbox controller)
    that an unlayered `!important` can't beat — it's in Tailwind's utilities layer — so
    drop the wrapper's padding instead to avoid a double-padded, too-tall field. `.multi`
