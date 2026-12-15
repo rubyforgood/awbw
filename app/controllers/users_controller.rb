@@ -128,12 +128,7 @@ class UsersController < ApplicationController
 
     if @user.email_changed?
       @user.confirmed_at = nil
-      @user.unconfirmed_email = nil
-      @user.skip_reconfirmation!
     end
-
-    # Admin email changes update the address directly; suppress Devise's reconfirmation email.
-    @user.skip_confirmation_notification!
 
     if @user.save
       ensure_basic_access_for_super_admin
@@ -198,14 +193,12 @@ class UsersController < ApplicationController
   def confirm_email
     authorize! @user, to: :confirm_email?
 
-    pending_email = @user.unconfirmed_email.presence
     @user.updated_by = current_user
 
-    if @user.confirmed_at.present? && pending_email.blank?
+    if @user.confirmed_at.present?
       redirect_back_or_to user_path(@user), notice: "Email is already confirmed."
     elsif @user.confirm
-      redirect_back_or_to user_path(@user),
-                          notice: (pending_email ? "Email changed to #{pending_email}." : "Email confirmed.")
+      redirect_back_or_to user_path(@user), notice: "Email confirmed."
     else
       redirect_back_or_to user_path(@user), alert: @user.errors.full_messages.to_sentence
     end
@@ -224,8 +217,7 @@ class UsersController < ApplicationController
       candidate_finder: -> { UserServices::DuplicateFinder.new.groups },
       record_label: ->(user) { user.full_name_with_email },
       search_model: SearchController::USER_ANY_STATUS_MODEL,
-      read_only_columns: %w[email unconfirmed_email super_user confirmed_at last_sign_in_at sign_in_count inactive locked_at],
-      column_labels: { "unconfirmed_email" => "Pending email change" },
+      read_only_columns: %w[email super_user confirmed_at last_sign_in_at sign_in_count inactive locked_at],
       editable_columns: %w[time_zone notes],
       reference_columns: UserServices::MergeLogins::REFERENCE_COLUMNS,
       record_extras: ->(user) {
@@ -247,11 +239,7 @@ class UsersController < ApplicationController
         end
         blocks
       },
-      merge_outcomes: ->(keep, delete) {
-        UserServices::MergeLogins.takes_pending_email?(keep, delete) ? { fields: { "unconfirmed_email" => { delete: :moves } } } : {}
-      },
       merge_keeper: ->(keep, delete) {
-        UserServices::MergeLogins.carry_pending_email(keep, delete)
         keep.person_id ||= delete.person_id
         @merged_login_id = delete.id
       },

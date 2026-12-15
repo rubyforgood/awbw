@@ -6,17 +6,9 @@ Devise.setup do |config|
   # confirmation, reset password and unlock tokens in the database.
   config.secret_key = Rails.application.credentials.secret_key_base || ENV["SECRET_KEY_BASE"]
 
-  # ==> Mailer Configuration
-  # mailer_sender is unset on purpose: config.mailer below is DeviseMailer, whose
-  # own `default from:` takes precedence over it.
-
   # Use Turbo-compatible HTTP status codes
   config.responder.error_status = :unprocessable_content
   config.responder.redirect_status = :see_other
-
-  # Configure the class responsible to send e-mails.
-  # config.mailer = 'Devise::Mailer'
-  config.mailer = "DeviseMailer"
 
   # ==> ORM configuration
   # Load and configure the ORM. Supports :active_record (default) and
@@ -70,10 +62,8 @@ Devise.setup do |config|
   # The realm used in Http Basic Authentication. 'Application' by default.
   # config.http_authentication_realm = 'Application'
 
-  # It will change confirmation, password recovery and other workflows
-  # to behave the same regardless if the e-mail provided was right or wrong.
-  # Does not affect registerable.
-  # config.paranoid = true
+  # Resend route is exposed but not used; paranoid prevents probing.
+  config.paranoid = true
 
   # By default Devise will store the user in session. You can skip storage for
   # particular strategies by setting this option.
@@ -118,11 +108,7 @@ Devise.setup do |config|
   # before confirming their account.
   config.confirm_within = nil
 
-  # If true, requires any email changes to be confirmed (exactly the same way as
-  # initial account confirmation) to be applied. Requires additional unconfirmed_email
-  # db field (see migrations). Until confirmed, new email is stored in
-  # unconfirmed_email column, and copied to email column on successful confirmation.
-  config.reconfirmable = true
+  config.reconfirmable = false
 
   # Defines which key will be used when confirming an account
   # config.confirmation_keys = [ :email ]

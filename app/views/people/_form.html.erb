@@ -57,7 +57,6 @@
               <p class="mt-1 text-sm text-gray-500">
                 Edit on <%= link_to "user account", user_path(f.object.user), class: "underline" %>
               </p>
-              <%= render "people/pending_email_change_badge", person: f.object %>
               <% if f.object.decorate.record_email_differs_from_login? %>
                 <% differs_label = capture do %>Login email differs: <strong><%= f.object.user.email %></strong><% end %>
                 <div class="mt-1" data-login-email>

@@ -21,7 +21,6 @@
       <% else %>
         <p class="text-gray-500 italic">None yet</p>
       <% end %>
-      <%= render "people/pending_email_change_badge", person: person if email[:field] == "primary_email" %>
       <div class="mt-2 flex flex-wrap items-center gap-2">
         <%= link_to new_profile_change_request_path(person_id: person, field: email[:field]),
                     target: "_blank", rel: "noopener",

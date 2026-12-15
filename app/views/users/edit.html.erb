@@ -62,23 +62,12 @@
               <% end %>
             </div>
             <div class="flex shrink-0 flex-col items-end gap-2">
-              <% if @user.unconfirmed_email.present? %>
-                <div class="rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-right">
-                  <div class="flex items-center gap-1.5">
-                    <i class="fa-solid fa-triangle-exclamation text-sm text-yellow-500"></i>
-                    <span class="text-sm font-medium text-yellow-800">Email change pending</span>
-                  </div>
-                  <p class="mt-0.5 text-xs text-yellow-700">
-                    Change to <strong><%= @user.unconfirmed_email %></strong> awaiting confirmation
-                  </p>
-                </div>
-              <% end %>
-              <% if allowed_to?(:confirm_email?, @user) && (@user.unconfirmed_email.present? || @user.confirmed_at.nil?) %>
-                <%= button_to(@user.unconfirmed_email.present? ? "Confirm new email" : "Confirm email",
+              <% if allowed_to?(:confirm_email?, @user) && @user.confirmed_at.nil? %>
+                <%= button_to("Confirm email",
                               confirm_email_user_path(@user),
                               method: :post,
                               form_class: "inline",
-                              data: { turbo_confirm: "Manually confirm #{@user.unconfirmed_email.presence || @user.email}?" },
+                              data: { turbo_confirm: "Manually confirm #{@user.email}?" },
                               class: button_classes(:warning_outline, size: :sm)) %>
               <% end %>
               <% if allowed_to?(:own_account?, @user) %>

@@ -459,7 +459,6 @@ RSpec.describe "/users", type: :request do
           patch user_url(user), params: { user: new_attributes }
           user.reload
           expect(user.email).to eq(new_attributes[:email])
-          expect(user.unconfirmed_email).to be_nil
           expect(user.confirmed_at).to be_nil
         end
 
@@ -586,17 +585,6 @@ RSpec.describe "/users", type: :request do
         expect(user.confirmed_at).not_to be_nil
         expect(flash[:notice]).to eq("Email confirmed.")
         expect(response).to redirect_to(user_path(user))
-      end
-
-      it "confirms a pending email change" do
-        user.update_columns(confirmed_at: Time.current, unconfirmed_email: "new@example.com")
-
-        post confirm_email_user_url(user)
-
-        user.reload
-        expect(user.email).to eq("new@example.com")
-        expect(user.unconfirmed_email).to be_nil
-        expect(flash[:notice]).to eq("Email changed to new@example.com.")
       end
 
       it "records the admin who confirmed the email as updated_by" do

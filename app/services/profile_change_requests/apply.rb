@@ -211,9 +211,6 @@ module ProfileChangeRequests
 
       user.email = requested
       user.confirmed_at = nil
-      user.unconfirmed_email = nil
-      user.skip_reconfirmation!
-      user.skip_confirmation_notification!
       user.email_type = @request.proposed_email_type if @request.proposed_email_type.present?
       unless user.save
         return Result.new(applied: false, message: user.errors.full_messages.to_sentence)
@@ -258,7 +255,7 @@ module ProfileChangeRequests
     end
 
     def email_taken?(user, email)
-      User.where.not(id: user.id).where("email = :e OR unconfirmed_email = :e", e: email).exists?
+      User.where.not(id: user.id).where(email: email).exists?
     end
   end
 end

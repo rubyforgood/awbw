@@ -53,7 +53,7 @@ class PasswordlessTokensController < ApplicationController
   def complete_sign_in(record, remember: false)
     user = record.user
 
-    if user.pending_reconfirmation? || user.confirmed_at.nil?
+    if user.confirmed_at.nil?
       unless user.confirm
         flash[:alert] = "We couldn't finish signing you in. Please request a new link or contact AWBW staff."
         redirect_to new_user_session_path

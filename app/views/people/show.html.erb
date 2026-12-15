@@ -116,18 +116,6 @@
                 <i class="fa-solid fa-lock text-xs text-blue-700"></i> <!--email_off--><%= mail_to @person.profile_email, @person.profile_email, class: "hover:text-primary" %><!--email_on--> <span class="text-2xs text-blue-700 uppercase">(<%= @person.profile_email_label %>)</span>
               </span>
             <% end %>
-            <% if @person.user&.unconfirmed_email.present? && allowed_to?(:show_email_change?, @person) %>
-              <% pending_label = capture do %>Email change to <strong class="font-semibold"><%= @person.user.unconfirmed_email %></strong> pending
-                <span class="inline-flex items-center gap-1 text-yellow-700 italic">
-                  <i class="fa-solid fa-eye-slash"></i>
-                  Private
-                </span><% end %>
-              <%= render "shared/badge",
-                    label: pending_label,
-                    classes: "bg-yellow-50 text-yellow-800 border-yellow-300",
-                    icon: "fa-solid fa-triangle-exclamation text-yellow-500",
-                    title: "Change to #{@person.user.unconfirmed_email} awaiting confirmation. Only the person and admins can see this; it is hidden from other profile visitors." %>
-            <% end %>
           <% end %>
           <% if @person.email_2.present? && allowed_to?(:manage?, Person) %>
             <span class="<%= admin_only_chip_class %>" title="Email2 (admin only)">

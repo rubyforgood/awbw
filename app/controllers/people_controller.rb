@@ -734,14 +734,7 @@ class PeopleController < ApplicationController
     records = folded.to_h do |login|
       [ login, { text: "folds into #{primary.email}; signing in as #{login.email} stops working", loss: true } ]
     end
-    # Logins fold in id order, so only the first pending change reaches a keeper without one.
-    moved = false
-    pending_emails = folded.select { |login| login.unconfirmed_email.present? }.to_h do |login|
-      moves = !moved && UserServices::MergeLogins.takes_pending_email?(primary, login)
-      moved ||= moves
-      [ login, moves ? :moves : :dropped ]
-    end
-    { records: records, pending_emails: pending_emails }
+    { records: records }
   end
 
   # Runs after the people merge, so every folded login already points at the kept person.
@@ -986,8 +979,6 @@ class PeopleController < ApplicationController
     end
   end
 
-  # A linked person's primary email mirrors their login, so an edited one goes to the
-  # login as a pending change and reaches the person once confirmed (PersonLoginEmailSync).
   def extract_login_email_change!(attrs)
     user = @person.user
     email = Person.normalize_value_for(:email, attrs[:email])
@@ -1010,9 +1001,6 @@ class PeopleController < ApplicationController
     user = @person.user
     user.email = email
     user.confirmed_at = nil
-    user.unconfirmed_email = nil
-    user.skip_reconfirmation!
-    user.skip_confirmation_notification!
     return true if user.save
 
     user.restore_attributes
