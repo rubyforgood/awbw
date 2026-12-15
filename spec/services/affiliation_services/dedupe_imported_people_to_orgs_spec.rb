@@ -29,7 +29,8 @@ RSpec.describe AffiliationServices::DedupeImportedPeopleToOrgs do
     expect(portal.reload).to have_attributes(title: "Case Manager", start_date: Date.new(2024, 2, 1), filemaker_code: "67001")
     expect(portal.comments.pluck(:body)).to include(
       "FileMaker people-to-organizations 67001 at ORG00001: title case manager.",
-      "FileMaker people-to-organizations 67001 folded into this affiliation; it keeps its own dates."
+      "FileMaker people-to-organizations 67001 folded into this affiliation; it keeps its own dates. " \
+      "The folded affiliation ##{imported.id} had no start, no end, title case manager."
     )
     expect(result.results[:merged].size).to eq(1)
   end
