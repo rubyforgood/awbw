@@ -34,9 +34,13 @@ module FilemakerCoded
     end
 
     # Records carrying at least one code that names a row in the given Fm* archive.
+    # Matched in Ruby: a comma-separated list can't use the archive's fm_id index in SQL.
     def with_code_in_archive(archive)
-      where("EXISTS (SELECT 1 FROM #{archive.table_name} fm " \
-            "WHERE FIND_IN_SET(fm.fm_id, REGEXP_REPLACE(#{table_name}.filemaker_code, '[[:space:]]', '')))")
+      archived = archive.pluck(:fm_id).to_set { |code| code.downcase }
+      ids = where.not(filemaker_code: nil).pluck(:id, :filemaker_code).filter_map do |id, codes|
+        id if split_filemaker_codes(codes).any? { |code| archived.include?(code.downcase) }
+      end
+      where(id: ids)
     end
 
     def with_any_filemaker_code(codes)
