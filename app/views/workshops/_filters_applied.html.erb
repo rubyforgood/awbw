@@ -10,16 +10,17 @@
                         Sector.where(id: params[:sectors].to_unsafe_h.values.reject(&:blank?))
                           .pluck(:name) : [] %>
 
-<% published_applied = "Published" if params[:published] == "true" %>
-
-<% unpublished_applied = "Unpublished" if params[:published] == "true" %>
+<% visibility_applied = visibility_filter_options(
+     Workshop,
+     admin: allowed_to?(:manage?, Workshop),
+     authenticated: user_signed_in?
+   ).filter_map { |label, param_name, _admin_only| label if ActiveModel::Type::Boolean.new.cast(params[param_name]) } %>
 
 <% filters_applied = [
   *windows_types_applied,
   *categories_applied,
   *sections_applied,
-  published_applied,
-  unpublished_applied,
+  *visibility_applied,
   "#{ "Title: " + params[:title] if params[:title].present? }",
   "#{ "Author: " + params[:author_name] if params[:author_name].present? }",
   "#{ "Full-text: " + params[:query] if params[:query].present? }",
