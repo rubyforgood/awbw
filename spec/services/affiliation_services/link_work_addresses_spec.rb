@@ -74,6 +74,39 @@ RSpec.describe AffiliationServices::LinkWorkAddresses do
     expect(job.reload.organization_address.street_address).to eq("12 Oak St")
   end
 
+  it "leaves a comment on each affiliation it points, naming the address it replaced" do
+    sole = create(:address, addressable: organization, street_address: "1 Main St")
+    job = imported(create(:affiliation, person:, organization:))
+    work_address
+    card
+
+    run
+
+    comment = job.comments.sole
+    expect(comment.topic).to eq(AffiliationServices::PersonnelImportNote::COMMENT_TOPIC)
+    expect(comment.body).to include("12 Oak St", "Rolodex card 00006", "address AD1", "Was #{sole.name.squish} (address ##{sole.id})")
+  end
+
+  it "says the affiliation had no address when it fills a blank" do
+    job = create(:affiliation, person:, organization:)
+    work_address
+    card
+
+    run
+
+    expect(job.comments.sole.body).to include("Was blank")
+  end
+
+  it "comments only once across reruns" do
+    job = create(:affiliation, person:, organization:)
+    work_address
+    card
+
+    2.times { run }
+
+    expect(job.comments.count).to eq(1)
+  end
+
   it "leaves an address staff gave a portal affiliation" do
     chosen = create(:address, addressable: organization, street_address: "1 Main St")
     job = create(:affiliation, person:, organization:, organization_address: chosen)
