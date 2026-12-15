@@ -4,13 +4,13 @@ module AffiliationServices
   # the one there with its code, or the same street and city, else added — and their affiliations
   # there point at it. One the import layers made trades the org's sole address it defaulted to for
   # it; one staff or a training made takes it only when it names none. The worksite goes first, so
-  # it's the one they point at.
+  # it's the one they point at. Each affiliation it points gets a comment naming the address it had.
   #
   # The org is the one the address row names, else the one the card names, else the only org they
   # hold affiliations at — always one they're affiliated with. Anything else is skipped with its
   # reason. A rerun changes nothing.
   #
-  # Activity: its saves log nothing; the task logs one summary event.
+  # Activity: its saves log nothing beyond those comments; the task logs one summary event.
   class LinkWorkAddresses
     include FilemakerValues
     include BatchTransaction
@@ -96,7 +96,7 @@ module AffiliationServices
       return failed(address, label) unless address.persisted?
       return record(:unchanged, "#{label}: on org ##{organization_id}; their affiliations there point at an earlier one") unless pointed.add?(organization_id)
 
-      repointed = point(person_id, organization_id, address)
+      repointed = point(person_id, organization_id, address, "their FileMaker Rolodex card #{card.fm_id}, address #{fm_address.fm_id}")
       return failed(repointed, label) if repointed.is_a?(Affiliation)
 
       changed = address.previously_new_record? || address.saved_changes? || repointed.positive?
@@ -124,11 +124,22 @@ module AffiliationServices
     end
 
     # How many affiliations it pointed at the address, or the one that wouldn't save.
-    def point(person_id, organization_id, address)
-      targets = Affiliation.where(person_id:, organization_id:).reject { |affiliation| affiliation.organization_address_id == address.id }
+    def point(person_id, organization_id, address, origin)
+      targets = Affiliation.where(person_id:, organization_id:).includes(:organization_address)
+                           .reject { |affiliation| affiliation.organization_address_id == address.id }
                            .select { |affiliation| affiliation.organization_address_id.nil? || @imported.include?(affiliation.id) }
-      targets.each { |affiliation| return affiliation unless affiliation.update(organization_address: address) }
+      targets.each do |affiliation|
+        previous = affiliation.organization_address
+        return affiliation unless affiliation.update(organization_address: address)
+
+        affiliation.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body: point_note(address, origin, previous))
+      end
       targets.size
+    end
+
+    def point_note(address, origin, previous)
+      was = previous ? "#{previous.name.squish} (address ##{previous.id})" : "blank"
+      "Address set to #{address.name.squish} (address ##{address.id}) from #{origin}. Was #{was}."
     end
 
     def skip(label, reason)
