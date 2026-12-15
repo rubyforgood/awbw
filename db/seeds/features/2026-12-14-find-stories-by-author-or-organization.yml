@@ -1,9 +1,0 @@
-name: "Find stories by author or organization in one picker"
-area: stories
-display_status: admin_facing
-released_on: 2026-12-14
-action_path: /stories
-summary: >-
-  On the stories list, the Author or organization filter searches people and
-  organizations together. Pick a person to see the stories they're credited
-  on, or an organization to see its stories.
