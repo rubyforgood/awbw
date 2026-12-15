@@ -10,7 +10,7 @@
     <div class="flex flex-wrap items-end gap-4">
       <%= render "shared/filter_text", param: :search, label: "Title or body contains",
             placeholder: "e.g. Profile, Workshop search…",
-            field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[200px] flex-1" %>
+            wrapper_class: "min-w-[200px] flex-1" %>
 
       <% if @video_type != "instructional" %>
         <div class="min-w-[180px] flex-0">
@@ -20,7 +20,7 @@
 
           <select id="video_type"
                   name="video_type"
-                  class="<%= search_field_class(extra: "bg-white search-select-placeholder") %>">
+                  class="<%= search_field_class(extra: "search-select-placeholder") %>">
             <option value="all" <%= "selected" if @video_type == "all" %>>All videos</option>
             <option value="instructional" <%= "selected" if @video_type == "instructional" %>>Instructional videos</option>
             <option value="other" <%= "selected" if @video_type == "other" %>>Other videos</option>

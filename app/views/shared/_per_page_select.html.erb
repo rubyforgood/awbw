@@ -6,6 +6,6 @@
   <label for="number_of_items_per_page" class="<%= search_label_class %>">Per page</label>
   <%= select_tag :number_of_items_per_page,
                  per_page_select_options(default),
-                 class: search_field_class(extra: "bg-white"),
+                 class: search_field_class,
                  data: { clear_to: default } %>
 </div>

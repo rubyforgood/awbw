@@ -42,7 +42,7 @@
             <div class="w-full md:w-56">
               <%= label_tag :cost_dollars, "Locked price ($ per year)", class: search_label_class %>
               <%= text_field_tag :cost_dollars, params[:cost_dollars], placeholder: "Standard",
-                    class: search_field_class(extra: "bg-white") %>
+                    class: search_field_class %>
               <p class="mt-1 text-xs text-gray-500">
                 Blank = standard (<%= dollars_from_cents(Membership.annual_cost_cents) %>). Applies to future
                 invoices only — invoices already issued keep their amount.
@@ -58,7 +58,7 @@
             <div>
               <%= label_tag :custom_message, "Message", class: search_label_class %>
               <%= text_area_tag :custom_message, params[:custom_message], rows: 6,
-                    class: search_field_class(extra: "bg-white") %>
+                    class: search_field_class %>
               <p class="mt-1 text-xs text-gray-500">
                 Plain text. The greeting, invoice line, and “View your invoice” button are added automatically.
               </p>

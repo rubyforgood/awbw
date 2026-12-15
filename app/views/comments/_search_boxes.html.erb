@@ -15,39 +15,39 @@
   </div>
   <div class="flex flex-wrap items-end gap-3">
     <%= render "shared/filter_text", param: :query, label: "Keyword", placeholder: "Body or topic…", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[150px] grow" %>
+          wrapper_class: "min-w-[150px] grow" %>
 
     <div class="min-w-[150px] grow">
       <label for="author_id" class="<%= search_label_class %>">Author</label>
       <%= select_tag :author_id,
                      options_for_select(User.where(id: params[:author_id]).map { |user| [ user.full_name_with_email, user.id ] }, params[:author_id]),
                      include_blank: true, prompt: "Search staff by name",
-                     class: search_field_class(extra: "bg-white"),
+                     class: search_field_class,
                      data: { controller: "remote-select", remote_select_model_value: "user" } %>
     </div>
 
     <div class="w-36">
       <label for="author_kind" class="<%= search_label_class %>">Author type</label>
       <%= f.select :author_kind, options_for_select([ [ "All authors", "" ] ] + Comment::AUTHOR_KINDS.invert.to_a, params[:author_kind]), {},
-                   class: search_field_class(extra: "bg-white search-select-placeholder") %>
+                   class: search_field_class(extra: "search-select-placeholder") %>
     </div>
 
     <div class="w-36">
       <label for="source" class="<%= search_label_class %>">Type</label>
       <%= f.select :source, options_for_select(source_options, params[:source]), {},
-                   class: search_field_class(extra: "bg-white search-select-placeholder") %>
+                   class: search_field_class(extra: "search-select-placeholder") %>
     </div>
 
     <div class="w-36">
       <label for="from" class="<%= search_label_class %>">From</label>
       <%= f.date_field :from, value: params[:from],
-                       class: date_filter_class(search_field_class(extra: "bg-white"), params[:from]) %>
+                       class: date_filter_class(search_field_class, params[:from]) %>
     </div>
 
     <div class="w-36">
       <label for="to" class="<%= search_label_class %>">To</label>
       <%= f.date_field :to, value: params[:to],
-                       class: date_filter_class(search_field_class(extra: "bg-white"), params[:to]) %>
+                       class: date_filter_class(search_field_class, params[:to]) %>
     </div>
 
     <div class="pb-1">
@@ -71,7 +71,7 @@
           <%= select_tag :person_id,
                          options_for_select(Person.where(id: params[:person_id]).map { |person| [ person.full_name, person.id ] }, params[:person_id]),
                          include_blank: true, prompt: "Search for a person",
-                         class: search_field_class(extra: "bg-white"),
+                         class: search_field_class,
                          data: { controller: "remote-select", remote_select_model_value: "person" } %>
         </div>
       <% end %>
@@ -82,7 +82,7 @@
           <%= select_tag :event_id,
                          options_for_select(Event.where(id: params[:event_id]).map { |event| [ event.title, event.id ] }, params[:event_id]),
                          include_blank: true, prompt: "Search for an event",
-                         class: search_field_class(extra: "bg-white"),
+                         class: search_field_class,
                          data: { controller: "remote-select", remote_select_model_value: "event" } %>
         </div>
       <% end %>

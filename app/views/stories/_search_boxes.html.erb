@@ -8,20 +8,20 @@
   <div class="flex flex-wrap items-end gap-6 md:flex-nowrap">
     <!-- TITLE -->
     <%= render "shared/filter_text", param: :title, label: "Title contains", placeholder: "e.g. Art, Music…",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[150px] pb-2",
+          wrapper_class: "min-w-[150px] pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- KEYWORDS -->
     <%= render "shared/filter_text", param: :query, label: "Keywords", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[200px] flex-1 pb-2" %>
+          wrapper_class: "min-w-[200px] flex-1 pb-2" %>
 
     <!-- AUTHOR NAME -->
     <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[180px] pb-2" %>
+          wrapper_class: "min-w-[180px] pb-2" %>
 
     <!-- YEAR -->
     <%= render "shared/filter_text", param: :year, label: "Year", placeholder: "e.g. 2025",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "w-24 pb-2",
+          wrapper_class: "w-24 pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- VISIBILITY -->
@@ -30,7 +30,6 @@
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 
@@ -42,7 +41,7 @@
       <%= f.select :organization_id,
                    options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
                    { include_blank: "All organizations" },
-                   class: search_field_class(extra: "bg-white search-select-placeholder"),
+                   class: search_field_class(extra: "search-select-placeholder"),
                    onchange: "this.form.requestSubmit()" %>
     </div>
 
