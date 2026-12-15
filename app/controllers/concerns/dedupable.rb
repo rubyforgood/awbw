@@ -403,8 +403,9 @@ module Dedupable
   end
 
   def dedupe_search_hint(model_class)
-    terms = [ model_class.remote_search_columns.include?("title") ? "title" : "name" ]
-    terms << "email" if model_class.remote_search_columns.any? { |column| column.include?("email") }
+    columns = model_class.try(:remote_search_columns) || []
+    terms = [ columns.include?("title") ? "title" : "name" ]
+    terms << "email" if columns.any? { |column| column.include?("email") }
     terms << "FileMaker code" if model_class.respond_to?(:with_filemaker_code)
     "Search by #{(terms << "portal ID").to_sentence(two_words_connector: " or ", last_word_connector: ", or ")}"
   end
