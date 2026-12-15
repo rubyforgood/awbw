@@ -41,7 +41,8 @@
             <%= link_to "Preview merge →",
                         url_for(action: :dedupe_preview,
                                 @dedupe[:delete_id_param] => record.id,
-                                @dedupe[:keep_id_param] => keep_record.id),
+                                @dedupe[:keep_id_param] => keep_record.id,
+                                **dedupe_carried_params),
                         data: { turbo: false },
                         class: "text-sm #{DomainTheme.text_class_for(@dedupe[:domain], intensity: 700)} hover:underline whitespace-nowrap" %>
           <% end %>
