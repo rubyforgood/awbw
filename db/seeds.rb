@@ -92,11 +92,11 @@ User.where(email: seed_emails).update_all(encrypted_password: user_password)
 
 puts "Creating WindowsTypes…"
 adult_type = WindowsType.where(name: "Adult")
-                        .first_or_create!(legacy_id: 1, short_name: "Adult")
+                        .first_or_create!(short_name: "Adult")
 childrens_type = WindowsType.where(name: "Children")
-                            .first_or_create!(legacy_id: 2, short_name: "Children")
+                            .first_or_create!(short_name: "Children")
 combined_type = WindowsType.where(name: "Combined")
-                           .first_or_create!(legacy_id: 3, short_name: "Combined")
+                           .first_or_create!(short_name: "Combined")
 
 puts "Creating FormBuilders…"
 # Keyed on the fixed id (the app references these ids), reconciling name and

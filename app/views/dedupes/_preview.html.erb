@@ -34,7 +34,7 @@
   model_class = record_to_delete.class
   union_columns ||= []
   fill_blank_columns ||= []
-  skip_columns = %w[id legacy_id] + Dedupable::AUDIT_COLUMNS
+  skip_columns = %w[id] + Dedupable::AUDIT_COLUMNS
   columns =
     if editable_columns.present?
       editable_columns.filter_map { |name| model_class.columns_hash[name.to_s] }

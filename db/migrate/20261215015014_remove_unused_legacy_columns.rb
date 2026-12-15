@@ -1,10 +1,6 @@
-class RemoveUnusedLegacyColumns < ActiveRecord::Migration[7.2]
-  # Dead + soft-referenced `legacy`/`legacy_id` columns left over from the pre-portal
-  # import (rubyforgood/awbw#400). HOLD UNTIL AFTER the FileMaker prod-data import:
-  # the `legacy_id` columns map old FileMaker records during import, so they must
-  # survive until that finishes. Load-bearing legacy columns are intentionally kept:
-  # resources.legacy_author_name, workshops.legacy, workshop_variations.legacy,
-  # windows_types.legacy_id.
+class RemoveUnusedLegacyColumns < ActiveRecord::Migration[8.1]
+  # Pre-portal `legacy`/`legacy_id` columns nothing reads (rubyforgood/awbw#400). HOLD UNTIL AFTER
+  # the FileMaker prod-data import. Kept (still read): resources.legacy_author_name, workshops.legacy.
   COLUMNS = {
     categories: [ [ :legacy_id, :integer ] ],
     categorizable_items: [ [ :legacy_id, :integer ] ],
@@ -15,6 +11,8 @@ class RemoveUnusedLegacyColumns < ActiveRecord::Migration[7.2]
     quotes: [ [ :legacy, :boolean, { default: false } ], [ :legacy_id, :integer ] ],
     resources: [ [ :legacy, :boolean ], [ :legacy_id, :integer ] ],
     users: [ [ :legacy, :boolean, { default: false } ], [ :legacy_id, :integer ] ],
+    windows_types: [ [ :legacy_id, :integer ] ],
+    workshop_variations: [ [ :legacy, :boolean, { default: false } ] ],
     workshops: [ [ :legacy_id, :integer ] ]
   }.freeze
 
