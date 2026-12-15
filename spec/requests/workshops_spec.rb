@@ -217,6 +217,48 @@ RSpec.describe "/workshops", type: :request do
     end
   end
 
+  describe "applied filters list" do
+    let(:admin) { create(:user, :admin) }
+
+    def applied_filters
+      stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='filters_applied'] template")
+      Capybara.string(stream&.inner_html || response.body).find("#filters_applied").text.squish
+    end
+
+    before { sign_in admin }
+
+    it "lists each checked visibility option" do
+      get workshops_url, params: { unpublished: "true", featured: "true", publicly_visible: "true" }
+
+      expect(applied_filters).to include("Featured", "Publicly visible", "Unpublished")
+      expect(applied_filters).not_to include("None")
+    end
+
+    it "lists every filter type from the results frame" do
+      windows_type = create(:windows_type, :adult)
+      category = create(:category, name: "Grief")
+      sector = create(:sector, :published, name: "Veterans")
+
+      get workshops_url,
+          params: { windows_types: { windows_type.id => windows_type.id }, categories: { category.id => category.id },
+                    sectors: { sector.id => sector.id }, category_names_all: "Anger--Hope", windows_type_name: "adult",
+                    published: "true", title: "Clay", author_name: "Ana", query: "paint" },
+          headers: { "Turbo-Frame" => "workshops_results" }
+
+      expect(response).to have_http_status(:ok)
+      expect(applied_filters).to include(
+        windows_type.short_name, "Grief", "Veterans", "Anger", "Hope", "Windows audience: adult",
+        "Published", "Title: Clay", "Author: Ana", "Full-text: paint"
+      )
+    end
+
+    it "shows None when nothing is filtered" do
+      get workshops_url
+
+      expect(applied_filters).to include("None")
+    end
+  end
+
   # --- DESTROY ---------------------------------------------------------------
   describe "DELETE /destroy" do
     let(:user) { create(:user) }
