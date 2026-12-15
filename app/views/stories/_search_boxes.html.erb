@@ -19,7 +19,7 @@
     <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
           options: @sector_options,
           selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
-          field_class: search_field_class(extra: "ts-flat [&_input]:text-sm! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
+          field_class: search_field_class(extra: "ts-flat [&_input]:text-sm/6! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
     <% if allowed_to?(:index?, Person) %>
       <!-- AUTHOR OR ORGANIZATION -->
