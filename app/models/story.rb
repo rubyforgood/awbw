@@ -121,7 +121,9 @@ class Story < ApplicationRecord
     where(id: CategorizableItem.where(categorizable_type: "Story", is_primary: true, category_id: categories).select(:categorizable_id))
   }
 
-  scope :by_author_or_co_author, ->(person_id) {
+  # A story credits either author, so both the author chip filter and the person
+  # profile listing match on author_id or co_author_id.
+  scope :authored_by, ->(person_id) {
     where("stories.author_id = :id OR stories.co_author_id = :id", id: person_id) if person_id.present?
   }
 
@@ -130,8 +132,11 @@ class Story < ApplicationRecord
   }
 
   scope :by_authors_or_organizations, ->(record) {
-    record.is_a?(Organization) ? where(organization_id: record.id) : by_author_or_co_author(record.id)
+    record.is_a?(Organization) ? where(organization_id: record.id) : credited_to_person(record)
   }
+
+  # Stories credit only their named authors, never the submitter.
+  scope :credited_to_person, ->(person) { person ? authored_by(person.id) : none }
 
   # Published sector and audience (age range, story population) tags whose name contains the query.
   scope :tag_name_like, ->(query) {
@@ -178,7 +183,7 @@ class Story < ApplicationRecord
     stories = stories.where(organization_id: params[:organization_id]) if params[:organization_id].present?
     stories = stories.with_sector(Array(params[:sector_ids]).compact_blank) if params[:sector_ids].present?
     stories = stories.where(funder_only: true) if ActiveModel::Type::Boolean.new.cast(params[:funder_only])
-    stories = stories.by_author_or_co_author(params[:author_id])
+    stories = stories.authored_by(params[:author_id])
     stories
   end
 
