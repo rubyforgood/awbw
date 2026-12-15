@@ -6,7 +6,7 @@
   autocomplete: "off",
   class: "mb-6 space-y-4") do |f| %>
   <%= hidden_field_tag "organization_id", params[:organization_id] if params[:organization_id].present? %>
-  <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+  <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start">
     <!-- Name or email -->
     <%= render "shared/filter_text", param: :name_email, label: "Name or email", submit: true,
           tooltip: "Also matches a portal ID or FM code",
@@ -31,6 +31,7 @@
 
     <!-- Clear filters -->
     <div class="w-full md:ml-auto md:w-auto">
+      <span class="<%= search_label_class(extra: "invisible") %>" aria-hidden="true">Clear</span>
       <%= render "shared/search_clear", url: people_path %>
     </div>
   </div>
