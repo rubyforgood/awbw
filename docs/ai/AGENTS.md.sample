@@ -64,7 +64,7 @@ This codebase (Rails 8.1)
 | `app/decorators/` | Draper decorators for view logic | ~65 files |
 | `app/policies/` | ActionPolicy authorization rules | ~74 files |
 | `app/presenters/` | Presentation objects | 11 files |
-| `app/helpers/` | View helpers | ~52 files |
+| `app/helpers/` | View helpers | ~55 files |
 | `app/mailers/` | ActionMailer classes | 6 files |
 | `app/inputs/` | Custom SimpleForm inputs | 1 file |
 
