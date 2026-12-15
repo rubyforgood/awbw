@@ -583,6 +583,8 @@ first and rerun as a no-op.
     layers made (a create event from layers 1, 3 or 4) trades the sole address it defaulted to
     for this one; one staff or a training made takes it only when it names none. The worksite
     goes first, so it's the one they point at; further work addresses only land on the org.
+    Each affiliation it points gets a comment naming the card, the address, and the one it had
+    (or blank), so a repoint can be traced and put back.
 - **Then agency contacts (`fm:primary_contacts_from_agency_cards`,
   `AffiliationServices::PrimaryContactsFromAgencyCards`).** An agency card's `PrimaryContactID`
   names a person card. Their open affiliations at the agency's org (the org carrying the card's
