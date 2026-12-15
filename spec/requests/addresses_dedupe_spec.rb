@@ -60,8 +60,14 @@ RSpec.describe "Address dedupe", type: :request do
       expect(response.body).not_to include("Merge 1 duplicate")
       expect(response.body).to include("Marked as not duplicates (1)")
 
-      post dedupe_perform_addresses_path, params: { addressable_sgid: sgid(org) }
+      post dedupe_perform_owner_addresses_path, params: { addressable_sgid: sgid(org) }
       expect(org.addresses.count).to eq(2)
+    end
+
+    it "returns to the address page when the Not duplicates button submits through Turbo" do
+      post dedupe_dismiss_addresses_path, params: { record_ids: org_addresses.map(&:id) }, as: :turbo_stream
+
+      expect(response).to redirect_to(dedupe_index_addresses_path)
     end
 
     it "lists marked addresses with their owner and undoes a mark" do
