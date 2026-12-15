@@ -1,31 +1,50 @@
 <!-- Filters -->
 <%= form_with url: stories_path,
               method: :get,
-              data: {controller: "collection",
+              data: {controller: "collection searchable-checkbox",
                     turbo_frame: "stories_results" },
                     autocomplete: "off",
               class: "space-y-2" do |f| %>
-  <div class="flex flex-wrap items-end gap-6 md:flex-nowrap">
+  <div class="flex flex-wrap items-start gap-4 xl:flex-nowrap">
     <!-- TITLE -->
     <%= render "shared/filter_text", param: :title, label: "Title contains", placeholder: "e.g. Art, Music…",
-          wrapper_class: "min-w-[150px] pb-2",
+          wrapper_class: "min-w-[110px] flex-[0.7] pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- KEYWORDS -->
-    <%= render "shared/filter_text", param: :query, label: "Keywords", submit: true,
-          wrapper_class: "min-w-[200px] flex-1 pb-2" %>
+    <%= render "shared/filter_text", param: :query, label: "Keywords", placeholder: "e.g. healing, mural", submit: true,
+          wrapper_class: "min-w-[130px] flex-1 pb-2" %>
 
-    <!-- AUTHOR NAME -->
-    <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
-          wrapper_class: "min-w-[180px] pb-2" %>
+    <!-- SECTOR -->
+    <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
+          options: @sector_options,
+          selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education",
+          field_class: search_field_class(extra: "ts-flat [&_input]:text-sm/6! [&_.ts-dropdown]:min-w-80 [&_.ts-dropdown]:mt-0! [&_.ts-dropdown]:rounded-b-lg! [&.dropdown-active]:rounded-b-none"), wrapper_class: "w-36 shrink-0 pb-2" %>
+
+    <% if allowed_to?(:index?, Person) %>
+      <!-- AUTHOR OR ORGANIZATION -->
+      <% author_or_organization_label = @author_or_organization&.compound_search_label %>
+      <div class="w-48 shrink-0 pb-2">
+        <label for="author_or_organization_sgid" class="<%= search_label_class %>">Author or organization</label>
+        <%= select_tag :author_or_organization_sgid,
+              options_for_select(author_or_organization_label ? [ [ author_or_organization_label[:label], author_or_organization_label[:id] ] ] : [], author_or_organization_label&.dig(:id)),
+              include_blank: "e.g. Jane Doe",
+              class: search_field_class(extra: "[&_input]:text-sm! md:[&_.ts-dropdown]:min-w-96 [&_.ts-dropdown]:mt-0! [&_.ts-dropdown]:rounded-b-lg! [&.dropdown-active]:rounded-b-none"),
+              data: { controller: "remote-select", remote_select_model_value: "person_or_organization" } %>
+      </div>
+    <% else %>
+      <!-- AUTHOR NAME -->
+      <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
+            wrapper_class: "min-w-[130px] flex-1 pb-2" %>
+    <% end %>
 
     <!-- YEAR -->
     <%= render "shared/filter_text", param: :year, label: "Year", placeholder: "e.g. 2025",
-          wrapper_class: "w-24 pb-2",
+          wrapper_class: "w-24 shrink-0 pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- VISIBILITY -->
-    <div class="min-w-[150px] pb-2">
+    <div class="w-36 shrink-0 pb-2">
       <%= render "shared/visibility_filter",
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
@@ -33,20 +52,22 @@
                  button_text: "All" %>
     </div>
 
-    <!-- ORGANIZATION -->
-    <div class="min-w-[200px] pb-2">
-      <label for="organization_id" class="<%= search_label_class %>">
-        Organization
-      </label>
-      <%= f.select :organization_id,
-                   options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
-                   { include_blank: "All organizations" },
-                   class: search_field_class(extra: "search-select-placeholder"),
-                   onchange: "this.form.requestSubmit()" %>
-    </div>
+    <% unless allowed_to?(:index?, Person) %>
+      <!-- ORGANIZATION -->
+      <div class="min-w-[140px] flex-1 pb-2">
+        <label for="organization_id" class="<%= search_label_class %>">
+          Organization
+        </label>
+        <%= f.select :organization_id,
+                     options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
+                     { include_blank: "All organizations" },
+                     class: search_field_class(extra: "search-select-placeholder"),
+                     onchange: "this.form.requestSubmit()" %>
+      </div>
+    <% end %>
 
     <!-- CLEAR FILTERS -->
-    <div class="min-w-[120px] pb-3">
+    <div class="shrink-0 pb-3">
       <label class="<%= search_label_class %>">&nbsp;</label>
       <%= render "shared/search_clear", url: stories_path %>
     </div>

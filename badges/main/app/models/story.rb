@@ -49,8 +49,8 @@ class Story < ApplicationRecord
   normalizes :co_author_credit_preference, with: ->(value) { value.presence }
   validates :co_author_credit_preference, inclusion: { in: AuthorCreditable::AUTHOR_CREDIT_PREFERENCES }, allow_blank: true
   # A blank author_id means "nobody named an author" everywhere it's read — the
-  # profile listing credits the submitter instead, and the divergences page offers
-  # the story up for assignment. A second author has to sit behind a first.
+  # divergences page offers the story up for assignment. A second author has to
+  # sit behind a first.
   validates :author_id, presence: { message: "is required when a second author is credited" },
             if: -> { co_author_id.present? }
   validate :co_author_differs_from_author
@@ -131,15 +131,8 @@ class Story < ApplicationRecord
     where(co_author_credit_preference: nil).or(where.not(co_author_credit_preference: ANONYMOUS))
   }
 
-  scope :credited_to_person, ->(person) {
-    if person
-      where(author_id: person.id)
-        .or(where(co_author_id: person.id))
-        .or(where(author_id: nil, created_by_id: User.where(person_id: person.id).select(:id)))
-    else
-      none
-    end
-  }
+  # Stories credit only their named authors, never the submitter.
+  scope :credited_to_person, ->(person) { person ? authored_by(person.id) : none }
 
   # Published sector and audience (age range, story population) tags whose name contains the query.
   scope :tag_name_like, ->(query) {
@@ -184,6 +177,7 @@ class Story < ApplicationRecord
     stories = stories.sector_names_all(params[:sector_names_all]) if params[:sector_names_all].present?
     stories = stories.category_names_all(params[:category_names_all]) if params[:category_names_all].present?
     stories = stories.where(organization_id: params[:organization_id]) if params[:organization_id].present?
+    stories = stories.with_sector(Array(params[:sector_ids]).compact_blank) if params[:sector_ids].present?
     stories = stories.where(funder_only: true) if ActiveModel::Type::Boolean.new.cast(params[:funder_only])
     stories = stories.authored_by(params[:author_id])
     stories
