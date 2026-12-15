@@ -21,10 +21,10 @@
           selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
           field_class: search_field_class(extra: "ts-flat bg-white! [&_input]:text-sm! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
-    <% if allowed_to?(:search?, Person) %>
+    <% if allowed_to?(:index?, Person) %>
       <!-- AUTHOR OR ORGANIZATION -->
       <% author_or_organization_label = @author_or_organization&.compound_search_label %>
-      <div class="admin-only w-48 shrink-0 rounded-md bg-blue-100 px-2 pt-1 pb-2">
+      <div class="w-48 shrink-0 pb-2">
         <label for="author_or_organization_sgid" class="<%= search_label_class %>">Author or organization</label>
         <%= select_tag :author_or_organization_sgid,
               options_for_select(author_or_organization_label ? [ [ author_or_organization_label[:label], author_or_organization_label[:id] ] ] : [], author_or_organization_label&.dig(:id)),
@@ -53,7 +53,7 @@
                  button_text: "All" %>
     </div>
 
-    <% unless allowed_to?(:search?, Person) %>
+    <% unless allowed_to?(:index?, Person) %>
       <!-- ORGANIZATION -->
       <div class="min-w-[140px] flex-1 pb-2">
         <label for="organization_id" class="<%= search_label_class %>">

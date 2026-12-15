@@ -47,10 +47,10 @@ class SearchController < ApplicationController
   private
 
   # Search people and organizations, listing organizations first (the more
-  # common funder/payer).
+  # common funder/payer). Anyone who may browse both directories may search them.
   def compound_results
-    authorize! Organization, to: :search?
-    authorize! Person, to: :search?
+    authorize! Organization, to: :index?
+    authorize! Person, to: :index?
 
     query = params[:q].to_s.strip
     return [] if query.blank?

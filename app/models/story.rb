@@ -131,10 +131,6 @@ class Story < ApplicationRecord
     where(co_author_credit_preference: nil).or(where.not(co_author_credit_preference: ANONYMOUS))
   }
 
-  scope :by_authors_or_organizations, ->(record) {
-    record.is_a?(Organization) ? where(organization_id: record.id) : credited_to_person(record)
-  }
-
   # Stories credit only their named authors, never the submitter.
   scope :credited_to_person, ->(person) { person ? authored_by(person.id) : none }
 

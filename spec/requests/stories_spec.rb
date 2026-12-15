@@ -961,6 +961,41 @@ RSpec.describe "/stories", type: :request do
   # ==========================================================
   # REGULAR USER (authenticated, not admin)
   # ==========================================================
+  describe "as a facilitator" do
+    let(:facilitator) { create(:user, :facilitator) }
+    let(:author) { create(:person) }
+
+    before { sign_in facilitator }
+
+    it "offers the author or organization picker while profiles are open" do
+      get stories_url
+
+      page = Capybara.string(response.body)
+      expect(page).to have_select("author_or_organization_sgid")
+      expect(page).to have_no_field("author_name")
+    end
+
+    it "keeps the author name and organization fields in production" do
+      allow(Rails.env).to receive(:production?).and_return(true)
+
+      get stories_url
+
+      page = Capybara.string(response.body)
+      expect(page).to have_field("author_name")
+      expect(page).to have_no_select("author_or_organization_sgid")
+    end
+
+    it "leaves out the picked author's anonymous credits" do
+      create(:story, :published, title: "Openly credited story", author: author)
+      create(:story, :published, title: "Anonymously credited story", author: author, author_credit_preference: "anonymous")
+
+      get stories_url(author_or_organization_sgid: author.to_sgid.to_s), headers: { "Turbo-Frame" => "stories_results" }
+
+      expect(response.body).to include("Openly credited story")
+      expect(response.body).not_to include("Anonymously credited story")
+    end
+  end
+
   describe "as regular_user" do
     before { sign_in regular_user }
 

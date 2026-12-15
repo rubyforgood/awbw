@@ -33,6 +33,23 @@ RSpec.describe "Payer search (combined people + organizations)", type: :request 
       expect(kinds).to eq([ "Organization", "Person" ])
     end
 
+    it "lets a facilitator search while profiles are open, limited to published records" do
+      sign_in create(:user, :facilitator)
+
+      get "/search/person_or_organization", params: { q: "Searchable" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.map { |row| GlobalID::Locator.locate_signed(row["id"]) }).not_to include(person)
+    end
+
+    it "turns away a non-facilitator" do
+      sign_in create(:user)
+
+      get "/search/person_or_organization", params: { q: "Searchable" }
+
+      expect(response).to redirect_to(root_path)
+    end
+
     it "returns an empty array for a blank query" do
       get "/search/person_or_organization", params: { q: "" }
 
