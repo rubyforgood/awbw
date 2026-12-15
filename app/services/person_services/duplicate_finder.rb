@@ -8,16 +8,7 @@ module PersonServices
   # name but carrying different FileMaker codes are surfaced as a caution for an
   # admin to verify, never silently treated as a clean merge.
   class DuplicateFinder
-    Group = Struct.new(:key, :label, :records, :matches, :reasons, :tier, keyword_init: true)
-
-    MATCH_FILTERS = {
-      "name" => "Same name",
-      "name_variant" => "Nickname or legal name",
-      "email" => "Shared email",
-      "date_of_birth" => "Same date of birth",
-      "filemaker_code" => "Same FileMaker code",
-      "different_filemaker_codes" => "Different FileMaker codes"
-    }.freeze
+    Group = Struct.new(:key, :label, :records, :reasons, :tier, keyword_init: true)
 
     MATCH_COLUMNS = %i[id first_name legal_first_name last_name email email_2 filemaker_code date_of_birth].freeze
 
@@ -37,13 +28,11 @@ module PersonServices
         records = ids.sort.filter_map { |id| by_id[id] }
         next if records.size < 2
 
-        reasons = reasons_for(records)
         Group.new(
           key: records.map(&:id).join("-"),
           label: records.first.full_name.to_s,
           records: records,
-          matches: reasons.keys,
-          reasons: reasons.values
+          reasons: reasons_for(records)
         )
       end.sort_by { |group| group.label.to_s.downcase }
     end
@@ -71,30 +60,30 @@ module PersonServices
       buckets.each_value { |ids| union.union_all(ids) if ids.size > 1 }
     end
 
-    # Each way the records matched, as { MATCH_FILTERS key => text shown on the card }.
     def reasons_for(records)
-      reasons = {}
+      reasons = []
       exact = records.map { |person| exact_name_key(person) }.uniq
       if exact.size == 1
-        reasons["name"] = "Same name"
+        reasons << "Same name"
       elsif shared?(records) { |person| name_keys(person) }
-        reasons["name_variant"] = "Same name (nickname or legal-name variant)"
+        reasons << "Same name (nickname or legal-name variant)"
       end
 
-      reasons["email"] = "Shared email" if shared?(records) { |person| email_keys(person) }
-      reasons["date_of_birth"] = "Same date of birth" if shared?(records) { |person| Array(dob_key(person)) }
-      reasons.merge(filemaker_reasons(records))
+      reasons << "Shared email" if shared?(records) { |person| email_keys(person) }
+      reasons << "Same date of birth" if shared?(records) { |person| Array(dob_key(person)) }
+      reasons.concat(filemaker_reasons(records))
+      reasons
     end
 
     def filemaker_reasons(records)
       code_sets = records.map(&:filemaker_codes).reject(&:empty?)
-      return {} if code_sets.size < 2
+      return [] if code_sets.size < 2
 
       codes = code_sets.flatten.uniq.sort
       shared = codes.select { |code| code_sets.count { |set| set.include?(code) } > 1 }
-      return { "filemaker_code" => "Same FileMaker code (#{shared.join(", ")})" } if shared.any?
+      return [ "Same FileMaker code (#{shared.join(", ")})" ] if shared.any?
 
-      { "different_filemaker_codes" => "⚠ Different FileMaker codes (#{codes.join(", ")}) — verify these are the same person" }
+      [ "⚠ Different FileMaker codes (#{codes.join(", ")}) — verify these are the same person" ]
     end
 
     def shared?(records)
