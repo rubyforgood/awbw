@@ -388,6 +388,27 @@ input.date-filter-empty::-webkit-datetime-edit {
   font-size: 1rem;
 }
 
+/* Chips fill exactly one 1.5rem line, so picking a value keeps the field level
+   with its neighbors; wrapped rows space apart with row-gap. */
+.ts-wrapper.ts-flat.multi .ts-control {
+  row-gap: 3px;
+}
+
+.ts-wrapper.ts-flat.multi .ts-control > .item {
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* A long chip name truncates inside the box so its × stays reachable. */
+.ts-wrapper.multi .ts-control > .item {
+  max-width: 100%;
+}
+
+.ts-wrapper.multi .ts-control > .item .remove {
+  flex-shrink: 0;
+}
+
 .ts-wrapper.ts-flat.focus {
   @apply ring-1 ring-blue-500 border-blue-500;
 }
