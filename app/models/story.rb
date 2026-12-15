@@ -124,9 +124,6 @@ class Story < ApplicationRecord
   scope :by_author_or_co_author, ->(person_id) {
     where("stories.author_id = :id OR stories.co_author_id = :id", id: person_id) if person_id.present?
   }
-  # AuthorCreditable's shared names; on stories both mean the two named authors, never the submitter.
-  scope :authored_by, ->(person_id) { by_author_or_co_author(person_id) }
-  scope :credited_to_person, ->(person) { person ? by_author_or_co_author(person.id) : none }
 
   scope :co_credited_openly, -> {
     where(co_author_credit_preference: nil).or(where.not(co_author_credit_preference: ANONYMOUS))

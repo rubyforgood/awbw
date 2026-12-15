@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe Story, type: :model do
-  it_behaves_like "author_creditable", factory: :story, org_credited: false, lists_unauthored_under_submitter: false
+  it_behaves_like "author_creditable", factory: :story, org_credited: false
 
   describe "#missing_author_label" do
     it "credits unattributed stories to AWBW Facilitator" do
@@ -154,11 +154,6 @@ RSpec.describe Story, type: :model do
       it "filters to stories by either author via by_author_or_co_author" do
         expect(Story.by_author_or_co_author(second_author.id)).to include(story)
         expect(Story.by_author_or_co_author(first_author.id)).to include(story)
-      end
-
-      it "matches either author through AuthorCreditable's shared names too" do
-        expect(Story.authored_by(second_author.id)).to include(story)
-        expect(Story.credited_to_person(second_author)).to include(story)
       end
     end
   end
