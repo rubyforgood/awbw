@@ -36,6 +36,32 @@ RSpec.describe FilemakerCoded do
     end
   end
 
+  describe ".with_code_in_archive" do
+    before do
+      FmRolodex.create!(fm_id: "00006", data: {})
+      FmRolodex.create!(fm_id: "PS00012", data: {})
+    end
+
+    it "matches records with any code that names an archive row, however it's spaced" do
+      single = create(:person, filemaker_code: "00006")
+      listed = create(:person, filemaker_code: "00099, PS00012")
+      messy = create(:person)
+      messy.update_columns(filemaker_code: "00099,\t00006\u00A0\n")
+      create(:person, filemaker_code: "000066")
+      create(:person, filemaker_code: "00099")
+      create(:person, filemaker_code: nil)
+
+      expect(Person.with_code_in_archive(FmRolodex)).to contain_exactly(single, listed, messy)
+    end
+
+    it "chains onto other scopes" do
+      kept = create(:person, first_name: "Kept", filemaker_code: "00006")
+      create(:person, first_name: "Other", filemaker_code: "00006")
+
+      expect(Person.where(first_name: "Kept").with_code_in_archive(FmRolodex)).to contain_exactly(kept)
+    end
+  end
+
   describe ".code_shaped?" do
     it "accepts what a FileMaker code looks like" do
       expect(described_class.code_shaped?("36354")).to be(true)
