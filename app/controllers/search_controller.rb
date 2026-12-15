@@ -55,10 +55,16 @@ class SearchController < ApplicationController
     query = params[:q].to_s.strip
     return [] if query.blank?
 
-    records = authorized_scope(Organization.remote_search(query)).limit(25).to_a +
-      authorized_scope(Person.remote_search(query)).limit(25).to_a
+    organizations = authorized_scope(Organization.remote_search(query)).limit(25).to_a
+    people = authorized_scope(Person.remote_search(query)).limit(25).to_a
+    published_ids = {
+      Organization => Organization.published.where(id: organizations).ids,
+      Person => Person.published.where(id: people).ids
+    }
 
-    records.map(&:compound_search_label)
+    (organizations + people).map do |record|
+      record.compound_search_label.merge(admin_only: published_ids[record.class].exclude?(record.id))
+    end
   end
 
   def user_any_status_results

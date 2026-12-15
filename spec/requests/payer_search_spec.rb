@@ -26,6 +26,15 @@ RSpec.describe "Payer search (combined people + organizations)", type: :request 
       expect(resolved).to include(organization)
     end
 
+    it "flags results a non-admin couldn't find as admin-only" do
+      create(:affiliation, :facilitator, organization: organization)
+
+      get "/search/person_or_organization", params: { q: "Searchable" }
+
+      admin_only = response.parsed_body.to_h { |row| [ row["label"].split(" · ").last, row["admin_only"] ] }
+      expect(admin_only).to eq("Organization" => false, "Person" => true)
+    end
+
     it "lists organizations before people" do
       get "/search/person_or_organization", params: { q: "Searchable" }
 
