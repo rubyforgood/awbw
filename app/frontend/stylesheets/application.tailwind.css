@@ -406,6 +406,15 @@ input.date-filter-empty::-webkit-datetime-edit {
   padding-bottom: 0;
 }
 
+/* A long chip name truncates inside the box so its × stays reachable. */
+.ts-wrapper.multi .ts-control > .item {
+  max-width: 100%;
+}
+
+.ts-wrapper.multi .ts-control > .item .remove {
+  flex-shrink: 0;
+}
+
 .ts-wrapper.ts-flat.focus {
   @apply ring-1 ring-blue-500 border-blue-500;
 }

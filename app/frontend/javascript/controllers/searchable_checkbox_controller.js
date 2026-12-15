@@ -17,6 +17,9 @@ export default class extends Controller {
         // Opt-in (data-hide-placeholder): drop the placeholder once something is
         // picked, so the chips and input share one line in a compact filter bar.
         hidePlaceholder: select.dataset.hidePlaceholder === "true",
+        render: {
+          item: (data, escape) => `<div><span class="min-w-0 truncate">${escape(data.text)}</span></div>`,
+        },
         onInitialize() {
           this.control.classList.add("!rounded-lg", "!py-2");
         },

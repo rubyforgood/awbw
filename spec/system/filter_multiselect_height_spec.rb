@@ -18,4 +18,18 @@ RSpec.describe "Filter multiselect height", type: :system do
 
     expect(heights.last).to eq(heights.first)
   end
+
+  scenario "a long chip name stays on one line" do
+    long = create(:sector, name: "Restorative/Transformative Justice and Community Healing", published: true)
+    page.driver.browser.manage.window.resize_to(1100, 900)
+
+    visit people_path(sector_ids: [ long.id ])
+
+    chip = find(".ts-wrapper .item", text: /Restorative/)
+    line_height = page.evaluate_script("parseFloat(getComputedStyle(arguments[0]).lineHeight)", chip)
+    chip_height = page.evaluate_script("arguments[0].getBoundingClientRect().height", chip)
+
+    expect(chip_height).to eq(line_height)
+    expect(chip).to have_css(".remove", visible: true)
+  end
 end

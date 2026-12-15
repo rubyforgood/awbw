@@ -10,7 +10,7 @@
       placeholder   – text shown while nothing is selected (optional)
       wrapper_class – optional wrapper width (defaults to w-full md:w-64)
       hint          – optional HTML rendered as muted help text under the select %>
-<div class="<%= local_assigns.fetch(:wrapper_class, "w-full md:w-64") %>">
+<div class="min-w-0 <%= local_assigns.fetch(:wrapper_class, "w-full md:w-64") %>">
   <%= label_tag param, label, class: search_label_class %>
   <%= select_tag "#{param}[]",
                  options_for_select(options, Array(selected)),
