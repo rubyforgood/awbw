@@ -63,12 +63,22 @@ class AddressDeduper
     partial.zip(full).all? { |part, full_part| part.blank? || part == full_part }
   end
 
-  # Active before inactive, then the primary, then oldest — so a merge keeps the
-  # copy still in use. `Address.active` drives bill-to addresses, an org's program
-  # location and the geographic breakdowns, so letting an inactive duplicate win
-  # would drop the record out of all of them.
+  # Active before inactive, then the copy recording the most, then the primary, then
+  # oldest. `Address.active` drives bill-to addresses, an org's program location and
+  # the geographic breakdowns, so letting an inactive duplicate win would drop the
+  # record out of all of them. The kept copy's own street spelling and unit survive
+  # the merge, and settle_primary moves the primary flag onto it.
   def self.keeper_order(address)
-    [ address.inactive? ? 1 : 0, address.primary? ? 0 : 1, address.id ]
+    [ address.inactive? ? 1 : 0, -completeness(address), address.primary? ? 0 : 1, address.id ]
+  end
+
+  def self.completeness(address)
+    signature(address).count(&:present?) + CARRIED_COLUMNS.count { |column| !missing?(address, column) }
+  end
+
+  def self.missing?(address, column)
+    value = address.public_send(column)
+    value.blank? || (UNKNOWN_AS_BLANK_COLUMNS.include?(column) && value.to_s.casecmp?("unknown"))
   end
 
   def initialize(addressable, primary_signature: nil)
@@ -91,19 +101,14 @@ class AddressDeduper
 
   def merge(loser, into:)
     carry_over(loser, into)
-    deduper.merge(into, loser)
+    Analytics::LifecycleBuffer.tagging(merged_into_type: "Address", merged_into_id: into.id) { deduper.merge(into, loser) }
   end
 
   def carry_over(loser, survivor)
-    filled = CARRIED_COLUMNS.select { |column| missing?(survivor, column) && !missing?(loser, column) }
+    filled = CARRIED_COLUMNS.select { |column| self.class.missing?(survivor, column) && !self.class.missing?(loser, column) }
     survivor.assign_attributes(filled.index_with { |column| loser.public_send(column) })
     survivor.filemaker_code = Address.join_filemaker_codes(survivor.filemaker_code, loser.filemaker_code)
     survivor.save! if survivor.changed?
-  end
-
-  def missing?(address, column)
-    value = address.public_send(column)
-    value.blank? || (UNKNOWN_AS_BLANK_COLUMNS.include?(column) && value.to_s.casecmp?("unknown"))
   end
 
   def settle_primary(survivors, primary)

@@ -1,0 +1,13 @@
+name: "Dedupe addresses catches copies missing a suite or direction"
+area: people
+display_status: admin_facing
+released_on: 2026-12-14
+summary: >-
+  Dedupe addresses now matches a copy that leaves off its suite, unit or
+  direction ("236 Mountain St" and "236 W Mountain St, Suite 106") and keeps
+  the copy that records the most.
+pro_tips:
+  - A copy with no suite stays separate when the person or organization has
+    several suites at that street, since it could be any of them.
+  - In a person's History, each merged-away address links the address it
+    merged into.
