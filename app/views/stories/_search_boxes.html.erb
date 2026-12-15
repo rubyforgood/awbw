@@ -8,18 +8,18 @@
   <div class="flex flex-wrap items-end gap-4 xl:flex-nowrap">
     <!-- TITLE -->
     <%= render "shared/filter_text", param: :title, label: "Title contains", placeholder: "e.g. Art, Music…",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[110px] flex-[0.7] pb-2",
+          wrapper_class: "min-w-[110px] flex-[0.7] pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- KEYWORDS -->
     <%= render "shared/filter_text", param: :query, label: "Keywords", placeholder: "e.g. healing, mural", submit: true,
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[130px] flex-1 pb-2" %>
+          wrapper_class: "min-w-[130px] flex-1 pb-2" %>
 
     <!-- SECTOR -->
     <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
           options: @sector_options,
           selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
-          field_class: search_field_class(extra: "ts-flat bg-white! [&_input]:text-sm! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
+          field_class: search_field_class(extra: "ts-flat [&_input]:text-sm! [&_.ts-dropdown]:min-w-80"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
     <% if allowed_to?(:index?, Person) %>
       <!-- AUTHOR OR ORGANIZATION -->
@@ -29,18 +29,18 @@
         <%= select_tag :author_or_organization_sgid,
               options_for_select(author_or_organization_label ? [ [ author_or_organization_label[:label], author_or_organization_label[:id] ] ] : [], author_or_organization_label&.dig(:id)),
               include_blank: "e.g. Jane Doe",
-              class: search_field_class(extra: "bg-white [&_input]:text-sm! md:[&_.ts-dropdown]:min-w-96"),
+              class: search_field_class(extra: "[&_input]:text-sm! md:[&_.ts-dropdown]:min-w-96"),
               data: { controller: "remote-select", remote_select_model_value: "person_or_organization" } %>
       </div>
     <% else %>
       <!-- AUTHOR NAME -->
       <%= render "shared/filter_text", param: :author_name, label: "Author name", placeholder: "e.g. Jane Doe", submit: true,
-            field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[130px] flex-1 pb-2" %>
+            wrapper_class: "min-w-[130px] flex-1 pb-2" %>
     <% end %>
 
     <!-- YEAR -->
     <%= render "shared/filter_text", param: :year, label: "Year", placeholder: "e.g. 2025",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "w-24 shrink-0 pb-2",
+          wrapper_class: "w-24 shrink-0 pb-2",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- VISIBILITY -->
@@ -49,7 +49,6 @@
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
                  authenticated: user_signed_in?,
-                 label_class: search_label_class,
                  button_text: "All" %>
     </div>
 
@@ -62,7 +61,7 @@
         <%= f.select :organization_id,
                      options_from_collection_for_select(@organizations, :id, :name, params[:organization_id]),
                      { include_blank: "All organizations" },
-                     class: search_field_class(extra: "bg-white search-select-placeholder"),
+                     class: search_field_class(extra: "search-select-placeholder"),
                      onchange: "this.form.requestSubmit()" %>
       </div>
     <% end %>
