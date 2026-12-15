@@ -79,3 +79,5 @@ Every run prints its run name. To take a run back, pass that name as `RUN=`:
 - Rows that changed since the run, such as ones tied to a registration, are kept and listed.
 - Steps 2, 4, 6, 7, 8 and 9 have no undo task. Their report and summary event record what
   changed.
+- Steps 8 and 9 delete the row they fold. Its merge comment on the row kept names the deleted
+  row's id, dates, title, address, primary contact and inactive flag.

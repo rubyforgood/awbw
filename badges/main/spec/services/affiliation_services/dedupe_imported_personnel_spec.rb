@@ -29,25 +29,42 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
 
   it "moves a portal start on the 1st to the imported date in the same month" do
     portal = facilitator(start_date: Date.new(2021, 5, 1), end_date: nil)
-    facilitator(start_date: Date.new(2021, 5, 19), end_date: nil, filemaker_code: "PS0008")
+    imported = facilitator(start_date: Date.new(2021, 5, 19), end_date: nil, filemaker_code: "PS0008")
 
     dedupe
 
     expect(portal.reload.start_date).to eq(Date.new(2021, 5, 19))
     expect(portal.comments.pluck(:body)).to include(
-      "FileMaker Personnel PS0008 folded into this affiliation; its start moved from 2021-05-01 to FileMaker's 2021-05-19."
+      "FileMaker Personnel PS0008 folded into this affiliation; its start moved from 2021-05-01 to FileMaker's 2021-05-19. " \
+      "The folded affiliation ##{imported.id} had start 2021-05-19, no end."
     )
   end
 
   it "keeps a portal start on the 1st when the imported date is in another month" do
     portal = facilitator(start_date: Date.new(2021, 5, 1), end_date: nil)
-    facilitator(start_date: Date.new(2021, 4, 19), end_date: nil, filemaker_code: "PS0009")
+    imported = facilitator(start_date: Date.new(2021, 4, 19), end_date: nil, filemaker_code: "PS0009")
 
     dedupe
 
     expect(portal.reload.start_date).to eq(Date.new(2021, 5, 1))
     expect(portal.comments.pluck(:body)).to include(
-      "FileMaker Personnel PS0009 folded into this affiliation; it keeps its own dates."
+      "FileMaker Personnel PS0009 folded into this affiliation; it keeps its own dates. " \
+      "The folded affiliation ##{imported.id} had start 2021-04-19, no end."
+    )
+  end
+
+  it "names every value the folded row held in the merge comment" do
+    portal = facilitator(start_date: nil, end_date: Date.new(2018, 6, 30), inactive: true)
+    address = create(:address, addressable: organization, street_address: "12 Main St")
+    imported = facilitator(start_date: Date.new(2015, 2, 2), end_date: Date.new(2018, 6, 30), inactive: true,
+                           filemaker_code: "PS0010", organization_address: address, primary_contact: true)
+
+    dedupe
+
+    expect(portal.comments.pluck(:body)).to include(
+      "FileMaker Personnel PS0010 folded into this affiliation; it keeps its own dates. " \
+      "The folded affiliation ##{imported.id} had start 2015-02-02, end 2018-06-30, " \
+      "address #{address.name.squish} (address ##{address.id}), primary contact, inactive."
     )
   end
 

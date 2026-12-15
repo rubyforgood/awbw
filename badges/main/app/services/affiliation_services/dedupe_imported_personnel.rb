@@ -104,9 +104,10 @@ module AffiliationServices
         inactive_supplied: true
       }
       portal_start = into.start_date
+      folded = folded_values(imported)
       deduper.merge(into, imported)
       into.reload.update!(carried)
-      into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body: merge_note(imported, portal_start, into.start_date))
+      into.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body: "#{merge_note(imported, portal_start, into.start_date)} #{folded}")
       @results[:merged] << "##{imported.id} #{imported.filemaker_code} → ##{into.id}"
     end
 
@@ -125,6 +126,19 @@ module AffiliationServices
       return "#{folded}; it keeps its own dates." if portal_start.nil? || portal_start == merged_start
 
       "#{folded}; its start moved from #{portal_start.iso8601} to FileMaker's #{merged_start.iso8601}."
+    end
+
+    def folded_values(imported)
+      address = imported.organization_address
+      values = [
+        imported.start_date ? "start #{imported.start_date.iso8601}" : "no start",
+        imported.end_date ? "end #{imported.end_date.iso8601}" : "no end",
+        ("title #{imported.title}" if imported.title.present?),
+        ("address #{address.name.squish} (address ##{address.id})" if address),
+        ("primary contact" if imported.primary_contact),
+        ("inactive" if imported.inactive)
+      ]
+      "The folded affiliation ##{imported.id} had #{values.compact.join(", ")}."
     end
 
     def deduper
