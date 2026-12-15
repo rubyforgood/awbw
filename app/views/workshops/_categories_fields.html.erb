@@ -1,5 +1,5 @@
 <% category_types.each do |category_type| %>
-  <div class="relative">
+  <div class="group relative">
     <div data-controller="dropdown" class="inline-block w-full" data-dropdown-target="content">
 
       <button
@@ -9,7 +9,7 @@
         data-dropdown-payload-param='[{"<%= category_type.name %>-dropdown":"hidden"},
                                      {"<%= category_type.name %>-arrow":"rotate-180"},
                                      {"<%= category_type.name %>-button":"rounded-md rounded-t-md"}]'
-        class="relative z-10 flex w-full cursor-pointer items-center justify-between rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-800 shadow-sm"
+        class="relative z-10 flex w-full cursor-pointer items-center justify-between rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-800 shadow-sm group-has-checked:border-amber-400 group-has-checked:bg-amber-50"
       >
         <label class="mb-0 font-medium text-gray-700">
           <%= category_type.title %>
