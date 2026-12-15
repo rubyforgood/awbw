@@ -17,7 +17,7 @@
 
     <!-- SECTOR -->
     <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
-          options: Sector.published.excluding_other.order(:name).map { |s| [ s.name, s.id ] },
+          options: @sector_options,
           selected: Array(params[:sector_ids]).map(&:to_i), placeholder: "e.g. Education", hide_placeholder: true,
           field_class: search_field_class(extra: "ts-flat bg-white! [&_input]:text-sm!"), wrapper_class: "w-36 shrink-0 pb-2" %>
 
