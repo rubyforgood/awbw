@@ -295,7 +295,7 @@ module Dedupable
 
   # The preview only renders editable_columns when a config lists them, so only those are accepted.
   def dedupe_editable_columns(config, record = nil)
-    columns = config[:editable_columns].presence || (config[:model_class].column_names - %w[id legacy_id] - AUDIT_COLUMNS)
+    columns = config[:editable_columns].presence || (config[:model_class].column_names - %w[id] - AUDIT_COLUMNS)
     record ? columns - Hash(config[:locked_columns]&.call(record)).keys : columns
   end
 
