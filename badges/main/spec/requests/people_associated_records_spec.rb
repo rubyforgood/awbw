@@ -52,9 +52,21 @@ RSpec.describe "Person edit associated records", type: :request do
 
       get edit_person_path(person)
 
-      expect(response.body).to include(story_ideas_path(created_by_person_id: person.id))
-      expect(response.body).to include(workshop_ideas_path(created_by_person_id: person.id))
-      expect(response.body).to include(workshop_variation_ideas_path(created_by_person_id: person.id))
+      expect(response.body).to include(story_ideas_path(credited_person_id: person.id))
+      expect(response.body).to include(workshop_ideas_path(credited_person_id: person.id))
+      expect(response.body).to include(workshop_variation_ideas_path(credited_person_id: person.id))
+    end
+
+    it "counts ideas staff entered with the person named as author" do
+      person = create(:person)
+      create(:story_idea, created_by: create(:user), author: person)
+      create(:workshop_log, created_by: create(:user), author: person)
+
+      get edit_person_path(person)
+
+      page = Capybara.string(response.body)
+      expect(page).to have_link(href: story_ideas_path(credited_person_id: person.id), text: /1/)
+      expect(page).to have_link(href: workshop_logs_person_path(person), text: /1/)
     end
 
     it "keeps the idea cards filtered when the person has no user account" do
@@ -65,7 +77,7 @@ RSpec.describe "Person edit associated records", type: :request do
 
       # A person with no user authored nothing — the card must not fall through
       # to the unfiltered index of everyone's ideas.
-      expect(response.body).to include(story_ideas_path(created_by_person_id: person.id))
+      expect(response.body).to include(story_ideas_path(credited_person_id: person.id))
       expect(response.body).not_to include(%(href="#{story_ideas_path}"))
       expect(response.body).not_to include(%(href="#{workshop_ideas_path}"))
       expect(response.body).not_to include(%(href="#{workshop_variation_ideas_path}"))

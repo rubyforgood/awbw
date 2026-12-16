@@ -419,6 +419,18 @@ RSpec.describe "/workshops", type: :request do
         expect(page).to have_select("workshop[organization_id]", selected: organization.type_name)
       end
 
+      it "labels each workshop idea parent option with its author, not the staff member who entered it" do
+        staff = create(:user, :with_person)
+        author = create(:person, first_name: "Alexis", last_name: "Rosales", display_name_preference: "full_name")
+        create(:workshop_idea, title: "Monster masks", created_by: staff, author:)
+
+        get new_workshop_url
+
+        option = Capybara.string(response.body).find("select[name='workshop[workshop_idea_id]'] option", text: /Monster masks/)
+        expect(option.text).to include("Alexis Rosales")
+        expect(option.text).not_to include(staff.person.full_name)
+      end
+
       it "uses a hidden field for organization_id when only one organization exists" do
         idea = create(:workshop_idea, organization: organization, windows_type: windows_type)
 

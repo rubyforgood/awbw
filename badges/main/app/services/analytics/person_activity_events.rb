@@ -251,16 +251,16 @@ module Analytics
         "Resource" => @person.resources_as_author.select(:id),
         "VideoRecording" => @person.video_recordings_as_author.select(:id),
         "Story" => @person.stories_as_author.select(:id),
-        "StoryIdea" => StoryIdea.created_by_person(@person.id).select(:id),
+        "StoryIdea" => StoryIdea.credited_to_person(@person).select(:id),
         "Workshop" => @person.workshops_as_author.select(:id),
-        "WorkshopIdea" => WorkshopIdea.created_by_person(@person.id).select(:id),
+        "WorkshopIdea" => WorkshopIdea.credited_to_person(@person).select(:id),
         "WorkshopVariation" => @person.workshop_variations_as_author.select(:id),
-        "WorkshopVariationIdea" => WorkshopVariationIdea.created_by_person(@person.id).select(:id)
+        "WorkshopVariationIdea" => WorkshopVariationIdea.credited_to_person(@person).select(:id),
+        "WorkshopLog" => WorkshopLog.credited_to_person(@person).select(:id)
       }
       PAYMENT_SUBCLASSES.each { |type| map[type] = payment_ids }
       if (user = @person.user)
         map["User"] = [ user.id ]
-        map["WorkshopLog"] = user.workshop_logs.select(:id)
       end
       map
     end
