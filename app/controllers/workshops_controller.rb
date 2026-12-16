@@ -163,10 +163,10 @@ class WorkshopsController < ApplicationController
     @potential_series_workshops = authorized_scope(potential_series).order(:title)
     @windows_types = WindowsType.all
     @organizations = authorized_scope(Organization.all, as: :currently_affiliated).order(:name).includes(:windows_type)
-    @workshop_ideas = authorized_scope(WorkshopIdea.order(created_at: :desc))
+    @workshop_ideas = authorized_scope(WorkshopIdea.with_author_credit.order(created_at: :desc))
                                   .map { |wi|
                                     [ "#{wi.created_at.strftime("%Y-%m-%d")
-                                    } - (#{wi.created_by.full_name}): #{wi.title}", wi.id ] }
+                                    } - (#{wi.author_credit}): #{wi.title}", wi.id ] }
     @categories_grouped =
       Category
         .includes(:category_type)

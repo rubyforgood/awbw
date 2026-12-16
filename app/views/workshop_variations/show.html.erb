@@ -41,7 +41,7 @@
           <span>
             <%= credited_author_link(@workshop_variation, class: "hover:underline") %>
           </span>
-          <span class="<%= "border-l border-gray-400 pl-2" if @workshop_variation.created_by.present? %>">
+          <span class="border-l border-gray-400 pl-2">
             <%= @workshop_variation.created_at.strftime('%B %e, %Y') %>
           </span>
         </div>
