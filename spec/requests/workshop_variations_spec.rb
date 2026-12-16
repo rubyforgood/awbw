@@ -84,6 +84,18 @@ RSpec.describe "/workshop_variations", type: :request do
         expect(response).to have_http_status(:ok)
       end
 
+      it "labels each variation idea option with its author, not the staff member who entered it" do
+        staff = create(:user, :with_person)
+        author = create(:person, first_name: "Alexis", last_name: "Rosales", display_name_preference: "full_name")
+        idea = create(:workshop_variation_idea, created_by: staff, author:)
+
+        get new_workshop_variation_path(workshop_variation_idea_id: idea.id)
+
+        option = Capybara.string(response.body).find("select[name='workshop_variation[workshop_variation_idea_id]'] option[value='#{idea.id}']")
+        expect(option.text).to include("by Alexis Rosales")
+        expect(option.text).not_to include(staff.person.full_name)
+      end
+
       it "pre-populates the form with workshop_variation_idea data" do
         get new_workshop_variation_path(workshop_variation_idea_id: workshop_variation_idea.id)
         expect(response.body).to include(workshop_variation_idea.name)

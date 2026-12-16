@@ -2,9 +2,7 @@
 # (PersonCommentAggregator) and the "Log it against" picker
 # (PeopleHelper#person_record_targets) count them — so a note filed against one
 # always shows in the feed. Most follow full author-credit semantics (explicit
-# author, else the creating account's person, via AuthorCreditable#credited_to_person);
-# stories credit only their named authors, and story ideas name no author, so only
-# the creating account's person counts.
+# author, else the creating account's person, via AuthorCreditable#credited_to_person).
 # The differing scopes are named here once so the two call sites can't drift.
 module PersonCreditedRecords
   module_function
@@ -14,7 +12,7 @@ module PersonCreditedRecords
   end
 
   def story_ideas(person)
-    StoryIdea.created_by_person(person&.id)
+    StoryIdea.credited_to_person(person)
   end
 
   def workshop_monthly_reports(person)

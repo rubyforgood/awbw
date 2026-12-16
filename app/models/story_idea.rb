@@ -15,7 +15,7 @@ class StoryIdea < ApplicationRecord
     results = results.search(params[:query]) if params[:query].present?
     results = results.where(id: by_credited_person_name(params[:author_name]).select("story_ideas.id")) if params[:author_name].present?
     results = results.where(organization_id: params[:organization_id]) if params[:organization_id].present?
-    results = results.created_by_person(params[:created_by_person_id]) if params[:created_by_person_id].present?
+    results = results.credited_to_person(Person.find_by(id: params[:credited_person_id])) if params[:credited_person_id].present?
     results
   end
 

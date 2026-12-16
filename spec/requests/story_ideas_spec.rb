@@ -66,6 +66,17 @@ RSpec.describe "/story_ideas", type: :request do
         expect(response.body).not_to include(story_idea_path(excluded))
       end
 
+      it "filters story ideas to the ones credited to a person, including ones staff entered for them" do
+        author = create(:person)
+        entered_for_them = create(:story_idea, created_by: create(:user), author:)
+        excluded = create(:story_idea)
+
+        get story_ideas_url(credited_person_id: author.id)
+
+        expect(response.body).to include(story_idea_path(entered_for_them))
+        expect(response.body).not_to include(story_idea_path(excluded))
+      end
+
       it "sorts the whole list by a column header, not just the current page" do
         zebra = create(:story_idea, organization: create(:organization, name: "Zebra Arts"))
         alpha = create(:story_idea, organization: create(:organization, name: "Alpha Arts"))

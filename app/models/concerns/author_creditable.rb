@@ -61,10 +61,6 @@ module AuthorCreditable
       where(author_credit_preference: nil).or(where.not(author_credit_preference: ANONYMOUS))
     }
 
-    # The idea models' only authorship link. Keyed on person, not user, so it stays
-    # empty for a person with no account.
-    scope :created_by_person, ->(person_id) { joins(:created_by).where(users: { person_id: person_id }) }
-
     # Everything a person is credited for under author_person semantics: the
     # explicit author, or — the legacy fallback, only when nobody else is the
     # explicit author — anything their user account created. The read-side twin
