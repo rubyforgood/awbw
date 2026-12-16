@@ -565,6 +565,13 @@ first and rerun as a no-op.
     they hold a job there with another title, or when everything else they hold there has
     ended (the card may be stale: 84% of people-to-organizations rows name a different
     organization from the card, Research above).
+  - **A card with no title still places them: an untitled job** (decided 2026-12-16) — when
+    they hold no affiliation at the card's org, open with no start date, added the day
+    FileMaker last saved the card; ended that day, inactive, when the card's `Status` is
+    Inactive or Deceased. A job, not an FA: none of these cards' `Classification` values marks
+    a facilitator — they're mostly blank, donors, vendors, mailing lists and agency staff — so
+    the card only says where they work. Before this, 5,304 imported people held no affiliation
+    at all because their card had no title.
   - **A job already holding the title** (ignoring case) is left alone; a card titled exactly
     `Facilitator` is skipped, since only Personnel makes FAs.
   - **Undo:** `fm:undo_title_jobs_from_rolodex RUN=…` deletes the jobs one run made; titles it

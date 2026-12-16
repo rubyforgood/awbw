@@ -176,7 +176,7 @@ namespace :fm do
   task title_jobs_from_rolodex: :environment do
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
     affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:, dry_run:|
-      say.("Reading Rolodex cards that name an organization and a title…")
+      say.("Reading Rolodex cards that name an organization…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
       titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:, dry_run:).call
 
