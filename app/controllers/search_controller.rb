@@ -110,6 +110,7 @@ class SearchController < ApplicationController
       "organization" => Organization,
       "event" => Event,
       "event_registration" => EventRegistration,
+      "continuing_education_registration" => ContinuingEducationRegistration,
       "resource" => Resource,
       "sector" => Sector,
       "category" => Category

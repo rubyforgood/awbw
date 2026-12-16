@@ -59,7 +59,7 @@
         <div>
           <label for="allocatable_type" class="<%= label_class %>">Allocated to type</label>
           <%= select_tag "allocatable_type",
-          options_for_select(["EventRegistration"], params[:allocatable_type]),
+          options_for_select({ "Event registration" => "EventRegistration", "CE registration" => "ContinuingEducationRegistration" }, params[:allocatable_type]),
           include_blank: true,
           class: placeholder_select_class,
           data: { action: "search-type-select#toggle" } %>
@@ -76,6 +76,20 @@
               remote_select_model_value: "event_registration"
             },
             prompt: "Search for a registration" %>
+          </div>
+        </template>
+        <template data-search-type-select-target="template" data-type="ContinuingEducationRegistration">
+          <div>
+            <label for="allocatable_id" class="<%= label_class %>">Allocated to</label>
+            <%= select_tag "allocatable_id",
+            options_for_select(ContinuingEducationRegistration.where(id: params[:allocatable_id]).includes(event_registration: [ :registrant, :event ]).map { |r| ["#{r.registrant.full_name} - #{r.event_registration.event.title}", r.id] }),
+            include_blank: true,
+            class: field_class,
+            data: {
+              controller: "remote-select",
+              remote_select_model_value: "continuing_education_registration"
+            },
+            prompt: "Search for a CE registration" %>
           </div>
         </template>
         <div data-search-type-select-target="pickerContainer">

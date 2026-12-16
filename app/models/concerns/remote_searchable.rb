@@ -1,10 +1,32 @@
 module RemoteSearchable
   extend ActiveSupport::Concern
 
+  REGISTRANT_SEARCH_COLUMNS = %w[
+    people.first_name
+    people.last_name
+    people.email
+    people.legal_first_name
+    people.email_2
+    events.title
+  ].freeze
+
   class_methods do
     def remote_searchable_by(*columns, **options)
       @remote_search_columns = columns.map(&:to_s)
       @remote_search_scope = options[:scope]
+    end
+
+    def remote_searchable_by_registrant(association_joins:, preloads:)
+      remote_searchable_by :registrant, scope: ->(query) {
+        return none if query.blank?
+
+        words = query.split.flat_map { |w| w.split(/[\s\-]+/) }.reject(&:blank?)
+        return none if words.blank?
+
+        pattern = "%#{words.join('%')}%"
+        conditions = REGISTRANT_SEARCH_COLUMNS.map { |column| "#{column} LIKE :p" }.join(" OR ")
+        joins(association_joins).where(conditions, p: pattern).includes(preloads)
+      }
     end
 
     def remote_search_columns
