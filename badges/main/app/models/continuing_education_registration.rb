@@ -1,4 +1,5 @@
 class ContinuingEducationRegistration < ApplicationRecord
+  include RemoteSearchable
   include Registerable
   include Certifiable
   include Communicable
@@ -41,6 +42,22 @@ class ContinuingEducationRegistration < ApplicationRecord
   # Create-only: merges move CE rows across first and fold the duplicates afterward.
   validates :professional_license, uniqueness: { scope: :event_registration_id, message: "already has CE on this registration" }, on: :create
   validate :cost_not_below_allocations, on: :update
+
+  remote_searchable_by_registrant(
+    association_joins: { event_registration: [ :registrant, :event ] },
+    preloads: [ :professional_license, { event_registration: [ :registrant, :event ] } ]
+  )
+
+  def remote_search_label
+    license = professional_license
+    license_text = [ license&.kind, (license&.number.presence && "##{license.number}") ].compact_blank.join(" ")
+    license_text = "No license" if license_text.blank?
+
+    {
+      id: id,
+      label: "#{registrant.full_name_noting_deceased} - #{event_registration.event.title} - #{license_text} (CE ##{id})"
+    }
+  end
 
   scope :for_event, ->(event_id) { joins(:event_registration).where(event_registrations: { event_id: event_id }) }
   scope :for_registrant, ->(person_id) { joins(:event_registration).where(event_registrations: { registrant_id: person_id }) }
