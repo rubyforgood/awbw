@@ -11,6 +11,8 @@ class Affiliation < ApplicationRecord
 
   FACILITATOR_LABEL = "Facilitator".freeze
   ORGANIZATION_STATUS_COMMENT_TOPIC = "Status".freeze
+  # MySQL's DATE range; a typo'd year outside it raises instead of failing validation.
+  STORABLE_YEARS = (1000..9999).freeze
 
   # Status taxonomy shown as a chip on each person's row, in display order.
   STATUSES = %w[ Active Upcoming Inactive ].freeze
@@ -63,6 +65,7 @@ class Affiliation < ApplicationRecord
   validates :title, length: { maximum: 255 }
   validate :organization_address_belongs_to_organization
   validate :job_title_is_not_facilitator_label
+  validate :dates_are_storable
 
   # Not flagged inactive and not past its end date. Includes affiliations whose
   # start_date is still in the future (e.g. a Facilitator affiliation dated to an
@@ -369,6 +372,8 @@ class Affiliation < ApplicationRecord
   end
 
   def skip_if_duplicate
+    return unless dates_storable?
+
     scope = Affiliation.where(
       organization_id: organization_id,
       person_id: person_id,
@@ -381,6 +386,20 @@ class Affiliation < ApplicationRecord
     scope = scope.where.not(id: id) if persisted?
 
     throw(:abort) if scope.exists?
+  end
+
+  def dates_storable?
+    [ start_date, end_date ].all? { |date| storable_date?(date) }
+  end
+
+  def storable_date?(date)
+    date.nil? || STORABLE_YEARS.cover?(date.year)
+  end
+
+  def dates_are_storable
+    %i[start_date end_date].each do |attr|
+      errors.add(attr, "must be a real date (year 1000–9999)") unless storable_date?(public_send(attr))
+    end
   end
 
   # When an admin moves the affiliation to a different org (only possible from the

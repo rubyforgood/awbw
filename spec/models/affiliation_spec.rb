@@ -35,6 +35,15 @@ RSpec.describe Affiliation, type: :model do
     end
     it { should validate_presence_of(:organization_id) }
     # it { should validate_presence_of(:person_id) } # we needed to not have this to support nested attrs
+
+    it "rejects a mistyped five-digit year instead of sending it to the database" do
+      affiliation = build(:affiliation, organization: create(:organization), person: create(:person),
+                                        start_date: "20205-06-01", end_date: "20205-07-01")
+
+      expect(affiliation).not_to be_valid
+      expect(affiliation.errors[:start_date]).to include("must be a real date (year 1000–9999)")
+      expect(affiliation.errors[:end_date]).to include("must be a real date (year 1000–9999)")
+    end
   end
 
   describe '#organization_address' do

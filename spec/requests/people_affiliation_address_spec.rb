@@ -53,4 +53,19 @@ RSpec.describe "People affiliation address picker", type: :request do
       expect(response.body).to include("Reviewed the paperwork")
     end
   end
+
+  describe "PATCH /people/:id" do
+    it "re-renders the form when an affiliation date has a mistyped year" do
+      person = create(:person)
+      affiliation = create(:affiliation, person: person, organization: create(:organization))
+
+      patch person_path(person), params: {
+        person: { affiliations_attributes: { "0" => { id: affiliation.id, start_date: "20205-06-01" } } }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("must be a real date (year 1000–9999)")
+      expect(affiliation.reload.start_date).not_to eq(Date.new(20205, 6, 1))
+    end
+  end
 end
