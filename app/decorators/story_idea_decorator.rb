@@ -9,7 +9,7 @@ class StoryIdeaDecorator < ApplicationDecorator
     name
   end
 
-  def story_by_people
+  def authors
     [ author_person, co_author ].compact.uniq
   end
 

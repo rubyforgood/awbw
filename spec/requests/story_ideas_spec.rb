@@ -137,10 +137,10 @@ RSpec.describe "/story_ideas", type: :request do
         get story_idea_url(story_idea)
 
         page = Capybara.string(response.body)
-        story_by = page.find(:xpath, "//div[span[normalize-space()='Story by:']]")
-        expect(story_by).to have_link("Alexis Rosales", href: person_path(author))
-        expect(story_by).to have_link("Jordan Lee", href: person_path(co_author))
-        expect(story_by).to have_no_text(submitter.person.full_name)
+        authors = page.find(:xpath, "//div[span[normalize-space()='Authors:']]")
+        expect(authors).to have_link("Alexis Rosales", href: person_path(author))
+        expect(authors).to have_link("Jordan Lee", href: person_path(co_author))
+        expect(authors).to have_no_text(submitter.person.full_name)
         author_credit = page.find(:xpath, "//div[span[normalize-space()='Author credit:']]")
         expect(author_credit).to have_text("Alexis and Jordan Lee")
       end
@@ -151,8 +151,8 @@ RSpec.describe "/story_ideas", type: :request do
 
         get story_idea_url(story_idea)
 
-        story_by = Capybara.string(response.body).find(:xpath, "//div[span[normalize-space()='Story by:']]")
-        expect(story_by).to have_link(submitter.person.full_name, href: person_path(submitter.person))
+        authors = Capybara.string(response.body).find(:xpath, "//div[span[normalize-space()='Author:']]")
+        expect(authors).to have_link(submitter.person.full_name, href: person_path(submitter.person))
       end
 
       it "shows a workshop reference's own title, linked to the workshop" do
@@ -278,6 +278,16 @@ RSpec.describe "/story_ideas", type: :request do
         expect(note.noticeable).to eq(story_idea)
         expect(note.email_subject).to eq("Called the submitter")
         expect(note.recipient_email).to eq(regular_user.email)
+      end
+
+      it "addresses a communication to the named author, not the staff member who entered it" do
+        author = create(:person)
+        story_idea.update!(author:)
+
+        patch story_idea_url(story_idea),
+              params: { story_idea: { notifications_attributes: { "0" => { email_subject: "Called the author" } } } }
+
+        expect(story_idea.notifications.last.recipient_email).to eq(author.preferred_email)
       end
     end
 

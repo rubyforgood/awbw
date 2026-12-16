@@ -93,7 +93,7 @@ class StoryIdea < ApplicationRecord
   end
 
   def communications_email
-    created_by&.email
+    author_person&.preferred_email.presence || created_by&.email
   end
 
   def full_name
