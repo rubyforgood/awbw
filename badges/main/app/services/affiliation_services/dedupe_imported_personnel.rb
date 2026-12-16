@@ -142,7 +142,7 @@ module AffiliationServices
     end
 
     def deduper
-      @deduper ||= ModelDeduper.new(model_class: Affiliation, logger: Rails.logger, dry_run: false)
+      @deduper ||= ModelDeduper.new(model_class: Affiliation, logger: Logger.new(nil), dry_run: false)
     end
   end
 end
