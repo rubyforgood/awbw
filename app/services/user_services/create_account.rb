@@ -13,7 +13,7 @@ module UserServices
       return @person.user if @person.user.present?
 
       email = @person.preferred_email.to_s.strip
-      return if email.blank?
+      return if email.blank? || PlaceholderEmail.match?(email)
 
       password = SecureRandom.hex(8)
       user = User.new(

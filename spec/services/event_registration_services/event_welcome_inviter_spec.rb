@@ -120,4 +120,14 @@ RSpec.describe EventRegistrationServices::EventWelcomeInviter do
     expect(result.invited).to be(false)
     expect(result.reason).to eq(:no_email)
   end
+
+  it "skips a person whose only address is the no-email placeholder in the secondary field" do
+    person = create(:person, :without_user, email: nil, email_2: PlaceholderEmail.first)
+    registration = registration_for(person)
+
+    result = call(registration)
+
+    expect(result.invited).to be(false)
+    expect(result.reason).to eq(:no_email)
+  end
 end
