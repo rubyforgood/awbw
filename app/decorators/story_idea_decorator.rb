@@ -10,7 +10,7 @@ class StoryIdeaDecorator < ApplicationDecorator
   end
 
   def authors
-    [ author_person, co_author ].compact.uniq
+    [ author_person, second_author_person ].compact.uniq
   end
 
   def detail(length: 100)
