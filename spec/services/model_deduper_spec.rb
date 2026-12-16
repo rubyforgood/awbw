@@ -48,6 +48,13 @@ RSpec.describe ModelDeduper do
         end
       end
 
+      it "logs the deleted record's usage without reading every record's id" do
+        allow(model_class).to receive(:pluck).and_call_original
+        service.merge(record_to_keep, record_to_delete)
+        expect(model_class).not_to have_received(:pluck).with(:id)
+        expect(logger).to have_received(:info).with(/\AMERGE #{record_to_delete.id} .*usage=1\z/)
+      end
+
       it "moves taggings to the kept record" do
         service.merge(record_to_keep, record_to_delete)
         expect(join_class.where(join_fk => record_to_keep.id).count).to eq(1)

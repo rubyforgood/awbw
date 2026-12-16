@@ -27,6 +27,16 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
     expect(result.results[:merged].size).to eq(1)
   end
 
+  it "leaves the per-merge detail out of the Rails log, since the report lists each merge" do
+    facilitator(start_date: Date.new(2015, 3, 20), end_date: nil)
+    facilitator(start_date: Date.new(2015, 3, 24), end_date: nil, filemaker_code: "PS0002")
+    allow(Rails.logger).to receive(:info).and_call_original
+
+    dedupe
+
+    expect(Rails.logger).not_to have_received(:info).with(/\AMERGE /)
+  end
+
   it "moves a portal start on the 1st to the imported date in the same month" do
     portal = facilitator(start_date: Date.new(2021, 5, 1), end_date: nil)
     imported = facilitator(start_date: Date.new(2021, 5, 19), end_date: nil, filemaker_code: "PS0008")
