@@ -2,14 +2,15 @@ module AffiliationServices
   # ADR-0011 layer 2: dates the end of each Facilitator affiliation layer 1 imported from an
   # Inactive Personnel row. Program status reads only dates, so until this runs those rows count
   # as running. The date comes from PersonnelEnd; a comment names which evidence it came from,
-  # in the wording the affiliations index filters on. A row with an end date is left alone, so a
-  # rerun changes nothing.
+  # in the wording the affiliations index filters on. A row its end date makes identical to another
+  # affiliation, which Affiliation won't save twice, folds into that one. A row with an end date is
+  # left alone, so a rerun changes nothing.
   #
   # Activity: its saves log nothing; the task logs one summary event.
   class EndImportedPersonnel
     include BatchTransaction
 
-    OUTCOMES = %i[ended no_evidence no_personnel_row failed].freeze
+    OUTCOMES = %i[ended folded no_evidence no_personnel_row failed].freeze
     CERTAIN_SOURCES = %i[project_closed notes never_started].freeze
 
     attr_reader :results, :sources
@@ -52,11 +53,33 @@ module AffiliationServices
       return record(:no_evidence, label) unless source
 
       affiliation.assign_attributes(end_date: ends_on, inactive_supplied: true)
-      return record(:failed, "#{label}: #{affiliation.errors.full_messages.to_sentence}") unless affiliation.save
+      unless affiliation.save
+        return fold_into_twin(affiliation, ends_on, label) if affiliation.errors.empty?
+
+        return record(:failed, "#{label}: #{affiliation.errors.full_messages.to_sentence}")
+      end
 
       affiliation.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body: end_note(ends_on, source))
       @sources[source] += 1
       record(:ended, "#{label} → #{ends_on.iso8601} (#{source})")
+    end
+
+    def fold_into_twin(affiliation, ends_on, label)
+      twin = Affiliation.where.not(id: affiliation.id)
+                        .find_by(affiliation.attributes.slice(*%w[type person_id organization_id start_date end_date inactive title]))
+      return record(:failed, "#{label}: not saved") unless twin
+
+      codes = Affiliation.join_filemaker_codes(twin.filemaker_code, affiliation.filemaker_code)
+      deduper.merge(twin, affiliation)
+      twin.reload.update!(filemaker_code: codes)
+      twin.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC,
+                            body: "FileMaker Personnel #{affiliation.filemaker_code} folded in from affiliation ##{affiliation.id}, " \
+                                  "which its end date, #{ends_on.iso8601}, made identical to this one.")
+      record(:folded, "#{label} → affiliation ##{twin.id}")
+    end
+
+    def deduper
+      @deduper ||= ModelDeduper.new(model_class: Affiliation, logger: Logger.new(nil), dry_run: false)
     end
 
     def end_note(ends_on, source)
