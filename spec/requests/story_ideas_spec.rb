@@ -117,6 +117,33 @@ RSpec.describe "/story_ideas", type: :request do
         expect(page).to have_link(creator.name, href: person_path(creator_person))
       end
 
+      it "credits the story to its named authors, not the staff member who entered it" do
+        submitter = create(:user, :with_person)
+        author = create(:person, first_name: "Alexis", last_name: "Rosales", display_name_preference: "first_name_only")
+        co_author = create(:person, first_name: "Jordan", last_name: "Lee")
+        story_idea = create(:story_idea, created_by: submitter, author:, co_author:)
+
+        get story_idea_url(story_idea)
+
+        page = Capybara.string(response.body)
+        story_by = page.find(:xpath, "//div[span[normalize-space()='Story by:']]")
+        expect(story_by).to have_link("Alexis Rosales", href: person_path(author))
+        expect(story_by).to have_link("Jordan Lee", href: person_path(co_author))
+        expect(story_by).to have_no_text(submitter.person.full_name)
+        author_credit = page.find(:xpath, "//div[span[normalize-space()='Author credit:']]")
+        expect(author_credit).to have_text("Alexis and Jordan Lee")
+      end
+
+      it "credits the story to its submitter when no author is named" do
+        submitter = create(:user, :with_person)
+        story_idea = create(:story_idea, created_by: submitter, author: nil)
+
+        get story_idea_url(story_idea)
+
+        story_by = Capybara.string(response.body).find(:xpath, "//div[span[normalize-space()='Story by:']]")
+        expect(story_by).to have_link(submitter.person.full_name, href: person_path(submitter.person))
+      end
+
       it "shows a workshop reference's own title, linked to the workshop" do
         story_idea = create(:story_idea, workshop: nil)
         story_idea.story_idea_workshops.create!(workshop:, external_workshop_title: "Teen variant")

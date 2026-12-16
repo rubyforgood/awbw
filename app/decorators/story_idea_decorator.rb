@@ -9,6 +9,10 @@ class StoryIdeaDecorator < ApplicationDecorator
     name
   end
 
+  def story_by_people
+    [ author_person, co_author ].compact.uniq
+  end
+
   def detail(length: 100)
     text = rhino_body&.to_plain_text
     length ? text&.truncate(length) : text

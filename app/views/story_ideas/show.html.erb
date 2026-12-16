@@ -32,10 +32,14 @@
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div>
           <span class="font-semibold text-gray-700">Story by:</span>
-          <% if @story_idea.created_by %>
-            <%= user_button(@story_idea.created_by, data: { turbo_frame: "_top" }) %>
-          <% else %>
-            <%= person_name(@story_idea.created_by) || "—" %>
+          <% story_by_people = @story_idea.decorate.story_by_people %>
+          <%= "—" if story_by_people.empty? %>
+          <% story_by_people.each do |person| %>
+            <% if allowed_to?(:show?, person) %>
+              <%= person_profile_button(person, compact: true, width_class: "inline-flex w-fit", data: { turbo_frame: "_top" }) %>
+            <% else %>
+              <%= person_name(person) %>
+            <% end %>
           <% end %>
         </div>
         <div>
