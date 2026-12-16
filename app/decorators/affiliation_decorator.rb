@@ -98,6 +98,12 @@ class AffiliationDecorator < ApplicationDecorator
     "Added #{(created_at&.to_date || Date.current).strftime("%-m/%-d/%y")}"
   end
 
+  # A browser date input blanks a value it can't display, so a rejected date shows the saved one.
+  def picker_date(attr)
+    date = object.implausible_edited_dates.include?(attr) ? object.attribute_in_database(attr) : object[attr]
+    date&.iso8601
+  end
+
   # Where a back link should land on the person/organization editor. An inactive
   # row sits on the Inactive tab, so jumping to the row itself would scroll to
   # something the page isn't showing — land on the section instead.

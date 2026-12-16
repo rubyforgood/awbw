@@ -35,5 +35,17 @@ RSpec.describe "People affiliation dates", type: :request do
       expect(response.body).to include("Edited")
       expect(person.reload.first_name).to eq("Original")
     end
+
+    it "re-fills the rejected date with the saved one so a re-save doesn't clear it" do
+      person = create(:person)
+      affiliation = create(:affiliation, person: person, organization: create(:organization), start_date: Date.new(2020, 6, 1))
+
+      patch person_path(person), params: {
+        person: { affiliations_attributes: { "0" => { id: affiliation.id, start_date: "20205-06-01" } } }
+      }
+
+      start_input = Capybara.string(response.body).find("input[name*='[affiliations_attributes]'][name$='[start_date]']")
+      expect(start_input.value).to eq("2020-06-01")
+    end
   end
 end

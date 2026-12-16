@@ -346,6 +346,14 @@ class Affiliation < ApplicationRecord
     "#{person.name}" if person
   end
 
+  # Only edited dates are checked, so legacy out-of-range dates don't block unrelated saves.
+  def implausible_edited_dates
+    %i[start_date end_date].select do |attr|
+      date = self[attr]
+      date && will_save_change_to_attribute?(attr) && !DATE_RANGE.cover?(date)
+    end
+  end
+
   private
 
   # The linked address must be one of this affiliation's organization's own
@@ -361,14 +369,6 @@ class Affiliation < ApplicationRecord
   def normalize_title
     self.title = title&.strip.presence
     self.title = nil if facilitator?
-  end
-
-  # Only edited dates are checked, so legacy out-of-range dates don't block unrelated saves.
-  def implausible_edited_dates
-    %i[start_date end_date].select do |attr|
-      date = self[attr]
-      date && will_save_change_to_attribute?(attr) && !DATE_RANGE.cover?(date)
-    end
   end
 
   def edited_dates_have_plausible_years
