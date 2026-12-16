@@ -1388,24 +1388,10 @@ class EventRegistration < ApplicationRecord
                  .uniq(&:status)
   end
 
-  remote_searchable_by :registrant,
-    scope: ->(query) {
-      return none if query.blank?
-
-      words = query.split.flat_map { |w| w.split(/[\s\-]+/) }.reject(&:blank?)
-      return none if words.blank?
-
-      pattern = "%#{words.join('%')}%"
-      joins(:registrant, :event).where(
-        "people.first_name LIKE :p
-         OR people.last_name LIKE :p
-         OR people.email LIKE :p
-         OR people.legal_first_name LIKE :p
-         OR people.email_2 LIKE :p
-         OR events.title LIKE :p",
-        p: pattern
-      ).includes(:registrant, :event)
-    }
+  remote_searchable_by_registrant(
+    association_joins: [ :registrant, :event ],
+    preloads: [ :registrant, :event ]
+  )
 
   def remote_search_label
     {
