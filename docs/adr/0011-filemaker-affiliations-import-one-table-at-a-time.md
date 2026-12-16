@@ -79,6 +79,11 @@ report. Each one is mostly code round one already has, split out.
     2026-12-02). The 1st is a month-only placeholder, so a portal row starting 2021-05-01 that
     folds in one entered 2021-05-19 starts on the 19th; the fold comment notes the move. Any
     other portal start stays.
+- **An affiliation carries the code of every Personnel or people-to-orgs row that made it or set
+  its dates** (decided 2026-12-16). A code can sit on two affiliations when one row made both: the
+  older portal made a job and an FA from the same Personnel row, so both halves carry its `PS…`
+  code. Rolodex, agency and org codes stay off affiliations — the person and org carry them — and
+  no `P…` project code is added; the Personnel row names its project.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layers 1 and 3 and layer 4's titles tag their runs, the way `fm:import_people`
@@ -310,9 +315,15 @@ org's program status and is hard to find again.
     newest `DateEntered` first, so an existing undated row takes the current stretch.
   - **Two rows that would make identical affiliations** (same dates and status, as when two
     of an org's projects were entered the same day) become one affiliation carrying both
-    codes. `Affiliation#skip_if_duplicate` would otherwise refuse the second save.
+    codes. `Affiliation#skip_if_duplicate` would otherwise refuse the second save. Layer 2
+    does the same when the end date it gives a row makes it identical to another affiliation:
+    the row folds into that one, which takes its code and comments.
 - **Skipped for staff review** (each is a question this ADR doesn't answer):
-  - a status other than Active or Inactive (blank 33, garbled 6, Pending 3, Suspended 1);
+  - a status other than Active or Inactive (blank 33, garbled 6, Pending 3, Suspended 1)
+    that the row's own evidence doesn't settle. Read as Inactive instead, with the reason in
+    its comment (decided 2026-12-15): Suspended; notes saying they stopped; a closed
+    project. One status typed into the middle of the other (`acinactivetive`) reads as the
+    whole word inside, the one typed last. 14 of the 43 were settled this way;
   - no readable start date, or one before 1990 (`10/23/0209`, likely 2009) or in the future;
   - a person code on no person or several, or a project code on no org or several;
   - an Active row on a project FileMaker closed (3), or a close date before the row was

@@ -102,7 +102,7 @@ namespace :fm do
       progress = ->(read) { puts "  #{read} / #{total} read — #{(Time.current - started).round}s" }
       ending = AffiliationServices::EndImportedPersonnel.new(progress:, dry_run:).call
 
-      print_results.call(say, ending.results, %i[no_evidence no_personnel_row failed])
+      print_results.call(say, ending.results, %i[folded no_evidence no_personnel_row failed])
       sources = ending.sources.transform_keys { |source| AffiliationServices::PersonnelImportNote::END_SOURCES[source] }
       print_counts.call(say, "End dates, by where they came from", sources)
       ending
