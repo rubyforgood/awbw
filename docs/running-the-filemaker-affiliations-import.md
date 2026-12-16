@@ -52,7 +52,7 @@ Step 0 is in `lib/tasks/fm_import_organizations.rake`; the rest are in
 | 2 | 2 | `fm:end_imported_personnel` | Gives imported Inactive rows an end date. A comment names where the date came from. | `EndImportedPersonnel`, `PersonnelEnd` |
 | 3 | 3 | `fm:import_people_to_orgs` | Turns people-to-organizations rows into job affiliations. No start date. Lists rows for staff to check. | `ImportPeopleToOrgs` |
 | 4 | 3 | `fm:end_imported_people_to_orgs` | Ends "No longer with" jobs on the day FileMaker last saved the row. | `EndImportedPeopleToOrgs` |
-| 5 | 4 | `fm:title_jobs_from_rolodex` | Copies each Rolodex card's title onto the person's job at that org. Creates the job if there is none. | `TitleJobsFromRolodex` |
+| 5 | 4 | `fm:title_jobs_from_rolodex` | Copies each Rolodex card's title onto the person's job at that org. Creates the job if there is none. A card with no title makes an untitled job where they hold nothing at that org. | `TitleJobsFromRolodex` |
 | 6 | 4 | `fm:link_work_addresses` | Adds each card's work address to the org and points the person's affiliations there at it. A comment names the address each one had. | `LinkWorkAddresses` |
 | 7 | 4 | `fm:primary_contacts_from_agency_cards` | Marks each agency card's contact as primary contact on their open affiliations at that org. | `PrimaryContactsFromAgencyCards` |
 | 8 | 5 | `fm:dedupe_imported_personnel` | Folds each imported facilitator into the portal one for the same stretch. Lists pairs it can't decide. | `DedupeImportedPersonnel` |
