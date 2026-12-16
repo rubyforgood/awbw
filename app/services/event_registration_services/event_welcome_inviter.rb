@@ -16,7 +16,7 @@ module EventRegistrationServices
 
     def call
       email = @person.preferred_email.to_s.strip
-      return Result.new(invited: false, reason: :no_email) if email.blank?
+      return Result.new(invited: false, reason: :no_email) if email.blank? || PlaceholderEmail.match?(email)
 
       user = @person.user || UserServices::CreateAccount.call(person: @person, created_by: @sender)
       return Result.new(invited: false, reason: :no_user) unless user

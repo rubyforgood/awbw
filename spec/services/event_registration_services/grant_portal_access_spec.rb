@@ -64,4 +64,15 @@ RSpec.describe EventRegistrationServices::GrantPortalAccess do
     expect { @result = call(person) }.not_to change(User, :count)
     expect(@result.status).to eq(:no_email)
   end
+
+  it "treats a placeholder email as no email" do
+    person = create(:person, :without_user, email: PlaceholderEmail.first)
+    user = User.new(email: PlaceholderEmail.first, password: "Password123!", password_confirmation: "Password123!",
+                    confirmed_at: Time.current, person: person)
+    user.save!(validate: false)
+
+    expect { @result = call(person) }.not_to change(User, :count)
+    expect(@result.status).to eq(:no_email)
+    expect(user.reload.basic_access?).to be(false)
+  end
 end

@@ -18,7 +18,9 @@ module EventRegistrationServices
       return Result.new(status: :no_person) if @person.nil?
 
       email = @person.preferred_email.to_s.strip.downcase
-      existing = email.present? ? User.find_by(email: email) : nil
+      return Result.new(status: :no_email) if email.blank? || PlaceholderEmail.match?(email)
+
+      existing = User.find_by(email: email)
 
       if existing && existing.person_id != @person.id
         return Result.new(status: :email_taken, existing_user: existing)
@@ -26,8 +28,6 @@ module EventRegistrationServices
 
       user = @person.user || existing
       if user.nil?
-        return Result.new(status: :no_email) if email.blank?
-
         user = UserServices::CreateAccount.call(person: @person, created_by: @by)
         return Result.new(status: :no_user) unless user
       end
