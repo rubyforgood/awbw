@@ -79,6 +79,11 @@ report. Each one is mostly code round one already has, split out.
     2026-12-02). The 1st is a month-only placeholder, so a portal row starting 2021-05-01 that
     folds in one entered 2021-05-19 starts on the 19th; the fold comment notes the move. Any
     other portal start stays.
+- **An affiliation carries the code of every Personnel or people-to-orgs row that made it or set
+  its dates** (decided 2026-12-16). A code can sit on two affiliations when one row made both: the
+  older portal made a job and an FA from the same Personnel row, so both halves carry its `PS…`
+  code. Rolodex, agency and org codes stay off affiliations — the person and org carry them — and
+  no `P…` project code is added; the Personnel row names its project.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layers 1 and 3 and layer 4's titles tag their runs, the way `fm:import_people`
