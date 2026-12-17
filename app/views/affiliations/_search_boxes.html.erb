@@ -32,7 +32,7 @@
           wrapper_class: "w-full md:w-24", input_options: { inputmode: "numeric", maxlength: 4 } %>
   <%= render "shared/filter_text", param: :active_year, label: "Active in year", placeholder: "YYYY",
           tooltip: "Facilitator affiliations with a start date, not zero-length, that ran during this year",
-          wrapper_class: "w-full md:w-28", input_options: { inputmode: "numeric", maxlength: 4 } %>
+          wrapper_class: "w-full md:w-32", input_options: { inputmode: "numeric", maxlength: 4 } %>
   <%= render "shared/filter_select", param: :region, label: "Region", options: Affiliation::INDEX_REGIONS.to_a,
           selected: params[:region], blank: "Anywhere", field_class: field_class, wrapper_class: "w-full md:w-32",
           tooltip: "The organization has an active address in this region (LA County includes LA City)" %>
