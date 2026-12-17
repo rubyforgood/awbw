@@ -65,6 +65,11 @@ class Address < ApplicationRecord
 
   scope :active, -> { where(inactive: false) }
   scope :for_invoices, -> { where(invoice_address: true) }
+  scope :in_la_county, -> { where(state: "CA").where("addresses.county LIKE ?", "Los Angeles%") }
+
+  def self.organizations_in_la_county
+    active.in_la_county.where(addressable_type: "Organization").select(:addressable_id)
+  end
 
   # Which of an owner's addresses stands for them when only one can, best first:
   # [ inactive?, address_type ] — a nil type matches whatever is left at that
