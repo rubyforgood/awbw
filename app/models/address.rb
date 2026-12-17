@@ -65,7 +65,7 @@ class Address < ApplicationRecord
 
   scope :active, -> { where(inactive: false) }
   scope :for_invoices, -> { where(invoice_address: true) }
-  scope :in_la_county, -> { where(state: "CA").where("addresses.county LIKE ?", "Los Angeles%") }
+  scope :in_la_county, -> { where(locality: [ LA_CITY, LA_COUNTY ]) }
 
   def self.organizations_in_la_county
     active.in_la_county.where(addressable_type: "Organization").select(:addressable_id)

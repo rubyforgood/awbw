@@ -10,7 +10,7 @@ RSpec.describe AffiliationPolicy, type: :policy do
     described_class.new(record, user: user)
   end
 
-  %i[ edit? update? destroy? ].each do |rule|
+  %i[ edit? update? destroy? counts? ].each do |rule|
     describe "##{rule}" do
       context "with admin user" do
         subject { policy_for(record: affiliation, user: admin_user) }

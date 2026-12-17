@@ -252,6 +252,8 @@ RSpec.describe "page_bg_class alignment with policies" do
     # edit
     "app/views/affiliations/edit.html.erb"             => "admin-only bg-blue-100",
     "app/views/affiliations/index.html.erb"            => "admin-only bg-blue-100",
+    "app/views/facilitator_counts/index.html.erb"      => "admin-only bg-blue-100",
+    "app/views/facilitator_counts/reconcile.html.erb"  => "admin-only bg-blue-100",
     "app/views/banners/edit.html.erb"                  => "admin-only bg-blue-100",
     "app/views/categories/edit.html.erb"               => "admin-only bg-blue-100",
     "app/views/category_types/edit.html.erb"           => "admin-only bg-blue-100",

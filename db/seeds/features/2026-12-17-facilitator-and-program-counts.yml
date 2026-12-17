@@ -1,0 +1,14 @@
+name: "Yearly facilitator and program counts"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-17
+action_path: /facilitator_counts
+pr_number: 3229
+summary: >-
+  One page counts active facilitators and programs for every year, with LA
+  County, new starts, states and program types. Click any number to see the
+  facilitator affiliations behind it.
+pro_tips:
+  - Open it from the Counts link at the top of the Affiliations page.
+  - Fix a wrong start or end date right in the linked list, and the count
+    updates.
