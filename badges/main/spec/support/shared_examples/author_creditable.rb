@@ -1,10 +1,9 @@
-RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_creator: false, anonymous_when_unattributed: false, lists_unauthored_under_submitter: true|
+RSpec.shared_examples "author_creditable" do |factory:, org_credited:, anonymous_when_unattributed: false|
   model = factory.to_s.camelize.constantize
   names_author = model.column_names.include?("author_id")
   # What a record with nobody left to credit falls to: a generic label ("AWBW Staff"
   # for org-produced content, otherwise the facilitator label), or "Anonymous" on the
-  # models that say so. A `credits_creator` model only gets here once the creator is
-  # gone or hidden too — otherwise it credits them by name.
+  # models that say so. Whoever entered the record is never credited.
   unattributed_label = if anonymous_when_unattributed
     "Anonymous"
   else
@@ -108,31 +107,13 @@ RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_c
           expect(record.missing_author_label).to eq(unattributed_label)
         end
 
-        if credits_creator
-          it "credits the creator's person by name instead of the generic label" do
-            expect(record.author_credit).to eq(person.name)
-          end
-        else
-          it "falls back to the generic label rather than crediting the creator" do
-            expect(record.author_credit).to eq(unattributed_label)
-          end
+        it "falls back to the generic label rather than crediting the creator" do
+          expect(record.author_credit).to eq(unattributed_label)
         end
 
-        if credits_creator
-          it "formats the creator credit by their own profile preference" do
-            person.update!(display_name_preference: "first_name_only")
-            expect(record.author_credit).to eq(person.first_name)
-          end
-
-          it "links the credit to the creator's profile" do
-            expect(record.author_credit_person).to eq(person)
-          end
-
-          it "suppresses the credit when the creator opted out of being named" do
-            person.update!(anonymous_contributions: true)
-            expect(record.author_credit).to eq(unattributed_label)
-            expect(record.author_credit_person).to be_nil
-          end
+        it "links the credit to nobody" do
+          expect(record.author_credit_person).to be_nil
+          expect(record.credited_author_people).to be_empty
         end
       end
     else
@@ -214,16 +195,9 @@ RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_c
         expect(model.credited_to_person(person)).to include(record)
       end
 
-      if lists_unauthored_under_submitter
-        it "includes unauthored records their user created (legacy fallback)" do
-          record = create(factory, author: nil, created_by: their_user)
-          expect(model.credited_to_person(person)).to include(record)
-        end
-      else
-        it "excludes unauthored records their user created" do
-          record = create(factory, author: nil, created_by: their_user)
-          expect(model.credited_to_person(person)).not_to include(record)
-        end
+      it "excludes unauthored records their user created" do
+        record = create(factory, author: nil, created_by: their_user)
+        expect(model.credited_to_person(person)).not_to include(record)
       end
 
       it "excludes records authored by someone else, even if their user created them" do
@@ -286,32 +260,9 @@ RSpec.shared_examples "author_creditable" do |factory:, org_credited:, credits_c
         expect(model.by_credited_person_name("Quixotel")).to include(record)
       end
 
-      if credits_creator
-        context "when no author is named, so the creator is credited" do
-          before { record.update!(author: nil) }
-
-          it "matches the creator's person by name" do
-            expect(model.by_credited_person_name("Zephyrine")).to include(record)
-            expect(model.by_credited_person_name("Quixotel")).to include(record)
-          end
-
-          it "honors the creator's own display preference" do
-            person.update!(display_name_preference: "first_name_only")
-            expect(model.by_credited_person_name("Quixotel")).not_to include(record)
-          end
-
-          it "matches nothing when the creator opted out of being named" do
-            person.update!(anonymous_contributions: true)
-            expect(model.by_credited_person_name("Zephyrine")).not_to include(record)
-          end
-        end
-
-        it "does not reach the creator once someone else is the named author" do
-          record.update!(author: create(:person, first_name: "Corvid", last_name: "Talbotson"))
-
-          expect(model.by_credited_person_name("Zephyrine")).not_to include(record)
-          expect(model.by_credited_person_name("Corvid")).to include(record)
-        end
+      it "does not match the creator when no author is named" do
+        record.update!(author: nil)
+        expect(model.by_credited_person_name("Zephyrine")).not_to include(record)
       end
     else
       it "matches nobody, since an idea names no author" do

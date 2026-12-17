@@ -200,7 +200,7 @@ RSpec.describe "Comments and communications", type: :request do
     it "offers the stories and story ideas the person is credited on" do
       user = create(:user, person: person)
       create(:story, author: person)
-      create(:story_idea, created_by: user)
+      create(:story_idea, created_by: user, author: person)
 
       get comments_and_communications_path(person_id: person.id)
 

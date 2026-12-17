@@ -22,12 +22,12 @@ RSpec.describe "Person profile workshops section", type: :request do
     expect(response.body).to include("Authored Workshop")
   end
 
-  it "includes unauthored workshops the person's user created (legacy fallback)" do
+  it "excludes unauthored workshops the person's user created" do
     create(:workshop, :published, title: "Only Created Workshop", created_by: owner_user, author: nil)
 
     get_workshops_section
 
-    expect(response.body).to include("Only Created Workshop")
+    expect(response.body).not_to include("Only Created Workshop")
   end
 
   it "excludes workshops the person's user created but credited to someone else" do

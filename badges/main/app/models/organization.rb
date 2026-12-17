@@ -393,15 +393,11 @@ class Organization < ApplicationRecord
     affiliations.active.exists?
   end
 
-  # Records of an AuthorCreditable model credited to one of the org's active
-  # facilitators — the explicit author, or the legacy created_by fallback when no
-  # author is named (AuthorCreditable#credited_to_person). Reads the same
-  # affiliations the sector and age-group roll-ups do, so what the org is credited
-  # with and what it's tagged with come from one set of people.
+  # Records of an AuthorCreditable model authored by one of the org's active
+  # facilitators. Reads the same affiliations the sector and age-group roll-ups do,
+  # so what the org is credited with and what it's tagged with come from one set of people.
   def credited_to_facilitators(model)
-    person_ids = affiliations.active.facilitators.select(:person_id)
-    model.where(author_id: person_ids)
-         .or(model.where(author_id: nil, created_by_id: User.where(person_id: person_ids).select(:id)))
+    model.where(author_id: affiliations.active.facilitators.select(:person_id))
   end
 
   # Sectors and age groups are never entered on an org — they roll up from the
