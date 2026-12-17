@@ -105,6 +105,7 @@ class Affiliation < ApplicationRecord
   ZERO_LENGTH = "Zero-length".freeze
   INDEX_STATUSES = (FILTER_STATUSES + [ ZERO_LENGTH ]).freeze
   INDEX_YES_NO = { "Yes" => "yes", "No" => "no" }.freeze
+  INDEX_REGIONS = { "LA County" => "la_county" }.freeze
 
   scope :of_kind, ->(kind) {
     case kind
@@ -214,6 +215,19 @@ class Affiliation < ApplicationRecord
     end
   }
 
+  # The facilitator rows the yearly counts read: started, and not zero-length.
+  scope :counted, -> { facilitators.where.not(start_date: nil).with_duration }
+
+  scope :active_in_year, ->(year) {
+    first = Date.new(year.to_i)
+    counted.where(start_date: ..first.end_of_year)
+      .where("affiliations.end_date IS NULL OR affiliations.end_date >= ?", first)
+  }
+
+  scope :in_region, ->(region) {
+    region == "la_county" ? where(organization_id: Address.organizations_in_la_county) : all
+  }
+
   scope :with_index_status, ->(status) { status == ZERO_LENGTH ? zero_length : with_status(status) }
 
   scope :in_year, ->(column, year) {
@@ -230,6 +244,8 @@ class Affiliation < ApplicationRecord
     results = results.with_index_status(params[:status]) if params[:status].present?
     results = results.in_year(:start_date, params[:start_year]) if params[:start_year].to_s.match?(/\A\d{4}\z/)
     results = results.in_year(:end_date, params[:end_year]) if params[:end_year].to_s.match?(/\A\d{4}\z/)
+    results = results.active_in_year(params[:active_year]) if params[:active_year].to_s.match?(/\A\d{4}\z/)
+    results = results.in_region(params[:region]) if params[:region].present?
     results = results.matching_name(params[:query]) if params[:query].present?
     results = results.matching_comments(params[:comment_text]) if params[:comment_text].present?
     results = results.with_filemaker_code(params[:filemaker_code]) if params[:filemaker_code].present?

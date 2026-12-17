@@ -1,0 +1,78 @@
+# Yearly facilitator and program counts read from Facilitator affiliations, so staff
+# don't rebuild them by hand in spreadsheets. Each count has a matching affiliations
+# index filter (`active_year`, `start_year`, `region`) so the rows behind it can be listed.
+class FacilitatorCounts
+  US_COUNTRIES = [ nil, "", "US", "USA", "United States" ].freeze
+
+  Row = Data.define(
+    :year, :facilitators, :la_facilitators, :started, :programs, :la_programs, :states, :program_types
+  )
+
+  def rows
+    @rows ||= years.reverse_each.map { |year| row_for(year) }
+  end
+
+  def row(year) = rows.find { |row| row.year == year }
+
+  def years
+    first = affiliations.filter_map(&:start_date).min&.year
+    first ? (first..Date.current.year).to_a : []
+  end
+
+  private
+
+  def row_for(year)
+    active = affiliations.select { |affiliation| active_in?(affiliation, year) }
+    la_active = active.select { |affiliation| la_org_ids.include?(affiliation.organization_id) }
+    Row.new(
+      year: year,
+      facilitators: active.map(&:person_id).uniq.size,
+      la_facilitators: la_active.map(&:person_id).uniq.size,
+      started: affiliations.select { |affiliation| affiliation.start_date.year == year }.map(&:person_id).uniq.size,
+      programs: active.map(&:organization_id).uniq.size,
+      la_programs: la_active.map(&:organization_id).uniq.size,
+      states: active.filter_map { |affiliation| us_states[affiliation.organization_id] }.uniq.size,
+      program_types: program_types(year)
+    )
+  end
+
+  # Each program that gained a facilitator this year, by its status on its first such start.
+  def program_types(year)
+    counts = FacilitatorProgramStatus::STATUSES.index_with(0)
+    affiliations.select { |affiliation| affiliation.start_date.year == year }
+      .group_by(&:organization_id)
+      .each do |organization_id, started|
+        as_of = started.map(&:start_date).min
+        counts[FacilitatorProgramStatus.new(by_org[organization_id], as_of: as_of).status] += 1
+      end
+    counts
+  end
+
+  def active_in?(affiliation, year)
+    affiliation.start_date <= Date.new(year, 12, 31) &&
+      (affiliation.end_date.nil? || affiliation.end_date >= Date.new(year))
+  end
+
+  def affiliations
+    @affiliations ||= Affiliation.counted.select(:id, :type, :person_id, :organization_id, :start_date, :end_date).to_a
+  end
+
+  def by_org
+    @by_org ||= affiliations.group_by(&:organization_id)
+  end
+
+  def la_org_ids
+    @la_org_ids ||= Address.organizations_in_la_county.distinct.pluck(:addressable_id).to_set
+  end
+
+  # Each organization's state, read from its primary active US address.
+  def us_states
+    @us_states ||= Address.active.where(addressable_type: "Organization")
+      .order(primary: :desc, id: :asc)
+      .pluck(:addressable_id, :state, :country)
+      .uniq(&:first)
+      .each_with_object({}) do |(organization_id, state, country), states|
+        states[organization_id] = state if state.present? && US_COUNTRIES.include?(country)
+      end
+  end
+end
