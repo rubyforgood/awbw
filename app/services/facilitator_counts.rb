@@ -5,7 +5,7 @@ class FacilitatorCounts
   US_COUNTRIES = [ nil, "", Address::DEFAULT_COUNTRY ].freeze
 
   Row = Data.define(
-    :year, :facilitators, :la_facilitators, :started, :programs, :la_programs, :states, :program_types
+    :year, :facilitators, :la_facilitators, :new_facilitators, :started, :programs, :la_programs, :states, :program_types
   ) do
     def programs_started = program_types.values.sum
   end
@@ -30,6 +30,7 @@ class FacilitatorCounts
       year: year,
       facilitators: active.map(&:person_id).uniq.size,
       la_facilitators: la_active.map(&:person_id).uniq.size,
+      new_facilitators: first_years.count { |_person_id, first_year| first_year == year },
       started: affiliations.select { |affiliation| affiliation.start_date.year == year }.map(&:person_id).uniq.size,
       programs: active.map(&:organization_id).uniq.size,
       la_programs: la_active.map(&:organization_id).uniq.size,
@@ -57,6 +58,10 @@ class FacilitatorCounts
 
   def affiliations
     @affiliations ||= Affiliation.counted.select(:id, :type, :person_id, :organization_id, :start_date, :end_date).to_a
+  end
+
+  def first_years
+    @first_years ||= affiliations.group_by(&:person_id).transform_values { |rows| rows.map(&:start_date).min.year }
   end
 
   def by_org

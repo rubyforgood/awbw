@@ -226,6 +226,15 @@ class Affiliation < ApplicationRecord
       .where("affiliations.end_date IS NULL OR affiliations.end_date >= ?", first)
   }
 
+  # Every affiliation of the people whose first counted facilitator affiliation started this year.
+  scope :first_facilitator_in_year, ->(year) {
+    first = Date.new(year.to_i)
+    newcomers = unscoped.counted.group(:person_id)
+      .having("MIN(affiliations.start_date) BETWEEN ? AND ?", first, first.end_of_year)
+      .select(:person_id)
+    where(person_id: newcomers)
+  }
+
   scope :in_region, ->(region) {
     region == "la_county" ? where(organization_id: Address.organizations_in_la_county) : all
   }
@@ -248,6 +257,7 @@ class Affiliation < ApplicationRecord
     results = results.in_year(:end_date, params[:end_year]) if params[:end_year].to_s.match?(/\A\d{4}\z/)
     results = results.active_in_year(params[:active_year]) if params[:active_year].to_s.match?(/\A\d{4}\z/)
     results = results.in_region(params[:region]) if params[:region].present?
+    results = results.first_facilitator_in_year(params[:first_year]) if params[:first_year].to_s.match?(/\A\d{4}\z/)
     results = results.matching_name(params[:query]) if params[:query].present?
     results = results.matching_comments(params[:comment_text]) if params[:comment_text].present?
     results = results.with_filemaker_code(params[:filemaker_code]) if params[:filemaker_code].present?

@@ -3,6 +3,7 @@
 <% hidden = capture do %>
   <%= hidden_field_tag :person_id, params[:person_id] if params[:person_id].present? %>
   <%= hidden_field_tag :organization_id, params[:organization_id] if params[:organization_id].present? %>
+  <%= hidden_field_tag :first_year, params[:first_year] if params[:first_year].present? %>
 <% end %>
 <% primary = capture do %>
   <%= render "shared/filter_text", param: :query, label: "Person or org name", submit: true,
