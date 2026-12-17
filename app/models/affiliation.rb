@@ -162,6 +162,11 @@ class Affiliation < ApplicationRecord
       .or(where(registered_here.arel.exists))
   }
 
+  def self.trained_in_year(year)
+    first = Date.new(year.to_i)
+    trained_at_event(Event.facilitator_trainings.where(start_date: first.beginning_of_day..first.end_of_year.end_of_day).select(:id))
+  end
+
   def self.training_event_choices
     linked = EventRegistration.where(id: where.not(event_registration_id: nil).select(:event_registration_id)).select(:event_id)
     Event.facilitator_trainings.or(Event.where(id: linked)).order(start_date: :desc)
@@ -265,6 +270,7 @@ class Affiliation < ApplicationRecord
     results = results.from_source(params[:source]) if params[:source].present?
     results = results.person_has_registrations(yes.call(:registrations)) if params[:registrations].present?
     results = results.trained_at_event(params[:trained_at]) if params[:trained_at].present?
+    results = results.trained_in_year(params[:trained_year]) if params[:trained_year].to_s.match?(/\A\d{4}\z/)
     results = results.personnel_import_action(params[:import]) if params[:import].present?
     results = results.personnel_import_end_source(params[:end_source]) if params[:end_source].present?
     results

@@ -41,7 +41,7 @@ RSpec.describe FacilitatorCountsReconciliation do
     create(:event_registration, event: training, status: "attended")
     create(:event_registration, event: training, status: "no_show")
 
-    expect(line(:trainees, 2019)).to have_attributes(portal: 1, filemaker: 1, filters: nil)
+    expect(line(:trained, 2019)).to have_attributes(portal: 1, filemaker: 1, filters: { kind: "facilitator", trained_year: 2019 })
   end
 
   it "covers every year from FileMaker's first through this one" do

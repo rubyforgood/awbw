@@ -15,6 +15,7 @@
       <li>Counted from facilitator affiliations (FAs) that have a start date and aren't zero-length.</li>
       <li>Active means the FA ran at any point during the year.</li>
       <li>New facilitators are people whose first-ever FA started that year.</li>
+      <li>Trained counts people who attended a facilitator training run in the portal; earlier trainings are on the FileMaker compare page.</li>
       <li>LA County means the program has an active address in LA City or LA County.</li>
       <li>Program type covers only programs with an FA started that year: New (no earlier FA), Ongoing (an FA still active) or Reinstated (earlier FAs had ended).</li>
       <li>Click a number to see the FAs behind it and fix their dates.</li>
@@ -26,7 +27,7 @@
       <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600">
         <tr>
           <th rowspan="2" class="px-3 py-2">Year</th>
-          <th colspan="2" class="border-l border-gray-200 px-3 py-2 text-center">Facilitators</th>
+          <th colspan="3" class="border-l border-gray-200 px-3 py-2 text-center">Facilitators</th>
           <th class="border-l border-gray-200 px-3 py-2 text-center">Programs</th>
           <th rowspan="2" class="border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="us_states"
               title="Number of US states with an active program">US states</th>
@@ -37,6 +38,7 @@
         <tr>
           <th class="border-l border-gray-200 px-3 py-2 text-right">Active</th>
           <th class="px-3 py-2 text-right" title="People whose first-ever FA started this year">New</th>
+          <th class="px-3 py-2 text-right" title="People who attended a portal facilitator training this year">Trained</th>
           <th class="border-l border-gray-200 px-3 py-2 text-right">Active</th>
           <th class="border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="la_county">Facilitators</th>
           <th class="px-3 py-2 text-right" data-column-toggle-col="la_county">Programs</th>
@@ -54,6 +56,9 @@
             <td class="border-l border-gray-100 px-3 py-2 text-right"><%= render "count", count: row.facilitators, filters: active %></td>
             <td class="px-3 py-2 text-right">
               <%= render "count", count: row.new_facilitators, filters: started.merge(first_year: row.year) %>
+            </td>
+            <td class="px-3 py-2 text-right">
+              <%= render "count", count: row.trained, filters: { kind: "facilitator", trained_year: row.year } %>
             </td>
             <td class="border-l border-gray-100 px-3 py-2 text-right"><%= render "count", count: row.programs, filters: active %></td>
             <td class="border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="us_states">
