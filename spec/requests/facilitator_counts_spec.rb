@@ -23,10 +23,18 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(response.body).to include(ERB::Util.html_escape(affiliations_path(kind: "facilitator", active_year: 2021)))
     end
 
-    it "compares portal, FileMaker and spreadsheet counts" do
+    it "lets staff switch the LA County columns off" do
+      get facilitator_counts_path
+      page = Capybara.string(response.body)
+      expect(page).to have_css("[data-column-toggle-group-value='la_county']")
+      expect(page).to have_css("td[data-column-toggle-col='la_county']", count: 2 * FacilitatorCounts.new.rows.size)
+    end
+
+    it "compares portal and FileMaker counts" do
+      FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021" })
       get reconcile_facilitator_counts_path
       expect(response).to be_successful
-      expect(response.body).to include("Spreadsheets", ERB::Util.html_escape(affiliations_path(kind: "facilitator", active_year: 2021)))
+      expect(response.body).to include("Portal vs FileMaker", ERB::Util.html_escape(affiliations_path(kind: "facilitator", start_year: 2021)))
     end
   end
 end

@@ -1,24 +1,28 @@
-# Lines up each yearly count three ways — the portal's affiliations, what the FileMaker
-# archive can show, and what staff reported in the spreadsheets — so staff can see
-# where they disagree. It only reports; staff decide which source is right.
+# Lines up yearly portal counts against what the FileMaker archive holds for the same year,
+# so staff can see where the two disagree. It only reports; staff decide which is right.
+#
+# FileMaker Personnel rows carry an entry date but no end date, so "started" counts compare
+# like for like, while "active" counts can only be set beside who logged a workshop.
 class FacilitatorCountsReconciliation
-  REPORTED_PATH = Rails.root.join("config/reported_facilitator_counts.yml")
-  ATTENDED_VALUES = %w[ 1 Yes ].freeze
-  LOG_LEADER = "data->>'$.LeaderID'".freeze
-  LOG_PROJECT = "data->>'$.ProjectID'".freeze
+  ATTENDED_VALUES = %w[ 1 yes ].freeze
+  TRAINING_PATTERN = /training/i
 
-  Metric = Data.define(:key, :label, :filemaker_label, :link_params)
-  Line = Data.define(:year, :portal, :filemaker, :reported, :link_params) do
-    def difference = portal && reported && portal - reported
+  Metric = Data.define(:key, :label, :portal_label, :filemaker_label, :filter)
+  Line = Data.define(:year, :portal, :filemaker, :filters) do
+    def difference = portal && filemaker && portal - filemaker
   end
-  Training = Data.define(:code, :year, :reported, :listed, :event, :attended)
 
   METRICS = [
-    Metric.new(:facilitators, "Active facilitators", "Logged a workshop", {}),
-    Metric.new(:la_facilitators, "Active LA County facilitators", nil, { region: "la_county" }),
-    Metric.new(:programs, "Active programs", "Logged a workshop", {}),
-    Metric.new(:la_programs, "Active LA County programs", nil, { region: "la_county" }),
-    Metric.new(:states, "States with an active program", nil, {})
+    Metric.new(:started, "Facilitators who started", "People whose FA started",
+               "People on Personnel rows entered that year", :start_year),
+    Metric.new(:programs_started, "Programs that gained a facilitator", "Programs with an FA started",
+               "Projects on Personnel rows entered that year", :start_year),
+    Metric.new(:facilitators, "Active facilitators", "People with an FA active that year",
+               "People who logged a workshop that year", :active_year),
+    Metric.new(:programs, "Active programs", "Programs with an FA active that year",
+               "Projects that logged a workshop that year", :active_year),
+    Metric.new(:trainees, "Trainees", "People who attended a portal facilitator training",
+               "People who attended a FileMaker training event", nil)
   ].freeze
 
   def initialize(counts: FacilitatorCounts.new)
@@ -26,82 +30,83 @@ class FacilitatorCountsReconciliation
   end
 
   def years
-    @years ||= (reported_years.keys + filemaker.values.flat_map(&:keys))
-      .uniq.select { |year| year <= Date.current.year }.sort.reverse
+    @years ||= begin
+      first = filemaker.values.flat_map(&:keys).min
+      first ? (first..Date.current.year).to_a.reverse : []
+    end
   end
 
   def lines(metric)
     years.map do |year|
       Line.new(
         year: year,
-        portal: @counts.row(year)&.public_send(metric.key),
-        filemaker: filemaker[metric.key]&.dig(year),
-        reported: reported_years.dig(year, metric.key.to_s),
-        link_params: { kind: "facilitator", active_year: year, **metric.link_params }
+        portal: portal_count(metric.key, year),
+        filemaker: filemaker.dig(metric.key, year),
+        filters: metric.filter && { kind: "facilitator", metric.filter => year }
       )
-    end
-  end
-
-  # Portal program types beside the sheet's program list tab and its trainee rows.
-  def program_type_years
-    reported_years.select { |_year, values| values.key?("trainee_program_types") }.keys.sort.reverse.map do |year|
-      {
-        year: year,
-        portal: @counts.row(year)&.program_types,
-        program_list: reported_years.dig(year, "program_list")&.transform_keys(&:to_sym),
-        trainee_rows: reported_years.dig(year, "trainee_program_types")&.transform_keys(&:to_sym)
-      }
-    end
-  end
-
-  def trainings
-    events = Event.where(abbreviation: reported.fetch("trainings").keys).index_by(&:abbreviation)
-    attended = EventRegistration.where(event_id: events.values.map(&:id), status: "attended").group(:event_id).count
-    reported.fetch("trainings").map do |code, values|
-      event = events[code]
-      Training.new(
-        code: code, year: 2000 + code[3, 2].to_i,
-        reported: values["reported"], listed: values["listed"],
-        event: event, attended: event && attended.fetch(event.id, 0)
-      )
-    end.reverse
-  end
-
-  # FileMaker training events (titled or categorized as a training) and who attended them, by year.
-  def filemaker_trainings
-    @filemaker_trainings ||= begin
-      events = FmEvent.where("data->>'$.Title' LIKE '%rain%' OR data->>'$.Category' LIKE '%rain%'")
-        .pluck(:fm_id, Arel.sql("data->>'$.Year'")).to_h
-      attended = FmParticipant.where("data->>'$.Attended' IN (?)", ATTENDED_VALUES)
-        .where("data->>'$.EventID' IN (?)", events.keys.presence || [ "" ])
-        .group(Arel.sql("data->>'$.EventID'")).count
-      events.each_with_object(Hash.new(0)) do |(fm_id, year), totals|
-        totals[year.to_i] += attended.fetch(fm_id, 0) if year.to_s.match?(/\A\d{4}\z/)
-      end.sort.reverse.to_h
     end
   end
 
   private
 
-  def reported
-    @reported ||= YAML.load_file(REPORTED_PATH)
+  def portal_count(key, year)
+    return portal_trainees[year] if key == :trainees
+
+    @counts.row(year)&.public_send(key)
   end
 
-  def reported_years
-    @reported_years ||= reported.fetch("years").transform_keys(&:to_i)
+  def portal_trainees
+    @portal_trainees ||= EventRegistration.joins(:event)
+      .merge(Event.facilitator_trainings)
+      .where(status: "attended").where.not(registrant_id: nil)
+      .pluck(Arel.sql("YEAR(events.start_date)"), :registrant_id)
+      .group_by(&:first)
+      .transform_values { |pairs| pairs.map(&:last).uniq.size }
   end
 
   def filemaker
     @filemaker ||= {
-      facilitators: logged_per_year(LOG_LEADER),
-      programs: logged_per_year(LOG_PROJECT)
+      started: distinct_per_year(personnel, "PersonID"),
+      programs_started: distinct_per_year(personnel, "ProjectID"),
+      facilitators: distinct_per_year(workshop_logs, "LeaderID"),
+      programs: distinct_per_year(workshop_logs, "ProjectID"),
+      trainees: distinct_per_year(training_attendance, "ParticipantID")
     }
   end
 
-  def logged_per_year(column)
-    FmWorkshopLog.where(Arel.sql(column).not_eq(""))
-      .group(Arel.sql("data->>'$.Year__c'"))
-      .distinct.count(Arel.sql(column))
-      .each_with_object({}) { |(year, count), totals| totals[year.to_i] = count if year.to_s.match?(/\A\d{4}\z/) }
+  def personnel
+    @personnel ||= dated(FmPersonnel.pluck(:data), "DateEntered")
+  end
+
+  def workshop_logs
+    @workshop_logs ||= dated(FmWorkshopLog.pluck(:data), "WorkshopDate")
+  end
+
+  def training_attendance
+    @training_attendance ||= begin
+      events = FmEvent.pluck(:fm_id, :data).filter_map do |fm_id, data|
+        date = FilemakerValues.parse_date(data["EventDate"])
+        [ fm_id, date ] if date && "#{data["Title"]} #{data["Category"]}".match?(TRAINING_PATTERN)
+      end.to_h
+      participants = FmParticipant.where("fm_participants.data->>'$.EventID' IN (?)", events.keys.presence || [ "" ]).pluck(:data)
+      participants.filter_map do |data|
+        date = events[data["EventID"]]
+        [ date, data ] if date && ATTENDED_VALUES.include?(data["Attended"].to_s.strip.downcase)
+      end
+    end
+  end
+
+  def dated(rows, field)
+    rows.filter_map do |data|
+      date = FilemakerValues.parse_date(data[field])
+      [ date, data ] if date
+    end
+  end
+
+  def distinct_per_year(dated_rows, field)
+    dated_rows.each_with_object(Hash.new { |hash, year| hash[year] = Set.new }) do |(date, data), years|
+      value = data[field].to_s.strip
+      years[date.year] << value if value.present?
+    end.transform_values(&:size)
   end
 end

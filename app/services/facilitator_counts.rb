@@ -6,7 +6,9 @@ class FacilitatorCounts
 
   Row = Data.define(
     :year, :facilitators, :la_facilitators, :started, :programs, :la_programs, :states, :program_types
-  )
+  ) do
+    def programs_started = program_types.values.sum
+  end
 
   def rows
     @rows ||= years.reverse_each.map { |year| row_for(year) }

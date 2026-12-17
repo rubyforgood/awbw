@@ -1,162 +1,51 @@
 <% content_for(:page_bg_class, "admin-only bg-blue-100") %>
-<% th_class = "px-3 py-2 text-right" %>
-<% td_class = "px-3 py-2 text-right" %>
+<% cell_class = "px-3 py-2 text-right" %>
 
 <div class="mx-auto max-w-6xl space-y-6">
   <div>
     <%= link_to "← Facilitator and program counts", facilitator_counts_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
-    <h1 class="text-primary mt-2 font-display text-2xl font-bold">Compare counts with FileMaker and spreadsheets</h1>
+    <h1 class="text-primary mt-2 font-display text-2xl font-bold">Compare counts with FileMaker</h1>
     <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-600">
-      <li><strong>Portal</strong> — counted from facilitator affiliations today. Click it to see and fix them.</li>
-      <li><strong>FileMaker</strong> — what the FileMaker archive can show, which isn't always the same measure.</li>
-      <li><strong>Spreadsheets</strong> — what staff reported by hand in the yearly workbooks.</li>
+      <li><strong>Portal</strong> — counted from facilitator affiliations (FAs) today. Click it to see and fix them.</li>
+      <li><strong>FileMaker</strong> — counted from the FileMaker archive for the same year.</li>
+      <li>FileMaker Personnel has no end dates, so active counts sit beside who logged a workshop instead.</li>
       <li>This page doesn't pick a winner. Staff decide which number is right.</li>
     </ul>
   </div>
 
+  <% if @reconciliation.years.empty? %>
+    <p class="rounded-2xl bg-white p-6 text-gray-500 italic shadow-sm">The FileMaker archive has no dated records to compare.</p>
+  <% end %>
+
   <% FacilitatorCountsReconciliation::METRICS.each do |metric| %>
+    <% next if @reconciliation.years.empty? %>
     <section id="<%= metric.key %>" class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
       <div class="border-b border-gray-200 px-4 py-3">
         <h2 class="text-sm font-semibold text-gray-700"><%= metric.label %></h2>
-        <% if metric.filemaker_label %>
-          <p class="mt-1 text-xs text-gray-500">FileMaker column: <%= metric.filemaker_label.downcase %> that year.</p>
-        <% end %>
+        <p class="mt-1 text-xs text-gray-500">
+          Portal: <%= metric.portal_label.downcase_first %>. FileMaker: <%= metric.filemaker_label.downcase_first %>.
+        </p>
       </div>
       <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
           <tr>
             <th class="w-24 px-3 py-2 text-left">Year</th>
-            <th class="<%= th_class %>">Portal</th>
-            <th class="<%= th_class %>">FileMaker</th>
-            <th class="<%= th_class %>">Spreadsheets</th>
-            <th class="<%= th_class %>">Portal vs spreadsheets</th>
+            <th class="<%= cell_class %>">Portal</th>
+            <th class="<%= cell_class %>">FileMaker</th>
+            <th class="<%= cell_class %>">Portal vs FileMaker</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 tabular-nums">
           <% @reconciliation.lines(metric).each do |line| %>
             <tr class="hover:bg-gray-50">
               <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= line.year %></th>
-              <td class="<%= td_class %>"><%= render "count", count: line.portal, filters: line.link_params %></td>
-              <td class="<%= td_class %>">
-                <% if metric.filemaker_label %>
-                  <%= line.filemaker ? number_with_delimiter(line.filemaker) : tag.span("—", class: "text-gray-400") %>
-                <% else %>
-                  <span class="text-gray-400" title="FileMaker has no figure for this">n/a</span>
-                <% end %>
-              </td>
-              <td class="<%= td_class %>"><%= line.reported ? number_with_delimiter(line.reported) : tag.span("—", class: "text-gray-400") %></td>
-              <td class="<%= td_class %>"><%= render "difference", difference: line.difference %></td>
+              <td class="<%= cell_class %>"><%= render "count", count: line.portal, filters: line.filters %></td>
+              <td class="<%= cell_class %>"><%= render "count", count: line.filemaker, filters: nil %></td>
+              <td class="<%= cell_class %>"><%= render "difference", difference: line.difference %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
     </section>
   <% end %>
-
-  <section id="program_types" class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
-    <div class="border-b border-gray-200 px-4 py-3">
-      <h2 class="text-sm font-semibold text-gray-700">Programs by type</h2>
-      <p class="mt-1 text-xs text-gray-500">
-        Portal: programs that gained a facilitator that year, by status when they did.
-        Spreadsheets: the workbook's program list tab, and its trainee rows.
-      </p>
-    </div>
-    <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
-      <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
-        <tr>
-          <th class="w-24 px-3 py-2 text-left">Year</th>
-          <th class="px-3 py-2 text-left">Type</th>
-          <th class="<%= th_class %>">Portal</th>
-          <th class="<%= th_class %>">Program list tab</th>
-          <th class="<%= th_class %>">Trainee rows</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 tabular-nums">
-        <% @reconciliation.program_type_years.each do |entry| %>
-          <% FacilitatorProgramStatus::STATUSES.each_with_index do |status, index| %>
-            <tr class="hover:bg-gray-50">
-              <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= entry[:year] if index.zero? %></th>
-              <td class="px-3 py-2 text-gray-700"><%= status.to_s.humanize %></td>
-              <td class="<%= td_class %>">
-                <%= render "count", count: entry[:portal]&.dig(status),
-                      filters: { kind: "facilitator", start_year: entry[:year] } %>
-              </td>
-              <td class="<%= td_class %>"><%= entry[:program_list]&.dig(status) || tag.span("—", class: "text-gray-400") %></td>
-              <td class="<%= td_class %>"><%= entry[:trainee_rows]&.dig(status) || tag.span("—", class: "text-gray-400") %></td>
-            </tr>
-          <% end %>
-        <% end %>
-      </tbody>
-    </table>
-  </section>
-
-  <section id="trainings" class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
-    <div class="border-b border-gray-200 px-4 py-3">
-      <h2 class="text-sm font-semibold text-gray-700">Trainees per training</h2>
-      <p class="mt-1 text-xs text-gray-500">
-        Portal figures exist only for trainings run as portal events.
-        Earlier trainees' FAs came from FileMaker with no training attached.
-      </p>
-    </div>
-    <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
-      <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
-        <tr>
-          <th class="w-24 px-3 py-2 text-left">Training</th>
-          <th class="<%= th_class %>">Portal — attended</th>
-          <th class="<%= th_class %>">Spreadsheet total</th>
-          <th class="<%= th_class %>">Spreadsheet rows</th>
-          <th class="<%= th_class %>">Portal vs total</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 tabular-nums">
-        <% @reconciliation.trainings.each do |training| %>
-          <tr class="hover:bg-gray-50">
-            <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= training.code %></th>
-            <td class="<%= td_class %>">
-              <% if training.event %>
-                <%= render "count", count: training.attended, filters: { kind: "facilitator", trained_at: training.event.id } %>
-              <% else %>
-                <span class="text-gray-400" title="Not a portal event">—</span>
-              <% end %>
-            </td>
-            <td class="<%= td_class %>"><%= training.reported || tag.span("—", class: "text-gray-400") %></td>
-            <td class="<%= td_class %>"><%= training.listed %></td>
-            <td class="<%= td_class %>">
-              <%= render "difference", difference: training.attended && training.reported && training.attended - training.reported %>
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </section>
-
-  <section id="filemaker_trainings" class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
-    <div class="border-b border-gray-200 px-4 py-3">
-      <h2 class="text-sm font-semibold text-gray-700">FileMaker training attendance</h2>
-      <p class="mt-1 text-xs text-gray-500">
-        People marked attended at FileMaker events titled or categorized as a training, by event year.
-        <%= link_to "Browse FileMaker events", fm_archives_path(table: "events"), class: "text-primary hover:underline" %>
-      </p>
-    </div>
-    <% if @reconciliation.filemaker_trainings.any? %>
-      <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
-        <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
-          <tr>
-            <th class="w-24 px-3 py-2 text-left">Year</th>
-            <th class="<%= th_class %>">Attended</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100 tabular-nums">
-          <% @reconciliation.filemaker_trainings.each do |year, attended| %>
-            <tr class="hover:bg-gray-50">
-              <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= year %></th>
-              <td class="<%= td_class %>"><%= number_with_delimiter(attended) %></td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% else %>
-      <p class="p-6 text-gray-500 italic">No FileMaker training events found.</p>
-    <% end %>
-  </section>
 </div>
