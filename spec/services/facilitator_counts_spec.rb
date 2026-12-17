@@ -37,6 +37,19 @@ RSpec.describe FacilitatorCounts do
     expect(newcomers.pluck(:person_id)).to eq([ second_person.id ])
   end
 
+  it "counts people who attended a portal facilitator training, and lists their FAs" do
+    training = create(:event, facilitator_training: true, start_date: Time.zone.local(2026, 3, 12, 9))
+    registration = create(:event_registration, event: training, registrant: first_person, status: "attended")
+    create(:event_registration, event: training, registrant: second_person, status: "no_show")
+    affiliation = fa(first_person, la_org, Date.new(2026, 3, 12))
+    affiliation.update!(event_registration: registration)
+
+    expect(row(2026).trained).to eq(1)
+    fa(second_person, other_org, Date.new(2025, 1, 1))
+    expect(row(2025).trained).to be_nil
+    expect(Affiliation.search_by_params({ kind: "facilitator", trained_year: "2026" })).to eq([ affiliation ])
+  end
+
   it "leaves out job, unstarted and zero-length affiliations" do
     create(:affiliation, type: "job", title: "Director", person: first_person, organization: la_org, start_date: Date.new(2021, 1, 1))
     fa(second_person, la_org, Date.new(2021, 5, 1), Date.new(2021, 5, 1))

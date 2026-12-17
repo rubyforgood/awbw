@@ -21,8 +21,8 @@ class FacilitatorCountsReconciliation
                "People who logged a workshop that year", :active_year),
     Metric.new(:programs, "Active programs", "Programs with an FA active that year",
                "Projects that logged a workshop that year", :active_year),
-    Metric.new(:trainees, "Trainees", "People who attended a portal facilitator training",
-               "People who attended a FileMaker training event", nil)
+    Metric.new(:trained, "Trained", "People who attended a portal facilitator training",
+               "People who attended a FileMaker training event", :trained_year)
   ].freeze
 
   def initialize(counts: FacilitatorCounts.new)
@@ -40,7 +40,7 @@ class FacilitatorCountsReconciliation
     years.map do |year|
       Line.new(
         year: year,
-        portal: portal_count(metric.key, year),
+        portal: @counts.row(year)&.public_send(metric.key),
         filemaker: filemaker.dig(metric.key, year),
         filters: metric.filter && { kind: "facilitator", metric.filter => year }
       )
@@ -49,28 +49,13 @@ class FacilitatorCountsReconciliation
 
   private
 
-  def portal_count(key, year)
-    return portal_trainees[year] if key == :trainees
-
-    @counts.row(year)&.public_send(key)
-  end
-
-  def portal_trainees
-    @portal_trainees ||= EventRegistration.joins(:event)
-      .merge(Event.facilitator_trainings)
-      .where(status: "attended").where.not(registrant_id: nil)
-      .pluck(Arel.sql("YEAR(events.start_date)"), :registrant_id)
-      .group_by(&:first)
-      .transform_values { |pairs| pairs.map(&:last).uniq.size }
-  end
-
   def filemaker
     @filemaker ||= {
       started: distinct_per_year(personnel, "PersonID"),
       programs_started: distinct_per_year(personnel, "ProjectID"),
       facilitators: distinct_per_year(workshop_logs, "LeaderID"),
       programs: distinct_per_year(workshop_logs, "ProjectID"),
-      trainees: distinct_per_year(training_attendance, "ParticipantID")
+      trained: distinct_per_year(training_attendance, "ParticipantID")
     }
   end
 
