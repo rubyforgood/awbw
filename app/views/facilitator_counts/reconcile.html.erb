@@ -16,13 +16,18 @@
 
   <% FacilitatorCountsReconciliation::METRICS.each do |metric| %>
     <section id="<%= metric.key %>" class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
-      <h2 class="border-b border-gray-200 px-4 py-3 text-sm font-semibold text-gray-700"><%= metric.label %></h2>
-      <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <div class="border-b border-gray-200 px-4 py-3">
+        <h2 class="text-sm font-semibold text-gray-700"><%= metric.label %></h2>
+        <% if metric.filemaker_label %>
+          <p class="mt-1 text-xs text-gray-500">FileMaker column: <%= metric.filemaker_label.downcase %> that year.</p>
+        <% end %>
+      </div>
+      <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
           <tr>
-            <th class="px-3 py-2 text-left">Year</th>
+            <th class="w-24 px-3 py-2 text-left">Year</th>
             <th class="<%= th_class %>">Portal</th>
-            <th class="<%= th_class %>">FileMaker<%= " — #{metric.filemaker_label.downcase}" if metric.filemaker_label %></th>
+            <th class="<%= th_class %>">FileMaker</th>
             <th class="<%= th_class %>">Spreadsheets</th>
             <th class="<%= th_class %>">Portal vs spreadsheets</th>
           </tr>
@@ -56,10 +61,10 @@
         Spreadsheets: the workbook's program list tab, and its trainee rows.
       </p>
     </div>
-    <table class="min-w-full divide-y divide-gray-200 text-sm">
+    <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
       <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
         <tr>
-          <th class="px-3 py-2 text-left">Year</th>
+          <th class="w-24 px-3 py-2 text-left">Year</th>
           <th class="px-3 py-2 text-left">Type</th>
           <th class="<%= th_class %>">Portal</th>
           <th class="<%= th_class %>">Program list tab</th>
@@ -93,10 +98,10 @@
         Earlier trainees' FAs came from FileMaker with no training attached.
       </p>
     </div>
-    <table class="min-w-full divide-y divide-gray-200 text-sm">
+    <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
       <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
         <tr>
-          <th class="px-3 py-2 text-left">Training</th>
+          <th class="w-24 px-3 py-2 text-left">Training</th>
           <th class="<%= th_class %>">Portal — attended</th>
           <th class="<%= th_class %>">Spreadsheet total</th>
           <th class="<%= th_class %>">Spreadsheet rows</th>
@@ -134,10 +139,10 @@
       </p>
     </div>
     <% if @reconciliation.filemaker_trainings.any? %>
-      <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <table class="min-w-full table-fixed divide-y divide-gray-200 text-sm">
         <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
           <tr>
-            <th class="px-3 py-2 text-left">Year</th>
+            <th class="w-24 px-3 py-2 text-left">Year</th>
             <th class="<%= th_class %>">Attended</th>
           </tr>
         </thead>

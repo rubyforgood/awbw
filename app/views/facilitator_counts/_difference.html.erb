@@ -4,5 +4,5 @@
 <% elsif difference.zero? %>
   <span class="text-green-700">Same</span>
 <% else %>
-  <span class="<%= difference.negative? ? "text-red-700" : "text-amber-700" %>"><%= format("%+d", difference) %></span>
+  <span class="<%= difference.negative? ? "text-red-700" : "text-amber-700" %>"><%= difference.positive? ? "+" : "−" %><%= number_with_delimiter(difference.abs) %></span>
 <% end %>
