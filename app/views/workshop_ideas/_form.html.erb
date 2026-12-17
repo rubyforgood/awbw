@@ -142,7 +142,7 @@
 
     <% if f.object.persisted? %>
       <div class="mt-8 space-y-6">
-        <%= render "shared/comments_and_communications", f: f, view_all_person: f.object.author_person %>
+        <%= render "shared/comments_and_communications", f: f, view_all_person: f.object.author %>
       </div>
     <% end %>
 

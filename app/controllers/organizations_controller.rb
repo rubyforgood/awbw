@@ -282,10 +282,9 @@ class OrganizationsController < ApplicationController
   def openly_credited(workshops)
     return workshops if allowed_to?(:manage?, Organization)
 
-    anonymous_people = Person.where(anonymous_contributions: true).select(:id)
     workshops = workshops.credited_openly
-    workshops.where.not(author_id: anonymous_people)
-             .or(workshops.where(author_id: nil).where.not(created_by_id: User.where(person_id: anonymous_people).select(:id)))
+    workshops.where.not(author_id: Person.where(anonymous_contributions: true).select(:id))
+             .or(workshops.where(author_id: nil))
   end
 
   def set_organization

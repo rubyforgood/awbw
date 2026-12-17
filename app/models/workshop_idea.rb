@@ -1,8 +1,6 @@
 class WorkshopIdea < ApplicationRecord
   include AuthorCreditable
   include Communicable
-  # The submitter is the author when none is named.
-  credits_creator
 
   TIME_COLUMNS = %w[time_intro time_demonstration time_opening time_opening_circle time_warm_up time_creation time_closing].freeze
 
@@ -40,7 +38,7 @@ class WorkshopIdea < ApplicationRecord
   end
 
   def communications_email
-    author_person&.preferred_email
+    author&.preferred_email
   end
 
   # Nested attributes

@@ -18,6 +18,7 @@ RSpec.describe "People#workshop_logs", type: :request do
       windows_type: workshop.windows_type,
       organization_id: organization.id,
       created_by_id: owner.id,
+      author: person,
       workshop_held_on: workshop_held_on,
       adults_first_time: 1,
       adults_ongoing: 2)

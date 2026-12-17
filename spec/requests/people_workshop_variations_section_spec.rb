@@ -22,12 +22,12 @@ RSpec.describe "Person profile workshop variations section", type: :request do
     expect(response.body).to include("Authored Variation")
   end
 
-  it "includes unauthored variations the person's user created (legacy fallback)" do
+  it "excludes unauthored variations the person's user created" do
     create(:workshop_variation, name: "Only Created Variation", created_by: owner_user, author: nil)
 
     get_workshop_variations_section
 
-    expect(response.body).to include("Only Created Variation")
+    expect(response.body).not_to include("Only Created Variation")
   end
 
   it "excludes variations the person's user created but credited to someone else" do

@@ -197,7 +197,7 @@ class Story < ApplicationRecord
   end
 
   def communications_email
-    author_person&.preferred_email
+    author&.preferred_email
   end
 
   def organization_name

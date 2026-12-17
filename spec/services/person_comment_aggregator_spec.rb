@@ -27,7 +27,7 @@ RSpec.describe PersonCommentAggregator do
       story = create(:story, author: person)
       story_comment = create(:comment, commentable: story)
 
-      story_idea = create(:story_idea, created_by: person.user)
+      story_idea = create(:story_idea, author: person)
       story_idea_comment = create(:comment, commentable: story_idea)
 
       user_comment = create(:comment, commentable: person.user)

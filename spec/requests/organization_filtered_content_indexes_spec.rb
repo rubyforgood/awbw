@@ -49,8 +49,8 @@ RSpec.describe "Contributed-content indexes filtered by organization", type: :re
     expect(response.body).not_to include("Other Variation")
   end
 
-  it "scopes workshop ideas to those the org's people submitted" do
-    create(:workshop_idea, title: "Org Idea", created_by: create(:user, person: member))
+  it "scopes workshop ideas to those the org's people authored" do
+    create(:workshop_idea, title: "Org Idea", author: member)
     create(:workshop_idea, title: "Other Idea")
 
     get workshop_ideas_path(organization_id: organization.id)

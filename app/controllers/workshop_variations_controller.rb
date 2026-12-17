@@ -45,7 +45,7 @@ class WorkshopVariationsController < ApplicationController
 
   def create
     @workshop_variation = current_user.workshop_variations_as_creator.build(workshop_variation_params)
-    @workshop_variation.author ||= @workshop_variation.workshop_variation_idea&.author_person
+    @workshop_variation.author ||= @workshop_variation.workshop_variation_idea&.author
     authorize! @workshop_variation
 
     success = false
