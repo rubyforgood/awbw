@@ -57,6 +57,17 @@ RSpec.describe "Affiliations index", type: :request do
       expect(ids_in(results(sort: "comments", direction: "asc"))).to eq([ facilitator_row.id, job_row.id ])
     end
 
+    it "filters to facilitator affiliations active during a year" do
+      ended = create(:affiliation, type: "facilitator", organization: beta_org, start_date: Date.new(2010, 1, 1), end_date: Date.new(2014, 12, 31))
+      expect(ids_in(results(active_year: "2016"))).to eq([ facilitator_row.id ])
+      expect(ids_in(results(active_year: "2014"))).to eq([ ended.id ])
+    end
+
+    it "filters to organizations in LA County" do
+      create(:address, addressable: alpha_org, locality: Address::LA_COUNTY)
+      expect(ids_in(results(region: "la_county"))).to eq([ facilitator_row.id ])
+    end
+
     it "filters by kind" do
       expect(ids_in(results(kind: "facilitator"))).to eq([ facilitator_row.id ])
       expect(ids_in(results(kind: "job"))).to eq([ job_row.id ])

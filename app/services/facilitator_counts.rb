@@ -2,7 +2,7 @@
 # don't rebuild them by hand in spreadsheets. Each count has a matching affiliations
 # index filter (`active_year`, `start_year`, `region`) so the rows behind it can be listed.
 class FacilitatorCounts
-  US_COUNTRIES = [ nil, "", "US", "USA", "United States" ].freeze
+  US_COUNTRIES = [ nil, "", Address::DEFAULT_COUNTRY ].freeze
 
   Row = Data.define(
     :year, :facilitators, :la_facilitators, :started, :programs, :la_programs, :states, :program_types
