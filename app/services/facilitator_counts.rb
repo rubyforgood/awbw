@@ -38,7 +38,7 @@ class FacilitatorCounts
     )
   end
 
-  # Each program that gained a facilitator this year, by its status on its first such start.
+  # Each program with an FA started this year, by its program type on its first such start.
   def program_types(year)
     counts = FacilitatorProgramStatus::STATUSES.index_with(0)
     affiliations.select { |affiliation| affiliation.start_date.year == year }

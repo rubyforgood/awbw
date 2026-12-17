@@ -35,7 +35,7 @@ RSpec.describe FacilitatorCounts do
     expect(row(2021)).to have_attributes(facilitators: 1, programs: 1, la_programs: 0)
   end
 
-  it "sorts programs that gained a facilitator by their status when they did" do
+  it "sorts programs with an FA started by their program type on that start" do
     fa(first_person, la_org, Date.new(2018, 1, 1), Date.new(2019, 12, 31))
     fa(second_person, la_org, Date.new(2021, 4, 1))
     fa(first_person, other_org, Date.new(2021, 4, 1))
