@@ -63,6 +63,33 @@ RSpec.describe AffiliationServices::DedupeImportedPersonnel do
     )
   end
 
+  it "folds an ended pair whose portal start and end are 1st-of-month placeholders, taking FileMaker's days" do
+    portal = facilitator(start_date: Date.new(2020, 10, 1), end_date: Date.new(2026, 2, 1), inactive: true)
+    imported = facilitator(start_date: Date.new(2020, 10, 27), end_date: Date.new(2026, 2, 13), inactive: true, filemaker_code: "PS0011")
+
+    result = dedupe
+
+    expect(Affiliation.exists?(imported.id)).to be(false)
+    expect(portal.reload).to have_attributes(start_date: Date.new(2020, 10, 27), end_date: Date.new(2026, 2, 13), filemaker_code: "PS0011")
+    expect(portal.comments.pluck(:body)).to include(
+      "FileMaker Personnel PS0011 folded into this affiliation; its start moved from 2020-10-01 to FileMaker's 2020-10-27 " \
+      "and its end moved from 2026-02-01 to FileMaker's 2026-02-13. " \
+      "The folded affiliation ##{imported.id} had start 2020-10-27, end 2026-02-13, inactive."
+    )
+    expect(result.results[:merged].size).to eq(1)
+  end
+
+  it "keeps an ended pair apart when the portal end on the 1st is in another month" do
+    portal = facilitator(start_date: Date.new(2020, 10, 1), end_date: Date.new(2026, 3, 1), inactive: true)
+    imported = facilitator(start_date: Date.new(2020, 10, 27), end_date: Date.new(2026, 2, 13), inactive: true, filemaker_code: "PS0012")
+
+    result = dedupe
+
+    expect(Affiliation.exists?(imported.id)).to be(true)
+    expect(portal.reload.end_date).to eq(Date.new(2026, 3, 1))
+    expect(result.results[:merged]).to be_empty
+  end
+
   it "names every value the folded row held in the merge comment" do
     portal = facilitator(start_date: nil, end_date: Date.new(2018, 6, 30), inactive: true)
     address = create(:address, addressable: organization, street_address: "12 Main St")

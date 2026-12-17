@@ -78,7 +78,10 @@ report. Each one is mostly code round one already has, split out.
   - **A portal start on the 1st takes FileMaker's day in the same month** (decided
     2026-12-02). The 1st is a month-only placeholder, so a portal row starting 2021-05-01 that
     folds in one entered 2021-05-19 starts on the 19th; the fold comment notes the move. Any
-    other portal start stays.
+    other portal start stays. **A portal end on the 1st works the same way** (decided
+    2026-12-16): it matches FileMaker's end in that month, so the pair is the same stretch and
+    folds, and the row ends on FileMaker's day. On production, 41 pairs recording one stretch
+    twice were left apart because only the start was read this way.
 - **An affiliation carries the code of every Personnel or people-to-orgs row that made it or set
   its dates** (decided 2026-12-16). A code can sit on two affiliations when one row made both: the
   older portal made a job and an FA from the same Personnel row, so both halves carry its `PS…`
