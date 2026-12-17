@@ -65,7 +65,7 @@ module AuthorCreditable
   end
 
   # The optional second credited person, on models that carry a co_author column
-  # (today only Story). Nil everywhere else, so every author-credit path below folds
+  # (today Story and StoryIdea). Nil everywhere else, so every author-credit path below folds
   # back to the single-author behavior.
   def second_author_person
     co_author if respond_to?(:co_author)
