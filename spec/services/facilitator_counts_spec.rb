@@ -27,6 +27,16 @@ RSpec.describe FacilitatorCounts do
     expect(row(2023)).to have_attributes(facilitators: 1, la_facilitators: 0, programs: 1)
   end
 
+  it "counts new facilitators only in the year their first facilitator affiliation started" do
+    fa(first_person, la_org, Date.new(2019, 3, 1))
+    fa(first_person, other_org, Date.new(2021, 3, 1))
+    fa(second_person, other_org, Date.new(2021, 6, 1))
+
+    expect(row(2021)).to have_attributes(new_facilitators: 1, started: 2)
+    newcomers = Affiliation.search_by_params({ kind: "facilitator", start_year: "2021", first_year: "2021" })
+    expect(newcomers.pluck(:person_id)).to eq([ second_person.id ])
+  end
+
   it "leaves out job, unstarted and zero-length affiliations" do
     create(:affiliation, type: "job", title: "Director", person: first_person, organization: la_org, start_date: Date.new(2021, 1, 1))
     fa(second_person, la_org, Date.new(2021, 5, 1), Date.new(2021, 5, 1))
