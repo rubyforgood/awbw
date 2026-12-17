@@ -15,7 +15,7 @@ class FacilitatorCountsReconciliation
   METRICS = [
     Metric.new(:started, "Facilitators who started", "People whose FA started",
                "People on Personnel rows entered that year", :start_year),
-    Metric.new(:programs_started, "Programs that gained a facilitator", "Programs with an FA started",
+    Metric.new(:programs_started, "Programs with an FA started", "Programs with an FA started",
                "Projects on Personnel rows entered that year", :start_year),
     Metric.new(:facilitators, "Active facilitators", "People with an FA active that year",
                "People who logged a workshop that year", :active_year),

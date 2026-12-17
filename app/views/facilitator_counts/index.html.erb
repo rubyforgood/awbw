@@ -14,6 +14,7 @@
       <li>Counted from facilitator affiliations (FAs) that have a start date and aren't zero-length.</li>
       <li>Active means the FA ran at any point during the year.</li>
       <li>LA County means the program has an active address in LA City or LA County.</li>
+      <li>Program type covers only programs with an FA started that year: New (no earlier FA), Ongoing (an FA still active) or Reinstated (earlier FAs had ended).</li>
       <li>Click a number to see the FAs behind it and fix their dates.</li>
     </ul>
   </div>
@@ -27,13 +28,13 @@
           <th colspan="2" class="border-l border-gray-200 px-3 py-2 text-center">Programs</th>
           <th colspan="2" class="border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="la_county">LA County</th>
           <th colspan="3" class="border-l border-gray-200 px-3 py-2 text-center"
-              title="Programs that gained a facilitator this year, by their status when they did">Programs gaining a facilitator</th>
+              title="Only programs with an FA that started this year — not all active programs. Each is New, Ongoing or Reinstated as of that start.">Program type of programs with an FA started</th>
         </tr>
         <tr>
           <th class="border-l border-gray-200 px-3 py-2 text-right">Active</th>
           <th class="px-3 py-2 text-right" title="People whose FA started this year">Started</th>
           <th class="border-l border-gray-200 px-3 py-2 text-right">Active</th>
-          <th class="px-3 py-2 text-right" title="US states with an active program">States</th>
+          <th class="px-3 py-2 text-right" title="Number of US states with an active program">US states</th>
           <th class="border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="la_county">Facilitators</th>
           <th class="px-3 py-2 text-right" data-column-toggle-col="la_county">Programs</th>
           <% FacilitatorProgramStatus::STATUSES.each_with_index do |status, index| %>
