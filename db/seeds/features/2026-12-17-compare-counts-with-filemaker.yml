@@ -1,12 +1,13 @@
-name: "Compare facilitator counts with FileMaker and the spreadsheets"
+name: "Compare facilitator counts with FileMaker"
 area: reporting
 display_status: admin_facing
 released_on: 2026-12-17
 action_path: /facilitator_counts/reconcile
 pr_number: 3229
 summary: >-
-  See each year's portal counts beside what FileMaker shows and what staff
-  reported in the yearly spreadsheets, so you can spot and fix the gaps.
+  See each year's portal counts of facilitators, programs and trainees beside
+  what the FileMaker archive shows for the same year, so you can spot and fix
+  the gaps.
 pro_tips:
   - The page doesn't pick a winner. Click a portal number to check the
     affiliations behind it.

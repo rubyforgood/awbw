@@ -1,8 +1,10 @@
-<%# A count linking to the affiliations behind it. Locals: count, filters (affiliations index params). %>
+<%# A count, linking to the affiliations behind it when filters are given. Locals: count, filters (affiliations index params, or nil). %>
 <% if count.nil? %>
   <span class="text-gray-400">—</span>
-<% else %>
+<% elsif filters %>
   <%= link_to number_with_delimiter(count), affiliations_path(filters),
         class: "text-primary font-medium hover:underline",
         title: "See the facilitator affiliations behind this number" %>
+<% else %>
+  <%= number_with_delimiter(count) %>
 <% end %>
