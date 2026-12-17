@@ -79,7 +79,7 @@ class StoriesController < ApplicationController
 
   def create
     @story = Story.new(story_params.except(:category_ids, :sector_ids))
-    @story.author ||= @story.story_idea&.author_person
+    @story.author ||= @story.story_idea&.author
     authorize! @story
 
     success = false

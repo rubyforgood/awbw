@@ -10,11 +10,10 @@ RSpec.describe StoryIdeaDecorator do
       expect(story_idea.decorate.authors).to eq([ author, co_author ])
     end
 
-    it "falls back to the submitter's person when no author is named" do
-      submitter = create(:user, :with_person)
-      story_idea = create(:story_idea, created_by: submitter, author: nil)
+    it "is empty when no author is named, even with a submitter" do
+      story_idea = create(:story_idea, created_by: create(:user, :with_person), author: nil)
 
-      expect(story_idea.decorate.authors).to eq([ submitter.person ])
+      expect(story_idea.decorate.authors).to be_empty
     end
   end
 end

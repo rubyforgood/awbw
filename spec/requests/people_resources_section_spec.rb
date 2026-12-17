@@ -22,12 +22,12 @@ RSpec.describe "Person profile resources section", type: :request do
     expect(response.body).to include("Authored Resource")
   end
 
-  it "includes unauthored resources the person's user created (legacy fallback)" do
+  it "excludes unauthored resources the person's user created" do
     create(:resource, :published, title: "Only Created Resource", created_by: owner_user, author: nil)
 
     get_resources_section
 
-    expect(response.body).to include("Only Created Resource")
+    expect(response.body).not_to include("Only Created Resource")
   end
 
   it "excludes resources the person's user created but credited to someone else" do

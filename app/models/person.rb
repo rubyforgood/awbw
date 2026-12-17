@@ -622,8 +622,7 @@ class Person < ApplicationRecord
   end
 
   # Workshop monthly reports are deprecated. Only surface the profile section and its
-  # visibility toggle for people who already have some (explicit author, or the
-  # legacy fallback to their user's creations) — newer users never see it.
+  # visibility toggle for people who already authored some — newer users never see it.
   def any_workshop_monthly_reports?
     WorkshopMonthlyReport.credited_to_person(self).exists?
   end

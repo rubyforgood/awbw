@@ -115,11 +115,11 @@ RSpec.describe "/story_ideas", type: :request do
         expect(response).to be_successful
       end
 
-      it "renders the organization and creator as links" do
+      it "renders the organization and author as links" do
         creator = create(:user)
         creator_person = create(:person, user: creator)
         org = create(:organization, name: "Community Arts Project")
-        story_idea = create(:story_idea, created_by: creator, organization: org)
+        story_idea = create(:story_idea, created_by: creator, author: creator_person, organization: org)
 
         get story_idea_url(story_idea)
 
@@ -145,14 +145,15 @@ RSpec.describe "/story_ideas", type: :request do
         expect(author_credit).to have_text("Alexis and Jordan Lee")
       end
 
-      it "credits the story to its submitter when no author is named" do
+      it "credits nobody under Author when no author is named, not the submitter" do
         submitter = create(:user, :with_person)
         story_idea = create(:story_idea, created_by: submitter, author: nil)
 
         get story_idea_url(story_idea)
 
-        authors = Capybara.string(response.body).find(:xpath, "//div[span[normalize-space()='Author:']]")
-        expect(authors).to have_link(submitter.person.full_name, href: person_path(submitter.person))
+        authors = Capybara.string(response.body).find(:xpath, "//div[span[normalize-space()='Authors:']]")
+        expect(authors).to have_text("—")
+        expect(authors).to have_no_link(href: person_path(submitter.person))
       end
 
       it "shows a workshop reference's own title, linked to the workshop" do
@@ -268,7 +269,7 @@ RSpec.describe "/story_ideas", type: :request do
         expect(comment.created_by).to eq(admin)
       end
 
-      it "logs a communication against the story idea's submitter" do
+      it "logs a communication with no recipient when no author is named" do
         expect {
           patch story_idea_url(story_idea),
                 params: { story_idea: { notifications_attributes: { "0" => { email_subject: "Called the submitter" } } } }
@@ -277,7 +278,7 @@ RSpec.describe "/story_ideas", type: :request do
         note = story_idea.notifications.last
         expect(note.noticeable).to eq(story_idea)
         expect(note.email_subject).to eq("Called the submitter")
-        expect(note.recipient_email).to eq(regular_user.email)
+        expect(note.recipient_email).to eq("n/a")
       end
 
       it "addresses a communication to the named author, not the staff member who entered it" do
@@ -552,7 +553,7 @@ RSpec.describe "/story_ideas", type: :request do
       it "renders the organization as plain text and the creator as a link" do
         person = create(:person, user: regular_user)
         org = create(:organization, name: "Community Arts Project")
-        story_idea = create(:story_idea, created_by: regular_user, organization: org)
+        story_idea = create(:story_idea, created_by: regular_user, author: person, organization: org)
 
         get story_idea_url(story_idea)
 

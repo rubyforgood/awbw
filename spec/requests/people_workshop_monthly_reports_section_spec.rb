@@ -11,14 +11,14 @@ RSpec.describe "Person profile workshop monthly reports section", type: :request
         headers: { "Turbo-Frame" => "person_workshop_monthly_reports_section" }
   end
 
-  it "lists an unauthored report the person's user created (legacy fallback)" do
+  it "excludes an unauthored report the person's user created" do
     sign_in owner_user
     report = create(:workshop_monthly_report, created_by: owner_user, author: nil)
 
     get_workshop_monthly_reports_section
 
     expect(response).to be_successful
-    expect(response.body).to include(workshop_monthly_report_path(report))
+    expect(response.body).not_to include(workshop_monthly_report_path(report))
   end
 
   it "lists a report the person explicitly authored" do
@@ -51,7 +51,7 @@ RSpec.describe "Person profile workshop monthly reports section", type: :request
   describe "section visibility on the full profile (deprecated functionality)" do
     it "shows the section heading when the person has workshop monthly reports" do
       sign_in owner_user
-      create(:workshop_monthly_report, created_by: owner_user)
+      create(:workshop_monthly_report, created_by: owner_user, author: person)
 
       get person_path(person)
 

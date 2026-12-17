@@ -16,7 +16,6 @@ module AuthorCreditable
   # Join aliases for the people a record credits, in display precedence order.
   CREDITED_AUTHOR_ALIAS = "credited_author".freeze
   CREDITED_CO_AUTHOR_ALIAS = "credited_co_author".freeze
-  CREATOR_PERSON_ALIAS = "creator_person".freeze
 
   # The generic credit AWBW puts on content with no named credit. Content AWBW produces
   # itself — news, workshops, resources — reads as "AWBW Staff"; everything else,
@@ -41,11 +40,6 @@ module AuthorCreditable
     # label with `credits_to_org`.
     class_attribute :unattributed_author_label, instance_writer: false, default: FACILITATOR_AUTHOR_LABEL
 
-    # Whether the submitting account's person is credited when no explicit author is
-    # on file. Off by default — on most models the creator entered the content rather
-    # than writing it. Turn it on with `credits_creator`.
-    class_attribute :creator_credited, instance_writer: false, default: false
-
     before_create :snapshot_author_credit_preference
     before_create :snapshot_co_author_credit_preference
     # Blank means "follow the profile"; nil keeps it off the divergence worklist.
@@ -61,29 +55,9 @@ module AuthorCreditable
       where(author_credit_preference: nil).or(where.not(author_credit_preference: ANONYMOUS))
     }
 
-    # Everything a person is credited for under author_person semantics: the
-    # explicit author, or — the legacy fallback, only when nobody else is the
-    # explicit author — anything their user account created. The read-side twin
-    # of #author_person, for profile listings.
-    #
-    # The created_by fallback only matters on the select models that carry legacy,
-    # author-less rows (workshop variations, workshop monthly reports, and older workshop
-    # logs from before we set author on create). On models where author is always
-    # populated, the fallback clause matches nothing and this is just authored_by.
-    scope :credited_to_person, ->(person) {
-      if person
-        where(author_id: person.id)
-          .or(where(author_id: nil, created_by_id: User.where(person_id: person.id).select(:id)))
-      else
-        none
-      end
-    }
-  end
-
-  # The linkable credited person, in precedence order: the explicit/legacy author
-  # person, otherwise the creating user's person. This is what views link to.
-  def author_person
-    primary_author_person || created_by&.person
+    # Everything a person is credited for, for profile listings. Unlike authored_by,
+    # a nil person matches nothing rather than everything.
+    scope :credited_to_person, ->(person) { person ? where(author_id: person.id) : none }
   end
 
   def primary_author_person
@@ -91,7 +65,7 @@ module AuthorCreditable
   end
 
   # The optional second credited person, on models that carry a co_author column
-  # (today only Story). Nil everywhere else, so every author-credit path below folds
+  # (today Story and StoryIdea). Nil everywhere else, so every author-credit path below folds
   # back to the single-author behavior.
   def second_author_person
     co_author if respond_to?(:co_author)
@@ -115,13 +89,7 @@ module AuthorCreditable
   # credit is suppressed (anonymous). Empty when the credit resolves to a generic
   # label, a legacy name, or nobody — callers then render author_credit as plain text.
   def credited_author_people
-    entries = credited_author_entries
-    if entries.any?
-      entries.reject { |person, preference| credit_anonymous?(person, preference) }.map(&:first)
-    else
-      creator = creator_credit_person
-      creator && !credit_anonymous?(creator) ? [ creator ] : []
-    end
+    credited_author_entries.reject { |person, preference| credit_anonymous?(person, preference) }.map(&:first)
   end
 
   # Whether this record hides the given person's credit — their own profile opts out,
@@ -130,16 +98,7 @@ module AuthorCreditable
     return false unless person
 
     entry = credited_author_entries.find { |candidate, _preference| candidate.id == person.id }
-    return credit_anonymous?(person, entry.last) if entry
-
-    credit_anonymous?(person) if creator_credit_person&.id == person.id
-  end
-
-  # The creator's person, on models where the submitter is the author
-  # (`credits_creator`). Rows that predate the author column carry no author_id, so
-  # the account that entered them is their only authorship signal.
-  def creator_credit_person
-    created_by&.person if creator_credited
+    entry ? credit_anonymous?(person, entry.last) : false
   end
 
   # Free-text author name with no linkable person. Overridden by Workshop, Resource.
@@ -161,17 +120,13 @@ module AuthorCreditable
     end
     # Anonymous suppresses a legacy name too; with no person behind it, nothing is left.
     return legacy_author_name_text if legacy_author_name_text.present? && author_credit_preference != ANONYMOUS
-    # Nobody named the author, so the submitter is it (see `credits_creator`).
-    creator = creator_credit_person
-    return credited_name_for(creator) if creator
     # No author at all, so it reads as the org's own content.
     missing_author_label
   end
 
-  # Only a credited person links, and only where they aren't hidden — the explicit
-  # author, or the submitter on a model that credits them.
+  # Only a credited person links, and only where they aren't hidden.
   def author_credit_person
-    person = primary_author_person || creator_credit_person
+    person = primary_author_person
     person && !credit_anonymous?(person) ? person : nil
   end
 
@@ -181,9 +136,7 @@ module AuthorCreditable
     person.anonymous_contributions? || preference == ANONYMOUS
   end
 
-  # Only an explicit author has a governing profile. A legacy name follows nobody's,
-  # and a creator credit reads the live profile with no snapshot taken against it,
-  # so neither has a governing person.
+  # Only an explicit author has a governing profile; a legacy name follows nobody's.
   def credit_governing_person
     primary_author_person
   end
@@ -245,14 +198,6 @@ module AuthorCreditable
       self.unattributed_author_label = ORG_AUTHOR_LABEL
     end
 
-    # Content whose submitter is its author — the idea forms and workshop logs. An
-    # author-less row (anything predating the author column) then credits, links,
-    # searches and sorts under the creating account's person, through that person's
-    # own credit preference.
-    def credits_creator
-      self.creator_credited = true
-    end
-
     # Fully-qualified legacy name columns, e.g. "resources.legacy_author_name".
     def legacy_author_name_columns
       []
@@ -264,7 +209,6 @@ module AuthorCreditable
       preloads = []
       preloads << { author: :professional_licenses } if explicit_author?
       preloads << { co_author: :professional_licenses } if second_author?
-      preloads << { created_by: { person: :professional_licenses } } if creator_credited
       preloads.any? ? includes(*preloads) : all
     end
 
@@ -281,8 +225,8 @@ module AuthorCreditable
       joins(credited_person_join_sql).where(clauses.join(" OR "), name: "%#{sanitized}%")
     end
 
-    # Orders by the credited author's name, matching `author_person` precedence:
-    # explicit author, then any legacy sources, then the creating user's person.
+    # Orders by the credited author's name, matching `author_credit` precedence:
+    # explicit author, then any legacy sources.
     def order_by_author(direction)
       return all if credited_person_aliases.empty? && legacy_author_name_columns.empty?
 
@@ -295,13 +239,11 @@ module AuthorCreditable
 
     private
 
-    # The people a credit can reach, in display precedence order: the explicit
-    # author, then the submitter where the model credits them.
+    # The people a credit can reach, in display precedence order.
     def credited_person_aliases
       aliases = []
       aliases << CREDITED_AUTHOR_ALIAS if explicit_author?
       aliases << CREDITED_CO_AUTHOR_ALIAS if second_author?
-      aliases << CREATOR_PERSON_ALIAS if creator_credited
       aliases
     end
 
@@ -314,10 +256,6 @@ module AuthorCreditable
       if second_author?
         joins << "LEFT OUTER JOIN people #{CREDITED_CO_AUTHOR_ALIAS} " \
                  "ON #{CREDITED_CO_AUTHOR_ALIAS}.id = #{table_name}.co_author_id"
-      end
-      if creator_credited
-        joins << "LEFT OUTER JOIN users creator_account ON creator_account.id = #{table_name}.created_by_id"
-        joins << "LEFT OUTER JOIN people #{CREATOR_PERSON_ALIAS} ON #{CREATOR_PERSON_ALIAS}.id = creator_account.person_id"
       end
       joins
     end
@@ -358,12 +296,10 @@ module AuthorCreditable
         "(#{preference} = '#{value}' AND (#{expressions.map { |e| name_like(e) }.join(' OR ')}))"
       end
 
-      # The creator only stands in for an author nobody named, matching what displays.
-      outranked = sql_alias == CREATOR_PERSON_ALIAS ? "#{no_person_author_sql} AND " : ""
       # Each author honors the preference recorded against it; the co-author has its own.
       preference_column = sql_alias == CREDITED_CO_AUTHOR_ALIAS ? "co_author_credit_preference" : "author_credit_preference"
 
-      "(#{outranked}#{sql_alias}.anonymous_contributions = FALSE AND " \
+      "(#{sql_alias}.anonymous_contributions = FALSE AND " \
         "#{not_anonymous_sql(preference_column)} AND (#{by_preference.join(' OR ')}))"
     end
 
