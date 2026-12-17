@@ -1,0 +1,22 @@
+<%# menu_id must differ between the card and table copies of the same form. %>
+<% item_class = "block whitespace-nowrap px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" %>
+<div data-controller="dropdown" class="relative inline-block text-left">
+  <button type="button"
+          data-action="dropdown#toggle"
+          data-dropdown-payload-param='[{"<%= menu_id %>":"hidden"}]'
+          class="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+          aria-label="Form actions">
+    <i class="fa-solid fa-ellipsis-vertical"></i>
+  </button>
+  <div id="<%= menu_id %>"
+       data-dropdown-target="content"
+       class="absolute right-0 z-10 mt-1 hidden min-w-[160px] rounded-md border border-gray-200 bg-white py-1 shadow-lg">
+    <%= link_to "Results", results_form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
+    <%= link_to "View", form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
+    <%= link_to "Edit", edit_form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
+    <% if allowed_to?(:copy?, form) %>
+      <%= link_to "Duplicate form", copy_form_path(form), class: item_class,
+                  data: { turbo_frame: "_top", turbo_method: :post, turbo_confirm: "Make a full duplicate of \"#{form.display_name}\"?" } %>
+    <% end %>
+  </div>
+</div>

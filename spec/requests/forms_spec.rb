@@ -65,6 +65,17 @@ RSpec.describe "Forms", type: :request do
         expect(hrefs).to all(include("name=scholar"))
       end
 
+      it "renders a small-screen card for each form, sorted by a strip that keeps the filters" do
+        form = create(:form, :standalone, name: "Card Form")
+        get forms_path(name: "card", role: "general"), headers: frame_headers
+        doc = Nokogiri::HTML(response.body)
+        card = doc.at_css(".lg\\:hidden #form_card_#{form.id}")
+        expect(card.text).to include("Card Form")
+        strip_hrefs = doc.css(".lg\\:hidden a[href*='sort=']").map { |link| link["href"] }
+        expect(strip_hrefs).to be_present
+        expect(strip_hrefs).to all(include("name=card", "role=general"))
+      end
+
       it "ignores an unknown role filter" do
         create(:form, :standalone, name: "Reinstatement Form", role: "reinstatement")
         get forms_path(role: "bogus"), headers: frame_headers
