@@ -34,14 +34,18 @@ RSpec.describe FacilitatorCountsReconciliation do
   it "compares training attendance, counting only FileMaker training events" do
     FmEvent.create!(fm_id: "E1", data: { "Title" => "Facilitator Training", "EventDate" => "04/12/2019" })
     FmEvent.create!(fm_id: "E2", data: { "Title" => "Gala", "EventDate" => "04/12/2019" })
+    FmEvent.create!(fm_id: "E3", data: { "Title" => "TAC193", "EventDate" => "2019-10-17 00:00:00" })
+    FmEvent.create!(fm_id: "E4", data: { "Title" => "TAC193 Interest", "Category" => "Training", "EventDate" => "2019-10-17 00:00:00" })
     FmParticipant.create!(fm_id: "PR1", data: { "EventID" => "E1", "ParticipantID" => "001", "Attended" => "1" })
     FmParticipant.create!(fm_id: "PR2", data: { "EventID" => "E1", "ParticipantID" => "002", "Attended" => "" })
     FmParticipant.create!(fm_id: "PR3", data: { "EventID" => "E2", "ParticipantID" => "003", "Attended" => "1" })
+    FmParticipant.create!(fm_id: "PR4", data: { "EventID" => "E3", "ParticipantID" => "004", "Attended" => "1" })
+    FmParticipant.create!(fm_id: "PR5", data: { "EventID" => "E4", "ParticipantID" => "005", "Attended" => "1" })
     training = create(:event, facilitator_training: true, start_date: Time.zone.local(2019, 6, 1, 9))
     create(:event_registration, event: training, status: "attended")
     create(:event_registration, event: training, status: "no_show")
 
-    expect(line(:trained, 2019)).to have_attributes(portal: 1, filemaker: 1, filters: { kind: "facilitator", trained_year: 2019 })
+    expect(line(:trained, 2019)).to have_attributes(portal: 1, filemaker: 2, filters: { kind: "facilitator", trained_year: 2019 })
   end
 
   it "covers every year from FileMaker's first through this one" do
