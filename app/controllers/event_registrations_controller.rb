@@ -230,6 +230,10 @@ class EventRegistrationsController < ApplicationController
     @return_to = params[:return_to]
     @events = transfer_destination_events
     @preselected_event_id = @event_registration.transferred_to_registration&.event_id || params[:destination_event_id].presence&.to_i
+    return if @preselected_event_id.nil? || @event_registration.transferred_to_registration
+
+    @existing_destination = EventRegistration.includes(:event)
+      .find_by(registrant_id: @event_registration.registrant_id, event_id: @preselected_event_id)
   end
 
   def process_transfer

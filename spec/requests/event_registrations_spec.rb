@@ -1462,6 +1462,18 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(response.body).not_to include(revert_transfer_event_registration_path(source))
         end
 
+        it "describes linking the registration they already have at the preselected training" do
+          source.update_columns(status: "incomplete_attendance")
+          later = create(:event, title: "Later Training")
+          create(:event_registration, registrant: source.registrant, event: later)
+
+          get transfer_event_registration_path(source, destination_event_id: later.id)
+
+          expect(response.body).to include("Transferring out of")
+          expect(response.body).to include("Linked to their existing registration — keeps its status and days")
+          expect(response.body).not_to include("Created fresh")
+        end
+
         it "shows a sent-back registration as sent back, not as a missing destination" do
           origin = create(:event_registration, registrant: source.registrant,
             event: create(:event, title: "First Event", published: true))
