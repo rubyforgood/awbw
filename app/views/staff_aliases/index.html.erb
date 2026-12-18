@@ -1,0 +1,53 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">
+    <div class="mb-6 flex items-start justify-between">
+      <div class="pr-6">
+        <h1 class="text-primary font-display text-2xl font-semibold">Staff aliases (<%= @staff_aliases.size %>)</h1>
+        <p class="mt-1 max-w-2xl text-sm text-gray-600">
+          The names FileMaker recorded as entering or changing a record, and the portal user each one means.
+          FileMaker imports use these to fill in who created and last updated what. Ignored names are shared logins that name no one.
+        </p>
+      </div>
+      <% if (app_organization_path = app_organization_affiliations_path(@app_organization)) %>
+        <%= link_to AffiliationsHelper::APP_ORGANIZATION_AFFILIATIONS_TITLE, app_organization_path, class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <% end %>
+    </div>
+
+    <div class="border-primary/10 overflow-x-auto rounded-2xl border bg-white">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">FileMaker name</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">User</th>
+            <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Person</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @staff_aliases.each do |staff_alias| %>
+            <% user = staff_alias.user %>
+            <tr id="<%= dom_id(staff_alias) %>">
+              <td class="px-4 py-2 text-sm font-semibold text-gray-900"><%= staff_alias.name %></td>
+              <td class="px-4 py-2 text-sm text-gray-700">
+                <% if user %>
+                  <%= link_to user.email, user_path(user), class: "hover:underline" %>
+                <% else %>
+                  <span class="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Ignored</span>
+                <% end %>
+              </td>
+              <td class="px-4 py-2 text-sm text-gray-700">
+                <% if user&.person %>
+                  <%= link_to user.person.full_name, person_path(user.person), class: "hover:underline" %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if @staff_aliases.empty? %>
+      <p class="py-6 text-center text-gray-500">No staff aliases recorded yet. They're loaded from a staff list kept outside the portal.</p>
+    <% end %>
+  </div>
+</div>

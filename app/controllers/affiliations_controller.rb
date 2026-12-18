@@ -24,7 +24,11 @@ class AffiliationsController < ApplicationController
 
   def index
     authorize!
-    return render :index unless turbo_frame_request?
+    unless turbo_frame_request?
+      app_organization = Setting.app_organization
+      @app_organization = app_organization if app_organization && params[:organization_id].to_s == app_organization.id.to_s
+      return render :index
+    end
 
     @sort = SORTS.key?(params[:sort]) ? params[:sort] : "organization"
     @sort_direction = params[:direction] == "desc" ? "desc" : "asc"

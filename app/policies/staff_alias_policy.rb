@@ -1,0 +1,2 @@
+class StaffAliasPolicy < ApplicationPolicy
+end

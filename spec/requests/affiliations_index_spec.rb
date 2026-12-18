@@ -37,6 +37,37 @@ RSpec.describe "Affiliations index", type: :request do
   context "as an admin" do
     before { sign_in admin }
 
+    describe "app organization view" do
+      let!(:app_org) { create(:organization, name: Setting.organization_name) }
+
+      it "titles the page Affiliations (AWBW-only) and links the staff aliases when scoped to the app organization" do
+        get affiliations_path(organization_id: app_org.id, status: "Active")
+
+        page = Capybara.string(response.body)
+        expect(page).to have_css("h1", text: "Affiliations (AWBW-only)")
+        expect(page).to have_link("Staff aliases", href: staff_aliases_path)
+        expect(page).to have_link(href: affiliations_path(organization_id: app_org.id))
+      end
+
+      it "tucks the address, registrations, and trained-at filters under More filters" do
+        get affiliations_path(organization_id: app_org.id)
+
+        page = Capybara.string(response.body)
+        drawer = page.find(:xpath, "//div[contains(@class, 'more-filters-toggle:checked]:block')]", visible: :all)
+        %w[address registrations trained_at].each { |param| expect(drawer).to have_field(param, visible: :all) }
+      end
+
+      it "keeps the Affiliations title and the full first filter row for any other organization" do
+        get affiliations_path(organization_id: alpha_org.id)
+
+        drawer = Capybara.string(response.body).find(:xpath, "//div[contains(@class, 'more-filters-toggle:checked]:block')]", visible: :all)
+        expect(drawer).not_to have_field("trained_at", visible: :all)
+
+        expect(Capybara.string(response.body)).to have_css("h1", text: "Affiliations")
+        expect(response.body).not_to include("Staff aliases")
+      end
+    end
+
     it "renders the page shell with the lazy results frame" do
       get affiliations_path
       expect(response).to be_successful
