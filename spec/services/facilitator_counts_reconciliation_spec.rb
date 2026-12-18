@@ -48,6 +48,21 @@ RSpec.describe FacilitatorCountsReconciliation do
     expect(line(:trained, 2019)).to have_attributes(portal: 1, filemaker: 2, filters: { kind: "facilitator", trained_year: 2019 })
   end
 
+  it "counts a FileMaker participant whose Status says attended" do
+    FmEvent.create!(fm_id: "E1", data: { "Title" => "TAC243", "EventDate" => "2024-11-07 00:00:00" })
+    FmParticipant.create!(fm_id: "PR1", data: { "EventID" => "E1", "ParticipantID" => "001", "Attended" => "", "Status" => "Registered Attended" })
+    FmParticipant.create!(fm_id: "PR2", data: { "EventID" => "E1", "ParticipantID" => "002", "Attended" => "", "Status" => "Registered" })
+
+    expect(line(:trained, 2024).filemaker).to eq(1)
+  end
+
+  it "leaves FileMaker's trained count blank for a year whose trainings recorded no attendance" do
+    FmEvent.create!(fm_id: "E1", data: { "Title" => "TAC221", "EventDate" => "2022-03-24 00:00:00" })
+    FmParticipant.create!(fm_id: "PR1", data: { "EventID" => "E1", "ParticipantID" => "001", "Attended" => "", "Status" => "" })
+
+    expect(line(:trained, 2022)).to have_attributes(filemaker: nil, difference: nil)
+  end
+
   it "covers every year from FileMaker's first through this one" do
     expect(reconciliation.years).to eq((2019..Date.current.year).to_a.reverse)
   end
