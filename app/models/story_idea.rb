@@ -2,8 +2,6 @@ class StoryIdea < ApplicationRecord
   include AuthorCreditable
   include CategoriesTaggable, SectorsTaggable
   include Communicable
-  # The submitter is the author when none is named.
-  credits_creator
 
   include SearchCop
   search_scope :search do
@@ -15,7 +13,7 @@ class StoryIdea < ApplicationRecord
     results = results.search(params[:query]) if params[:query].present?
     results = results.where(id: by_credited_person_name(params[:author_name]).select("story_ideas.id")) if params[:author_name].present?
     results = results.where(organization_id: params[:organization_id]) if params[:organization_id].present?
-    results = results.created_by_person(params[:created_by_person_id]) if params[:created_by_person_id].present?
+    results = results.credited_to_person(Person.find_by(id: params[:credited_person_id])) if params[:credited_person_id].present?
     results
   end
 
@@ -74,12 +72,7 @@ class StoryIdea < ApplicationRecord
     where("story_ideas.author_id = :id OR story_ideas.co_author_id = :id", id: person_id) if person_id.present?
   }
 
-  scope :credited_to_person, ->(person) {
-    return none if person.blank?
-    where(author_id: person.id)
-      .or(where(co_author_id: person.id))
-      .or(where(author_id: nil, created_by_id: User.where(person_id: person.id).select(:id)))
-  }
+  scope :credited_to_person, ->(person) { person ? authored_by(person.id) : none }
 
   # Nested attributes
   accepts_nested_attributes_for :story_idea_workshops, allow_destroy: true,
@@ -93,7 +86,7 @@ class StoryIdea < ApplicationRecord
   end
 
   def communications_email
-    created_by&.email
+    author&.preferred_email
   end
 
   def full_name

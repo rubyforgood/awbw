@@ -85,12 +85,9 @@ class PeopleController < ApplicationController
 
       case section
       when "workshops"
-        # Credit the person for workshops they authored, or — the legacy fallback —
-        # that their user account created (AuthorCreditable#author_person).
         @workshops = visible_authored_content(Workshop.credited_to_person(@person)).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/workshops", locals: { person: @person, workshops: @workshops }
       when "workshop_variations"
-        # Author, or the legacy fallback to their user's creations (author_person).
         @workshop_variations = visible_authored_content(WorkshopVariation.credited_to_person(@person)).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/workshop_variations", locals: { person: @person, workshop_variations: @workshop_variations }
       when "stories"
@@ -98,7 +95,6 @@ class PeopleController < ApplicationController
                      .order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/stories", locals: { person: @person, stories: @stories }
       when "resources"
-        # Author, or the legacy fallback to their user's creations (author_person).
         @resources = visible_authored_content(Resource.credited_to_person(@person)).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/resources", locals: { person: @person, resources: @resources }
       when "events"
@@ -110,7 +106,6 @@ class PeopleController < ApplicationController
         @event_registrations = registrations.paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/events", locals: { person: @person, event_registrations: @event_registrations }
       when "workshop_ideas"
-        # Author, or the legacy fallback to their user's creations (author_person).
         @workshop_ideas = WorkshopIdea.credited_to_person(@person).order(created_at: :desc).paginate(page: params[:page], per_page: per_page)
         render partial: "people/sections/workshop_ideas", locals: { person: @person, workshop_ideas: @workshop_ideas }
       when "story_ideas"

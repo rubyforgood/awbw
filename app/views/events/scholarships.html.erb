@@ -44,7 +44,7 @@
         <%= render "events/event_search_filter" %>
         <%= render "shared/filter_multiselect", param: :event_kinds, label: "Event type",
               options: Event::KIND_SHORT_LABELS.map { |kind, label| [ label, kind ] },
-              selected: scholarship_event_kinds, placeholder: "All events", hide_placeholder: true,
+              selected: scholarship_event_kinds, placeholder: "All events",
               wrapper_class: "w-full sm:w-80 lg:shrink-0" %>
         <%= render "events/funder_filter" %>
         <%= render "events/grant_filter" %>

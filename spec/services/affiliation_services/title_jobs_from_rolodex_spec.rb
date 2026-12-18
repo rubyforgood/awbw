@@ -54,6 +54,38 @@ RSpec.describe AffiliationServices::TitleJobsFromRolodex do
     )
   end
 
+  it "makes an open untitled job when a card with no title names an org they hold nothing at" do
+    card(Title: "")
+
+    expect(run.results[:created].size).to eq(1)
+    job = person.affiliations.sole
+    expect(job).to have_attributes(organization:, type: "job", title: nil, start_date: nil, end_date: nil, inactive: false)
+    expect(job.comments.sole.body).to eq(
+      "From their FileMaker Rolodex card 00006 at ORG00001, which gives no title: they work there in a role FileMaker didn't record. " \
+      "FileMaker doesn't record when they started."
+    )
+    expect(Ahoy::Event.find_by(name: "create.affiliation").properties).to include("run" => "fm-title-jobs-from-rolodex-test")
+  end
+
+  it "ends the untitled job on the day the card was last saved when the card marks them Inactive or Deceased" do
+    card(Title: "", Status: "Deceased")
+
+    run
+
+    expect(person.affiliations.sole).to have_attributes(title: nil, inactive: true, end_date: Date.new(2021, 6, 2))
+    expect(person.affiliations.sole.comments.sole.body).to end_with(
+      "The card marks them Deceased, so it ends 2021-06-02, the day FileMaker last saved the card."
+    )
+  end
+
+  it "leaves a card with no title alone when they already hold an affiliation at its org" do
+    create(:affiliation, :facilitator, person:, organization:)
+    card(Title: "")
+
+    expect(run.results[:already_affiliated].size).to eq(1)
+    expect(person.affiliations.count).to eq(1)
+  end
+
   it "lists a new job made where everything else they hold has ended" do
     create(:affiliation, :facilitator, person:, organization:, start_date: Date.new(2015, 1, 1), end_date: Date.new(2016, 1, 1))
     card

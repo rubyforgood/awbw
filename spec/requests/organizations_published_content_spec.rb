@@ -125,8 +125,7 @@ RSpec.describe "Organization profile published content", type: :request do
       get organization_path(organization)
 
       expect(response.body).to include("Authored Workshop")
-      expect(response.body).to include("Legacy Workshop")
-      expect(response.body).not_to include("Outside Workshop")
+      expect(response.body).not_to include("Legacy Workshop", "Outside Workshop")
     end
 
     it "credits only active facilitators, not every affiliation the org ever had" do

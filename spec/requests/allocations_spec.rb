@@ -17,6 +17,13 @@ RSpec.describe "Allocations", type: :request do
       expect(response.body).to include("action=\"/allocations?expand=#{submission.id}&amp;return_to=bulk_payments\"")
       expect(response.body).to match(%r{/payments/#{payment.id}\?expand=#{submission.id}&amp;return_to=bulk_payments})
     end
+
+    it "offers CE registrations in the allocatable picker" do
+      get new_allocation_path(source_sgid: payment.to_sgid.to_s)
+
+      expect(response.body).to include("CE registration")
+      expect(response.body).to include("data-remote-select-model-value=\"continuing_education_registration\"")
+    end
   end
 
   describe "GET /allocations scoped to a membership invoice" do
@@ -56,6 +63,25 @@ RSpec.describe "Allocations", type: :request do
 
       expect(response).to have_http_status(:success)
       expect(response.body).to include("All allocations")
+    end
+
+    it "offers CE registrations in the allocated-to filter" do
+      get allocations_path
+
+      expect(response.body).to include("value=\"ContinuingEducationRegistration\"")
+      expect(response.body).to include("data-remote-select-model-value=\"continuing_education_registration\"")
+    end
+
+    it "filters allocations by CE registration" do
+      ce = create(:continuing_education_registration, cost_cents: 5_000)
+      create(:allocation, source: create(:payment, amount_cents: 2_500), allocatable: ce, amount: 2_500)
+      create(:allocation, source: create(:payment, amount_cents: 2_500), allocatable: reg, amount: 2_500)
+
+      get allocations_path(allocatable_type: "ContinuingEducationRegistration", allocatable_id: ce.id),
+          headers: { "Turbo-Frame" => "allocations_results" }
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("1 allocation")
     end
 
     it "renders the focused view scoped to a single registration" do
@@ -193,6 +219,29 @@ RSpec.describe "Allocations", type: :request do
 
         expect(response).to redirect_to(discount_path(discount))
         expect(Allocation.last.source).to eq(discount)
+      end
+    end
+
+    context "with a ContinuingEducationRegistration allocatable" do
+      let(:scholarship) { create(:scholarship) }
+      let(:ce) { create(:continuing_education_registration, cost_cents: 5_000) }
+
+      it "creates an allocation and redirects to scholarship" do
+        expect {
+          post allocations_path, params: {
+            allocation: {
+              source_type: "Scholarship",
+              source_id: scholarship.id,
+              allocatable_type: "ContinuingEducationRegistration",
+              allocatable_id: ce.id,
+              amount_dollars: "10.00"
+            }
+          }
+        }.to change(Allocation, :count).by(1)
+
+        expect(response).to redirect_to(scholarship_path(scholarship))
+        expect(Allocation.last.allocatable).to eq(ce)
+        expect(Allocation.last.amount).to eq(1000)
       end
     end
 

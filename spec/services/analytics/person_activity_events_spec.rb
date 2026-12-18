@@ -44,6 +44,19 @@ RSpec.describe Analytics::PersonActivityEvents do
       expect(described_class.new(person).relation).to include(target)
     end
 
+    it "includes events about ideas and logs staff entered with the person named as author" do
+      staff = create(:user)
+      records = [
+        create(:story_idea, created_by: staff, author: person),
+        create(:workshop_idea, created_by: staff, author: person),
+        create(:workshop_variation_idea, created_by: staff, author: person),
+        create(:workshop_log, created_by: staff, author: person)
+      ]
+      targets = records.map { |record| event(resource_type: record.class.name, resource_id: record.id) }
+
+      expect(described_class.new(person).relation).to include(*targets)
+    end
+
     it "includes payment events recorded under the STI subclass the tracker writes" do
       payment = create(:payment, person: person, type: "CashPayment")
       target = event(resource_type: "CashPayment", resource_id: payment.id, name: "create.payment")

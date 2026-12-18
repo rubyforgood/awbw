@@ -58,7 +58,7 @@ RSpec.describe "/workshop_logs", type: :request do
     it "links the organization when the viewer can see it and the creator as a link (non-admin, non-production)" do
       person = create(:person, user: user)
       create(:affiliation, :facilitator, person: person, organization: organization)
-      workshop_log = create(:workshop_log, created_by: user, organization: organization,
+      workshop_log = create(:workshop_log, created_by: user, author: person, organization: organization,
                             workshop: workshop, windows_type: windows_type, workshop_held_on: 1.day.ago)
 
       get workshop_log_path(workshop_log)
@@ -72,7 +72,7 @@ RSpec.describe "/workshop_logs", type: :request do
       allow(Rails.env).to receive(:production?).and_return(true)
       person = create(:person, user: user)
       create(:affiliation, person: person, organization: organization)
-      workshop_log = create(:workshop_log, created_by: user, organization: organization,
+      workshop_log = create(:workshop_log, created_by: user, author: person, organization: organization,
                             workshop: workshop, windows_type: windows_type, workshop_held_on: 1.day.ago)
 
       get workshop_log_path(workshop_log)
@@ -130,7 +130,7 @@ RSpec.describe "/workshop_logs", type: :request do
       it "renders the organization as a link and the author credit as an edit-person link" do
         person = create(:person, user: user)
         create(:affiliation, person: person, organization: organization)
-        workshop_log = create(:workshop_log, created_by: user, organization: organization,
+        workshop_log = create(:workshop_log, created_by: user, author: person, organization: organization,
                               workshop: workshop, windows_type: windows_type, workshop_held_on: 1.day.ago)
 
         get workshop_log_path(workshop_log)

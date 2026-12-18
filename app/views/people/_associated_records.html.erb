@@ -18,7 +18,7 @@
     <li class="mb-2 break-inside-avoid"><%= index_button Payment.where(person_id: person.id), params: { person_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.scholarships, params: { recipient_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.topic_subscriptions, params: { person_id: person.id }, label: "Topic subscriptions" %></li>
-    <li class="mb-2 break-inside-avoid"><%= index_button(person.user&.workshop_logs || WorkshopLog.none, path: workshop_logs_person_path(person)) %></li>
+    <li class="mb-2 break-inside-avoid"><%= index_button(WorkshopLog.credited_to_person(person), path: workshop_logs_person_path(person)) %></li>
     <% if person.user %>
       <li class="mb-2 break-inside-avoid">
         <%= link_to user_path(person.user),
@@ -52,19 +52,14 @@
       community news / resources · stories / story ideas · workshops / workshop
       ideas · workshop variations / workshop variation ideas. %>
   <ul class="columns-1 gap-x-6 sm:columns-2 md:columns-4">
-    <%# Ideas carry no author_id of their own — the credited person is the
-        creating user's person, so they match through `created_by_person`. Keyed
-        on the person rather than person.user&.id: a person with no user account
-        authored nothing, and a nil user id would drop out of the path helper and
-        land the card on everyone's ideas. %>
     <li class="mb-2 break-inside-avoid"><%= index_button person.community_news_as_author, params: { author_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.resources_as_author, params: { author_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.video_recordings_as_author, params: { author_id: person.id, video_type: "all" } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.stories_as_author, params: { author_id: person.id } %></li>
-    <li class="mb-2 break-inside-avoid"><%= index_button StoryIdea.created_by_person(person.id), params: { created_by_person_id: person.id } %></li>
+    <li class="mb-2 break-inside-avoid"><%= index_button StoryIdea.credited_to_person(person), params: { credited_person_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.workshops_as_author, params: { author_id: person.id } %></li>
-    <li class="mb-2 break-inside-avoid"><%= index_button WorkshopIdea.created_by_person(person.id), params: { created_by_person_id: person.id } %></li>
+    <li class="mb-2 break-inside-avoid"><%= index_button WorkshopIdea.credited_to_person(person), params: { credited_person_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.workshop_variations_as_author, params: { author_id: person.id } %></li>
-    <li class="mb-2 break-inside-avoid"><%= index_button WorkshopVariationIdea.created_by_person(person.id), params: { created_by_person_id: person.id } %></li>
+    <li class="mb-2 break-inside-avoid"><%= index_button WorkshopVariationIdea.credited_to_person(person), params: { credited_person_id: person.id } %></li>
   </ul>
 </div>

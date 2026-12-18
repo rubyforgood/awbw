@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe WorkshopLog do
-  it_behaves_like "author_creditable", factory: :workshop_log, org_credited: false, credits_creator: true
+  it_behaves_like "author_creditable", factory: :workshop_log, org_credited: false
 
   describe "associations" do
     it { should belong_to(:created_by).optional }
@@ -159,14 +159,13 @@ RSpec.describe WorkshopLog do
         expect(results).not_to include(other_log)
       end
 
-      it "filters by author_name matching the logger when no author is named" do
+      it "does not match the logger by author_name when no author is named" do
         logger = create(:person, first_name: "Bartholomew", last_name: "Snazzlepants")
         log = create(:workshop_log, author: nil, created_by: create(:user, person: logger))
         other_log = create(:workshop_log)
 
         results = WorkshopLog.search(author_name: "Bartholomew")
-        expect(results).to include(log)
-        expect(results).not_to include(other_log)
+        expect(results).not_to include(log, other_log)
       end
 
       it "returns all when no filters" do

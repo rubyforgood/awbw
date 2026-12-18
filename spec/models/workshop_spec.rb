@@ -124,27 +124,6 @@ RSpec.describe Workshop do
 
   it_behaves_like "author_creditable", factory: :workshop, org_credited: true
 
-  describe "#author_person" do
-    let(:creator) { create(:user, :with_person) }
-    let(:facilitator) { create(:person) }
-
-    it "returns the explicitly chosen author when present" do
-      workshop = create(:workshop, created_by: creator, author: facilitator)
-      expect(workshop.author_person).to eq(facilitator)
-    end
-
-    it "falls back to the creating user's person when no author is set" do
-      workshop = create(:workshop, created_by: creator, author: nil)
-      expect(workshop.author_person).to eq(creator.person)
-    end
-
-    it "credits the author over the creator via author_credit" do
-      workshop = create(:workshop, created_by: creator, author: facilitator,
-                                   author_credit_preference: "full_name")
-      expect(workshop.author_credit).to eq(facilitator.full_name)
-    end
-  end
-
   describe "#author_credit with no author named" do
     let(:creator) { create(:user, :with_person) }
 

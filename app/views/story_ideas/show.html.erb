@@ -31,11 +31,15 @@
     <div class="border-primary/10 rounded-2xl border bg-gray-50 p-4 text-sm text-gray-600">
       <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
         <div>
-          <span class="font-semibold text-gray-700">Story by:</span>
-          <% if @story_idea.created_by %>
-            <%= user_button(@story_idea.created_by, data: { turbo_frame: "_top" }) %>
-          <% else %>
-            <%= person_name(@story_idea.created_by) || "—" %>
+          <% authors = @story_idea.decorate.authors %>
+          <span class="font-semibold text-gray-700"><%= "Author".pluralize(authors.size) %>:</span>
+          <%= "—" if authors.empty? %>
+          <% authors.each do |person| %>
+            <% if allowed_to?(:show?, person) %>
+              <%= person_profile_button(person, compact: true, width_class: "inline-flex w-fit", data: { turbo_frame: "_top" }) %>
+            <% else %>
+              <%= person_name(person) %>
+            <% end %>
           <% end %>
         </div>
         <div>

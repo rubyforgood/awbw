@@ -9,7 +9,7 @@ class WorkshopIdeasController < ApplicationController
     per_page = params[:number_of_items_per_page].presence || 25
     base_scope = authorized_scope(WorkshopIdea.with_author_credit.includes(:workshops, :organization, :windows_type))
     filtered = base_scope.search(params.slice(:title, :author_name))
-    filtered = filtered.created_by_person(params[:created_by_person_id]) if params[:created_by_person_id].present?
+    filtered = filtered.credited_to_person(Person.find_by(id: params[:credited_person_id])) if params[:credited_person_id].present?
     # Ideas carry an organization directly or credit through the org's active facilitators.
     if params[:organization_id].present?
       organization = Organization.find_by(id: params[:organization_id])

@@ -328,7 +328,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
     t.text "description"
-    t.integer "legacy_id"
     t.string "name"
     t.integer "position", null: false
     t.boolean "published", default: false
@@ -350,7 +349,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
     t.boolean "is_primary", default: false, null: false
-    t.integer "legacy_id"
     t.datetime "updated_at", precision: nil, null: false
     t.integer "updated_by_id"
     t.index ["categorizable_type", "categorizable_id"], name: "idx_on_categorizable_type_categorizable_id_ccce65d80c"
@@ -364,7 +362,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
     t.string "display_text"
-    t.string "legacy_id"
     t.string "name"
     t.boolean "profile_specific", default: false, null: false
     t.boolean "published", default: false
@@ -1500,8 +1497,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.text "filemaker_code"
     t.boolean "high_profile", default: false, null: false
     t.string "internal_id"
-    t.boolean "legacy", default: false
-    t.integer "legacy_id"
     t.integer "location_id"
     t.text "mission_vision_values"
     t.string "name"
@@ -1765,7 +1760,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
 
   create_table "permissions", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
-    t.integer "legacy_id"
     t.string "security_cat"
     t.datetime "updated_at", precision: nil, null: false
   end
@@ -1828,7 +1822,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
   create_table "quotable_item_quotes", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
-    t.integer "legacy_id"
     t.integer "quotable_id"
     t.string "quotable_type"
     t.integer "quote_id"
@@ -1848,8 +1841,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.integer "created_by_id"
     t.string "gender", limit: 1
     t.boolean "inactive", default: true
-    t.boolean "legacy", default: false
-    t.integer "legacy_id"
     t.text "original_body", size: :long
     t.boolean "published", default: false, null: false
     t.string "speaker_name"
@@ -1973,9 +1964,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.boolean "hidden_from_search", default: false, null: false
     t.boolean "inactive", default: true
     t.string "kind"
-    t.boolean "legacy"
     t.string "legacy_author_name"
-    t.integer "legacy_id"
     t.boolean "male", default: false
     t.integer "organization_id"
     t.integer "position"
@@ -2393,8 +2382,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.string "last_name", default: ""
     t.datetime "last_sign_in_at", precision: nil
     t.string "last_sign_in_ip"
-    t.boolean "legacy", default: false
-    t.integer "legacy_id"
     t.datetime "locked_at"
     t.text "notes", size: :long
     t.bigint "person_id"
@@ -2470,7 +2457,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
   create_table "windows_types", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
-    t.integer "legacy_id"
     t.string "name"
     t.string "short_name"
     t.datetime "updated_at", precision: nil, null: false
@@ -2650,7 +2636,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
     t.boolean "inactive", default: true
-    t.boolean "legacy", default: false
     t.string "name"
     t.integer "organization_id"
     t.integer "position"
@@ -2673,8 +2658,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
   end
 
   create_table "workshops", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.text "age_range", size: :long
-    t.text "age_range_spanish", size: :long
     t.string "author_credit_preference"
     t.bigint "author_id"
     t.string "author_location"
@@ -2704,7 +2687,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
     t.text "introduction_spanish", size: :long
     t.integer "led_count", default: 0
     t.boolean "legacy", default: false
-    t.integer "legacy_id"
     t.text "materials", size: :long
     t.text "materials_spanish", size: :long
     t.string "misc1"

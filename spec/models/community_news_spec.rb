@@ -31,21 +31,6 @@ RSpec.describe CommunityNews, type: :model do
     end
   end
 
-  describe "#author_person" do
-    let(:creator) { create(:user, :with_person) }
-    let(:person) { create(:person) }
-
-    it "returns the explicit person author when present" do
-      news = create(:community_news, created_by: creator, author: person)
-      expect(news.author_person).to eq(person)
-    end
-
-    it "falls back to the creating user's person when no explicit author is set" do
-      news = create(:community_news, created_by: creator, author: nil)
-      expect(news.author_person).to eq(creator.person)
-    end
-  end
-
   describe "#missing_author_label" do
     it "credits unattributed community news to AWBW Staff" do
       news = create(:community_news, author: nil,

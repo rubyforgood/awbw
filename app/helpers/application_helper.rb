@@ -702,19 +702,25 @@ module ApplicationHelper
       options << [ "Funder-only", :funder_only, true ] if cols.include?("funder_only")
       options << [ "Hidden from search", :hidden_from_search, true ] if cols.include?("hidden_from_search")
       options << [ "Featured", :featured, false ]             if cols.include?("featured")
-      options << [ "Publicly Visible", :publicly_visible, false ] if cols.include?("publicly_visible")
-      options << [ "Publicly Featured", :publicly_featured, false ] if cols.include?("publicly_featured")
+      options << [ "Publicly visible", :publicly_visible, false ] if cols.include?("publicly_visible")
+      options << [ "Publicly featured", :publicly_featured, false ] if cols.include?("publicly_featured")
     elsif authenticated
-      options << [ "Not Featured", :not_featured, false ]     if cols.include?("featured")
+      options << [ "Not featured", :not_featured, false ]     if cols.include?("featured")
       options << [ "Featured", :featured, false ]             if cols.include?("featured")
-      options << [ "Publicly Visible", :publicly_visible, false ] if cols.include?("publicly_visible")
-      options << [ "Publicly Featured", :publicly_featured, false ] if cols.include?("publicly_featured")
+      options << [ "Publicly visible", :publicly_visible, false ] if cols.include?("publicly_visible")
+      options << [ "Publicly featured", :publicly_featured, false ] if cols.include?("publicly_featured")
     else
-      options << [ "Not Publicly Featured", :not_publicly_featured, false ] if cols.include?("publicly_featured")
-      options << [ "Publicly Featured", :publicly_featured, false ]         if cols.include?("publicly_featured")
+      options << [ "Not publicly featured", :not_publicly_featured, false ] if cols.include?("publicly_featured")
+      options << [ "Publicly featured", :publicly_featured, false ]         if cols.include?("publicly_featured")
     end
 
     options
+  end
+
+  def applied_visibility_filter_labels(model_class, admin:, authenticated:)
+    visibility_filter_options(model_class, admin: admin, authenticated: authenticated)
+      .select { |_label, param_name, _admin_only| ActiveModel::Type::Boolean.new.cast(params[param_name].presence) }
+      .map(&:first)
   end
 
   # Fundamental US time zones only (for user preference dropdown).
