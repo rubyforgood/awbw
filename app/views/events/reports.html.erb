@@ -57,5 +57,16 @@
                  footnote: "Organizations, judged by their FAs (facilitator affiliations) as of each training's start date.",
                  details_path: program_statuses_events_path(hub_to_report_params.merge(attendance_status: params[:attendance_status].presence).compact) %>
     </div>
+
+    <% if @filter_event.nil? && allowed_to?(:counts?, Affiliation) %>
+      <%= link_to facilitator_counts_path(return_to: "event_reports"),
+            class: "mt-6 flex items-center justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:bg-gray-50" do %>
+        <div>
+          <h3 class="text-base font-semibold text-gray-900">Facilitator and program counts</h3>
+          <p class="mt-1 text-sm text-gray-600">Active, new and trained facilitators and programs for every year, beside FileMaker's.</p>
+        </div>
+        <span class="text-xs font-medium <%= DomainTheme.text_class_for(:events, intensity: 700) %>">Open →</span>
+      <% end %>
+    <% end %>
   </div>
 </div>
