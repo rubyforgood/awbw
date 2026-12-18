@@ -13,7 +13,7 @@
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-primary font-display text-2xl font-bold"><%= user.email %></h1>
-        <%= user.header_badges %>
+        <%= render "users/header_badges", user: user %>
       </div>
       <% if user.person %>
         <p class="mt-1 text-sm text-gray-500">
@@ -21,7 +21,7 @@
                       person_path(user.person),
                       class: "text-indigo-600 hover:underline" %>
         </p>
-        <%= render "people/pending_primary_email", person: user.person %>
+        <%= render "people/pending_email_change_badge", person: user.person, pending_email: local_assigns[:pending_email] %>
         <p class="mt-0.5 text-xs text-gray-500"><%= user.last_login_summary %></p>
         <% if user.person.decorate.record_email_differs_from_login? %>
           <% differs_label = capture do %>Person email differs: <strong><%= user.person.email.presence || "none" %></strong><% end %>
@@ -41,10 +41,7 @@
 
   </div>
 
-  <div class="mt-5 border-t border-gray-100 pt-4">
-    <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Account progress</h4>
-    <%= render "users/account_milestones", account: user %>
-  </div>
+  <%= render "users/account_progress", user: user %>
 
   <div class="mt-5 border-t border-gray-100 pt-4">
     <%= render "users/roles/panel", user: user %>

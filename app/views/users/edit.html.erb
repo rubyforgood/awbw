@@ -59,7 +59,7 @@
                               person_path(@user.person),
                               class: "text-indigo-600 hover:underline" %>
                 </p>
-                <%= render "people/pending_primary_email", person: @user.person %>
+                <%= render "people/pending_email_change_badge", person: @user.person, pending_email: @pending_primary_email %>
               <% end %>
             </div>
             <div class="flex shrink-0 flex-col items-end gap-2">

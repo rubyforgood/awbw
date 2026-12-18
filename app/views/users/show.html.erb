@@ -41,7 +41,7 @@
       </div>
 
       <!-- Identity header -->
-      <%= render "users/identity_header", user: @user %>
+      <%= render "users/identity_header", user: @user, pending_email: @pending_primary_email %>
 
       <!-- Account activity -->
       <%= turbo_frame_tag "account_activity_section",

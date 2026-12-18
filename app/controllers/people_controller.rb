@@ -67,7 +67,10 @@ class PeopleController < ApplicationController
     @person = Person.includes(:avatar_attachment, :contact_methods, :user,
                               categorizable_items: { category: :category_type }).find(params[:id]).decorate
     track_view(@person)
-    @pending_change_requests = own_pending_change_requests unless turbo_frame_request?
+    unless turbo_frame_request?
+      @pending_change_requests = own_pending_change_requests
+      @pending_primary_email = @person.profile_change_requests.pending.where(field: "primary_email").pick(:requested_value)
+    end
 
     set_checkout_flash
     set_membership
@@ -838,6 +841,11 @@ class PeopleController < ApplicationController
 
     @staff_tags_collection = StaffTag.published.ordered.pluck(:name, :id)
     @current_staff_tag_ids = @person.staff_tag_ids
+    @pending_email_requests = if @person.persisted?
+      @person.profile_change_requests.pending.where(field: ProfileChangeRequest::EMAIL_FIELDS).index_by(&:field)
+    else
+      {}
+    end
   end
 
   def find_duplicate_people(first_name, last_name, email, legal_first_name: nil, email_2: nil)

@@ -1,4 +1,0 @@
-<% pending = person.profile_change_requests.pending.find_by(field: "primary_email") %>
-<% if pending %>
-  <p class="<%= local_assigns.fetch(:classes, "mt-1 text-xs text-amber-700") %>">Pending: <%= pending.requested_value %></p>
-<% end %>

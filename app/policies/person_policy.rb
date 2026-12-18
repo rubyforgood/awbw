@@ -60,6 +60,10 @@ class PersonPolicy < ApplicationPolicy
     admin? || owner?
   end
 
+  def show_email_change?
+    admin? || owner?
+  end
+
   # Admins see the full name; everyone else sees the person's display-name preference.
   def full_name?
     admin?

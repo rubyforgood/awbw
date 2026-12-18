@@ -1,7 +1,6 @@
-<%# locals: (f:) %>
+<%# locals: (f:, pending_requests:) %>
 <% person = f.object %>
 <p class="mb-3 text-sm text-gray-600">AWBW staff change your email addresses and their types for you.</p>
-<% pending_requests = person.profile_change_requests.pending.where(field: ProfileChangeRequest::EMAIL_FIELDS).index_by(&:field) %>
 <% emails = [
      { field: "primary_email", label: "Primary email", hint: "(your login email)", address: person.email_on_file, type: person.email_type },
      { field: "secondary_email", label: "Secondary email", address: person.email_2, type: person.email_2_type }
@@ -21,7 +20,9 @@
       <% else %>
         <p class="text-gray-500 italic">None yet</p>
       <% end %>
-      <% if pending %>
+      <% if pending && email[:field] == "primary_email" %>
+        <%= render "people/pending_email_change_badge", person: person, pending_email: pending.requested_value %>
+      <% elsif pending %>
         <p class="mt-1 text-xs text-amber-700">Pending: <%= pending.requested_value %></p>
       <% end %>
       <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -31,6 +32,7 @@
           <%= pending ? "See your request" : (email[:address].present? ? "Request a change" : "Add a #{email[:label].downcase}") %>
           <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
         <% end %>
+        <%= render "people/pending_request_icon", request: pending if pending %>
       </div>
     </div>
   <% end %>

@@ -54,7 +54,7 @@
             <div class="mb-4">
               <label class="mb-1 block text-md font-medium text-gray-700">Primary email</label>
               <span class="font-medium text-gray-900" data-primary-email><%= f.object.email.presence || "none" %></span>
-              <%= render "people/pending_primary_email", person: f.object %>
+              <%= render "people/pending_email_change_badge", person: f.object, pending_email: @pending_email_requests["primary_email"]&.requested_value %>
               <p class="mt-1 text-sm text-gray-500">
                 Edit on <%= link_to "user account", user_path(f.object.user), class: "underline" %>
               </p>
@@ -76,7 +76,7 @@
             </div>
           <% else %>
             <%= f.input :email, label: "Primary email", input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
-            <%= render "people/pending_primary_email", person: f.object %>
+            <%= render "people/pending_email_change_badge", person: f.object, pending_email: @pending_email_requests["primary_email"]&.requested_value %>
           <% end %>
 
           <%= f.input :email_type,
@@ -94,7 +94,7 @@
                       include_blank: true %>
         </div>
       <% else %>
-        <%= render "people/owner_emails", f: f %>
+        <%= render "people/owner_emails", f: f, pending_requests: @pending_email_requests %>
       <% end %>
     </div>
 

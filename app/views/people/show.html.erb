@@ -128,9 +128,7 @@
             <%= email_chips %>
           </div>
         <% end %>
-        <% if own_profile || allowed_to?(:manage?, Person) %>
-          <%= render "people/pending_primary_email", person: @person %>
-        <% end %>
+        <%= render "people/pending_email_change_badge", person: @person, pending_email: @pending_primary_email %>
         <!-- Phone + social -->
         <div class="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm md:justify-start">
           <% if @person.profile_phone.present? %>
