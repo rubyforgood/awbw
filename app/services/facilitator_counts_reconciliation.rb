@@ -5,6 +5,8 @@
 # like for like, while "active" counts can only be set beside who logged a workshop.
 class FacilitatorCountsReconciliation
   ATTENDED_VALUES = %w[ 1 yes ].freeze
+  # From late 2024, FileMaker often records attendance only in Status ("Registered Attended").
+  ATTENDED_STATUS = /\battended\b/i
   # A training is a dated event in the Training category, or titled with its TAC code; the
   # interest, scholarship, CE and check-in lists that share a TAC title are not.
   TRAINING_TITLE = /\ATAC\d{3}\b/
@@ -79,9 +81,13 @@ class FacilitatorCountsReconciliation
       participants = FmParticipant.where("fm_participants.data->>'$.EventID' IN (?)", events.keys.presence || [ "" ]).pluck(:data)
       participants.filter_map do |data|
         date = events[data["EventID"]]
-        [ date, data ] if date && ATTENDED_VALUES.include?(data["Attended"].to_s.strip.downcase)
+        [ date, data ] if date && attended?(data)
       end
     end
+  end
+
+  def attended?(data)
+    ATTENDED_VALUES.include?(data["Attended"].to_s.strip.downcase) || data["Status"].to_s.match?(ATTENDED_STATUS)
   end
 
   def training?(data)
