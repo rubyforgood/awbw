@@ -32,7 +32,7 @@ RSpec.describe FacilitatorCountsReconciliation do
   end
 
   it "compares training attendance, counting only FileMaker training events" do
-    FmEvent.create!(fm_id: "E1", data: { "Title" => "Facilitator Training", "EventDate" => "04/12/2019" })
+    FmEvent.create!(fm_id: "E1", data: { "Title" => "Facilitator Training", "Category" => "Training", "EventDate" => "04/12/2019" })
     FmEvent.create!(fm_id: "E2", data: { "Title" => "Gala", "EventDate" => "04/12/2019" })
     FmEvent.create!(fm_id: "E3", data: { "Title" => "TAC193", "EventDate" => "2019-10-17 00:00:00" })
     FmEvent.create!(fm_id: "E4", data: { "Title" => "TAC193 Interest", "Category" => "Training", "EventDate" => "2019-10-17 00:00:00" })
