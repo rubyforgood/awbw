@@ -21,14 +21,14 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(response.body).to include(ERB::Util.html_escape(affiliations_path(kind: "facilitator", active_year: 2021)))
     end
 
-    it "lets staff switch the LA County, US states and countries columns off" do
+    it "hides the LA County, US states and countries columns until staff switch them on" do
       get facilitator_counts_path
       page = Capybara.string(response.body)
       expect(page).to have_css("[data-column-toggle-group-value='la_county']")
-      expect(page).to have_css("td[data-column-toggle-col='la_county']", count: 2 * FacilitatorCounts.new.rows.size)
+      expect(page).to have_css("td.hidden[data-column-toggle-col='la_county']", count: 2 * FacilitatorCounts.new.rows.size)
       expect(page).to have_css("[data-column-toggle-group-value='us_states']")
-      expect(page).to have_css("td[data-column-toggle-col='us_states']", count: FacilitatorCounts.new.rows.size)
-      expect(page).to have_css("td[data-column-toggle-col='countries']", count: FacilitatorCounts.new.rows.size)
+      expect(page).to have_css("td.hidden[data-column-toggle-col='us_states']", count: FacilitatorCounts.new.rows.size)
+      expect(page).to have_css("td.hidden[data-column-toggle-col='countries']", count: FacilitatorCounts.new.rows.size)
     end
 
     it "shows FileMaker's counts under the portal's behind a switch" do
