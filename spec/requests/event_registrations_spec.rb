@@ -676,6 +676,27 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(link["data-turbo-stream"]).to eq("true")
       end
 
+      it "offers to transfer a partial attendance at another training here so they count once" do
+        march = create(:event_registration, registrant: existing_registration.registrant,
+          event: create(:event, title: "March Training"), status: "incomplete_attendance")
+
+        get edit_event_registration_path(existing_registration)
+
+        link = Nokogiri::HTML(response.body)
+          .at_css("a[href='#{transfer_event_registration_path(march, destination_event_id: existing_registration.event_id)}']")
+        expect(link).to be_present
+        expect(response.body).to include("Partial at March Training")
+      end
+
+      it "suggests a transfer on a partial attendance finishing at a later training" do
+        existing_registration.update!(status: "incomplete_attendance")
+
+        get edit_event_registration_path(existing_registration)
+
+        expect(response.body).to include("Finishing at a later training?")
+        expect(Nokogiri::HTML(response.body).at_css("a[href='#{transfer_event_registration_path(existing_registration)}']")).to be_present
+      end
+
       it "stops offering another scholarship once the awards cover the cost" do
         existing_registration.event.update!(cost_cents: 10_000)
         scholarship = create(:scholarship, recipient: existing_registration.registrant, amount_cents: 10_000)
@@ -1431,6 +1452,16 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(response.body).to include("Picking First Event undoes that transfer")
         end
 
+        it "preselects the destination it's sent and offers no undo before the registration is transferred out" do
+          source.update_columns(status: "incomplete_attendance")
+          later = create(:event, title: "Later Training")
+
+          get transfer_event_registration_path(source, destination_event_id: later.id)
+
+          expect(Nokogiri::HTML(response.body).at_css("option[value='#{later.id}']")["selected"]).to be_present
+          expect(response.body).not_to include(revert_transfer_event_registration_path(source))
+        end
+
         it "shows a sent-back registration as sent back, not as a missing destination" do
           origin = create(:event_registration, registrant: source.registrant,
             event: create(:event, title: "First Event", published: true))
@@ -1545,6 +1576,27 @@ RSpec.describe "EventRegistrations", type: :request do
             completed_day_1: true, expected_payment_method: "Check",
             someone_else_will_pay: true, shoutout: true
           )
+        end
+
+        it "marks a still-partial registration transferred out, keeping Partial as its earlier outcome" do
+          source.update_columns(status: "incomplete_attendance")
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(source.reload).to have_attributes(status: "transferred_out", status_before_transfer: "incomplete_attendance")
+          expect(source.pre_transfer_outcome_label).to eq("Partial")
+        end
+
+        it "keeps the days an existing destination registration already has" do
+          two_day = create(:event, start_date: 3.months.from_now, end_date: 3.months.from_now + 1.day)
+          source.update_columns(completed_day_1: true)
+          existing = create(:event_registration, registrant: source.registrant, event: two_day,
+            status: "attended", completed_day_2: true)
+
+          post process_transfer_event_registration_path(source), params: { destination_event_id: two_day.id }
+
+          expect(existing.reload).to have_attributes(completed_day_1: true, completed_day_2: true, status: "attended")
         end
 
         it "moves a pending scholarship request to the new registration" do

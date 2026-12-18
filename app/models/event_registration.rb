@@ -717,6 +717,17 @@ class EventRegistration < ApplicationRecord
     transferred_in? || allocations.exists?
   end
 
+  # The registrant's partial attendances at other events this one could take a transfer from —
+  # each counts as its own registration until it's transferred here.
+  def partial_attendances_elsewhere
+    return EventRegistration.none if transferred_out?
+
+    EventRegistration.includes(:event).joins(:event)
+      .where(registrant_id: registrant_id, status: "incomplete_attendance", events: { on_demand: event.on_demand })
+      .where.not(id: id)
+      .order("events.start_date")
+  end
+
   # A transferred-out registration whose destination hasn't been recorded yet.
   # Drives the follow-up prompt to create/link the incoming registration.
   def transfer_destination_pending?

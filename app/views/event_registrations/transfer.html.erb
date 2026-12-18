@@ -125,7 +125,7 @@
         <div>
           <label for="destination_event_id" class="mb-1 block text-sm font-medium text-gray-700">Destination event</label>
           <%= select_tag :destination_event_id,
-                options_from_collection_for_select(@events, :id, :time_title, destination&.event_id),
+                options_from_collection_for_select(@events, :id, :time_title, @preselected_event_id),
                 include_blank: "Select an event…",
                 required: true,
                 class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
@@ -142,6 +142,7 @@
     </section>
 
     <%# ---- Undo the transfer ---- %>
+    <% if source.transferred_out? %>
     <section class="rounded-lg border border-red-200 bg-red-50 p-4">
       <h2 class="mb-1 text-sm font-semibold text-red-800"><%= pending ? "They didn't transfer out?" : "Undo this transfer" %></h2>
       <p class="mb-3 text-xs text-red-700">
@@ -158,6 +159,7 @@
         <%= pending ? "They didn't transfer out — undo" : "Undo transfer" %>
       <% end %>
     </section>
+    <% end %>
     <% end %>
   </div>
 </div>
