@@ -59,6 +59,27 @@
   <% end %>
 
   <section class="mt-5">
+    <h2 class="<%= heading_class %>">On-demand training spots</h2>
+    <% spots_left = snapshot.on_demand_spots_left %>
+    <p class="font-semibold <%= spots_left.negative? ? "text-red-700" : "text-gray-900" %>">
+      <%= spots_left.negative? ? "Over by #{spots_left.abs}" : "#{spots_left} left" %>
+    </p>
+    <p class="text-xs text-gray-500">
+      <%= snapshot.on_demand_spots_earned %> earned ·
+      <%= link_to "#{pluralize(snapshot.live_trainee_count, "person")} 2-day trained",
+                  event_registrations_path(organization_id: organization.id, event_type: "live", attendance_status: "attended"),
+                  class: "hover:underline" %>
+      × <%= OrganizationSnapshot::ON_DEMAND_SPOTS_PER_LIVE_TRAINEE %>
+    </p>
+    <p class="text-xs text-gray-500">
+      <%= snapshot.on_demand_completed_count + snapshot.on_demand_in_progress_count %> used ·
+      <%= link_to "#{snapshot.on_demand_completed_count} trained, #{snapshot.on_demand_in_progress_count} in progress",
+                  event_registrations_path(organization_id: organization.id, event_type: "on_demand"),
+                  class: "hover:underline" %>
+    </p>
+  </section>
+
+  <section class="mt-5">
     <h2 class="<%= heading_class %>">Sectors</h2>
     <% if snapshot.sectors.any? %>
       <div class="flex flex-wrap gap-1.5">
