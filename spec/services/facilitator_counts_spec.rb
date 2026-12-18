@@ -50,6 +50,15 @@ RSpec.describe FacilitatorCounts do
     expect(Affiliation.search_by_params({ kind: "facilitator", trained_year: "2026" })).to eq([ affiliation ])
   end
 
+  it "counts countries outside the US with an active program" do
+    abroad = create(:organization)
+    create(:address, addressable: abroad, locality: Address::OUTSIDE_USA, state: "Jalisco", country: "Mexico", primary: true)
+    fa(first_person, abroad, Date.new(2021, 1, 1))
+    fa(second_person, other_org, Date.new(2021, 1, 1))
+
+    expect(row(2021)).to have_attributes(countries: 1, states: 1)
+  end
+
   it "leaves out job, unstarted and zero-length affiliations" do
     create(:affiliation, type: "job", title: "Director", person: first_person, organization: la_org, start_date: Date.new(2021, 1, 1))
     fa(second_person, la_org, Date.new(2021, 5, 1), Date.new(2021, 5, 1))
