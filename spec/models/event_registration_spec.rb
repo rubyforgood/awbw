@@ -775,6 +775,28 @@ RSpec.describe EventRegistration, type: :model do
     end
   end
 
+  describe "#partial_attendances_elsewhere" do
+    let(:person) { create(:person) }
+    let(:registration) { create(:event_registration, registrant: person, event: create(:event, start_date: 5.months.from_now, end_date: 5.months.from_now + 1.day)) }
+
+    it "lists the registrant's partial attendances at other events of the same format" do
+      march = create(:event_registration, registrant: person, event: create(:event), status: "incomplete_attendance")
+      create(:event_registration, registrant: person, event: create(:event, on_demand: true), status: "incomplete_attendance")
+      create(:event_registration, registrant: person, event: create(:event), status: "transferred_out")
+      create(:event_registration, registrant: person, event: create(:event), status: "attended")
+      create(:event_registration, event: create(:event), status: "incomplete_attendance")
+
+      expect(registration.partial_attendances_elsewhere).to contain_exactly(march)
+    end
+
+    it "is empty for a registration that is itself the transfer out" do
+      create(:event_registration, registrant: person, event: create(:event), status: "incomplete_attendance")
+      registration.update!(status: "transferred_out")
+
+      expect(registration.partial_attendances_elsewhere).to be_empty
+    end
+  end
+
   describe "#deletable?" do
     it "returns true for a plain registration with no allocations or attendance" do
       reg = create(:event_registration, status: "registered")
