@@ -1,0 +1,9 @@
+<div class="flex flex-wrap items-center gap-1.5">
+  <%= form_role_label(form) %>
+  <% if survey_default %>
+    <span class="inline-flex items-center gap-1.5 rounded-md <%= DomainTheme.bg_class_for(:forms) %> px-2 py-0.5 text-xs font-medium <%= DomainTheme.text_class_for(:forms, intensity: 700) %>"
+          title="New events' callouts send this form for its survey">
+      <i class="fa-solid fa-star"></i>Default for new events
+    </span>
+  <% end %>
+</div>
