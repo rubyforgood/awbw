@@ -229,6 +229,11 @@ class EventRegistrationsController < ApplicationController
     authorize! @event_registration, to: :transfer?
     @return_to = params[:return_to]
     @events = transfer_destination_events
+    @preselected_event_id = @event_registration.transferred_to_registration&.event_id || params[:destination_event_id].presence&.to_i
+    return if @preselected_event_id.nil? || @event_registration.transferred_to_registration
+
+    @existing_destination = EventRegistration.includes(:event)
+      .find_by(registrant_id: @event_registration.registrant_id, event_id: @preselected_event_id)
   end
 
   def process_transfer
@@ -268,8 +273,11 @@ class EventRegistrationsController < ApplicationController
     # payment method, buddy-pay, and the recipients-page feature/shout-out flag. (#1944)
     # Days attended carry per-day, compressing when the source had more days than
     # the destination so no completion is lost off the end.
+    # An existing destination keeps the days it already has.
+    carried_days = @event_registration.day_completion_carried_to(destination_event.day_count)
+      .to_h { |field, completed| [ field, completed || destination[field] ] }
     destination.assign_attributes(
-      @event_registration.day_completion_carried_to(destination_event.day_count).merge(
+      carried_days.merge(
         expected_payment_method: @event_registration.expected_payment_method,
         someone_else_will_pay: @event_registration.someone_else_will_pay,
         shoutout: @event_registration.shoutout
@@ -288,6 +296,7 @@ class EventRegistrationsController < ApplicationController
         previous.detach_from_transfer!
       end
       next false unless destination.save
+      @event_registration.update!(status: "transferred_out") unless @event_registration.transferred_out?
       # Carry the transferring reg's org links onto the destination so the new reg
       # shares the same linked organizations — copied, not moved, so the source
       # keeps its own. (#1944)
@@ -317,6 +326,7 @@ class EventRegistrationsController < ApplicationController
     else
       @return_to = params[:return_to]
       @events = transfer_destination_events
+      @preselected_event_id = destination_event.id
       flash.now[:alert] = destination.errors.full_messages.to_sentence
       render :transfer, status: :unprocessable_content
     end
