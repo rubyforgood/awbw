@@ -1,0 +1,80 @@
+require "rails_helper"
+
+RSpec.describe OrganizationSnapshot do
+  subject(:snapshot) { described_class.new(organization) }
+
+  let(:organization) { create(:organization) }
+  let(:live_training) { create(:event, facilitator_training: true, on_demand: false) }
+  let(:on_demand_training) do
+    create(:event, facilitator_training: true, on_demand: true, start_date: 1.month.ago, end_date: 1.month.from_now)
+  end
+
+  def facilitator
+    create(:person).tap { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
+  end
+
+  def train(event, person: create(:person), status: "attended", through: organization)
+    create(:event_registration, registrant: person, event:, status:).tap do |registration|
+      registration.organizations << through if through
+    end
+  end
+
+  describe "facilitator counts" do
+    it "splits active facilitators by the training they attended, anywhere" do
+      both = facilitator
+      train(live_training, person: both)
+      train(on_demand_training, person: both)
+      train(on_demand_training, person: facilitator, through: create(:organization))
+      train(live_training, person: facilitator, status: "no_show")
+
+      expect(snapshot.facilitator_count).to eq(3)
+      expect(snapshot.live_trained_facilitator_count).to eq(1)
+      expect(snapshot.on_demand_trained_facilitator_count).to eq(2)
+      expect(snapshot.untrained_facilitator_count).to eq(1)
+    end
+
+    it "leaves out former facilitators and events that aren't facilitator trainings" do
+      former = create(:person)
+      create(:affiliation, :facilitator, person: former, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
+      train(live_training, person: former)
+      train(create(:event, facilitator_training: false), person: facilitator)
+
+      expect(snapshot.facilitator_count).to eq(1)
+      expect(snapshot.live_trained_facilitator_count).to eq(0)
+      expect(snapshot.untrained_facilitator_count).to eq(1)
+    end
+  end
+
+  describe "membership counts" do
+    it "counts the current people's active and ending memberships, once per membership" do
+      member = facilitator
+      create(:affiliation, person: member, organization:, title: "Director", start_date: 1.year.ago)
+      create(:membership, person: member)
+      create(:membership, :renewal_off, person: facilitator)
+      create(:membership, person: facilitator, start_date: 2.years.ago.to_date)
+      create(:membership, person: facilitator, start_date: 1.month.from_now.to_date)
+
+      expect(snapshot.active_membership_count).to eq(1)
+      expect(snapshot.ending_membership_count).to eq(1)
+    end
+
+    it "leaves out people who have left the organization" do
+      former = create(:person)
+      create(:affiliation, :facilitator, person: former, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
+      create(:membership, person: former)
+
+      expect(snapshot.active_membership_count).to eq(0)
+    end
+  end
+
+  describe "#primary_contacts" do
+    it "lists people on active primary-contact affiliations once" do
+      contact = create(:person)
+      create(:affiliation, :facilitator, person: contact, organization:, primary_contact: true, start_date: 1.year.ago)
+      create(:affiliation, person: contact, organization:, title: "Director", primary_contact: true, start_date: 1.year.ago)
+      create(:affiliation, organization:, primary_contact: true, start_date: 3.years.ago, end_date: 1.year.ago)
+
+      expect(snapshot.primary_contacts).to eq([ contact ])
+    end
+  end
+end
