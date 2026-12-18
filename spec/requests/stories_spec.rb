@@ -962,7 +962,7 @@ RSpec.describe "/stories", type: :request do
   # REGULAR USER (authenticated, not admin)
   # ==========================================================
   describe "as a facilitator" do
-    let(:facilitator) { create(:user, :facilitator) }
+    let(:facilitator) { create(:user, :facilitator, :member) }
     let(:author) { create(:person) }
 
     before { sign_in facilitator }
