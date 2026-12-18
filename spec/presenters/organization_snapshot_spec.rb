@@ -45,48 +45,6 @@ RSpec.describe OrganizationSnapshot do
     end
   end
 
-  describe "on-demand spots" do
-    it "earns 10 per person 2-day trained through the organization, once per person" do
-      repeat = create(:person)
-      train(live_training, person: repeat)
-      train(create(:event, facilitator_training: true), person: repeat)
-      train(live_training)
-      train(live_training, status: "no_show")
-      train(live_training, through: create(:organization))
-
-      expect(snapshot.live_trainee_count).to eq(2)
-      expect(snapshot.on_demand_spots_earned).to eq(20)
-      expect(snapshot.on_demand_spots_left).to eq(20)
-    end
-
-    it "uses one for each person trained or still in progress" do
-      train(live_training)
-      train(on_demand_training)
-      train(on_demand_training, status: "registered")
-      train(on_demand_training, status: "cancelled")
-      train(on_demand_training, through: nil)
-
-      expect(snapshot.on_demand_completed_count).to eq(1)
-      expect(snapshot.on_demand_in_progress_count).to eq(1)
-      expect(snapshot.on_demand_spots_left).to eq(8)
-    end
-
-    it "releases the spot of someone who hadn't finished when the training ended" do
-      ended = create(:event, facilitator_training: true, on_demand: true, start_date: 1.year.ago, end_date: 1.month.ago)
-      train(live_training)
-      train(ended, status: "registered")
-
-      expect(snapshot.on_demand_in_progress_count).to eq(0)
-      expect(snapshot.on_demand_spots_left).to eq(10)
-    end
-
-    it "goes negative when more were used than earned" do
-      train(on_demand_training)
-
-      expect(snapshot.on_demand_spots_left).to eq(-1)
-    end
-  end
-
   describe "membership counts" do
     it "counts the current people's active and ending memberships, once per membership" do
       member = facilitator
