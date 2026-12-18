@@ -1,0 +1,6 @@
+<%# Whether a recipient's story is shared only with funders or public on Story Share. Locals: story. %>
+<% if story.funder_only? %>
+  <span class="<%= FundersHelper::FUNDER_ONLY_CHIP %>"><i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i> Funder only · not public</span>
+<% else %>
+  <span class="<%= FundersHelper::PUBLIC_CHIP %>"><i class="fa-solid fa-globe text-[10px]" aria-hidden="true"></i> Public on Story Share</span>
+<% end %>

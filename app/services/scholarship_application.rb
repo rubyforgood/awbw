@@ -12,6 +12,7 @@ class ScholarshipApplication
   # Canonical scholarship question identifiers, used as a backstop so answers
   # recorded against another form's copy of a standard question are still found.
   IDENTIFIERS = FormBuilderService::SECTION_FIELD_IDENTIFIERS[:scholarship].freeze
+  FINANCIAL_IDENTIFIERS = %w[scholarship_eligibility scholarship_contribution].freeze
 
   # Pass submissions to read only those (e.g. one sitting's), rather than every one for the event.
   def initialize(event:, person:, submissions: nil)
@@ -38,6 +39,22 @@ class ScholarshipApplication
   # Answers keyed by their form field id, for views that look up by field.id.
   def answers_by_field_id
     @answers_by_field_id ||= answers.index_by(&:form_field_id)
+  end
+
+  # The applicant's own words — every answered question except the financial-need ones.
+  def reason_pairs
+    answer_pairs.reject do |field, answer|
+      FINANCIAL_IDENTIFIERS.include?(field.field_identifier) || answer&.submitted_answer.blank?
+    end
+  end
+
+  # The answer to lead with: the impact question when answered, else the first reason.
+  def headline_pair
+    reason_pairs.min_by { |field, _| field.field_identifier == "impact_description" ? 0 : 1 }
+  end
+
+  def headline_reason
+    headline_pair&.last&.submitted_answer
   end
 
   def answered?
