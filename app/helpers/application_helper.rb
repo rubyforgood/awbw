@@ -741,6 +741,14 @@ module ApplicationHelper
       .map(&:first)
   end
 
+  # Mirrors collection#refreshSummaries so the first render matches its live updates.
+  def checked_summary_text(checked_labels, empty:, many:)
+    return empty if checked_labels.empty?
+    return checked_labels.first if checked_labels.one?
+
+    many
+  end
+
   # Fundamental US time zones only (for user preference dropdown).
   # Order: Eastern → Pacific, then Alaska, Hawaii, Arizona.
   # The admin-flagged organization running this app. Memoized so the footer on every

@@ -4,6 +4,7 @@ import { Controller } from "@hotwired/stimulus";
 export default class extends Controller {
   static classes = ["unselected", "selected"];
   static outlets = ["search-type-select"];
+  static targets = ["summary", "summaryCheckbox", "summaryLabel", "summaryCount"];
 
   connect() {
     this.element.addEventListener("change", (event) => {
@@ -11,6 +12,7 @@ export default class extends Controller {
 
       if (type === "checkbox") {
         this.toggleClass(event.target);
+        this.refreshSummaries();
       }
 
       if (
@@ -111,7 +113,29 @@ export default class extends Controller {
       });
     }
 
+    this.refreshSummaries();
     this.submitForm();
+  }
+
+  // Each summary dropdown names its one checked box, or shows many-text plus a count badge.
+  refreshSummaries() {
+    this.summaryTargets.forEach((summary) => {
+      const checked = this.summaryCheckboxTargets.filter((checkbox) => checkbox.checked && summary.contains(checkbox));
+      const label = this.summaryLabelTargets.find((element) => summary.contains(element));
+      const count = this.summaryCountTargets.find((element) => summary.contains(element));
+      const { emptyText, manyText } = label.dataset;
+
+      if (checked.length === 0) {
+        label.textContent = emptyText;
+      } else if (checked.length === 1) {
+        label.textContent = checked[0].labels[0].textContent.trim();
+      } else {
+        label.textContent = manyText;
+      }
+
+      count.textContent = checked.length;
+      count.classList.toggle("hidden", checked.length < 2);
+    });
   }
 
   blurOldResults() {
