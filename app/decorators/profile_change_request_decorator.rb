@@ -143,8 +143,6 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     end
   end
 
-  # The live value is the old one only while the change is unapplied: Devise keeps
-  # the old login until the new address is confirmed, and a decline changes nothing.
   def previous_value
     return unless field == "primary_email" || declined?
 

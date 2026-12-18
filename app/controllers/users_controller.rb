@@ -51,7 +51,7 @@ class UsersController < ApplicationController
       return
     end
 
-    @pending_primary_email = @user.person&.profile_change_requests&.pending&.where(field: "primary_email")&.pick(:requested_value)
+    @pending_primary_email = @user.person&.profile_change_requests&.pending&.find_by(field: "primary_email")&.requested_value
     @comments = @user.comments.includes(:created_by).newest_first.paginate(page: params[:comments_page], per_page: 5)
   end
 
@@ -264,7 +264,7 @@ class UsersController < ApplicationController
 
   def set_form_variables
     set_person
-    @pending_primary_email = @user.person&.profile_change_requests&.pending&.where(field: "primary_email")&.pick(:requested_value)
+    @pending_primary_email = @user.person&.profile_change_requests&.pending&.find_by(field: "primary_email")&.requested_value
     @user.person.affiliations.first || @user.person.affiliations.build if @user.person
     organizations = authorized_scope(Organization.all)
     @organizations_array = organizations.order(:name).pluck(:name, :id)

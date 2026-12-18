@@ -69,7 +69,7 @@ class PeopleController < ApplicationController
     track_view(@person)
     unless turbo_frame_request?
       @pending_change_requests = own_pending_change_requests
-      @pending_primary_email = @person.profile_change_requests.pending.where(field: "primary_email").pick(:requested_value)
+      @pending_primary_email = @person.profile_change_requests.pending.find_by(field: "primary_email")&.requested_value
     end
 
     set_checkout_flash

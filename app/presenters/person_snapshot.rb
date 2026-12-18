@@ -59,7 +59,7 @@ class PersonSnapshot
   def pending_primary_email
     return @pending_primary_email if defined?(@pending_primary_email)
 
-    @pending_primary_email = person.profile_change_requests.pending.where(field: "primary_email").pick(:requested_value)
+    @pending_primary_email = person.profile_change_requests.pending.find_by(field: "primary_email")&.requested_value
   end
 
   def affiliations_heading
