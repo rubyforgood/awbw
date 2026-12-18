@@ -8,6 +8,7 @@
       <div class="flex items-center gap-4">
         <%= render "shared/column_toggle_switch", group: "la_county", label: "LA County", on: true %>
         <%= render "shared/column_toggle_switch", group: "us_states", label: "US states", on: true %>
+        <%= render "shared/column_toggle_switch", group: "countries", label: "Countries", on: true %>
         <%= link_to "Compare with FileMaker", reconcile_facilitator_counts_path, class: button_classes(:primary_outline) %>
       </div>
     </div>
@@ -31,6 +32,8 @@
           <th class="border-l border-gray-200 px-3 py-2 text-center">Programs</th>
           <th rowspan="2" class="border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="us_states"
               title="Number of US states with an active program">US states</th>
+          <th rowspan="2" class="border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="countries"
+              title="Number of countries outside the US with an active program">Countries</th>
           <th colspan="2" class="border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="la_county">LA County</th>
           <th colspan="3" class="border-l border-gray-200 px-3 py-2 text-center"
               title="Only programs that added a facilitator this year, not all active programs">Programs adding a facilitator</th>
@@ -63,6 +66,9 @@
             <td class="border-l border-gray-100 px-3 py-2 text-right"><%= render "count", count: row.programs, filters: active %></td>
             <td class="border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="us_states">
               <%= render "count", count: row.states, filters: active %>
+            </td>
+            <td class="border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="countries">
+              <%= render "count", count: row.countries, filters: active %>
             </td>
             <td class="border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="la_county">
               <%= render "count", count: row.la_facilitators, filters: active.merge(region: "la_county") %>

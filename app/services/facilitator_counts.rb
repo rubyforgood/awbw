@@ -5,7 +5,7 @@ class FacilitatorCounts
   US_COUNTRIES = [ nil, "", Address::DEFAULT_COUNTRY ].freeze
 
   Row = Data.define(
-    :year, :facilitators, :la_facilitators, :new_facilitators, :trained, :started, :programs, :la_programs, :states, :program_types
+    :year, :facilitators, :la_facilitators, :new_facilitators, :trained, :started, :programs, :la_programs, :states, :countries, :program_types
   ) do
     def programs_started = program_types.values.sum
   end
@@ -36,6 +36,7 @@ class FacilitatorCounts
       programs: active.map(&:organization_id).uniq.size,
       la_programs: la_active.map(&:organization_id).uniq.size,
       states: active.filter_map { |affiliation| us_states[affiliation.organization_id] }.uniq.size,
+      countries: active.filter_map { |affiliation| other_countries[affiliation.organization_id] }.uniq.size,
       program_types: program_types(year)
     )
   end
@@ -84,12 +85,20 @@ class FacilitatorCounts
 
   # Each organization's state, read from its primary active US address.
   def us_states
-    @us_states ||= Address.active.where(addressable_type: "Organization")
+    @us_states ||= locations.filter_map { |organization_id, state, country| [ organization_id, state ] if state.present? && us?(country) }.to_h
+  end
+
+  # Each organization's country, when its primary active address is outside the US.
+  def other_countries
+    @other_countries ||= locations.filter_map { |organization_id, _state, country| [ organization_id, country ] unless us?(country) }.to_h
+  end
+
+  def us?(country) = US_COUNTRIES.include?(country)
+
+  def locations
+    @locations ||= Address.active.where(addressable_type: "Organization")
       .order(primary: :desc, id: :asc)
       .pluck(:addressable_id, :state, :country)
       .uniq(&:first)
-      .each_with_object({}) do |(organization_id, state, country), states|
-        states[organization_id] = state if state.present? && US_COUNTRIES.include?(country)
-      end
   end
 end
