@@ -4035,7 +4035,19 @@ RSpec.describe "Events", type: :request do
           expect(response.body).to include("2 active registrants (1 with partial attendance)")
         end
 
-        it "omits the partial note when nobody has a partial attendance" do
+        it "leaves a partial attendance that transferred out off the roster and its header count" do
+          left = create(:person, first_name: "Zed", last_name: "Zulu")
+          create(:event_registration, event: owned_event, registrant: left, status: "incomplete_attendance")
+            .update!(status: "transferred_out")
+
+          get roster_event_path(owned_event)
+
+          expect(response.body).to include("1 active registrant")
+          expect(response.body).not_to include("Zulu")
+          expect(response.body).not_to include("with incomplete attendance")
+        end
+
+        it "omits the incomplete note when nobody has a partial attendance" do
           get roster_event_path(owned_event)
 
           expect(response.body).to include("1 active registrant")

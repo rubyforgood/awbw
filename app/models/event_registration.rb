@@ -221,12 +221,18 @@ class EventRegistration < ApplicationRecord
   scope :transferred_in, -> { where.not(transferred_from_registration_id: nil) }
   # Registrations that didn't arrive by transfer. (#1944)
   scope :not_transferred_in, -> { where(transferred_from_registration_id: nil) }
-  # "other" = any status outside the named attendance outcomes; the virtual
+  # Attended part of this event before transferring out of it.
+  scope :partial_transfers, -> { where(status: "transferred_out", status_before_transfer: "incomplete_attendance") }
+  # "other" = any registration outside the named attendance outcomes; the virtual
   # "transferred_in" (an FK-backed dimension, not a status) routes to the
-  # transfer scope; every real value filters the status column.
+  # transfer scope; "incomplete_attendance" takes in partial transfers, which match
+  # "transferred_out" too; every other value filters the status column.
   scope :attendance_status, ->(status) {
     case status.to_s
-    when "other" then where.not(status: NAMED_OUTCOME_STATUSES)
+    when "other"
+      where.not(status: NAMED_OUTCOME_STATUSES + %w[ transferred_out ])
+        .or(where(status: "transferred_out").where(arel_table[:status_before_transfer].is_distinct_from("incomplete_attendance")))
+    when "incomplete_attendance" then where(status: status).or(partial_transfers)
     when TRANSFERRED_IN_FILTER then transferred_in
     else where(status: status)
     end
@@ -590,6 +596,22 @@ class EventRegistration < ApplicationRecord
       .each_with_object({}) do |((event_id, status), count), map|
         (map[event_id] ||= {})[status] = count
       end
+  end
+
+  # { event_id => partial transfers }
+  def self.partial_transfer_counts_by_event(event_ids)
+    partial_transfers.where(event_id: event_ids).group(:event_id).count
+  end
+
+  # status_counts_by_event with each partial transfer also counted under
+  # "incomplete_attendance", matching the .attendance_status filter. The counts
+  # overlap, so they don't sum to the number of registrations.
+  def self.attendance_counts_by_event(event_ids)
+    counts = status_counts_by_event(event_ids)
+    partial_transfer_counts_by_event(event_ids).each do |event_id, count|
+      counts[event_id]["incomplete_attendance"] = counts[event_id].fetch("incomplete_attendance", 0) + count
+    end
+    counts
   end
 
   # Registrations still "registered" after their event ended — attendance never

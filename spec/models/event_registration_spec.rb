@@ -936,6 +936,43 @@ RSpec.describe EventRegistration, type: :model do
     end
   end
 
+  describe "a partial attendance that transferred out" do
+    let(:event) { create(:event) }
+    let!(:partial) { create(:event_registration, event: event, status: "incomplete_attendance") }
+    let!(:partial_transfer) do
+      create(:event_registration, event: event, status: "incomplete_attendance").tap { |reg| reg.update!(status: "transferred_out") }
+    end
+    let!(:plain_transfer) do
+      create(:event_registration, event: event, status: "registered").tap { |reg| reg.update!(status: "transferred_out") }
+    end
+    let!(:unrecorded_transfer) do
+      create(:event_registration, event: event, status: "transferred_out").tap { |reg| reg.update_column(:status_before_transfer, nil) }
+    end
+
+    it "matches the incomplete attendance and transferred out filters, and no other outcome" do
+      expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to contain_exactly(partial_transfer, plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.attendance_status("attended")).to be_empty
+    end
+
+    it "stops matching incomplete attendance once the transfer is undone to another status" do
+      partial_transfer.update!(status: "registered")
+      expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial)
+    end
+
+    it "filters through a join" do
+      event.update!(facilitator_training: true)
+      expect(EventRegistration.event_type("trainings").attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
+      expect(EventRegistration.event_type("trainings").attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+    end
+
+    it "counts under both incomplete attendance and transferred out" do
+      expect(EventRegistration.attendance_counts_by_event([ event.id ]))
+        .to eq(event.id => { "incomplete_attendance" => 2, "transferred_out" => 3 })
+    end
+  end
+
   describe ".status_counts_by_event" do
     it "returns { event_id => { status => count } } across the given events" do
       e1 = create(:event)
