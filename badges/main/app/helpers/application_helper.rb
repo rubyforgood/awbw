@@ -5,6 +5,22 @@ module ApplicationHelper
     "text-gray-500 hover:text-gray-700"
   end
 
+  # Reach this through person_snapshot_link / organization_snapshot_link, which check the policy.
+  # TODO: drop `turbo: true` once the event registration edit page is refactored
+  # away from one full-page form into sections with their own live updates.
+  def snapshot_link(path, name:, link_class: nil, data: {}, compact: false)
+    size = compact ? "h-5 w-5" : "h-7 w-7"
+    icon_size = compact ? "text-2xs" : "text-sm"
+
+    link_to path,
+            data: { turbo: true, turbo_stream: true }.merge(data),
+            title: "Snapshot",
+            aria: { label: "Snapshot for #{name}" },
+            class: "inline-flex #{size} items-center justify-center rounded-full bg-blue-100 text-blue-700 transition-colors duration-200 hover:bg-blue-200 hover:text-blue-800 #{link_class}".strip do
+      tag.i(class: "fa-solid fa-window-restore #{icon_size}")
+    end
+  end
+
   # Hover-bubble tones (house-style.md "Hover tooltips"): :admin_only for an admin-only
   # bubble on a page non-admins see; :warning when acting on the hint could go badly.
   TOOLTIP_TONES = {

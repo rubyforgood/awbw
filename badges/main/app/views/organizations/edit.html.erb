@@ -27,7 +27,8 @@
 <% end %>
 <%= render layout: "shared/form_page",
            locals: { domain: :organizations, icon: "fas fa-building", eyebrow: "Edit organization",
-                     title: truncate(@organization.name, length: 50),
+                     title: safe_join([ truncate(@organization.name, length: 50),
+                                       organization_snapshot_link(@organization, link_class: "ms-1 align-middle") ].compact, " "),
                      back: back, actions: actions, width: "max-w-7xl",
                      sticky_header: true, card: false } do %>
   <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">
