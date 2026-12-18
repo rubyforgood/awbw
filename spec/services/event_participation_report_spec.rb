@@ -43,6 +43,33 @@ RSpec.describe EventParticipationReport do
       expect(buckets).to eq(row.total_registrations)
     end
 
+    context "when a partial attendance transferred out" do
+      before do
+        create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+        create(:event_registration, event: event, status: "registered").update!(status: "transferred_out")
+      end
+
+      it "counts as partial and transferred out, never as attended" do
+        expect(row.count_for("incomplete_attendance")).to eq(2)
+        expect(row.count_for("transferred_out")).to eq(2)
+        expect(row.attended_seats).to eq(2)
+      end
+
+      it "counts once across the four buckets and the chart" do
+        expect(row.total_registrations).to eq(8)
+        expect(row.count_other).to eq(3) # registered + cancelled + the transfer with nothing attended
+        expect(row.active_registration_count).to eq(4)
+        expect(row.attended_seats + row.count_for("incomplete_attendance") + row.count_for("no_show") + row.count_other).to eq(8)
+        expect(report.chart_series.sum { |series| series[:data].sum(&:last) }).to eq(8)
+      end
+
+      it "matches what each bucket's attendees link lists" do
+        registrations = EventRegistration.where(event: event)
+        expect(registrations.attendance_status("incomplete_attendance").count).to eq(row.count_for("incomplete_attendance"))
+        expect(registrations.attendance_status("other").count).to eq(row.count_other)
+      end
+    end
+
     it "treats attended seats as unique people for a single event" do
       expect(row.unique_people).to eq(row.attended_seats)
     end

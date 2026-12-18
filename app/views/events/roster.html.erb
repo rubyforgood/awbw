@@ -26,7 +26,7 @@
       separate question, answered by the attendance figures — here the header names
       the incomplete count so the composition is visible, and each row carries its
       own attendance pill. %>
-  <% partial_count = @dashboard.attendance_count_for("incomplete_attendance") %>
+  <% partial_count = @dashboard.active_partial_count %>
   <%= render "events/report_header",
         title: "Roster",
         icon: "fa-solid fa-users-viewfinder",

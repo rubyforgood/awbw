@@ -58,9 +58,15 @@ class EventDashboard
     @registration_status_counts ||= EventRegistration.status_counts_by_event([ event.id ]).fetch(event.id, {})
   end
 
-  # Count of registrations in a single status.
+  # Count of registrations with one attendance outcome. Someone who attended part of
+  # the event and then transferred out counts as both incomplete and transferred out.
   def attendance_count_for(status)
-    registration_status_counts.fetch(status.to_s, 0)
+    attendance_counts.fetch(status.to_s, 0)
+  end
+
+  # Partial attendances still on this event's roster.
+  def active_partial_count
+    registration_status_counts.fetch("incomplete_attendance", 0)
   end
 
   def attended_count
@@ -114,10 +120,10 @@ class EventDashboard
     people_sorted(transferred_in_registrant_ids)
   end
 
-  # Registrations with an attendance outcome on record (attended / incomplete /
-  # no-show).
+  # Everyone expected (#expected_attendee_count) with an attendance outcome on
+  # record (attended / incomplete / no-show).
   def attendance_outcome_count
-    attended_count + attendance_count_for("incomplete_attendance") + no_show_count
+    attended_count + active_partial_count + no_show_count
   end
 
   # Everyone expected at the event: active registrants (see #registrant_count)
@@ -1099,10 +1105,15 @@ class EventDashboard
   # breakdown drill-downs.
   def registrant_ids_by_status
     @registrant_ids_by_status ||= event.event_registrations
-      .pluck(:status, :registrant_id)
-      .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(status, registrant_id), map|
+      .pluck(:status, :status_before_transfer, :registrant_id)
+      .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(status, status_before_transfer, registrant_id), map|
         map[status] << registrant_id
+        map["incomplete_attendance"] << registrant_id if status == "transferred_out" && status_before_transfer == "incomplete_attendance"
       end
+  end
+
+  def attendance_counts
+    @attendance_counts ||= EventRegistration.attendance_counts_by_event([ event.id ]).fetch(event.id, {})
   end
 
   # Registrant (Person) ids for registrations transferred in from another event.
