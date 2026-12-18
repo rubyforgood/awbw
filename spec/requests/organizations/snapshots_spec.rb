@@ -29,17 +29,9 @@ RSpec.describe "Organization snapshots", type: :request do
 
       get organization_snapshot_path(organization)
 
-      expect(Nokogiri::HTML(response.body).text.squish).to include("Facilitators since Jun 2018 (Connected since Mar 2015)")
-    end
-
-    it "leaves out the connected date when it matches when facilitators started" do
-      organization.update!(connected_on: Date.new(2018, 6, 15))
-      create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
-
-      get organization_snapshot_path(organization)
-
-      expect(response.body).to include("Facilitators since")
-      expect(response.body).not_to include("Connected since")
+      text = Nokogiri::HTML(response.body).text.squish
+      expect(text).to include("Facilitators since Jun 2018")
+      expect(text).to match(/Created \w+ \d+, \d{4} · Connected since Mar 2015/)
     end
 
     it "renders an organization with nothing on file" do

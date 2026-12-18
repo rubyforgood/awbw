@@ -14,22 +14,16 @@
     <% if organization.parent %>
       <p class="text-sm text-gray-600">Part of <%= link_to organization.parent.name, organization_path(organization.parent), class: "font-medium hover:underline" %></p>
     <% end %>
-    <% facilitators_since = organization.program_since_display %>
-    <% connected_note = organization.connected_since_note %>
-    <% if facilitators_since.present? %>
-      <p class="text-sm text-gray-600">
-        Facilitators since <span class="font-medium text-gray-900"><%= facilitators_since %></span>
-        <% if connected_note %>
-          <span class="text-gray-400 italic">(<%= connected_note %>)</span>
-        <% end %>
-      </p>
-    <% elsif connected_note %>
-      <p class="text-sm text-gray-600"><%= connected_note %></p>
+    <% if (facilitators_since = organization.program_since_display).present? %>
+      <p class="text-sm text-gray-600">Facilitators since <span class="font-medium text-gray-900"><%= facilitators_since %></span></p>
     <% end %>
     <p class="mt-1 text-xs text-gray-400">
       <span title="<%= organization.updated_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Updated <%= organization.updated_at.strftime("%b %-d, %Y") %></span>
       ·
       <span title="<%= organization.created_at.strftime("%b %-d, %Y at %-l:%M %p") %>">Created <%= organization.created_at.strftime("%b %-d, %Y") %></span>
+      <% if (connected_since = organization.connected_since_display).present? %>
+        · <span>Connected since <%= connected_since %></span>
+      <% end %>
     </p>
   </header>
 
