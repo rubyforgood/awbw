@@ -41,6 +41,18 @@ RSpec.describe "Events::Callouts CE attendance", type: :request do
       expect(flash[:notice]).to include("Signed in")
     end
 
+    it "hands a Turbo sign-in the anchored page to visit, since fetch drops a redirect's #fragment" do
+      pay_ce!
+
+      post registration_ce_sign_in_path(registration.slug),
+           headers: { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include('action="visit"')
+      expect(response.body).to include(%(location="#{registration_ce_url(registration.slug, anchor: "attendance")}"))
+    end
+
     it "does nothing when CE isn't paid in full" do
       expect {
         post registration_ce_sign_in_path(registration.slug)
@@ -98,6 +110,16 @@ RSpec.describe "Events::Callouts CE attendance", type: :request do
       expect(entry.reload.signed_out_at).to eq(Time.current)
       expect(response).to redirect_to(registration_ce_path(registration.slug, anchor: "attendance"))
       expect(flash[:notice]).to include("Signed out")
+    end
+
+    it "hands a Turbo sign-out the anchored page to visit" do
+      pay_ce!
+      create(:event_attendance_time_entry, :open, event_registration: registration, signed_in_at: Time.current - 1.hour)
+
+      post registration_ce_sign_out_path(registration.slug),
+           headers: { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml" }
+
+      expect(response.body).to include(%(location="#{registration_ce_url(registration.slug, anchor: "attendance")}"))
     end
 
     it "reports when there's nothing to sign out of" do
@@ -190,6 +212,15 @@ RSpec.describe "Events::Callouts CE attendance", type: :request do
       get registration_ce_path(registration.slug)
       expect(response.body).to include("Training sign-in")
       expect(response.body).to include("Sign in")
+    end
+
+    it "submits Sign in through Turbo, out of the CE frame so the flash and anchor land" do
+      pay_ce!
+      get registration_ce_path(registration.slug)
+
+      form = Nokogiri::HTML(response.body).at_css(%(form[action="#{registration_ce_sign_in_path(registration.slug)}"]))
+      expect(form["data-turbo-frame"]).to eq("_top")
+      expect(form.at_css('[data-turbo="false"]')).to be_nil
     end
 
     it "omits the Signed out chip until something has been logged today" do
