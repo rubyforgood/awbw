@@ -78,7 +78,15 @@ report. Each one is mostly code round one already has, split out.
   - **A portal start on the 1st takes FileMaker's day in the same month** (decided
     2026-12-02). The 1st is a month-only placeholder, so a portal row starting 2021-05-01 that
     folds in one entered 2021-05-19 starts on the 19th; the fold comment notes the move. Any
-    other portal start stays.
+    other portal start stays. **A portal end on the 1st works the same way** (decided
+    2026-12-16): it matches FileMaker's end in that month, so the pair is the same stretch and
+    folds, and the row ends on FileMaker's day. On production, 41 pairs recording one stretch
+    twice were left apart because only the start was read this way.
+- **An affiliation carries the code of every Personnel or people-to-orgs row that made it or set
+  its dates** (decided 2026-12-16). A code can sit on two affiliations when one row made both: the
+  older portal made a job and an FA from the same Personnel row, so both halves carry its `PS…`
+  code. Rolodex, agency and org codes stay off affiliations — the person and org carry them — and
+  no `P…` project code is added; the Personnel row names its project.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layers 1 and 3 and layer 4's titles tag their runs, the way `fm:import_people`
@@ -310,9 +318,15 @@ org's program status and is hard to find again.
     newest `DateEntered` first, so an existing undated row takes the current stretch.
   - **Two rows that would make identical affiliations** (same dates and status, as when two
     of an org's projects were entered the same day) become one affiliation carrying both
-    codes. `Affiliation#skip_if_duplicate` would otherwise refuse the second save.
+    codes. `Affiliation#skip_if_duplicate` would otherwise refuse the second save. Layer 2
+    does the same when the end date it gives a row makes it identical to another affiliation:
+    the row folds into that one, which takes its code and comments.
 - **Skipped for staff review** (each is a question this ADR doesn't answer):
-  - a status other than Active or Inactive (blank 33, garbled 6, Pending 3, Suspended 1);
+  - a status other than Active or Inactive (blank 33, garbled 6, Pending 3, Suspended 1)
+    that the row's own evidence doesn't settle. Read as Inactive instead, with the reason in
+    its comment (decided 2026-12-15): Suspended; notes saying they stopped; a closed
+    project. One status typed into the middle of the other (`acinactivetive`) reads as the
+    whole word inside, the one typed last. 14 of the 43 were settled this way;
   - no readable start date, or one before 1990 (`10/23/0209`, likely 2009) or in the future;
   - a person code on no person or several, or a project code on no org or several;
   - an Active row on a project FileMaker closed (3), or a close date before the row was
@@ -565,6 +579,13 @@ first and rerun as a no-op.
     they hold a job there with another title, or when everything else they hold there has
     ended (the card may be stale: 84% of people-to-organizations rows name a different
     organization from the card, Research above).
+  - **A card with no title still places them: an untitled job** (decided 2026-12-16) — when
+    they hold no affiliation at the card's org, open with no start date, added the day
+    FileMaker last saved the card; ended that day, inactive, when the card's `Status` is
+    Inactive or Deceased. A job, not an FA: none of these cards' `Classification` values marks
+    a facilitator — they're mostly blank, donors, vendors, mailing lists and agency staff — so
+    the card only says where they work. Before this, 5,304 imported people held no affiliation
+    at all because their card had no title.
   - **A job already holding the title** (ignoring case) is left alone; a card titled exactly
     `Facilitator` is skipped, since only Personnel makes FAs.
   - **Undo:** `fm:undo_title_jobs_from_rolodex RUN=…` deletes the jobs one run made; titles it
@@ -583,6 +604,8 @@ first and rerun as a no-op.
     layers made (a create event from layers 1, 3 or 4) trades the sole address it defaulted to
     for this one; one staff or a training made takes it only when it names none. The worksite
     goes first, so it's the one they point at; further work addresses only land on the org.
+    Each affiliation it points gets a comment naming the card, the address, and the one it had
+    (or blank), so a repoint can be traced and put back.
 - **Then agency contacts (`fm:primary_contacts_from_agency_cards`,
   `AffiliationServices::PrimaryContactsFromAgencyCards`).** An agency card's `PrimaryContactID`
   names a person card. Their open affiliations at the agency's org (the org carrying the card's

@@ -31,11 +31,10 @@ RSpec.describe WorkshopFromIdeaService do
       expect(described_class.new(idea, user: admin).call.author).to eq(author)
     end
 
-    it "credits the submitter when the idea names no author" do
-      submitter = create(:user, :with_person)
-      idea = create(:workshop_idea, author: nil, created_by: submitter)
+    it "leaves the workshop without an author when the idea names none" do
+      idea = create(:workshop_idea, author: nil, created_by: create(:user, :with_person))
 
-      expect(described_class.new(idea, user: admin).call.author).to eq(submitter.person)
+      expect(described_class.new(idea, user: admin).call.author).to be_nil
     end
 
     it "carries the idea's tags" do

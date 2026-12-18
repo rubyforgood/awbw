@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe WorkshopVariation do
-  it_behaves_like "author_creditable", factory: :workshop_variation, org_credited: false, credits_creator: true,
+  it_behaves_like "author_creditable", factory: :workshop_variation, org_credited: false,
                                       anonymous_when_unattributed: true
 
   describe "associations" do
@@ -13,10 +13,9 @@ RSpec.describe WorkshopVariation do
   end
 
   describe "#missing_author_label" do
-    it "credits an unauthored variation to the creator's person by name" do
-      creator = create(:user, :with_person)
-      variation = create(:workshop_variation, author: nil, created_by: creator)
-      expect(variation.author_credit).to eq(creator.person.name)
+    it "reads Anonymous for an unauthored variation, even when the creator has a person" do
+      variation = create(:workshop_variation, author: nil, created_by: create(:user, :with_person))
+      expect(variation.author_credit).to eq("Anonymous")
     end
 
     it "reads Anonymous when there is no author and no creator person" do
@@ -29,27 +28,6 @@ RSpec.describe WorkshopVariation do
       creator = create(:user, person: create(:person, :anonymous_contributions))
       variation = create(:workshop_variation, author: nil, created_by: creator)
       expect(variation.author_credit).to eq("Anonymous")
-    end
-  end
-
-  describe "#author_person" do
-    let(:creator) { create(:user, :with_person) }
-    let(:facilitator) { create(:person) }
-
-    it "returns the explicitly chosen author when present" do
-      variation = create(:workshop_variation, created_by: creator, author: facilitator)
-      expect(variation.author_person).to eq(facilitator)
-    end
-
-    it "falls back to the creating user's person when no author is set" do
-      variation = create(:workshop_variation, created_by: creator, author: nil)
-      expect(variation.author_person).to eq(creator.person)
-    end
-
-    it "credits the author over the creator via author_credit" do
-      variation = create(:workshop_variation, created_by: creator, author: facilitator,
-                                              author_credit_preference: "full_name")
-      expect(variation.author_credit).to eq(facilitator.full_name)
     end
   end
 
@@ -182,14 +160,13 @@ RSpec.describe WorkshopVariation do
       expect(results).not_to include(variation_a, variation_b)
     end
 
-    it "filters by author_name matching the submitter when no author is named" do
+    it "does not match the submitter by author_name when no author is named" do
       facilitator = create(:person, first_name: "Bartholomew", last_name: "Snazzlepants")
       submitted = create(:workshop_variation, name: "Submitted", author: nil,
                                               created_by: create(:user, person: facilitator))
 
       results = WorkshopVariation.search_by_params(author_name: "Bartholomew")
-      expect(results).to include(submitted)
-      expect(results).not_to include(variation_a, variation_b)
+      expect(results).not_to include(submitted, variation_a, variation_b)
     end
   end
 end

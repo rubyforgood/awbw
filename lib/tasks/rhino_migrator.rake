@@ -90,7 +90,6 @@ namespace :rhino_migrator do
       objective_spanish
       materials_spanish
       optional_materials_spanish
-      age_range_spanish
       setup_spanish
       introduction_spanish
       opening_circle_spanish

@@ -2,7 +2,7 @@
   <%= form_with url: organizations_path, method: :get,
     data: { controller: "collection searchable-checkbox", turbo_frame: "organizations_results" },
     autocomplete: "off",
-    class: "flex flex-col gap-3 md:flex-row md:items-end" do %>
+    class: "flex flex-col gap-3 md:flex-row md:items-start" do %>
     <%= render "shared/filter_text", param: :query, label: "Name", tooltip: "Also matches a portal ID or FM code",
           wrapper_class: "w-full md:flex-1" %>
     <%= render "shared/filter_multiselect", param: :sector_ids, label: "Sector",
@@ -27,6 +27,9 @@
             wrapper_class: "admin-only w-full bg-blue-100 md:w-40" %>
     <% end %>
 
-    <%= render "shared/search_clear", url: organizations_path, label: "Clear" %>
+    <div>
+      <span class="<%= search_label_class(extra: "invisible") %>" aria-hidden="true">Clear</span>
+      <%= render "shared/search_clear", url: organizations_path, label: "Clear" %>
+    </div>
   <% end %>
 </div>

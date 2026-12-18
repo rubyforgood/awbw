@@ -70,7 +70,7 @@ class CommentDecorator < ApplicationDecorator
     when StaffTagging then commentable.staff_taggable if commentable.staff_taggable.is_a?(Person)
     when Grant then commentable.funder if commentable.funder.is_a?(Person)
     when GrantPeriod then commentable.grant&.funder if commentable.grant&.funder.is_a?(Person)
-    else commentable.author_person if commentable.respond_to?(:author_person)
+    else commentable.author if commentable.is_a?(AuthorCreditable)
     end
   end
 

@@ -1,4 +1,4 @@
-<% field_class = search_field_class(extra: "bg-white") %>
+<% field_class = search_field_class %>
 <% label_class = search_label_class %>
 <div class="mb-6 p-4 bg-white border border-gray-200 rounded-xl shadow-sm">
   <%= form_with url: topic_subscriptions_path, method: :get,
@@ -8,7 +8,7 @@
       <i class="fa-solid fa-filter text-xs"></i>
       <span class="text-xs font-semibold uppercase tracking-wide">Filter</span>
     </div>
-    <div class="flex flex-wrap md:flex-nowrap items-end gap-4">
+    <div class="flex flex-wrap items-start gap-4 md:flex-nowrap">
       <%# Remote person picker rather than a free-text box: it lives inside the
           filter form, so a person scope arrived at from the person page (and any
           person picked here) is resubmitted with every other filter change

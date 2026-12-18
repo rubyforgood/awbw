@@ -102,7 +102,7 @@ namespace :fm do
       progress = ->(read) { puts "  #{read} / #{total} read — #{(Time.current - started).round}s" }
       ending = AffiliationServices::EndImportedPersonnel.new(progress:, dry_run:).call
 
-      print_results.call(say, ending.results, %i[no_evidence no_personnel_row failed])
+      print_results.call(say, ending.results, %i[folded no_evidence no_personnel_row failed])
       sources = ending.sources.transform_keys { |source| AffiliationServices::PersonnelImportNote::END_SOURCES[source] }
       print_counts.call(say, "End dates, by where they came from", sources)
       ending
@@ -176,7 +176,7 @@ namespace :fm do
   task title_jobs_from_rolodex: :environment do
     source = AffiliationServices::PersonnelImportNote::ROLODEX_SOURCE
     affiliation_run.call("fm:title_jobs_from_rolodex", "import.affiliation", source:) do |run:, say:, started:, dry_run:|
-      say.("Reading Rolodex cards that name an organization and a title…")
+      say.("Reading Rolodex cards that name an organization…")
       progress = ->(read) { puts "  #{read} cards read — #{(Time.current - started).round}s" }
       titling = AffiliationServices::TitleJobsFromRolodex.new(run:, progress:, dry_run:).call
 

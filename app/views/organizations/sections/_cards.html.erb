@@ -6,7 +6,7 @@
       <% admin = allowed_to?(:manage?, Organization) %>
       <% records.each do |record| %>
         <%# Only admins get anonymously credited workshops here, so the marker is theirs alone. %>
-        <% author = section == "workshops" && admin ? record.author_person : nil %>
+        <% author = section == "workshops" && admin ? record.author : nil %>
         <%# Story ideas title by their workshops, as on the person profile. %>
         <%= render "people/show_card", record: record.decorate, title_font_size: "text-sm",
                    record_title: (record.workshop_title if section == "story_ideas"),

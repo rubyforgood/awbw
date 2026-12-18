@@ -6,7 +6,7 @@
                       autocomplete: "off",
                 class: "flex flex-wrap gap-4" do |f| %>
     <%= render "shared/filter_text", param: :query, label: "Keywords", placeholder: "Search quotes…",
-          field_class: search_field_class(extra: "bg-white"), wrapper_class: "min-w-[200px] flex-grow",
+          wrapper_class: "min-w-[200px] flex-grow",
           input_options: { oninput: "this.form.requestSubmit()" } %>
 
     <!-- SOURCE -->
@@ -20,7 +20,7 @@
                        [ [ "All sources", "" ] ] + @source_type_options,
                        params[:source_type]
                      ),
-                     class: search_field_class(extra: "search-select-placeholder bg-white"),
+                     class: search_field_class(extra: "search-select-placeholder"),
                      onchange: "this.form.requestSubmit()" %>
     </div>
 

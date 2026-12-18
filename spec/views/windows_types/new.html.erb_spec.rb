@@ -7,8 +7,7 @@ RSpec.describe "windows_types/new", type: :view do
   before do
     assign(:windows_type, WindowsType.new(
       name: "",
-      short_name: "",
-      legacy_id: nil
+      short_name: ""
     ))
     allow(view).to receive(:current_user).and_return(admin)
     assign(:categories, categories)

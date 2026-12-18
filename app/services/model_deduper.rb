@@ -38,7 +38,7 @@ class ModelDeduper
   end
 
   def merge(record_to_keep, record_to_delete)
-    merge_duplicate(record_to_keep, record_to_delete, usage_counts)
+    merge_duplicate(record_to_keep, record_to_delete, usage_counts(record_to_delete.id))
   end
 
   # A { human label => count } of the records that would be reassigned off this
@@ -359,10 +359,10 @@ class ModelDeduper
     "#{label} (#{join[:foreign_key].to_s.delete_suffix("_id").humanize(capitalize: false)})"
   end
 
-  def usage_counts
+  def usage_counts(ids = model_class.pluck(:id))
     counts = Hash.new(0)
     reassignable_joins.each do |join|
-      join[:join_class].where(join[:foreign_key] => model_class.pluck(:id))
+      join[:join_class].where(join[:foreign_key] => ids)
         .group(join[:foreign_key]).count
         .each { |id, count| counts[id] += count }
     end

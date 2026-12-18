@@ -361,14 +361,8 @@ input.date-filter-empty::-webkit-datetime-edit {
   font-size: 0.875rem;   /* text-sm, to match the neighboring placeholders */
 }
 
-/* Tom Select "flat" variant: the wrapper inherits the field's bordered box,
-   so the inner control is transparent and borderless — no box-within-a-box.
-   Used for optional searchable-selects (e.g. the event location) so the field
-   reads as not-required. */
-.ts-wrapper.ts-flat {
-  @apply bg-transparent;
-}
-
+/* Tom Select "flat" variant: the wrapper inherits the field's bordered box and
+   background, so the inner control is transparent and borderless — no box-within-a-box. */
 /* The multiselect control keeps a `!py-2` (from the searchable-checkbox controller)
    that an unlayered `!important` can't beat — it's in Tailwind's utilities layer — so
    drop the wrapper's padding instead to avoid a double-padded, too-tall field. `.multi`
@@ -392,6 +386,27 @@ input.date-filter-empty::-webkit-datetime-edit {
 .ts-wrapper.ts-flat .ts-control input {
   line-height: 1.5rem;
   font-size: 1rem;
+}
+
+/* Chips fill exactly one 1.5rem line, so picking a value keeps the field level
+   with its neighbors; wrapped rows space apart with row-gap. */
+.ts-wrapper.ts-flat.multi .ts-control {
+  row-gap: 3px;
+}
+
+.ts-wrapper.ts-flat.multi .ts-control > .item {
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* A long chip name truncates inside the box so its × stays reachable. */
+.ts-wrapper.multi .ts-control > .item {
+  max-width: 100%;
+}
+
+.ts-wrapper.multi .ts-control > .item .remove {
+  flex-shrink: 0;
 }
 
 .ts-wrapper.ts-flat.focus {
