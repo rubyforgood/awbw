@@ -2,32 +2,49 @@
   <% sort_base = { name: params[:name].presence, role: @role }.compact %>
   <% sort_link = sort_header_link(frame: "forms_results", path: ->(p) { forms_path(p) }, base: sort_base) %>
   <!-- Small screens: one card per form -->
-  <div class="border-primary/10 rounded-2xl border bg-white shadow-sm lg:hidden">
-    <div class="rounded-t-2xl border-b border-gray-200 bg-gray-100 px-4 py-2">
+  <div class="border-primary/10 rounded-2xl border bg-white shadow-sm lg:hidden"
+       data-controller="expandable-cards" data-expandable-cards-expanded-value="false">
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-gray-200 bg-gray-100 px-3 py-2">
       <%= render "shared/sort_strip", options: { "Name" => "name", "Role" => "role", "Fields" => "fields", "Submissions" => "submissions" },
                  selected: @sort, domain: :forms, link_data: { turbo_frame: "forms_results" },
                  href: ->(column) { forms_path(sort_base.merge(sort: column, direction: (@sort == column && @sort_direction == "desc") ? "asc" : "desc")) },
-                 active_icon: (@sort_direction == "asc" ? "fa-arrow-up" : "fa-arrow-down") %>
+                 active_icon: (@sort_direction == "asc" ? "fa-arrow-up" : "fa-arrow-down"), compact: true %>
+      <button type="button" data-action="expandable-cards#toggleAll"
+              class="ml-auto inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-800">
+        <span data-expandable-cards-target="label">Expand all</span>
+        <i class="fa-solid fa-chevron-down text-xs transition-transform" data-expandable-cards-target="icon"></i>
+      </button>
     </div>
     <ul class="divide-y divide-gray-200">
       <% @forms.each do |form| %>
-        <li id="form_card_<%= form.id %>" class="space-y-2 p-4 text-sm">
-          <div class="flex items-start justify-between gap-2">
+        <li id="form_card_<%= form.id %>" class="px-4 py-3 text-sm"
+            data-controller="expandable-card" data-expandable-card-expanded-value="false"
+            data-action="expandable-cards:expandAll@window->expandable-card#expand expandable-cards:collapseAll@window->expandable-card#collapse">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0 wrap-anywhere"><%= render "forms/name_link", form: form %></div>
-            <%= render "forms/actions_menu", form: form, menu_id: "form-card-actions-menu-#{form.id}" %>
+            <div class="flex shrink-0 items-center">
+              <%= render "forms/actions_menu", form: form, menu_id: "form-card-actions-menu-#{form.id}" %>
+              <button type="button" data-action="expandable-card#toggle"
+                      class="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                      aria-label="Show form details">
+                <i class="fa-solid fa-chevron-down text-xs transition-transform" data-expandable-card-target="icon"></i>
+              </button>
+            </div>
           </div>
-          <div class="text-gray-600"><%= render "forms/role_cell", form: form, survey_default: @survey_default_ids.include?(form.id) %></div>
-          <div class="text-gray-600"><%= render "forms/availability_cell", form: form %></div>
-          <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-600">
-            <div class="flex items-center gap-2">
-              <dt class="text-gray-500">Fields</dt>
-              <dd><%= form.form_fields.size %></dd>
-            </div>
-            <div class="flex items-center gap-2">
-              <dt class="text-gray-500">Submissions</dt>
-              <dd><%= render "forms/submissions_link", form: form %></dd>
-            </div>
-          </dl>
+          <div class="mt-2 hidden space-y-2" data-expandable-card-target="body">
+            <div class="text-gray-600"><%= render "forms/role_cell", form: form, survey_default: @survey_default_ids.include?(form.id) %></div>
+            <div class="text-gray-600"><%= render "forms/availability_cell", form: form %></div>
+            <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-600">
+              <div class="flex items-center gap-2">
+                <dt class="text-gray-500">Fields</dt>
+                <dd><%= form.form_fields.size %></dd>
+              </div>
+              <div class="flex items-center gap-2">
+                <dt class="text-gray-500">Submissions</dt>
+                <dd><%= render "forms/submissions_link", form: form %></dd>
+              </div>
+            </dl>
+          </div>
         </li>
       <% end %>
     </ul>
