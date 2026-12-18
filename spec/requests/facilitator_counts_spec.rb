@@ -33,10 +33,24 @@ RSpec.describe "Facilitator counts", type: :request do
 
     it "is linked from the event reports hub, and its back link returns there" do
       get reports_events_path
-      expect(response.body).to include(ERB::Util.html_escape(facilitator_counts_path(return_to: "event_reports")))
+      hub = Capybara.string(response.body)
+      expect(hub).to have_link("Yearly counts →", href: facilitator_counts_path(show: "facilitators", return_to: "event_reports"))
+      expect(hub).to have_link("Yearly counts →", href: facilitator_counts_path(show: "programs", return_to: "event_reports"))
 
       get facilitator_counts_path(return_to: "event_reports")
       expect(Capybara.string(response.body)).to have_link("← Event reports", href: reports_events_path)
+    end
+
+    it "opens with only facilitator or only program columns when asked" do
+      get facilitator_counts_path(show: "facilitators")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("tr#year-2021 td.hidden[data-column-toggle-col='programs']", count: 4)
+      expect(page).to have_no_css("tr#year-2021 td.hidden[data-column-toggle-col='facilitators']")
+
+      get facilitator_counts_path(show: "programs")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("tr#year-2021 td.hidden[data-column-toggle-col='facilitators']", count: 3)
+      expect(page).to have_no_css("tr#year-2021 td.hidden[data-column-toggle-col='programs']")
     end
 
     it "links back to affiliations by default" do
