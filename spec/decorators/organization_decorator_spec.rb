@@ -120,6 +120,32 @@ RSpec.describe OrganizationDecorator do
     end
   end
 
+  describe "#connected_since_note" do
+    let(:organization) { create(:organization, connected_on: Date.new(2015, 3, 9)) }
+
+    it "names the connected date when it differs from the facilitator start" do
+      create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
+
+      expect(organization.reload.decorate.connected_since_note).to eq("Connected since Mar 2015")
+    end
+
+    it "is nil when the org connected the month its facilitators started" do
+      create(:affiliation, :facilitator, organization:, start_date: Date.new(2015, 3, 20))
+
+      expect(organization.reload.decorate.connected_since_note).to be_nil
+    end
+
+    it "names the connected date for an org that never had facilitators" do
+      expect(organization.decorate.connected_since_note).to eq("Connected since Mar 2015")
+    end
+
+    it "is nil when no connected date is recorded" do
+      organization.update_column(:connected_on, nil)
+
+      expect(organization.decorate.connected_since_note).to be_nil
+    end
+  end
+
   describe "#affiliated_since_note" do
     let(:organization) { create(:organization) }
 

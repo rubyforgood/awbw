@@ -6,7 +6,7 @@ RSpec.describe "Organization snapshots", type: :request do
   context "as an admin" do
     before { sign_in create(:user, :admin) }
 
-    it "renders the organization's sectors, and training counts" do
+    it "renders the organization's sectors and training counts" do
       facilitator = create(:person, first_name: "Jordan", last_name: "Sample")
       create(:affiliation, :facilitator, person: facilitator, organization:, primary_contact: true, start_date: 1.year.ago)
       create(:sectorable_item, sectorable: facilitator, sector: create(:sector, :published, name: "Housing"), is_primary: true)
@@ -29,7 +29,17 @@ RSpec.describe "Organization snapshots", type: :request do
 
       get organization_snapshot_path(organization)
 
-      expect(Nokogiri::HTML(response.body).text).to include("Facilitators since Jun 2018", "Connected since Mar 2015")
+      expect(Nokogiri::HTML(response.body).text.squish).to include("Facilitators since Jun 2018 (Connected since Mar 2015)")
+    end
+
+    it "leaves out the connected date when it matches when facilitators started" do
+      organization.update!(connected_on: Date.new(2018, 6, 15))
+      create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
+
+      get organization_snapshot_path(organization)
+
+      expect(response.body).to include("Facilitators since")
+      expect(response.body).not_to include("Connected since")
     end
 
     it "renders an organization with nothing on file" do

@@ -146,6 +146,14 @@ class OrganizationDecorator < ApplicationDecorator
     "Affiliated since #{date.strftime('%b %Y')}"
   end
 
+  # Nil when the org connected the same month its facilitators started, so the two aren't redundant.
+  def connected_since_note
+    return if connected_on.nil?
+    return if program_since_date && connected_on.beginning_of_month == program_since_date.beginning_of_month
+
+    "Connected since #{connected_since_display}"
+  end
+
   ORG_STATUS_BUCKET_LABELS = {
     active: "Active", upcoming: "Upcoming", formerly_active: "Formerly active", never_active: "Never active"
   }.freeze
