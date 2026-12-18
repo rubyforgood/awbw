@@ -48,8 +48,7 @@
       <%= render "shared/visibility_filter",
                  model_class: Story,
                  admin: allowed_to?(:manage?, Story),
-                 authenticated: user_signed_in?,
-                 button_text: "All" %>
+                 authenticated: user_signed_in? %>
     </div>
 
     <% unless allowed_to?(:index?, Person) %>

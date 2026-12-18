@@ -32,8 +32,7 @@
       <div class="min-w-[150px]"><%= render "shared/visibility_filter",
                    model_class: VideoRecording,
                    admin: allowed_to?(:manage?, VideoRecording),
-                   authenticated: user_signed_in?,
-                   button_text: "All" %></div>
+                   authenticated: user_signed_in? %></div>
       <div><%= render "shared/search_clear", url: video_recordings_path(video_type: @video_type) %></div>
     </div>
 

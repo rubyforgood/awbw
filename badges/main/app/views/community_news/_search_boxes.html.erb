@@ -25,8 +25,7 @@
       <%= render "shared/visibility_filter",
                  model_class: CommunityNews,
                  admin: allowed_to?(:manage?, CommunityNews),
-                 authenticated: user_signed_in?,
-                 button_text: "All" %>
+                 authenticated: user_signed_in? %>
     </div>
 
     <!-- ORGANIZATION -->
