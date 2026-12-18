@@ -44,7 +44,7 @@
       No user!
     </div>
   <% end %>
-  <% if @person.user %>
+  <% if @person.user && allowed_to?(:show?, @person.user) %>
     <%= link_to "User account", user_path(@person.user), class: "admin-only bg-blue-100 text-sm #{eyebrow_link_class} px-2 py-1" %>
   <% end %>
   <%= filemaker_code_links(@person, label: "Rolodex", linked_only: true,
