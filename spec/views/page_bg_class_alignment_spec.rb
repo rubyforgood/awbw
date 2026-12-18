@@ -49,7 +49,6 @@ RSpec.describe "page_bg_class alignment with policies" do
     # ─── admin-or-auth (policy: authenticated?) ───
     "app/views/organizations/index.html.erb"           => "admin-or-auth",
     "app/views/devise/sessions/new.html.erb"            => "public",
-    "app/views/devise/confirmations/new.html.erb"       => "public",
     "app/views/passwordless_tokens/show.html.erb"      => "public",
     "app/views/people/index.html.erb"                  => "admin-or-auth",
     "app/views/workshop_logs/index.html.erb"           => "admin-or-auth",

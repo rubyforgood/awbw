@@ -16,7 +16,7 @@ Rails.application.routes.draw do
   authenticate :user, ->(user) { user.super_user? } do
     mount Blazer::Engine, at: "blazer"
   end
-  devise_for :users
+  devise_for :users, skip: :confirmations
   get "users/change_password", to: "users#change_password", as: "change_password"
   post "users/update_password", to: "users#update_password", as: "update_password"
 
