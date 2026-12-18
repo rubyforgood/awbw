@@ -321,6 +321,9 @@ class User < ApplicationRecord
     errors.add(:person_id, "cannot be removed once set")
   end
 
+  # Overrides Devise's confirmable callback; confirmation happens via passwordless sign-in or staff.
+  def send_on_create_confirmation_instructions
+  end
 
   def after_confirmation
     super
