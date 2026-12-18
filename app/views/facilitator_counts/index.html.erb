@@ -2,7 +2,11 @@
 
 <div class="mx-auto max-w-6xl" data-column-toggle-root data-column-toggle-scope="facilitator-counts">
   <div class="mb-6">
-    <%= link_to "← Affiliations", affiliations_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% if params[:return_to] == "event_reports" %>
+      <%= link_to "← Event reports", reports_events_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% else %>
+      <%= link_to "← Affiliations", affiliations_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% end %>
     <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
       <h1 class="text-primary font-display text-2xl font-bold">Facilitator and program counts</h1>
       <div class="flex items-center gap-4">

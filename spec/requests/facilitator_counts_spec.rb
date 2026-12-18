@@ -31,6 +31,19 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(page).to have_css("td.hidden[data-column-toggle-col='countries']", count: FacilitatorCounts.new.rows.size)
     end
 
+    it "is linked from the event reports hub, and its back link returns there" do
+      get reports_events_path
+      expect(response.body).to include(ERB::Util.html_escape(facilitator_counts_path(return_to: "event_reports")))
+
+      get facilitator_counts_path(return_to: "event_reports")
+      expect(Capybara.string(response.body)).to have_link("← Event reports", href: reports_events_path)
+    end
+
+    it "links back to affiliations by default" do
+      get facilitator_counts_path
+      expect(Capybara.string(response.body)).to have_link("← Affiliations", href: affiliations_path)
+    end
+
     it "shows FileMaker's counts under the portal's behind a switch" do
       FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021", "Status" => "Active" })
       get facilitator_counts_path
