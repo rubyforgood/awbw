@@ -17,8 +17,8 @@
     <% if local_assigns[:topbar].present? %>
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2"><%= topbar %></div>
     <% end %>
-    <div class="mb-6 flex <%= local_assigns[:header_align] || "items-start" %> justify-between gap-4">
-      <div class="min-w-0 flex-1 pr-6">
+    <div class="mb-6 flex flex-wrap <%= local_assigns[:header_align] || "items-start" %> justify-between gap-4">
+      <div class="min-w-0 grow basis-64 pr-6">
         <% if local_assigns[:eyebrow].present? %>
           <span class="text-2xs font-semibold tracking-widest uppercase <%= DomainTheme.text_class_for(domain, intensity: 700) %>"><%= eyebrow %></span>
         <% end %>
@@ -28,7 +28,7 @@
         <% end %>
       </div>
       <% if local_assigns[:actions].present? %>
-        <div class="flex flex-wrap items-center justify-end gap-3 text-right"><%= actions %></div>
+        <div class="flex flex-wrap items-center gap-3 sm:justify-end sm:text-right"><%= actions %></div>
       <% end %>
     </div>
     <%= yield %>
