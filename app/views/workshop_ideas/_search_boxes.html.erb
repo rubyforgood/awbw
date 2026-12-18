@@ -1,5 +1,5 @@
 <%= form_tag(workshop_ideas_path, method: :get, class: "space-y-4", data: { controller: "collection", turbo_action: "replace" }) do %>
-  <% params.permit(:sort, :direction, :created_by_person_id, :number_of_items_per_page).each do |name, value| %>
+  <% params.permit(:sort, :direction, :credited_person_id, :number_of_items_per_page).each do |name, value| %>
     <%= hidden_field_tag name, value, id: nil if value.present? %>
   <% end %>
   <div class="mb-6 flex flex-col md:flex-row md:items-end md:gap-4">

@@ -76,15 +76,14 @@ module PersonServices
     end
 
     def filemaker_reasons(records)
-      code_sets = records.map(&:filemaker_codes)
-      codes = code_sets.flatten.uniq.sort
-      return [] if codes.empty?
+      code_sets = records.map(&:filemaker_codes).reject(&:empty?)
+      return [] if code_sets.size < 2
 
+      codes = code_sets.flatten.uniq.sort
       shared = codes.select { |code| code_sets.count { |set| set.include?(code) } > 1 }
       return [ "Same FileMaker code (#{shared.join(", ")})" ] if shared.any?
-      return [ "⚠ Different FileMaker codes (#{codes.join(", ")}) — verify these are the same person" ] if codes.size > 1
 
-      [ "Same FileMaker code (#{codes.first})" ]
+      [ "⚠ Different FileMaker codes (#{codes.join(", ")}) — verify these are the same person" ]
     end
 
     def shared?(records)

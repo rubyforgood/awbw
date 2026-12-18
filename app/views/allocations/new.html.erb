@@ -47,7 +47,7 @@
       <%= f.hidden_field :source_id %>
 
       <div class="space-y-4">
-        <%= f.input :allocatable_type, as: :select, collection: [ [ "Event registration", "EventRegistration" ] ],
+        <%= f.input :allocatable_type, as: :select, collection: [ [ "Event registration", "EventRegistration" ], [ "CE registration", "ContinuingEducationRegistration" ] ],
             include_blank: true,
             required: true,
             label: "Allocate to",
@@ -65,6 +65,21 @@
             },
             prompt: "Search for a person or event",
             label: "Registration",
+            required: true %>
+        </template>
+        <template data-search-type-select-target="template" data-type="ContinuingEducationRegistration">
+          <%= f.input :allocatable_id,
+            collection: [],
+            include_blank: true,
+            input_html: {
+              class: "bg-white",
+              data: {
+                controller: "remote-select",
+                remote_select_model_value: "continuing_education_registration"
+              }
+            },
+            prompt: "Search for a CE registrant",
+            label: "CE registration",
             required: true %>
         </template>
         <div data-search-type-select-target="pickerContainer">

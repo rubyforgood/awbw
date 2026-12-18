@@ -82,6 +82,13 @@ RSpec.describe PersonServices::DuplicateFinder do
         .to include(a_string_matching(/Different FileMaker codes \(FM1, FM2\)/))
     end
 
+    it "says nothing about FileMaker codes when only one person has any" do
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay@example.com", filemaker_code: "FM1, FM2")
+      person(first_name: "Fay", last_name: "Nguyen", email: "fay2@example.com")
+
+      expect(described_class.new.groups.first.reasons).to eq([ "Same name" ])
+    end
+
     it "groups people with the same date of birth and last name" do
       dob = Date.new(1990, 5, 1)
       a = person(first_name: "Gene", last_name: "Rivers", email: "g1@example.com", date_of_birth: dob)

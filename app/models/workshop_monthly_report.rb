@@ -1,8 +1,6 @@
 class WorkshopMonthlyReport < ApplicationRecord
   include AuthorCreditable
-  # No explicit author → credit the creator's person by name, else "Anonymous".
   self.unattributed_author_label = "Anonymous"
-  credits_creator
 
   PARTICIPANT_ONGOING_QUESTION = "Total # On-going Participants"
   PARTICIPANT_FIRST_TIME_QUESTION = "Total # First-Time Participants"

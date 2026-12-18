@@ -59,7 +59,7 @@ RSpec.describe "/workshop_variation_ideas", type: :request do
       it "renders the organization as a link and the author credit as an edit-person link" do
         creator_person = create(:person, user: regular_user)
         org = create(:organization, name: "Community Arts Project")
-        idea = create(:workshop_variation_idea, valid_attributes.merge(organization_id: org.id))
+        idea = create(:workshop_variation_idea, valid_attributes.merge(organization_id: org.id, author: creator_person))
 
         get workshop_variation_idea_path(idea)
 
@@ -201,11 +201,11 @@ RSpec.describe "/workshop_variation_ideas", type: :request do
         expect(response).to have_http_status(:ok)
       end
 
-      it "renders the organization as plain text and the creator as a link" do
+      it "renders the organization as plain text and the author as a link" do
         person = create(:person, user: regular_user)
         AccountRoles.grant!(regular_user, :basic)
         org = create(:organization, name: "Community Arts Project")
-        idea = create(:workshop_variation_idea, valid_attributes.merge(organization_id: org.id))
+        idea = create(:workshop_variation_idea, valid_attributes.merge(organization_id: org.id, author: person))
 
         get workshop_variation_idea_path(idea)
 

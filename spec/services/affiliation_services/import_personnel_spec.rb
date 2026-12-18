@@ -123,6 +123,33 @@ RSpec.describe AffiliationServices::ImportPersonnel do
     end
   end
 
+  describe "a status FileMaker garbled" do
+    {
+      "Suspended" => [ { Status: "Suspended" }, "Suspended" ],
+      "a blank status whose notes say they stopped" => [ { Status: "", Notes: "3/2/17: no longer with agency" }, "notes say they stopped" ],
+      "a blank status on a project that closed" => [ { Status: "" }, "project closed 2016-05-24" ],
+      "Inactive typed into the middle of Active" => [ { Status: "acinactivetive" }, "Inactive typed over the old status" ]
+    }.each do |description, (data, why)|
+      it "reads #{description} as Inactive and says why" do
+        close_project("2016-05-24 00:00:00") if why.start_with?("project closed")
+        personnel("PS0001", DateEntered: "2015-03-01 00:00:00", **data)
+
+        expect(import.results[:created].size).to eq(1)
+        affiliation = person.affiliations.sole
+        expect(affiliation.inactive).to be(true)
+        expect(affiliation.comments.sole.body).to end_with("Status read as Inactive: #{why}.")
+      end
+    end
+
+    it "reads Active typed into the middle of Inactive as Active" do
+      personnel("PS0001", Status: "inactivactivee")
+
+      import
+
+      expect(person.affiliations.sole.inactive).to be(false)
+    end
+  end
+
   describe "a row with an open question" do
     {
       "a status that's neither Active nor Inactive" => [ { Status: "ActiveInactive" }, "status is neither Active nor Inactive" ],

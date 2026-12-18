@@ -15,7 +15,7 @@
           options: [ [ "All time", "all" ] ] + @year_options.map { |year| [ year.to_s, year.to_s ] },
           selected: (@year || "all").to_s,
           blank: nil,
-          field_class: search_field_class(extra: "bg-white"),
+          field_class: search_field_class,
           wrapper_class: "w-full md:w-40" %>
   <% end %>
 

@@ -75,7 +75,7 @@ class WindowsTypesController < ApplicationController
   # Strong parameters
   def windows_type_params
     params.require(:windows_type).permit(
-      :name, :short_name, :legacy_id,
+      :name, :short_name,
       category_ids: []
     )
   end

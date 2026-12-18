@@ -217,6 +217,48 @@ RSpec.describe "/workshops", type: :request do
     end
   end
 
+  describe "applied filters list" do
+    let(:admin) { create(:user, :admin) }
+
+    def applied_filters
+      stream = Nokogiri::HTML(response.body).at_css("turbo-stream[target='filters_applied'] template")
+      Capybara.string(stream&.inner_html || response.body).find("#filters_applied").text.squish
+    end
+
+    before { sign_in admin }
+
+    it "lists each checked visibility option" do
+      get workshops_url, params: { unpublished: "true", featured: "true", publicly_visible: "true" }
+
+      expect(applied_filters).to include("Featured", "Publicly visible", "Unpublished")
+      expect(applied_filters).not_to include("None")
+    end
+
+    it "lists every filter type from the results frame" do
+      windows_type = create(:windows_type, :adult)
+      category = create(:category, name: "Grief")
+      sector = create(:sector, :published, name: "Veterans")
+
+      get workshops_url,
+          params: { windows_types: { windows_type.id => windows_type.id }, categories: { category.id => category.id },
+                    sectors: { sector.id => sector.id }, category_names_all: "Anger--Hope", windows_type_name: "adult",
+                    published: "true", title: "Clay", author_name: "Ana", query: "paint" },
+          headers: { "Turbo-Frame" => "workshops_results" }
+
+      expect(response).to have_http_status(:ok)
+      expect(applied_filters).to include(
+        windows_type.short_name, "Grief", "Veterans", "Anger", "Hope", "Windows audience: adult",
+        "Published", "Title: Clay", "Author: Ana", "Full-text: paint"
+      )
+    end
+
+    it "shows None when nothing is filtered" do
+      get workshops_url
+
+      expect(applied_filters).to include("None")
+    end
+  end
+
   # --- DESTROY ---------------------------------------------------------------
   describe "DELETE /destroy" do
     let(:user) { create(:user) }
@@ -375,6 +417,18 @@ RSpec.describe "/workshops", type: :request do
         expect(response).to have_http_status(:ok)
         page = Capybara.string(response.body)
         expect(page).to have_select("workshop[organization_id]", selected: organization.type_name)
+      end
+
+      it "labels each workshop idea parent option with its author, not the staff member who entered it" do
+        staff = create(:user, :with_person)
+        author = create(:person, first_name: "Alexis", last_name: "Rosales", display_name_preference: "full_name")
+        create(:workshop_idea, title: "Monster masks", created_by: staff, author:)
+
+        get new_workshop_url
+
+        option = Capybara.string(response.body).find("select[name='workshop[workshop_idea_id]'] option", text: /Monster masks/)
+        expect(option.text).to include("Alexis Rosales")
+        expect(option.text).not_to include(staff.person.full_name)
       end
 
       it "uses a hidden field for organization_id when only one organization exists" do

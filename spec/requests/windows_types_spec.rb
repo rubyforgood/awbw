@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe "/windows_types", type: :request do
   # --- VALID + INVALID PARAMS -------------------------------------------------
-  let(:valid_attributes) { { name: "Windows Type A", short_name: "WTA", legacy_id: 100 } }
+  let(:valid_attributes) { { name: "Windows Type A", short_name: "WTA" } }
   let(:invalid_attributes) { { name: "", # invalid because required
                                short_name: nil   } } # invalid because required
   let(:new_attributes) { { name: "Updated Name", short_name: "UPD" } }

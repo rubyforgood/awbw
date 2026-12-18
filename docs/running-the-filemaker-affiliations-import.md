@@ -52,8 +52,8 @@ Step 0 is in `lib/tasks/fm_import_organizations.rake`; the rest are in
 | 2 | 2 | `fm:end_imported_personnel` | Gives imported Inactive rows an end date. A comment names where the date came from. | `EndImportedPersonnel`, `PersonnelEnd` |
 | 3 | 3 | `fm:import_people_to_orgs` | Turns people-to-organizations rows into job affiliations. No start date. Lists rows for staff to check. | `ImportPeopleToOrgs` |
 | 4 | 3 | `fm:end_imported_people_to_orgs` | Ends "No longer with" jobs on the day FileMaker last saved the row. | `EndImportedPeopleToOrgs` |
-| 5 | 4 | `fm:title_jobs_from_rolodex` | Copies each Rolodex card's title onto the person's job at that org. Creates the job if there is none. | `TitleJobsFromRolodex` |
-| 6 | 4 | `fm:link_work_addresses` | Adds each card's work address to the org and points the person's affiliations there at it. | `LinkWorkAddresses` |
+| 5 | 4 | `fm:title_jobs_from_rolodex` | Copies each Rolodex card's title onto the person's job at that org. Creates the job if there is none. A card with no title makes an untitled job where they hold nothing at that org. | `TitleJobsFromRolodex` |
+| 6 | 4 | `fm:link_work_addresses` | Adds each card's work address to the org and points the person's affiliations there at it. A comment names the address each one had. | `LinkWorkAddresses` |
 | 7 | 4 | `fm:primary_contacts_from_agency_cards` | Marks each agency card's contact as primary contact on their open affiliations at that org. | `PrimaryContactsFromAgencyCards` |
 | 8 | 5 | `fm:dedupe_imported_personnel` | Folds each imported facilitator into the portal one for the same stretch. Lists pairs it can't decide. | `DedupeImportedPersonnel` |
 | 9 | 5 | `fm:dedupe_imported_people_to_orgs` | Same for jobs: same title, or an untitled job into a titled one. | `DedupeImportedPeopleToOrgs` |
@@ -79,3 +79,5 @@ Every run prints its run name. To take a run back, pass that name as `RUN=`:
 - Rows that changed since the run, such as ones tied to a registration, are kept and listed.
 - Steps 2, 4, 6, 7, 8 and 9 have no undo task. Their report and summary event record what
   changed.
+- Steps 8 and 9 delete the row they fold. Its merge comment on the row kept names the deleted
+  row's id, dates, title, address, primary contact and inactive flag.

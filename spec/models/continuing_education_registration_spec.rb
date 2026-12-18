@@ -19,6 +19,27 @@ RSpec.describe ContinuingEducationRegistration, type: :model do
     end
   end
 
+  describe "search" do
+    let(:registrant) { create(:person, first_name: "Fay", last_name: "Finder", email: "fay.finder@example.com") }
+    let(:license) { create(:professional_license, person: registrant, kind: "LCSW", number: "42111") }
+    let(:event) { create(:event, title: "Quiet Retreat") }
+    let(:registration) { create(:event_registration, registrant: registrant, event: event) }
+    let!(:ce) { create(:continuing_education_registration, event_registration: registration, professional_license: license) }
+
+    it ".remote_search matches registrant name, email and event title" do
+      expect(described_class.remote_search("Finder")).to include(ce)
+      expect(described_class.remote_search("fay.finder@example.com")).to include(ce)
+      expect(described_class.remote_search("Retreat")).to include(ce)
+    end
+
+    it "#remote_search_label names the registrant, event, license and CE id" do
+      expect(ce.remote_search_label).to eq({
+        id: ce.id,
+        label: "Fay Finder - Quiet Retreat - LCSW #42111 (CE ##{ce.id})"
+      })
+    end
+  end
+
   describe "#payment_access_granted?" do
     let(:ce) { create(:continuing_education_registration, cost_cents: 15_000) }
 

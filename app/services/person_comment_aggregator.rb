@@ -98,14 +98,11 @@ class PersonCommentAggregator
     PersonCreditedRecords.workshop_variation_ideas(person).ids
   end
 
-  # Stories the person is credited on — the explicit author, or the creating
-  # user's person when no explicit author is set (AuthorCreditable#author_person).
   # PeopleHelper#person_record_targets offers the same set as picker targets.
   def story_ids
     PersonCreditedRecords.stories(person).ids
   end
 
-  # Story ideas carry no explicit author, so the creating user's person is the credit.
   def story_idea_ids
     PersonCreditedRecords.story_ideas(person).ids
   end

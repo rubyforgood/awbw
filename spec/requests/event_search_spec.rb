@@ -39,6 +39,32 @@ RSpec.describe "Event search", type: :request do
     end
   end
 
+  describe "GET /search/continuing_education_registration" do
+    let!(:registrant) { create(:person, first_name: "Fay", last_name: "Finder", email: "fay@example.com") }
+    let!(:ce) { create(:continuing_education_registration, event_registration: create(:event_registration, registrant: registrant)) }
+
+    context "as an admin" do
+      before { sign_in admin }
+
+      it "returns matching CE registrations as id/label JSON" do
+        get "/search/continuing_education_registration", params: { q: "Finder" }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body).to include({ "id" => ce.id, "label" => ce.remote_search_label[:label] })
+      end
+    end
+
+    context "as a regular user" do
+      before { sign_in regular_user }
+
+      it "is not authorized" do
+        get "/search/continuing_education_registration", params: { q: "Finder" }
+
+        expect(response).to have_http_status(:redirect)
+      end
+    end
+  end
+
   describe "GET /search/event_registration" do
     let!(:registrant) { create(:person, first_name: "Fay", last_name: "Finder") }
     let!(:active_registration) { create(:event_registration, registrant: registrant, status: "registered") }

@@ -19,7 +19,7 @@
 
         <% sort_link = sort_header_link(frame: "_top",
                                         path: ->(p) { workshop_ideas_path(p) },
-                                        base: params.permit(:title, :author_name, :organization_id, :created_by_person_id, :number_of_items_per_page).to_h.symbolize_keys) %>
+                                        base: params.permit(:title, :author_name, :organization_id, :credited_person_id, :number_of_items_per_page).to_h.symbolize_keys) %>
         <div class="overflow-x-auto rounded-xl bg-white p-6">
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
@@ -87,7 +87,7 @@
             <%= tailwind_paginate @workshop_ideas %>
           </div>
           <%= form_tag(workshop_ideas_path, method: :get, class: "justify-self-center md:justify-self-end", data: { controller: "collection", turbo_action: "replace" }) do %>
-            <% params.permit(:title, :author_name, :organization_id, :created_by_person_id, :sort, :direction).each do |name, value| %>
+            <% params.permit(:title, :author_name, :organization_id, :credited_person_id, :sort, :direction).each do |name, value| %>
               <%= hidden_field_tag name, value, id: nil %>
             <% end %>
             <%= render "shared/per_page_select" %>

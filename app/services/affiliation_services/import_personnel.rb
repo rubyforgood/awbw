@@ -2,9 +2,11 @@ module AffiliationServices
   # ADR-0011 layer 1: each FileMaker Personnel row that names one person and one org becomes a
   # Facilitator affiliation there, carrying the row's code. It doesn't look for one the portal
   # already holds: layer 5 folds duplicates. A row it can't place is skipped with its reason. An
-  # Inactive row is flagged inactive with no end date; layer 2 (EndImportedPersonnel) dates its end
-  # and has to run next, since program status reads only dates. Batches, twins and activity are
-  # ArchiveRowImport's.
+  # Inactive row is flagged inactive with no end date. A status that's neither Active nor Inactive
+  # is read from the row's own evidence (Suspended, notes saying they stopped, a closed project, or
+  # one status typed into the middle of the other) and the comment says so; with none, it's skipped.
+  # Layer 2 (EndImportedPersonnel) dates each Inactive row's end and has to run next, since program
+  # status reads only dates. Batches, twins and activity are ArchiveRowImport's.
   class ImportPersonnel
     include FilemakerValues
     include ArchiveRowImport
@@ -13,6 +15,10 @@ module AffiliationServices
     ACTIVE = "active"
     INACTIVE = "inactive"
     PRIMARY_ROLES = %w[leader leaders liaison].freeze
+    SUSPENDED = "suspended"
+    STOPPED_NOTE = Regexp.union(PersonnelEnd::LEFT_NOTE, PersonnelEnd::STOPPED, PersonnelEnd::NEVER_STARTED)
+    # The whole word inside is the one typed last.
+    TYPED_OVER = { "activinactivee" => INACTIVE, "acinactivetive" => INACTIVE, "inactivactivee" => ACTIVE }.freeze
     EARLIEST_START = Date.new(1990, 1, 1)
 
     attr_reader :roles, :statuses
@@ -87,12 +93,25 @@ module AffiliationServices
              "role #{data["Role"].to_s.squish.presence || "(blank)"}, status #{data["Status"].to_s.squish}."
       notes = data["Notes"].to_s.squish
       body += " Notes: \"#{notes}\"" if notes.present?
+      status, why = read_status(row)
+      body += " Status read as #{status.capitalize}: #{why}." if why
       affiliation.comments.create!(topic: PersonnelImportNote::COMMENT_TOPIC, body:)
     end
 
-    def status(row)
+    def status(row) = read_status(row)&.first
+
+    # [status, why it was read that way], with no why for a plain Active or Inactive; nil when nothing settles it.
+    def read_status(row)
       value = row.data["Status"].to_s.squish.downcase
-      value if [ ACTIVE, INACTIVE ].include?(value)
+      return [ value, nil ] if [ ACTIVE, INACTIVE ].include?(value)
+      return [ INACTIVE, "Suspended" ] if value == SUSPENDED
+      return [ INACTIVE, "notes say they stopped" ] if row.data["Notes"].to_s.match?(STOPPED_NOTE)
+
+      closed = project_closed_on(row)
+      return [ INACTIVE, "project closed #{closed.iso8601}" ] if closed
+
+      typed = TYPED_OVER[value]
+      [ typed, "#{typed.capitalize} typed over the old status" ] if typed
     end
 
     def primary_contact?(row)

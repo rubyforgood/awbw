@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe WorkshopVariationIdea, type: :model do
-  it_behaves_like "author_creditable", factory: :workshop_variation_idea, org_credited: false, credits_creator: true
+  it_behaves_like "author_creditable", factory: :workshop_variation_idea, org_credited: false
 
   describe ".search_by_params" do
     it "filters by author_name matching the credited author" do
@@ -15,7 +15,7 @@ RSpec.describe WorkshopVariationIdea, type: :model do
       expect(results).not_to include(other)
     end
 
-    it "filters by author_name matching the submitter when no author is named" do
+    it "does not match the submitter by author_name when no author is named" do
       submitter = create(:person, first_name: "Bartholomew", last_name: "Snazzlepants")
       submitted = create(:workshop_variation_idea, author: nil,
                                                    created_by: create(:user, person: submitter))
@@ -23,8 +23,7 @@ RSpec.describe WorkshopVariationIdea, type: :model do
 
       results = WorkshopVariationIdea.search_by_params(author_name: "Bartholomew")
 
-      expect(results).to include(submitted)
-      expect(results).not_to include(other)
+      expect(results).not_to include(submitted, other)
     end
   end
 end

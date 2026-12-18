@@ -36,6 +36,22 @@ RSpec.describe AffiliationServices::EndImportedPersonnel do
     expect(result.sources).to eq(project_closed: 1)
   end
 
+  it "folds a row its end date makes identical to another into that one, keeping both codes" do
+    twin = create(:affiliation, :facilitator, person:, organization: program, filemaker_code: "PS0001",
+                                              start_date: Date.new(2015, 3, 1), end_date: Date.new(2015, 12, 31), inactive: true)
+    personnel("PS0002", Status: "Inactive")
+
+    result = end_imported
+
+    expect(result.results[:folded].size).to eq(1)
+    expect(person.affiliations.sole).to eq(twin)
+    expect(twin.reload.filemaker_code).to eq("PS0001, PS0002")
+    expect(twin.comments.pluck(:body)).to include(
+      a_string_starting_with("FileMaker Personnel PS0002 on project P0001"),
+      a_string_matching(/\AFileMaker Personnel PS0002 folded in from affiliation #\d+, which its end date, 2015-12-31, made identical to this one\.\z/)
+    )
+  end
+
   it "ends a row FileMaker gives no evidence for on December 31 of its start year, and says it's a stand-in" do
     personnel("PS0001", Status: "Inactive")
 
