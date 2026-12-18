@@ -5,7 +5,10 @@
 # like for like, while "active" counts can only be set beside who logged a workshop.
 class FacilitatorCountsReconciliation
   ATTENDED_VALUES = %w[ 1 yes ].freeze
-  TRAINING_PATTERN = /training/i
+  # A training is a dated event in the Training category, or titled with its TAC code; the
+  # interest, scholarship, CE and check-in lists that share a TAC title are not.
+  TRAINING_TITLE = /\ATAC\d{3}\b/
+  NOT_A_TRAINING = /interest|scholarship|continuing education|check.?in|applicant|registration|outreach|waiting|wellness/i
 
   Metric = Data.define(:key, :label, :portal_label, :filemaker_label, :filter)
   Line = Data.define(:year, :portal, :filemaker, :filters) do
@@ -71,7 +74,7 @@ class FacilitatorCountsReconciliation
     @training_attendance ||= begin
       events = FmEvent.pluck(:fm_id, :data).filter_map do |fm_id, data|
         date = FilemakerValues.parse_date(data["EventDate"])
-        [ fm_id, date ] if date && "#{data["Title"]} #{data["Category"]}".match?(TRAINING_PATTERN)
+        [ fm_id, date ] if date && training?(data)
       end.to_h
       participants = FmParticipant.where("fm_participants.data->>'$.EventID' IN (?)", events.keys.presence || [ "" ]).pluck(:data)
       participants.filter_map do |data|
@@ -79,6 +82,11 @@ class FacilitatorCountsReconciliation
         [ date, data ] if date && ATTENDED_VALUES.include?(data["Attended"].to_s.strip.downcase)
       end
     end
+  end
+
+  def training?(data)
+    title = data["Title"].to_s.strip
+    (data["Category"].to_s.strip.casecmp?("Training") || title.match?(TRAINING_TITLE)) && !title.match?(NOT_A_TRAINING)
   end
 
   def dated(rows, field)
