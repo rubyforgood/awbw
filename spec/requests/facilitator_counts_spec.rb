@@ -7,8 +7,6 @@ RSpec.describe "Facilitator counts", type: :request do
     sign_in create(:user)
     get facilitator_counts_path
     expect(response).to redirect_to(root_path)
-    get reconcile_facilitator_counts_path
-    expect(response).to redirect_to(root_path)
   end
 
   context "as an admin" do
@@ -33,11 +31,12 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(page).to have_css("td[data-column-toggle-col='countries']", count: FacilitatorCounts.new.rows.size)
     end
 
-    it "compares portal and FileMaker counts" do
-      FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021" })
-      get reconcile_facilitator_counts_path
-      expect(response).to be_successful
-      expect(response.body).to include("Portal vs FileMaker", ERB::Util.html_escape(affiliations_path(kind: "facilitator", start_year: 2021)))
+    it "shows FileMaker's counts under the portal's behind a switch" do
+      FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021", "Status" => "Active" })
+      get facilitator_counts_path
+      page = Capybara.string(response.body)
+      expect(page).to have_css("[data-column-toggle-group-value='filemaker']")
+      expect(page.find("tr#year-2021")).to have_css("[data-column-toggle-col='filemaker'].hidden", text: "FM 1", count: 3)
     end
   end
 end

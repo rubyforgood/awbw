@@ -1,8 +1,0 @@
-<%# Portal minus the FileMaker figure, red when the portal is short and amber when over. Locals: difference. %>
-<% if difference.nil? %>
-  <span class="text-gray-400">—</span>
-<% elsif difference.zero? %>
-  <span class="text-green-700">Same</span>
-<% else %>
-  <span class="<%= difference.negative? ? "text-red-700" : "text-amber-700" %>"><%= difference.positive? ? "+" : "−" %><%= number_with_delimiter(difference.abs) %></span>
-<% end %>
