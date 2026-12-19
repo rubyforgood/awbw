@@ -25,15 +25,16 @@ class EventParticipationReport
     "no_show" => "No show",
     "transferred_out" => "Transferred out"
   }.freeze
-  STATUSES = STATUS_LABELS.keys.freeze
+  # Transferred in is a link, not a status: those registrations already count under the status they hold here.
+  STATUSES = (STATUS_LABELS.keys - [ EventRegistration::TRANSFERRED_IN_FILTER ]).freeze
   # The chart stacks each registration once, so a partial or no-show who transferred out sits under that outcome.
-  CHART_LABELS = STATUS_LABELS.merge(
+  CHART_LABELS = STATUS_LABELS.slice(*STATUSES).merge(
     "incomplete_attendance" => "Partial (1-day), incl. transfers",
     "no_show" => "No show, incl. transfers",
     "transferred_out" => "Other transfers out"
   ).freeze
-  # One per status, in STATUS_LABELS order.
-  CHART_COLORS = %w[#2563eb #93c5fd #14b8a6 #d1d5db #d97706 #dc2626 #9ca3af].freeze
+  # One per CHART_LABELS entry, in the attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
+  CHART_COLORS = %w[#16a34a #93c5fd #d1d5db #d97706 #dc2626 #a855f7].freeze
   # The outcomes with no headline card/column of their own (registered, transfers,
   # cancellations). With attended, partial and no-show they total the registration
   # count, so the four buckets read across to Registrations. Matches the
@@ -44,12 +45,14 @@ class EventParticipationReport
   # [registrant_id, event_id] uniqueness index means a person holds one
   # registration per event, so people and seats only diverge once aggregated
   # across events (a year subtotal or the grand total).
-  Row = Struct.new(:event, :status_counts, :pre_transfer_counts, keyword_init: true) do
+  Row = Struct.new(:event, :status_counts, :pre_transfer_counts, :transferred_in_count, keyword_init: true) do
     def year
       event.start_date&.year
     end
 
     def count_for(status)
+      return transferred_in_count if status == EventRegistration::TRANSFERRED_IN_FILTER
+
       status_counts.fetch(status, 0) + pre_transfer_counts.fetch(status, 0)
     end
 
@@ -136,7 +139,8 @@ class EventParticipationReport
   def rows
     @rows ||= @events.map do |event|
       Row.new(event: event, status_counts: status_counts_by_event.fetch(event.id, {}),
-              pre_transfer_counts: pre_transfer_counts_by_event.fetch(event.id, {}))
+              pre_transfer_counts: pre_transfer_counts_by_event.fetch(event.id, {}),
+              transferred_in_count: transferred_in_counts_by_event.fetch(event.id, 0))
     end
   end
 
@@ -231,7 +235,7 @@ class EventParticipationReport
 
   # Stacked-column series by year, oldest to newest — every registration status
   # (seats, one consistent unit) so the bar totals to all registrations and the
-  # hover shows the full outcome breakdown, in STATUS_LABELS display order.
+  # hover shows the full outcome breakdown, in CHART_LABELS order.
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
     CHART_LABELS.map do |status, label|
@@ -284,6 +288,10 @@ class EventParticipationReport
   # round trip and no Ruby readiness pass.
   def status_counts_by_event
     @status_counts_by_event ||= EventRegistration.status_counts_by_event(event_ids)
+  end
+
+  def transferred_in_counts_by_event
+    @transferred_in_counts_by_event ||= EventRegistration.transferred_in.where(event_id: event_ids).group(:event_id).count
   end
 
   def pre_transfer_counts_by_event
