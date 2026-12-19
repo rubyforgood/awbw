@@ -1,0 +1,9 @@
+<%# locals: (counts:) -%>
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+  <% counts.each do |label, count| %>
+    <div class="flex flex-col-reverse justify-end rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+      <dt class="text-xs text-gray-500"><%= label %></dt>
+      <dd class="text-xl font-semibold text-gray-900"><%= count %></dd>
+    </div>
+  <% end %>
+</dl>
