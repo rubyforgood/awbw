@@ -106,6 +106,17 @@ RSpec.describe "Events::BulkReminders", type: :request do
       expect(checked?(response.body, jane)).to be(false)
     end
 
+    it "leaves a no-show who transferred out unchecked under No show unless inactive registrants are included" do
+      moved = create(:event_registration, event: event, status: "no_show").tap { |reg| reg.update!(status: "transferred_out") }
+
+      get preview_reminder_event_path(event, attendance_status: "no_show"), headers: { "Turbo-Frame" => "reminder_recipients" }
+      expect(checked?(response.body, no_show)).to be(true)
+      expect(checked?(response.body, moved)).to be(false)
+
+      get preview_reminder_event_path(event, attendance_status: "no_show", inactive: "include"), headers: { "Turbo-Frame" => "reminder_recipients" }
+      expect(checked?(response.body, moved)).to be(true)
+    end
+
     it "offers to include them when everyone left is inactive" do
       jane.update!(status: "cancelled")
       sam.update!(status: "no_show")

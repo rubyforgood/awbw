@@ -86,6 +86,9 @@ class ReminderRecipientFilter
     scope = @event.event_registrations
     scope = scope.registered_between(@params[:registered_from], @params[:registered_to])
     scope = scope.attendance_status(@params[:attendance_status]) if @params[:attendance_status].present?
+    # A no-show who then transferred out has moved to another event, so "No show"
+    # alone doesn't email them about this one.
+    scope = scope.where.not(status: "transferred_out") if @params[:attendance_status] == "no_show" && @params[:inactive] != INCLUDE_INACTIVE
     scope = scope.payment_status(@params[:payment_status]) if @params[:payment_status].present?
     scope = scope.payment_method(@params[:payment_method]) if @params[:payment_method].present?
     scope = scope.ce_status(@params[:ce_status]) if @params[:ce_status].present?

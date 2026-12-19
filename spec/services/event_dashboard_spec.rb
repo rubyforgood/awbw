@@ -1391,6 +1391,20 @@ RSpec.describe EventDashboard do
       end
     end
 
+    context "when a no-show transferred out" do
+      before do
+        create(:event_registration, event: event, registrant: create(:person, first_name: "Ha"), status: "no_show")
+          .update!(status: "transferred_out")
+      end
+
+      it "counts and lists them as a no-show without expecting them at this event" do
+        expect(dashboard.attendance_count_for("no_show")).to eq(1)
+        expect(dashboard.attendance_registrants("no_show").map(&:first_name)).to eq(%w[ Ha ])
+        expect(dashboard.expected_attendee_count).to eq(0)
+        expect(dashboard.attendance_recorded?).to be(false)
+      end
+    end
+
     context "before any outcome is recorded" do
       before do
         create(:event_registration, event: event, status: "registered")
