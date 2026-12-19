@@ -23,6 +23,11 @@
               hint: "For example: \"Please fix the spelling of my last name.\"",
               input_html: { rows: 5, class: "w-full text-lg" } %>
 <% elsif request.email? %>
+  <% if request.field == "primary_email" %>
+    <p class="text-sm text-gray-600">
+      This is your login email. After AWBW approves this, you'll sign in with the new address; your current address stops working as a login.
+    </p>
+  <% end %>
   <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-[minmax(0,1fr)_10rem]">
     <%= f.input :requested_value,
                 label: "Email address",

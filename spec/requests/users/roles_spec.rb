@@ -36,13 +36,14 @@ RSpec.describe "User roles", type: :request do
         expect(response).to have_http_status(:not_found)
       end
 
-      it "replaces the identity header with a turbo stream" do
+      it "updates the role-related sections with a turbo stream" do
         target = create(:user, :no_basic)
 
         post user_roles_path(target, role: "basic"), headers: turbo_headers
 
         expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-        expect(response.body).to include('target="user_identity_section"')
+        expect(response.body).to include('target="user_header_badges"', 'target="user_account_progress"', 'target="user_roles_panel"')
+        expect(response.body).not_to include('target="user_identity_section"')
       end
     end
 
@@ -98,7 +99,7 @@ RSpec.describe "User roles", type: :request do
         delete user_role_path(target, role: "super_admin"), headers: turbo_headers
 
         expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-        expect(response.body).to include('target="user_identity_section"')
+        expect(response.body).to include('target="user_roles_panel"')
         expect(response.body).not_to include("Included with higher access")
       end
     end

@@ -2,6 +2,10 @@ Thanks — we got your request
 
 We received your request to update your <%= @request.field_label.downcase %>.
 AWBW staff will review it and follow up. There's nothing more you need to do.
+<% if @request.field == "primary_email" -%>
+
+This is your login email. After AWBW approves this, you'll sign in with the new address; your current address stops working as a login.
+<% end -%>
 <% if @request.requested_value.present? -%>
 
 You asked us to change it to: <%= @request.requested_value %>

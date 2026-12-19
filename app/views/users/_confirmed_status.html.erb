@@ -7,6 +7,3 @@
 <% elsif user.basic_revoked_at.present? %>
   <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
 <% end %>
-<% if user.unconfirmed_email.present? %>
-  <i class="fa-solid fa-triangle-exclamation text-warning" title="Email change pending: <%= user.unconfirmed_email %>"></i>
-<% end %>

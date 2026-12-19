@@ -267,7 +267,6 @@ RSpec.describe User do
 
     it "syncs when a linked user's email changes" do
       user = create(:user, email: "login@example.com", person: person)
-      user.skip_reconfirmation!
 
       user.update!(email: "new-login@example.com")
 
@@ -656,8 +655,6 @@ RSpec.describe User do
     let(:user) { create(:user, email: "old@example.com") }
 
     it "tracks auth.email_changed when email is confirmed" do
-      user.skip_reconfirmation!
-
       expect(Analytics::LifecycleBuffer).to receive(:push).with(
         hash_including(
           name: "auth.email_changed",
@@ -666,19 +663,6 @@ RSpec.describe User do
       )
 
       user.update!(email: "new@example.com")
-    end
-
-    it "tracks auth.email_update_requested when unconfirmed_email is set" do
-      expect(Analytics::LifecycleBuffer).to receive(:push).with(
-        hash_including(
-          name: "auth.email_update_requested",
-          properties: hash_including(changes: { email: { before: "old@example.com", after: "pending@example.com" } })
-        )
-      )
-
-      user.email = "pending@example.com"
-      user.skip_confirmation_notification!
-      user.save!
     end
   end
 end

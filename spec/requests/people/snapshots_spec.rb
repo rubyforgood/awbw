@@ -49,9 +49,9 @@ RSpec.describe "Person snapshots", type: :request do
       expect(response.body).not_to include("Incomplete attendance")
     end
 
-    it "shows the user account state badge, admin chip and pending email change as one link" do
+    it "shows the user account state badge and admin chip as one link" do
       person.user.update_columns(super_user: true, locked_at: Time.zone.local(2026, 11, 12, 12),
-                                 failed_attempts: Devise.maximum_attempts, unconfirmed_email: "new.address@example.com")
+                                 failed_attempts: Devise.maximum_attempts)
 
       get person_snapshot_path(person)
 
@@ -60,7 +60,6 @@ RSpec.describe "Person snapshots", type: :request do
       expect(response.body).to include("fa-lock")
       expect(response.body).to include("#{Devise.maximum_attempts} failed logins · Nov 12, 2026")
       expect(response.body).not_to include("Current login")
-      expect(response.body).to include("Email change pending: new.address@example.com")
       expect(response.body.scan('title="Open user account"').size).to eq(1)
       expect(response.body).to include(user_path(person.user))
     end

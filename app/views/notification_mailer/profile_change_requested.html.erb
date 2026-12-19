@@ -5,6 +5,12 @@
   AWBW staff will review it and follow up. There's nothing more you need to do.
 </p>
 
+<% if @request.field == "primary_email" %>
+  <p style="margin: 0 0 16px; color:#374151;">
+    This is your login email. After AWBW approves this, you'll sign in with the new address; your current address stops working as a login.
+  </p>
+<% end %>
+
 <% if @request.requested_value.present? %>
   <p style="margin: 0 0 8px; color:#6b7280;">You asked us to change it to:</p>
   <p style="margin: 0 0 16px;"><strong><%= @request.requested_value %></strong></p>
