@@ -52,6 +52,14 @@ RSpec.describe EventScholarshipFigures do
     expect(figures.scholarship_count).to eq(3)
   end
 
+  it "counts a partial attendance that transferred out as incomplete, matching the dashboard" do
+    create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+
+    expect(figures.attended_count).to eq(2)
+    expect(figures.incomplete_count).to eq(1)
+    expect(figures.incomplete_count).to eq(EventDashboard.new(event).attendance_count_for("incomplete_attendance"))
+  end
+
   it "counts an AWBW self-donated grant as unfunded, matching the dashboard" do
     awbw = create(:organization, name: "A Window Between Worlds")
     reg = create(:event_registration, event: event, registrant: create(:person), status: "attended")
@@ -135,12 +143,13 @@ RSpec.describe EventScholarshipFigures do
       events.each { |e| loader.for(e) }
     end
 
-    # 3 batch component queries + 1 transfer lookup (ScholarshipDollarRegistrations)
+    # 4 batch component queries (registrations, scholarship rows, status counts,
+    # pre-transfer outcomes) + 1 transfer lookup (ScholarshipDollarRegistrations)
     # + 1 recipient lookup shared by every event and both funded/unfunded splits + 2
     # constant queries classifying AWBW-donated grants as subsidy (the org lookup +
     # its grant ids). All independent of event count — that's the point, since this
     # replaced one EventDashboard per event.
-    expect(queries).to eq(7)
+    expect(queries).to eq(8)
   end
 
   # The report rows expand to name the people behind each split, so the loader has

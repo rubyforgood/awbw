@@ -192,6 +192,12 @@ RSpec.describe EventRegistration, type: :model do
       expect(partial.pre_transfer_outcome_label).to eq("Partial")
     end
 
+    it "keeps a cancellation on record after the reg transfers out" do
+      cancelled = create(:event_registration, status: "cancelled")
+      cancelled.update!(status: "transferred_out")
+      expect(cancelled.attendance_status_report_label).to eq("Cancelled → Transferred out")
+    end
+
     it "notes no prior outcome when the reg transferred out while registered or attended" do
       attended = create(:event_registration, status: "attended")
       attended.update!(status: "transferred_out")
@@ -929,6 +935,61 @@ RSpec.describe EventRegistration, type: :model do
     it "offers the same options the report suite's Event type filter does" do
       expect(EventRegistration::EVENT_TYPE_FILTER_OPTIONS.map(&:last))
         .to eq(%w[ trainings live on_demand other ])
+    end
+  end
+
+  describe "a partial attendance that transferred out" do
+    let(:event) { create(:event) }
+    let!(:partial) { create(:event_registration, event: event, status: "incomplete_attendance") }
+    let!(:partial_transfer) do
+      create(:event_registration, event: event, status: "incomplete_attendance").tap { |reg| reg.update!(status: "transferred_out") }
+    end
+    let!(:plain_transfer) do
+      create(:event_registration, event: event, status: "registered").tap { |reg| reg.update!(status: "transferred_out") }
+    end
+    let!(:unrecorded_transfer) do
+      create(:event_registration, event: event, status: "transferred_out").tap { |reg| reg.update_column(:status_before_transfer, nil) }
+    end
+
+    it "matches the incomplete attendance and transferred out filters, and no other outcome" do
+      expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to contain_exactly(partial_transfer, plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.attendance_status("attended")).to be_empty
+    end
+
+    it "stops matching incomplete attendance once the transfer is undone to another status" do
+      partial_transfer.update!(status: "registered")
+      expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial)
+    end
+
+    it "filters through a join" do
+      event.update!(facilitator_training: true)
+      expect(EventRegistration.event_type("trainings").attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
+      expect(EventRegistration.event_type("trainings").attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+    end
+
+    it "treats a no-show that transferred out the same way" do
+      no_show_transfer = create(:event_registration, event: event, status: "no_show").tap { |reg| reg.update!(status: "transferred_out") }
+
+      expect(EventRegistration.attendance_status("no_show")).to contain_exactly(no_show_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to include(no_show_transfer)
+      expect(EventRegistration.attendance_status("other")).not_to include(no_show_transfer)
+      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("no_show" => 1, "transferred_out" => 4)
+    end
+
+    it "matches a cancellation that transferred out under cancelled, transferred out and other" do
+      cancelled_transfer = create(:event_registration, event: event, status: "cancelled").tap { |reg| reg.update!(status: "transferred_out") }
+
+      expect(EventRegistration.attendance_status("cancelled")).to contain_exactly(cancelled_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to include(cancelled_transfer)
+      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer, cancelled_transfer)
+      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("cancelled" => 1, "transferred_out" => 4)
+    end
+
+    it "counts under both incomplete attendance and transferred out" do
+      expect(EventRegistration.attendance_counts_by_event([ event.id ]))
+        .to eq(event.id => { "incomplete_attendance" => 2, "transferred_out" => 3 })
     end
   end
 

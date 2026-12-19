@@ -43,6 +43,64 @@ RSpec.describe EventParticipationReport do
       expect(buckets).to eq(row.total_registrations)
     end
 
+    context "when a partial attendance, a no-show and a cancellation transferred out" do
+      let(:outcome_series) { report.chart_series.select { |series| series[:stack] == "outcomes" } }
+
+      before do
+        create(:event_registration, event: event, status: "cancelled").update!(status: "transferred_out")
+        create(:event_registration, event: event, status: "no_show").update!(status: "transferred_out")
+        create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+        create(:event_registration, event: event, status: "registered").update!(status: "transferred_out")
+      end
+
+      it "counts them under their outcome and transferred out, never as attended" do
+        expect(row.count_for("incomplete_attendance")).to eq(2)
+        expect(row.count_for("no_show")).to eq(2)
+        expect(row.count_for("cancelled")).to eq(2)
+        expect(row.count_for("transferred_out")).to eq(4)
+        expect(row.attended_seats).to eq(2)
+      end
+
+      it "counts once across the four buckets and the chart" do
+        expect(row.total_registrations).to eq(10)
+        expect(row.count_other).to eq(4) # registered + both cancellations + the transfer with no earlier outcome
+        expect(row.active_registration_count).to eq(4)
+        expect(row.attended_seats + row.count_for("incomplete_attendance") + row.count_for("no_show") + row.count_other).to eq(10)
+        expect(outcome_series.sum { |series| series[:data].sum(&:last) }).to eq(10)
+      end
+
+      it "stacks each transfer out under its earlier outcome, or as registered" do
+        chart_counts = outcome_series.to_h { |series| [ series[:name], series[:data].sum(&:last) ] }
+        expect(chart_counts).to include("Registered (unresolved)" => 1, "Registered (transferred)" => 1, "Cancelled, incl. transfers" => 2, "Partial (1-day), incl. transfers" => 2,
+                                        "No show, incl. transfers" => 2)
+      end
+
+      it "charts every transfer in and out in one column beside the outcomes" do
+        create(:event_registration, event: event, status: "attended", transferred_from_registration: create(:event_registration))
+        bars = report.chart_series.reject { |series| series[:stack] == "outcomes" }
+        expect(bars.to_h { |series| [ series[:name], series[:data].sum(&:last) ] }).to eq("All transfers in" => 1, "All transfers out" => 4)
+        expect(bars.pluck(:stack).uniq).to eq(%w[transfers])
+      end
+
+      it "counts transfers in from the transfer link, outside every total" do
+        create(:event_registration, event: event, status: "attended", transferred_from_registration: create(:event_registration))
+        expect(row.count_for("transferred_in")).to eq(1)
+        expect(report.featured_year.count_for("transferred_in")).to eq(1)
+        expect(row.count_for("transferred_in")).to eq(EventRegistration.where(event: event).attendance_status("transferred_in").count)
+        expect(row.total_registrations).to eq(11)
+        expect(row.count_other).to eq(4)
+        expect(outcome_series.sum { |series| series[:data].sum(&:last) }).to eq(11)
+      end
+
+      it "matches what each bucket's attendees link lists" do
+        registrations = EventRegistration.where(event: event)
+        expect(registrations.attendance_status("incomplete_attendance").count).to eq(row.count_for("incomplete_attendance"))
+        expect(registrations.attendance_status("no_show").count).to eq(row.count_for("no_show"))
+        expect(registrations.attendance_status("cancelled").count).to eq(row.count_for("cancelled"))
+        expect(registrations.attendance_status("other").count).to eq(row.count_other)
+      end
+    end
+
     it "treats attended seats as unique people for a single event" do
       expect(row.unique_people).to eq(row.attended_seats)
     end
@@ -238,12 +296,23 @@ RSpec.describe EventParticipationReport do
       expect(scoped.prior_year).to be_nil
     end
 
-    it "builds an oldest-to-newest stacked series covering every status" do
+    it "builds an oldest-to-newest series covering every status, then transfers in and out" do
       series = report.chart_series
       expect(series.map { |s| s[:name] }).to eq(
-        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial (1-day)", "No show", "Transferred out" ]
+        [ "Attended", "Registered (unresolved)", "Registered (transferred)", "Cancelled, incl. transfers", "Partial (1-day), incl. transfers",
+          "No show, incl. transfers", "All transfers in", "All transfers out" ]
       )
       expect(series.first[:data].map(&:first)).to eq(%w[2024 2025 2026])
+      expect(described_class::CHART_COLORS.uniq.size).to eq(series.size)
+    end
+  end
+
+  describe ".chart_key" do
+    it "groups outcomes and transfers with their bar colors, starring outcomes that include transfers" do
+      key = described_class.chart_key.to_h
+      expect(key["Outcomes"].map(&:first)).to eq([ "Attended", "Registered (unresolved)", "Registered (transferred)", "Cancelled*", "Partial (1-day)*", "No show*" ])
+      expect(key["Transfers"].map(&:first)).to eq(%w[In Out])
+      expect(key.values.flatten(1).map(&:last)).to eq(described_class::CHART_COLORS)
     end
   end
 

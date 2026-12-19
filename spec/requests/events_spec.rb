@@ -672,6 +672,23 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
       end
 
+      it "shows transfers in and out beside the total, each linking to its list" do
+        sign_in admin
+        out = create(:event_registration, event: training_2026, status: "registered")
+        out.update!(status: "transferred_out")
+        2.times { create(:event_registration, event: training_2026, transferred_from_registration: create(:event_registration)) }
+
+        get participation_events_path(event_id: training_2026.id)
+
+        page = Capybara.string(response.body)
+        box = page.find("[data-transfers-box]")
+        expect(box).to have_link("2 in", href: /attendance_status=transferred_in/)
+        expect(box).to have_link("1 out", href: /attendance_status=transferred_out/)
+        expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
+        expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
+        expect(page).to have_no_text("People attended", exact: true)
+      end
+
       # The four angles on this population sit on the eyebrow's row, each carrying the
       # report's own filters so switching angle keeps the same events in scope.
       it "offers Details / Attendees / Scholarships / Timesheets carrying the filters" do
@@ -877,6 +894,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("Participation")
         expect(response.body).to match(/<h3[^>]*>Participation<\/h3>.*<h3[^>]*>Scholarships<\/h3>.*<h3[^>]*>Revenue<\/h3>/m)
         expect(response.body).to include("Attended")
+        expect(response.body).to include("Active registrations")
         expect(response.body).to include("Scholarships awarded")
         expect(response.body).to include("fees + funded")
         expect(response.body).to include("discounts")
@@ -4033,6 +4051,18 @@ RSpec.describe "Events", type: :request do
           expect(response.body).to include("Lovelace")
           expect(response.body).to include("Zulu")
           expect(response.body).to include("2 active registrants (1 with incomplete attendance)")
+        end
+
+        it "leaves a partial attendance that transferred out off the roster and its header count" do
+          left = create(:person, first_name: "Zed", last_name: "Zulu")
+          create(:event_registration, event: owned_event, registrant: left, status: "incomplete_attendance")
+            .update!(status: "transferred_out")
+
+          get roster_event_path(owned_event)
+
+          expect(response.body).to include("1 active registrant")
+          expect(response.body).not_to include("Zulu")
+          expect(response.body).not_to include("with incomplete attendance")
         end
 
         it "omits the incomplete note when nobody has a partial attendance" do

@@ -10,7 +10,7 @@
   <div class="text-xs font-semibold tracking-wide text-gray-500 uppercase <%= class_names("pr-4" => href.present?) %>"><%= label %></div>
   <div class="mt-1 text-2xl font-bold tabular-nums <%= value_class %>"><%= number_with_delimiter(value) %></div>
   <% if note %>
-    <div class="text-xs whitespace-nowrap text-gray-400 italic">(<%= note %>)</div>
+    <div class="text-xs text-gray-400 italic">(<%= note %>)</div>
   <% end %>
   <% delta = participation_delta(value, local_assigns[:prior]) %>
   <% if delta %>

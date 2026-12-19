@@ -244,6 +244,7 @@ class EventRegistrationDecorator < ApplicationDecorator
   end
 
   PRE_TRANSFER_OUTCOME_CLASSES = {
+    "cancelled" => "text-gray-500",
     "no_show" => "text-red-600",
     "incomplete_attendance" => "text-amber-600"
   }.freeze

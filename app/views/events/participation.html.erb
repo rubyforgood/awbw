@@ -45,9 +45,9 @@
             <span class="text-xs font-medium text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">In progress</span>
           <% end %>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <%= render "participation_kpi", label: "People attended", value: featured.unique_people,
-                value_class: "text-blue-700", card_class: "border-blue-300 bg-blue-100",
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <%= render "participation_kpi", label: "Attended", value: featured.unique_people,
+                value_class: "text-green-700", card_class: "border-green-300 bg-green-50",
                 note: featured.attended_seats == featured.unique_people ? "fully attended" : "#{number_with_delimiter(featured.attended_seats)} seats",
                 prior: prior&.unique_people, prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "attended", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
@@ -63,20 +63,21 @@
                 value_class: "text-purple-700", card_class: "border-purple-300 bg-purple-50", note: "registered, transfers, cancels",
                 prior: prior&.count_other, prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "other", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
-          <%= render "participation_kpi", label: "Registrations", value: featured.total_registrations,
+          <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
                 value_class: "text-gray-900", card_class: "border-gray-300 bg-gray-50", note: "all outcomes",
                 prior: prior&.total_registrations, prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: EventRegistration::FILTER_ALL, event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
+          <%= render "participation_transfers_kpi", featured: featured %>
         </div>
       </section>
 
-      <%# Attendance outcomes by year: attended / partial / no-show seats, one
-          stacked column per year. %>
+      <%# Every registration's outcome by year in one stacked column, with transfers in and out beside it. %>
       <section class="mb-8">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Attendance by year</h2>
         <div class="rounded-2xl border border-primary/10 bg-white p-4">
+          <%= render "participation_chart_key" %>
           <%= column_chart @report.chart_series, stacked: true, thousands: ",",
-                colors: [ "#2563eb", "#d97706", "#dc2626" ], height: "260px", library: { borderRadius: 4 } %>
+                colors: EventParticipationReport::CHART_COLORS, height: "260px", legend: false, library: { borderRadius: 4 } %>
         </div>
       </section>
 
@@ -99,7 +100,7 @@
           <div class="text-right">Partial</div>
           <div class="text-right">No show</div>
           <div class="text-right">Other</div>
-          <div class="text-right">Registrations</div>
+          <div class="text-right">Total registrations</div>
         </div>
 
         <% @report.years.each do |group| %>
@@ -195,6 +196,9 @@
           <span class="font-medium">unique people</span>; <span class="font-medium">seats</span> counts attended registrations,
           so they differ when someone completes more than one training in the period.
           <span class="font-medium">Partial</span> = attended some but not all days.
+          A <span class="font-medium">partial</span>, <span class="font-medium">no-show</span> or
+          <span class="font-medium">cancellation</span> that then transferred out counts there, and under transfers out.
+          <span class="font-medium">Transfers</span> in and out aren't extra registrations: the total already includes them.
           Expand an event for the full outcome breakdown (transfers, cancellations, no-shows).
         </p>
       </section>

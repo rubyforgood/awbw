@@ -1,0 +1,16 @@
+name: "Transfers keep their earlier outcome in counts"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-18
+action_path: /events/participation
+summary: >-
+  Someone who attended part of a training, didn't show up or cancelled, and then
+  transferred out now stays in that training's partial, no-show or cancelled
+  counts and filters. They never count as attended there.
+pro_tips:
+  - The event dashboard, participation report and organization pages count them
+    the same way, and the scholarship report includes the partial ones.
+  - They still appear under "Transferred out" too.
+  - Totals on the participation report count each registration once.
+  - Bulk emails to no-shows or cancellations leave out anyone who transferred, unless you include
+    inactive registrants.
