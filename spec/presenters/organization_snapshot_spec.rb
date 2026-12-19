@@ -66,7 +66,7 @@ RSpec.describe OrganizationSnapshot do
       create(:membership, person: renewed)
       create(:membership, person: returning, start_date: 1.month.from_now.to_date)
 
-      expect(snapshot.ended_member_count).to eq(1)
+      expect(snapshot.ended_membership_count).to eq(1)
     end
 
     it "leaves out people who have left the organization" do

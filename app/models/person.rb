@@ -387,6 +387,8 @@ class Person < ApplicationRecord
   # People with at least one currently-active facilitator affiliation.
   scope :facilitators_active, -> {
     where(id: Affiliation.facilitators.active.select(:person_id)) }
+  scope :facilitators_active_at, ->(organization_id) {
+    where(id: Affiliation.facilitators.active.where(organization_id:).select(:person_id)) }
   # People with a facilitator affiliation that hasn't started yet (future start,
   # not ended). Independent of the Active filter — someone active at one org and
   # scheduled at another is returned by both.
@@ -426,6 +428,14 @@ class Person < ApplicationRecord
     when "inactive" then facilitators_inactive
     when "boomerang" then boomerang_facilitators
     when "formerly_active" then facilitators_formerly_active
+    else all
+    end }
+  # Facilitator trainings the person attended, through any organization.
+  scope :by_training, ->(training) {
+    attended = EventRegistration.attended.where.not(registrant_id: nil)
+    case training
+    when "live", "on_demand" then where(id: attended.event_type(training).select(:registrant_id))
+    when "none" then where.not(id: attended.event_type("trainings").select(:registrant_id))
     else all
     end }
   scope :subscribed_to_topic, ->(type_ids) {
@@ -485,11 +495,21 @@ class Person < ApplicationRecord
     [ "Formerly active", "formerly_active" ]
   ].freeze
 
+  TRAINING_FILTER_OPTIONS = [
+    [ "2-day trained", "live" ],
+    [ "On-demand trained", "on_demand" ],
+    [ "No training", "none" ]
+  ].freeze
+
   def self.search_by_params(params)
     results = is_a?(ActiveRecord::Relation) ? self : all
     results = results.shared_contact_search(params[:shared_contact_info]) if params[:shared_contact_info].present?
     results = results.by_role(params[:role]) if params[:role].present?
     results = results.by_facilitator_status(params[:facilitator_status]) if params[:facilitator_status].present?
+    if params[:facilitator_status] == "active" && params[:organization_id].present?
+      results = results.facilitators_active_at(params[:organization_id])
+    end
+    results = results.by_training(params[:training]) if params[:training].present?
     results = results.subscribed_to_topic(params[:topic_subscription_type_id]) if params[:topic_subscription_type_id].present?
     results = results.with_sector_ids(params[:sector_ids]) if params[:sector_ids].present?
     results = results.shared_sector_ids(params[:shared_sector_ids]) if params[:shared_sector_ids].present?

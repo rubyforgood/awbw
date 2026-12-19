@@ -1,0 +1,12 @@
+name: "Find current and lapsed memberships"
+area: payments
+display_status: admin_facing
+released_on: 2026-12-19
+pr_number: 3238
+action_path: "/memberships"
+summary: >-
+  The Memberships list can now show everyone who is current, or people whose membership ended
+  and wasn't renewed. An Affiliation filter leaves out people who have left the organization.
+pro_tips:
+  - "Current covers both active memberships and those with renewal off that haven't ended yet."
+  - "Lapsed lists each person once, by their last membership."

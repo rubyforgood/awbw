@@ -32,11 +32,7 @@ class OrganizationSnapshot
 
   def membership_count = active_membership_count + ending_membership_count
 
-  # People whose membership ended and who have no current or upcoming one.
-  def ended_member_count
-    memberships.ended.where.not(person_id: Membership.where(end_date: Date.current..).select(:person_id))
-      .distinct.count(:person_id)
-  end
+  def ended_membership_count = memberships.lapsed.count
 
   private
 
