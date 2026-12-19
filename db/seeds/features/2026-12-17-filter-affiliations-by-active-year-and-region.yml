@@ -1,0 +1,10 @@
+name: "Filter affiliations by active year and LA County"
+area: people
+display_status: admin_facing
+released_on: 2026-12-17
+action_path: /affiliations
+pr_number: 3229
+summary: >-
+  The Affiliations list has two new filters. Active in year shows facilitator
+  affiliations that ran during a year, and Region narrows to programs in LA
+  County.

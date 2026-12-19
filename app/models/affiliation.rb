@@ -107,6 +107,7 @@ class Affiliation < ApplicationRecord
   ZERO_LENGTH = "Zero-length".freeze
   INDEX_STATUSES = (FILTER_STATUSES + [ ZERO_LENGTH ]).freeze
   INDEX_YES_NO = { "Yes" => "yes", "No" => "no" }.freeze
+  INDEX_REGIONS = { "LA County" => "la_county" }.freeze
 
   scope :of_kind, ->(kind) {
     case kind
@@ -163,6 +164,11 @@ class Affiliation < ApplicationRecord
       .or(where(registered_here.arel.exists))
   }
 
+  def self.trained_in_year(year)
+    first = Date.new(year.to_i)
+    trained_at_event(Event.facilitator_trainings.where(start_date: first.beginning_of_day..first.end_of_year.end_of_day).select(:id))
+  end
+
   def self.training_event_choices
     linked = EventRegistration.where(id: where.not(event_registration_id: nil).select(:event_registration_id)).select(:event_id)
     Event.facilitator_trainings.or(Event.where(id: linked)).order(start_date: :desc)
@@ -216,6 +222,28 @@ class Affiliation < ApplicationRecord
     end
   }
 
+  # The facilitator rows the yearly counts read: started, and not zero-length.
+  scope :counted, -> { facilitators.where.not(start_date: nil).with_duration }
+
+  scope :active_in_year, ->(year) {
+    first = Date.new(year.to_i)
+    counted.where(start_date: ..first.end_of_year)
+      .where("affiliations.end_date IS NULL OR affiliations.end_date >= ?", first)
+  }
+
+  # Every affiliation of the people whose first counted facilitator affiliation started this year.
+  scope :first_facilitator_in_year, ->(year) {
+    first = Date.new(year.to_i)
+    newcomers = unscoped.counted.group(:person_id)
+      .having("MIN(affiliations.start_date) BETWEEN ? AND ?", first, first.end_of_year)
+      .select(:person_id)
+    where(person_id: newcomers)
+  }
+
+  scope :in_region, ->(region) {
+    region == "la_county" ? where(organization_id: Address.organizations_in_la_county) : all
+  }
+
   scope :with_index_status, ->(status) { status == ZERO_LENGTH ? zero_length : with_status(status) }
 
   scope :in_year, ->(column, year) {
@@ -232,6 +260,9 @@ class Affiliation < ApplicationRecord
     results = results.with_index_status(params[:status]) if params[:status].present?
     results = results.in_year(:start_date, params[:start_year]) if params[:start_year].to_s.match?(/\A\d{4}\z/)
     results = results.in_year(:end_date, params[:end_year]) if params[:end_year].to_s.match?(/\A\d{4}\z/)
+    results = results.active_in_year(params[:active_year]) if params[:active_year].to_s.match?(/\A\d{4}\z/)
+    results = results.in_region(params[:region]) if params[:region].present?
+    results = results.first_facilitator_in_year(params[:first_year]) if params[:first_year].to_s.match?(/\A\d{4}\z/)
     results = results.matching_name(params[:query]) if params[:query].present?
     results = results.matching_comments(params[:comment_text]) if params[:comment_text].present?
     results = results.with_filemaker_code(params[:filemaker_code]) if params[:filemaker_code].present?
@@ -241,6 +272,7 @@ class Affiliation < ApplicationRecord
     results = results.from_source(params[:source]) if params[:source].present?
     results = results.person_has_registrations(yes.call(:registrations)) if params[:registrations].present?
     results = results.trained_at_event(params[:trained_at]) if params[:trained_at].present?
+    results = results.trained_in_year(params[:trained_year]) if params[:trained_year].to_s.match?(/\A\d{4}\z/)
     results = results.personnel_import_action(params[:import]) if params[:import].present?
     results = results.personnel_import_end_source(params[:end_source]) if params[:end_source].present?
     results

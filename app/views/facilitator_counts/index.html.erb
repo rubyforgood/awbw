@@ -1,0 +1,111 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+<% show_facilitators = @show != "programs" %>
+<% show_programs = @show != "facilitators" %>
+<% facilitators_class = show_facilitators ? "" : "hidden" %>
+<% programs_class = show_programs ? "" : "hidden" %>
+
+<div class="mx-auto max-w-6xl" data-column-toggle-root data-column-toggle-scope="<%= ["facilitator-counts", @show].compact.join("-") %>">
+  <div class="mb-6">
+    <% if params[:return_to] == "event_reports" %>
+      <%= link_to "← Event reports", reports_events_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% else %>
+      <%= link_to "← Affiliations", affiliations_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    <% end %>
+    <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
+      <h1 class="text-primary font-display text-2xl font-bold">Facilitator and program counts</h1>
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex items-center gap-4">
+          <%= render "shared/column_toggle_switch", group: "la_county", label: "LA County" %>
+          <%= render "shared/column_toggle_switch", group: "us_states", label: "US states" %>
+          <%= render "shared/column_toggle_switch", group: "countries", label: "Countries" %>
+          <%= render "shared/column_toggle_switch", group: "filemaker", label: "FileMaker" %>
+        </div>
+        <div class="flex items-center gap-4">
+          <%= render "shared/column_toggle_switch", group: "facilitators", label: "Facilitators", on: show_facilitators %>
+          <%= render "shared/column_toggle_switch", group: "programs", label: "Programs", on: show_programs %>
+        </div>
+      </div>
+    </div>
+    <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-600">
+      <li>Counted from facilitator affiliations (FAs). Active means the FA ran at any point that year.</li>
+      <li>Programs that trained someone are counted from FA start dates, so a reinstatement counts too.</li>
+      <li>Click a number to see the FAs behind it. Use the switches to add columns; hover a heading for what it counts.</li>
+    </ul>
+  </div>
+
+  <section class="border-primary/10 overflow-x-auto rounded-2xl border bg-white shadow-sm">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600">
+        <tr>
+          <th rowspan="2" class="px-3 py-2">Year</th>
+          <th colspan="3" class="<%= facilitators_class %> border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="facilitators">Facilitators</th>
+          <th class="<%= programs_class %> border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="programs">Programs</th>
+          <th rowspan="2" class="hidden border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="us_states"
+              title="Number of US states with an active program">US states</th>
+          <th rowspan="2" class="hidden border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="countries"
+              title="Number of countries outside the US with an active program">Countries</th>
+          <th colspan="2" class="hidden border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="la_county"
+              title="Programs with an active address in LA City or LA County">LA County</th>
+          <th colspan="3" class="<%= programs_class %> border-l border-gray-200 px-3 py-2 text-center" data-column-toggle-col="programs"
+              title="Programs with an FA that started this year, by program type: New (first facilitator ever), Ongoing (already had an active one) or Reinstated (earlier ones had all ended)">Programs that trained someone</th>
+        </tr>
+        <tr>
+          <th class="<%= facilitators_class %> border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="facilitators">Active</th>
+          <th class="<%= facilitators_class %> px-3 py-2 text-right" data-column-toggle-col="facilitators"
+              title="People whose first-ever FA started this year">New</th>
+          <th class="<%= facilitators_class %> px-3 py-2 text-right" data-column-toggle-col="facilitators"
+              title="People who attended a portal facilitator training this year">Trained</th>
+          <th class="<%= programs_class %> border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="programs">Active</th>
+          <th class="hidden border-l border-gray-200 px-3 py-2 text-right" data-column-toggle-col="la_county">Facilitators</th>
+          <th class="hidden px-3 py-2 text-right" data-column-toggle-col="la_county">Programs</th>
+          <% FacilitatorProgramStatus::STATUSES.each_with_index do |status, index| %>
+            <th class="<%= programs_class %> <%= "border-l border-gray-200" if index.zero? %> px-3 py-2 text-right"
+                data-column-toggle-col="programs"><%= status.to_s.humanize %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100 tabular-nums">
+        <% @rows.each do |row| %>
+          <% active = { kind: "facilitator", active_year: row.year } %>
+          <% started = { kind: "facilitator", start_year: row.year } %>
+          <% filemaker = @filemaker.row(row.year) %>
+          <tr id="<%= "year-#{row.year}" %>" class="hover:bg-gray-50">
+            <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= row.year %></th>
+            <td class="<%= facilitators_class %> border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="facilitators">
+              <%= render "count", count: row.facilitators, filters: active %>
+              <%= render "filemaker", count: filemaker&.facilitators %>
+            </td>
+            <td class="<%= facilitators_class %> px-3 py-2 text-right" data-column-toggle-col="facilitators">
+              <%= render "count", count: row.new_facilitators, filters: started.merge(first_year: row.year) %>
+            </td>
+            <td class="<%= facilitators_class %> px-3 py-2 text-right" data-column-toggle-col="facilitators">
+              <%= render "count", count: row.trained, filters: { kind: "facilitator", trained_year: row.year } %>
+            </td>
+            <td class="<%= programs_class %> border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="programs">
+              <%= render "count", count: row.programs, filters: active %>
+              <%= render "filemaker", count: filemaker&.programs %>
+            </td>
+            <td class="hidden border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="us_states">
+              <%= render "count", count: row.states, filters: active %>
+            </td>
+            <td class="hidden border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="countries">
+              <%= render "count", count: row.countries, filters: active %>
+            </td>
+            <td class="hidden border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="la_county">
+              <%= render "count", count: row.la_facilitators, filters: active.merge(region: "la_county") %>
+            </td>
+            <td class="hidden px-3 py-2 text-right" data-column-toggle-col="la_county">
+              <%= render "count", count: row.la_programs, filters: active.merge(region: "la_county") %>
+            </td>
+            <% FacilitatorProgramStatus::STATUSES.each_with_index do |status, index| %>
+              <td class="<%= programs_class %> <%= "border-l border-gray-100" if index.zero? %> px-3 py-2 text-right" data-column-toggle-col="programs">
+                <%= render "count", count: row.program_types[status], filters: started %>
+                <%= render "filemaker", count: filemaker&.program_types&.dig(status) %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+</div>

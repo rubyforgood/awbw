@@ -1,0 +1,4 @@
+<%# The FileMaker archive's figure for the same count, shown under the portal's when the FileMaker switch is on. Locals: count. %>
+<div class="hidden text-xs text-gray-500" data-column-toggle-col="filemaker" title="FileMaker's count, from its Personnel rows. End dates come from the evidence the import used.">
+  FM <%= count.nil? ? "—" : number_with_delimiter(count) %>
+</div>
