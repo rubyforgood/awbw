@@ -10,9 +10,9 @@
 # is exactly where repeat attendees show up.
 #
 # The status detail (attended, partial/1-day, no-show, etc.) is a per-status
-# registration count. Someone who attended part of an event and then transferred
-# out counts under both "Partial" and "Transferred out"; the totals, the "other"
-# bucket and the chart count them once, as partial.
+# registration count. A partial attendance or no-show that then transferred out
+# counts under both that outcome and "Transferred out"; the totals, the "other"
+# bucket and the chart count it once, under the outcome.
 class EventParticipationReport
   # Registration outcomes in display order — left to right across the per-event
   # detail row (attended first, then the rest of the attendance detail).
@@ -36,19 +36,18 @@ class EventParticipationReport
   # [registrant_id, event_id] uniqueness index means a person holds one
   # registration per event, so people and seats only diverge once aggregated
   # across events (a year subtotal or the grand total).
-  Row = Struct.new(:event, :status_counts, :partial_transfers, keyword_init: true) do
+  Row = Struct.new(:event, :status_counts, :pre_transfer_counts, keyword_init: true) do
     def year
       event.start_date&.year
     end
 
     def count_for(status)
-      count = status_counts.fetch(status, 0)
-      status == "incomplete_attendance" ? count + partial_transfers : count
+      status_counts.fetch(status, 0) + pre_transfer_counts.fetch(status, 0)
     end
 
     # Each registration under one status only, for figures that stack to the total.
     def exclusive_count_for(status)
-      status == "transferred_out" ? count_for(status) - partial_transfers : count_for(status)
+      status == "transferred_out" ? count_for(status) - pre_transfer_counts.values.sum : count_for(status)
     end
 
     def attended_seats
@@ -129,7 +128,7 @@ class EventParticipationReport
   def rows
     @rows ||= @events.map do |event|
       Row.new(event: event, status_counts: status_counts_by_event.fetch(event.id, {}),
-              partial_transfers: partial_transfer_counts_by_event.fetch(event.id, 0))
+              pre_transfer_counts: pre_transfer_counts_by_event.fetch(event.id, {}))
     end
   end
 
@@ -279,8 +278,8 @@ class EventParticipationReport
     @status_counts_by_event ||= EventRegistration.status_counts_by_event(event_ids)
   end
 
-  def partial_transfer_counts_by_event
-    @partial_transfer_counts_by_event ||= EventRegistration.partial_transfer_counts_by_event(event_ids)
+  def pre_transfer_counts_by_event
+    @pre_transfer_counts_by_event ||= EventRegistration.pre_transfer_outcome_counts_by_event(event_ids)
   end
 
   # { year => distinct attended people } in one grouped distinct query. A nil

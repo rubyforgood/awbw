@@ -963,6 +963,15 @@ RSpec.describe EventRegistration, type: :model do
       expect(EventRegistration.event_type("trainings").attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
     end
 
+    it "treats a no-show that transferred out the same way" do
+      no_show_transfer = create(:event_registration, event: event, status: "no_show").tap { |reg| reg.update!(status: "transferred_out") }
+
+      expect(EventRegistration.attendance_status("no_show")).to contain_exactly(no_show_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to include(no_show_transfer)
+      expect(EventRegistration.attendance_status("other")).not_to include(no_show_transfer)
+      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("no_show" => 1, "transferred_out" => 4)
+    end
+
     it "counts under both incomplete attendance and transferred out" do
       expect(EventRegistration.attendance_counts_by_event([ event.id ]))
         .to eq(event.id => { "incomplete_attendance" => 2, "transferred_out" => 3 })

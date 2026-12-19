@@ -144,7 +144,7 @@ RSpec.describe EventScholarshipFigures do
     end
 
     # 4 batch component queries (registrations, scholarship rows, status counts,
-    # partial transfers) + 1 transfer lookup (ScholarshipDollarRegistrations)
+    # pre-transfer outcomes) + 1 transfer lookup (ScholarshipDollarRegistrations)
     # + 1 recipient lookup shared by every event and both funded/unfunded splits + 2
     # constant queries classifying AWBW-donated grants as subsidy (the org lookup +
     # its grant ids). All independent of event count — that's the point, since this
