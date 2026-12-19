@@ -1,6 +1,6 @@
 <%# locals: (snapshot:) -%>
 <% organization = snapshot.organization %>
-<% heading_class = "mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
+<% heading_class = "text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
 <div class="p-6">
   <header class="pr-8">
     <div class="flex flex-wrap items-center gap-2">
@@ -28,7 +28,7 @@
   </header>
 
   <section class="mt-5">
-    <h2 class="<%= heading_class %>">Active facilitators</h2>
+    <h2 class="mb-2 <%= heading_class %>">Active facilitators</h2>
     <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <% [
            [ "Total", snapshot.facilitator_count ],
@@ -55,7 +55,7 @@
   <% end %>
 
   <section class="mt-5">
-    <h2 class="<%= heading_class %>">Sectors</h2>
+    <h2 class="mb-2 <%= heading_class %>">Sectors</h2>
     <% if snapshot.sectors.any? %>
       <div class="flex flex-wrap gap-1.5">
         <% snapshot.sectors.each do |sector| %>
@@ -69,14 +69,14 @@
 
   <% if snapshot.age_groups.any? %>
     <section class="mt-5">
-      <h2 class="<%= heading_class %>">Age groups served</h2>
+      <h2 class="mb-2 <%= heading_class %>">Age groups served</h2>
       <%= render "shared/age_group_tags", primary: snapshot.age_groups, compact: true %>
     </section>
   <% end %>
 
   <% if snapshot.primary_contacts.any? %>
     <section class="mt-5">
-      <h2 class="<%= heading_class %>"><%= "Primary contact".pluralize(snapshot.primary_contacts.size) %></h2>
+      <h2 class="mb-2 <%= heading_class %>"><%= "Primary contact".pluralize(snapshot.primary_contacts.size) %></h2>
       <ul class="space-y-2">
         <% snapshot.primary_contacts.each do |person| %>
           <li>
