@@ -11,7 +11,7 @@ RSpec.describe "Organization snapshots", type: :request do
   context "as an admin" do
     before { sign_in create(:user, :admin) }
 
-    it "renders the organization's sectors and training counts" do
+    it "renders the organization's sectors, training counts and on-demand spots" do
       facilitator = create(:person, first_name: "Jordan", last_name: "Sample")
       create(:affiliation, :facilitator, person: facilitator, organization:, primary_contact: true, start_date: 1.year.ago)
       create(:sectorable_item, sectorable: facilitator, sector: create(:sector, :published, name: "Housing"), is_primary: true)
@@ -24,7 +24,7 @@ RSpec.describe "Organization snapshots", type: :request do
       page = Nokogiri::HTML(response.body)
       expect(response).to have_http_status(:ok)
       expect(tile_counts("Facilitators")).to eq("Active" => "1", "2-day trained" => "1", "On-demand trained" => "0", "No training" => "0")
-      expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
+      expect(page.text).to include("Harbor House", "501c3/nonprofit", "10 left", "Housing", "Jordan Sample")
     end
 
     it "counts active, renewing and ending memberships" do
@@ -53,10 +53,19 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Never active", "None listed by active facilitators")
+      expect(response.body).to include("Never active", "0 left", "None listed by active facilitators")
       expect(tile_counts("Memberships")).to eq("Active" => "0", "Renewing" => "0", "Ending, renewal off" => "0")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
+    end
+
+    it "says how far over its spots an organization is" do
+      event = create(:event, facilitator_training: true, on_demand: true)
+      create(:event_registration, event:, status: "attended").organizations << organization
+
+      get organization_snapshot_path(organization)
+
+      expect(response.body).to include("Over by 1")
     end
 
     it "answers a turbo stream request by filling the snapshot mount with the dialog" do
