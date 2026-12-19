@@ -10,9 +10,9 @@
 # is exactly where repeat attendees show up.
 #
 # The status detail (attended, partial/1-day, no-show, etc.) is a per-status
-# registration count. A partial attendance or no-show that then transferred out
-# counts under both that outcome and "Transferred out"; the totals, the "other"
-# bucket and the chart count it once, under the outcome.
+# registration count. A partial attendance, no-show or cancellation that then
+# transferred out counts under both that outcome and "Transferred out"; the totals,
+# the "other" bucket and the chart's outcome column count it once.
 class EventParticipationReport
   # Registration outcomes in display order — left to right across the per-event
   # detail row (attended first, then the rest of the attendance detail).
@@ -27,14 +27,17 @@ class EventParticipationReport
   }.freeze
   # Transferred in is a link, not a status: those registrations already count under the status they hold here.
   STATUSES = (STATUS_LABELS.keys - [ EventRegistration::TRANSFERRED_IN_FILTER ]).freeze
-  # The chart stacks each registration once, so a partial or no-show who transferred out sits under that outcome.
+  # The chart's outcome column stacks each registration once, so a transfer out sits under the outcome it followed.
   CHART_LABELS = STATUS_LABELS.slice(*STATUSES).merge(
+    "cancelled" => "Cancelled, incl. transfers",
     "incomplete_attendance" => "Partial (1-day), incl. transfers",
     "no_show" => "No show, incl. transfers",
     "transferred_out" => "Other transfers out"
   ).freeze
-  # One per CHART_LABELS entry, in the attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
-  CHART_COLORS = %w[#16a34a #93c5fd #d1d5db #d97706 #dc2626 #a855f7].freeze
+  # Full counts, each on its own bar beside the outcome column because they overlap it.
+  CHART_TRANSFER_LABELS = { "transferred_in" => "All transfers in", "transferred_out" => "All transfers out" }.freeze
+  # One per chart series, in the attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
+  CHART_COLORS = %w[#16a34a #93c5fd #d1d5db #d97706 #dc2626 #d8b4fe #0d9488 #7e22ce].freeze
   # The outcomes with no headline card/column of their own (registered, transfers,
   # cancellations). With attended, partial and no-show they total the registration
   # count, so the four buckets read across to Registrations. Matches the
@@ -233,17 +236,24 @@ class EventParticipationReport
           inactive: in_year(EventRegistration.inactive.where(event_id: event_ids), year).count)
   end
 
-  # Stacked-column series by year, oldest to newest — every registration status
-  # (seats, one consistent unit) so the bar totals to all registrations and the
-  # hover shows the full outcome breakdown, in CHART_LABELS order.
+  # Column series by year, oldest to newest: every registration status (seats, one
+  # consistent unit) stacked so the column totals to all registrations, then
+  # transfers in and out as separate bars beside it.
   def chart_series
-    ascending = years.reject { |group| group.year.nil? }.reverse
-    CHART_LABELS.map do |status, label|
-      { name: label, data: ascending.map { |group| [ group.year.to_s, group.exclusive_count_for(status) ] } }
+    outcomes = CHART_LABELS.map do |status, label|
+      { name: label, stack: "outcomes", data: chart_points { |group| group.exclusive_count_for(status) } }
     end
+    transfers = CHART_TRANSFER_LABELS.map do |status, label|
+      { name: label, stack: status, data: chart_points { |group| group.count_for(status) } }
+    end
+    outcomes + transfers
   end
 
   private
+
+  def chart_points
+    years.select(&:year).reverse.map { |group| [ group.year.to_s, yield(group) ] }
+  end
 
   # A zeroed year group for a period with no events, so the summary card renders
   # 0 rather than blank.

@@ -1405,6 +1405,20 @@ RSpec.describe EventDashboard do
       end
     end
 
+    context "when a cancellation transferred out" do
+      before do
+        create(:event_registration, event: event, registrant: create(:person, first_name: "Ia"), status: "cancelled")
+          .update!(status: "transferred_out")
+      end
+
+      it "counts and lists them as cancelled without expecting them at this event" do
+        expect(dashboard.attendance_count_for("cancelled")).to eq(1)
+        expect(dashboard.attendance_registrants("cancelled").map(&:first_name)).to eq(%w[ Ia ])
+        expect(dashboard.attendance_count_for("transferred_out")).to eq(1)
+        expect(dashboard.expected_attendee_count).to eq(0)
+      end
+    end
+
     context "before any outcome is recorded" do
       before do
         create(:event_registration, event: event, status: "registered")
