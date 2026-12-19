@@ -27,17 +27,20 @@ class EventParticipationReport
   }.freeze
   # Transferred in is a link, not a status: those registrations already count under the status they hold here.
   STATUSES = (STATUS_LABELS.keys - [ EventRegistration::TRANSFERRED_IN_FILTER ]).freeze
-  # The chart's outcome column stacks each registration once, so a transfer out sits under the outcome it followed.
-  CHART_LABELS = STATUS_LABELS.slice(*STATUSES).merge(
+  # The chart's outcome column stacks each registration once, so a transfer out sits under the outcome it
+  # followed; "transferred_out" here is the ones with no PRE_TRANSFER_OUTCOMES status.
+  CHART_LABELS = {
+    "attended" => "Attended",
+    "registered" => "Registered (unresolved)",
+    "transferred_out" => "Registered (transferred)",
     "cancelled" => "Cancelled, incl. transfers",
     "incomplete_attendance" => "Partial (1-day), incl. transfers",
-    "no_show" => "No show, incl. transfers",
-    "transferred_out" => "Transferred (no other status)"
-  ).freeze
+    "no_show" => "No show, incl. transfers"
+  }.freeze
   # Full counts, stacked in their own column beside the outcomes because they overlap them.
   CHART_TRANSFER_LABELS = { "transferred_in" => "All transfers in", "transferred_out" => "All transfers out" }.freeze
   # One per chart series, in the attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
-  CHART_COLORS = %w[#16a34a #93c5fd #d1d5db #d97706 #dc2626 #d8b4fe #0d9488 #7e22ce].freeze
+  CHART_COLORS = %w[#16a34a #93c5fd #d8b4fe #d1d5db #d97706 #dc2626 #0d9488 #7e22ce].freeze
   # The outcomes with no headline card/column of their own (registered, transfers,
   # cancellations). With attended, partial and no-show they total the registration
   # count, so the four buckets read across to Registrations. Matches the
