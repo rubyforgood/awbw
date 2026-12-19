@@ -62,7 +62,7 @@ class EventRegistration < ApplicationRecord
 
   ACTIVE_STATUSES = %w[ registered attended incomplete_attendance ].freeze
   INACTIVE_STATUSES = %w[ cancelled no_show transferred_out ].freeze
-  PRE_TRANSFER_OUTCOME_LABELS = { "no_show" => "No show", "incomplete_attendance" => "Partial" }.freeze
+  PRE_TRANSFER_OUTCOME_LABELS = { "cancelled" => "Cancelled", "no_show" => "No show", "incomplete_attendance" => "Partial" }.freeze
   PRE_TRANSFER_OUTCOMES = PRE_TRANSFER_OUTCOME_LABELS.keys.freeze
   # Money is tracked apart from attendance: a transferred-out reg left the event but
   # its money stays on the event's books.
@@ -227,14 +227,14 @@ class EventRegistration < ApplicationRecord
   scope :transferred_out_after, ->(outcomes) { where(status: "transferred_out", status_before_transfer: outcomes) }
   # "other" = any registration outside the named attendance outcomes; the virtual
   # "transferred_in" (an FK-backed dimension, not a status) routes to the
-  # transfer scope; a partial attendance or no-show that then transferred out matches
+  # transfer scope; a PRE_TRANSFER_OUTCOMES status followed by a transfer out matches
   # both that outcome and "transferred_out"; every other value filters the status column.
   scope :attendance_status, ->(status) {
     case status.to_s
     when "other"
       where.not(status: NAMED_OUTCOME_STATUSES + %w[ transferred_out ])
         .or(where(status: "transferred_out", status_before_transfer: nil))
-        .or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES))
+        .or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES & NAMED_OUTCOME_STATUSES))
     when *PRE_TRANSFER_OUTCOMES then where(status: status).or(transferred_out_after(status))
     when TRANSFERRED_IN_FILTER then transferred_in
     else where(status: status)
@@ -612,8 +612,8 @@ class EventRegistration < ApplicationRecord
       end
   end
 
-  # status_counts_by_event with each transfer out also counted under the partial
-  # attendance or no-show it followed, matching the .attendance_status filter. The
+  # status_counts_by_event with each transfer out also counted under the outcome
+  # (PRE_TRANSFER_OUTCOMES) it followed, matching the .attendance_status filter. The
   # counts overlap, so they don't sum to the number of registrations.
   def self.attendance_counts_by_event(event_ids)
     pre_transfer_counts = pre_transfer_outcome_counts_by_event(event_ids)

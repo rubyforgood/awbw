@@ -192,6 +192,12 @@ RSpec.describe EventRegistration, type: :model do
       expect(partial.pre_transfer_outcome_label).to eq("Partial")
     end
 
+    it "keeps a cancellation on record after the reg transfers out" do
+      cancelled = create(:event_registration, status: "cancelled")
+      cancelled.update!(status: "transferred_out")
+      expect(cancelled.attendance_status_report_label).to eq("Cancelled → Transferred out")
+    end
+
     it "notes no prior outcome when the reg transferred out while registered or attended" do
       attended = create(:event_registration, status: "attended")
       attended.update!(status: "transferred_out")
@@ -970,6 +976,15 @@ RSpec.describe EventRegistration, type: :model do
       expect(EventRegistration.attendance_status("transferred_out")).to include(no_show_transfer)
       expect(EventRegistration.attendance_status("other")).not_to include(no_show_transfer)
       expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("no_show" => 1, "transferred_out" => 4)
+    end
+
+    it "matches a cancellation that transferred out under cancelled, transferred out and other" do
+      cancelled_transfer = create(:event_registration, event: event, status: "cancelled").tap { |reg| reg.update!(status: "transferred_out") }
+
+      expect(EventRegistration.attendance_status("cancelled")).to contain_exactly(cancelled_transfer)
+      expect(EventRegistration.attendance_status("transferred_out")).to include(cancelled_transfer)
+      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer, cancelled_transfer)
+      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("cancelled" => 1, "transferred_out" => 4)
     end
 
     it "counts under both incomplete attendance and transferred out" do

@@ -99,6 +99,12 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       expect(reg.decorate.attendance_status_badge).to include(label: "Transferred out", outcome: expected)
     end
 
+    it "leads a transferred-out cancellation's badge with the cancelled outcome" do
+      reg = create(:event_registration, status: "cancelled")
+      reg.update!(status: "transferred_out")
+      expect(reg.decorate.pre_transfer_outcome).to eq({ label: "Cancelled", classes: "text-gray-500" })
+    end
+
     it "adds no outcome when there's no prior outcome to note" do
       expect(create(:event_registration, status: "transferred_out").decorate.pre_transfer_outcome).to be_nil
       expect(create(:event_registration, status: "no_show").decorate.pre_transfer_outcome).to be_nil
