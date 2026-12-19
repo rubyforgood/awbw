@@ -1,6 +1,6 @@
 <%# locals: (total:, breakdown:) -%>
 <% total_classes = "#{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.border_class_for(:organizations)}" %>
-<dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<dl class="grid grid-cols-2 gap-2 sm:grid-cols-[5rem_repeat(3,1fr)]">
   <% { "Total" => total, **breakdown }.each_with_index do |(label, count), index| %>
     <div class="flex flex-col-reverse justify-end rounded-lg border px-3 py-2 <%= index.zero? ? total_classes : "border-gray-200 bg-gray-50" %>">
       <dt class="text-xs <%= index.zero? ? "text-gray-700" : "text-gray-500" %>"><%= label %></dt>

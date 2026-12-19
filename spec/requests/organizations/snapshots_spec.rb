@@ -23,7 +23,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       page = Nokogiri::HTML(response.body)
       expect(response).to have_http_status(:ok)
-      expect(tile_counts("Active facilitators")).to eq("Total" => "1", "2-day trained" => "1", "On-demand trained" => "0", "No training on file" => "0")
+      expect(tile_counts("Active facilitators")).to eq("Total" => "1", "2-day trained" => "1", "On-demand trained" => "0", "No training" => "0")
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
     end
 

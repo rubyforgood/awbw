@@ -32,7 +32,7 @@
     <%= render "organizations/snapshots/count_tiles", total: snapshot.facilitator_count, breakdown: {
           "2-day trained" => snapshot.live_trained_facilitator_count,
           "On-demand trained" => snapshot.on_demand_trained_facilitator_count,
-          "No training on file" => snapshot.untrained_facilitator_count
+          "No training" => snapshot.untrained_facilitator_count
         } %>
   </section>
 
