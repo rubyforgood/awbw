@@ -28,9 +28,9 @@
   </header>
 
   <section class="mt-5">
-    <h2 class="<%= heading_class %>">Active facilitators</h2>
+    <h2 class="<%= heading_class %>">Facilitators</h2>
     <%= render "organizations/snapshots/count_tiles", tiles: [
-          { label: "Total", count: snapshot.facilitator_count, tone: :total },
+          { label: "Active", count: snapshot.facilitator_count, tone: :active },
           { label: "2-day trained", count: snapshot.live_trained_facilitator_count },
           { label: "On-demand trained", count: snapshot.on_demand_trained_facilitator_count },
           { label: "No training", count: snapshot.untrained_facilitator_count }
@@ -39,9 +39,9 @@
 
   <% if Membership.enabled? %>
     <section class="mt-5">
-      <h2 class="<%= heading_class %>">Active memberships</h2>
+      <h2 class="<%= heading_class %>">Memberships</h2>
       <%= render "organizations/snapshots/count_tiles", tiles: [
-            { label: "Total", count: snapshot.membership_count, tone: :total },
+            { label: "Active", count: snapshot.membership_count, tone: :active },
             { label: "Renewing", count: snapshot.active_membership_count },
             { label: "Ending, renewal off", count: snapshot.ending_membership_count }
           ] %>
