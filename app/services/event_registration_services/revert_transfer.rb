@@ -32,7 +32,7 @@ module EventRegistrationServices
           destination.detach_from_transfer!
         end
 
-        @registration.update!(status: restored_status, status_before_transfer: nil)
+        @registration.update!(status: restored_status, status_before_transfer: nil, skip_cancellation_emails: true)
       end
       true
     end

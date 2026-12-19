@@ -1922,9 +1922,16 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(allocation.reload.allocatable).to eq(destination)
         end
 
-        it "rejects a status that isn't one of the choices" do
+        it "saves cancelled without sending a cancellation email" do
           expect {
             patch update_status_before_transfer_event_registration_path(source), params: { status_before_transfer: "cancelled" }
+          }.not_to change(Notification, :count)
+          expect(source.reload).to have_attributes(status: "transferred_out", status_before_transfer: "cancelled")
+        end
+
+        it "rejects a status that isn't one of the choices" do
+          expect {
+            patch update_status_before_transfer_event_registration_path(source), params: { status_before_transfer: "attended" }
           }.not_to change { source.reload.status_before_transfer }
           expect(flash[:alert]).to eq("Select a status.")
         end
@@ -1940,7 +1947,7 @@ RSpec.describe "EventRegistrations", type: :request do
         it "shows the saved status on the transfer page, treating a blank as registered" do
           source.update_columns(status_before_transfer: "no_show")
           get transfer_event_registration_path(source)
-          expect(Capybara.string(response.body)).to have_select("Status", selected: "No show", options: [ "Registered", "Partial", "No show" ])
+          expect(Capybara.string(response.body)).to have_select("Status", selected: "No show", options: [ "Registered", "Partial", "No show", "Cancelled" ])
 
           source.update_columns(status_before_transfer: nil)
           get transfer_event_registration_path(source)

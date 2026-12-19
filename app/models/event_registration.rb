@@ -57,7 +57,7 @@ class EventRegistration < ApplicationRecord
   after_update :follow_attendance, if: :attendance_gained_or_lost?
   after_commit :send_cancellation_emails, if: :status_changed_to_cancelled?, unless: :skip_cancellation_emails
 
-  # Set by the spreadsheet importer, which records historical cancellations silently.
+  # Set by callers that record an earlier cancellation silently: the spreadsheet importer and an undone transfer.
   attr_accessor :skip_cancellation_emails
 
   ACTIVE_STATUSES = %w[ registered attended incomplete_attendance ].freeze
@@ -181,7 +181,8 @@ class EventRegistration < ApplicationRecord
   STATUS_BEFORE_TRANSFER_LABELS = {
     "registered" => "Registered",
     "incomplete_attendance" => "Partial",
-    "no_show" => "No show"
+    "no_show" => "No show",
+    "cancelled" => "Cancelled"
   }.freeze
 
   # Manual onboarding checklist steps shown on the event's Onboarding tab. Each is
