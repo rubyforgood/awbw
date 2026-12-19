@@ -25,12 +25,11 @@ class OrganizationSnapshot
     (facilitator_ids - trained_facilitator_ids(on_demand: false) - trained_facilitator_ids(on_demand: true)).size
   end
 
-  # Active and ending carry the membership directory's meanings: both cover today, ending has renewal off.
-  def active_membership_count = @active_membership_count ||= memberships.active.count
+  def renewing_membership_count = @renewing_membership_count ||= memberships.renewing.count
 
   def ending_membership_count = @ending_membership_count ||= memberships.ending.count
 
-  def membership_count = active_membership_count + ending_membership_count
+  def active_membership_count = renewing_membership_count + ending_membership_count
 
   private
 
