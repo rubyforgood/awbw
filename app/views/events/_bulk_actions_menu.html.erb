@@ -16,7 +16,9 @@
     <% reminder_filters = reminder_recipient_filters %>
     <%= link_to reminder_filters.any? ? "Send bulk emails (filtered)" : "Send bulk emails",
         preview_reminder_event_path(@event, reminder_filters), class: item_class %>
-    <%= link_to "Send invite emails", preview_reminder_event_path(@event, mode: "invite"), class: item_class %>
+    <% if @event.facilitator_training? %>
+      <%= link_to "Send welcome emails", preview_reminder_event_path(@event, mode: "invite"), class: item_class %>
+    <% end %>
     <%= link_to "Bulk payments", bulk_payments_event_path(@event), class: item_class %>
     <%# Grouped with Download CSV: both take the roster's record out of the page. %>
     <% if @event.ce_eligible? %>

@@ -1590,7 +1590,7 @@ RSpec.describe EventRegistration, type: :model do
         AccountRoles.grant!(user, :basic)
         create(:event_registration, event: event, registrant: create(:person, user: user))
       end
-      let!(:not_invited_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, confirmed_at: Time.current))) }
+      let!(:not_invited_reg) { create(:event_registration, event: event, registrant: create(:person, user: create(:user, :no_basic, confirmed_at: Time.current))) }
 
       it "maps 'none' to registrants without an account" do
         results = EventRegistration.account_status("none")
@@ -1621,7 +1621,7 @@ RSpec.describe EventRegistration, type: :model do
       end
 
       it "does not treat a super user without basic access as invited" do
-        super_user = create(:user, super_user: true, confirmed_at: nil)
+        super_user = create(:user, :no_basic, super_user: true, confirmed_at: nil)
         super_reg = create(:event_registration, event: event, registrant: create(:person, user: super_user))
 
         expect(EventRegistration.account_status("invited")).not_to include(super_reg)
@@ -2458,11 +2458,11 @@ RSpec.describe EventRegistration, type: :model do
     end
 
     it "is not_invited when the account has no basic access" do
-      expect(registration_for(create(:person)).account_status).to eq("not_invited")
+      expect(registration_for(create(:person, :without_access)).account_status).to eq("not_invited")
     end
 
     it "is not_invited for a super user without basic access" do
-      person = create(:person)
+      person = create(:person, :without_access)
       person.user.update!(super_user: true, confirmed_at: nil)
 
       expect(registration_for(person).account_status).to eq("not_invited")

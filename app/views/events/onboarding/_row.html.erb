@@ -230,15 +230,6 @@
         <%= render "events/onboarding/cell", registration: registration, field: "fee_note" %>
       </td>
 
-    <% when :portal_invite %>
-      <td class="<%= td_classes.join(" ") %>" data-sort-value="<%= registration.account_status %>">
-        <% if person.user.present? %>
-          <%= render "users/confirmed_status", user: person.user, invite_params: onboarding_back, return_params: onboarding_back %>
-        <% else %>
-          <%= link_to "+User", new_user_path(person_id: person.id, **onboarding_back), class: button_classes(:secondary_outline), data: { turbo_frame: "_top" } %>
-        <% end %>
-      </td>
-
     <% when :checkbox %>
       <% done = EventRegistration::CHECKLIST_STEPS.key?(column[:field]) ? registration.checklist_step_completed?(column[:field]) : registration.public_send(column[:field]) %>
       <td class="<%= td_classes.join(" ") %>" data-sort-value="<%= done ? 1 : 0 %>">

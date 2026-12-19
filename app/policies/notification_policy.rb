@@ -30,7 +30,7 @@ class NotificationPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    next relation.none unless authenticated?
+    next relation.none unless basic?
     # A non-admin sees the emails the portal sent them (automated transactional
     # and bulk sends), addressed to their own email — never staff hand logs.
     relation.where(recipient_email: user.email).portal_sent

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "/stories", type: :request do
   let(:admin)        { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
 
   let(:windows_type) { create(:windows_type) }
   let(:workshop)     { create(:workshop) }
@@ -962,7 +962,7 @@ RSpec.describe "/stories", type: :request do
   # REGULAR USER (authenticated, not admin)
   # ==========================================================
   describe "as a facilitator" do
-    let(:facilitator) { create(:user, :facilitator) }
+    let(:facilitator) { create(:user, :facilitator, :member) }
     let(:author) { create(:person) }
 
     before { sign_in facilitator }

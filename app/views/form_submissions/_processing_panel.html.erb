@@ -17,8 +17,8 @@
        [ submitted ? 0 : 1, rows.any? { |row| row.end_date.nil? } ? 0 : 1, organization.name.downcase ]
      end %>
 <% guidance = {
-     "on_demand" => "New facilitator from the on-demand training — link their organization below, then invite them to the portal.",
-     "reinstatement" => "Returning facilitator — link their organization below: linking ends any open Facilitator affiliation there the day before this submission and adds a fresh one dated to it. Then invite or re-invite them to the portal."
+     "on_demand" => "New facilitator from the on-demand training — link their organization below, then send them a portal sign-in link.",
+     "reinstatement" => "Returning facilitator — link their organization below: linking ends any open Facilitator affiliation there the day before this submission and adds a fresh one dated to it. Then send them a portal sign-in link."
    }[scenario] %>
 
 <div class="mt-6 rounded-2xl border <%= DomainTheme.border_class_for(:forms, intensity: 200) %> <%= DomainTheme.bg_class_for(:forms) %> p-6 shadow-sm">
@@ -106,12 +106,12 @@
       <h3 class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Portal account</h3>
       <% if person.user %>
         <%= render "users/confirmed_status", user: person.user,
-                    invite_params: { return_to: "form_submission", form_submission_id: submission.id },
                     return_params: { return_to: "form_submission", form_submission_id: submission.id } %>
       <% else %>
         <span class="text-sm text-gray-500">No account yet.</span>
-        <%= link_to "Create user", new_user_path(person_id: person.id), class: button_classes(:secondary_outline, extra: "whitespace-nowrap") %>
       <% end %>
+      <%= render "sign_in_instructions/button", person: person,
+                 class: button_classes(:secondary_outline, extra: "whitespace-nowrap") %>
     </div>
     <% blocks = person.user&.decorate&.sign_in_blocks.to_a %>
     <% if blocks.any? %>
@@ -120,7 +120,7 @@
         Their login is <%= blocks.to_sentence %>, so they can't sign in.
         <%= link_to "Open their login", user_path(person.user, return_to: "form_submission", form_submission_id: submission.id),
                     class: "font-medium underline", data: { turbo_frame: "_top" } %>
-        to reactivate it before re-inviting them.
+        to reactivate it before sending a sign-in link.
       </p>
     <% end %>
   </div>

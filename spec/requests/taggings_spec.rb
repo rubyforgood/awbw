@@ -2,7 +2,7 @@
 require "rails_helper"
 
 RSpec.describe "Taggings index", type: :request do
-  let!(:user) { create(:user) }
+  let!(:user) { create(:user, :member) }
 
   let!(:sector_1) { create(:sector, :published, name: "Substance Abuse") }
   let!(:sector_2) { create(:sector, :published, name: "Youth") }

@@ -1,14 +1,14 @@
 class ReportPolicy < ApplicationPolicy
   def index?
-    authenticated?
+    admin? || member?
   end
 
   def new?
-    authenticated?
+    admin? || member?
   end
 
   def create?
-    authenticated?
+    admin? || member?
   end
 
   def update?
@@ -36,7 +36,7 @@ class ReportPolicy < ApplicationPolicy
   private
 
   def affiliated_with?
-    return false unless authenticated?
+    return false unless basic?
     return false unless record.organization
     record.organization.affiliations.exists?(person_id: user.person_id)
   end

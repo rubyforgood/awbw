@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "/story_share", type: :request do
   let(:admin)        { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
 
   let(:windows_type) { create(:windows_type) }
   let(:workshop)     { create(:workshop) }
@@ -1076,7 +1076,7 @@ RSpec.describe "/story_share", type: :request do
   end
 
   describe "submitting a story from the portal" do
-    let(:submitter)    { create(:user, :with_person) }
+    let(:submitter)    { create(:user, :member, :with_person) }
     let(:organization) { create(:organization) }
 
     before do

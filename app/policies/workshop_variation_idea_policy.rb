@@ -10,11 +10,11 @@ class WorkshopVariationIdeaPolicy < ApplicationPolicy
   end
 
   def new?
-    authenticated?
+    admin? || member?
   end
 
   def create?
-    authenticated?
+    admin? || member?
   end
 
   def edit?
@@ -36,6 +36,6 @@ class WorkshopVariationIdeaPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    authenticated? ? relation.where(created_by_id: user.id) : relation.none
+    basic? ? relation.where(created_by_id: user.id) : relation.none
   end
 end

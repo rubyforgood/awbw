@@ -1,6 +1,28 @@
 require "rails_helper"
 
 RSpec.describe PersonHelper, type: :helper do
+  describe "#person_email_account_conflict" do
+    it "returns the other person's user when the email is already on another account" do
+      person = create(:person, :without_user, email: "shared@example.com")
+      other_person = create(:person, :without_user)
+      other_user = create(:user, email: "shared@example.com", person: other_person)
+
+      expect(helper.person_email_account_conflict(person)).to eq(other_user)
+    end
+
+    it "returns nil when the person already has a user" do
+      person = create(:person, email: "own@example.com")
+
+      expect(helper.person_email_account_conflict(person)).to be_nil
+    end
+
+    it "returns nil when the person has no email" do
+      person = create(:person, :without_user, email: nil)
+
+      expect(helper.person_email_account_conflict(person)).to be_nil
+    end
+  end
+
   describe "#person_name" do
     let(:person) { build(:person, first_name: "Jane", last_name: "Doe", display_name_preference: "first_name_last_initial") }
 

@@ -55,13 +55,26 @@ RSpec.describe "Event registration edit page", type: :system do
     end
 
     it "offers to create a user when the registrant has none" do
-      registration_without_user = create(:event_registration, event: event, registrant: create(:person, user: nil))
+      registration_without_user = create(:event_registration, event: event,
+        registrant: create(:person, :without_user, email: "new-account@example.com"))
 
       sign_in(admin)
       visit edit_event_registration_path(registration_without_user)
 
       expect(page).to have_link("Create user",
-        href: new_user_path(person_id: registration_without_user.registrant_id, event_registration_id: registration_without_user.id))
+        href: event_registration_account_path(registration_without_user))
+    end
+
+    it "creates the account with basic access from that link" do
+      registrant = create(:person, :without_user, email: "new-account@example.com")
+      registration_without_user = create(:event_registration, event: event, registrant: registrant)
+
+      sign_in(admin)
+      visit edit_event_registration_path(registration_without_user)
+      click_link "Create user"
+
+      expect(page).to have_content("Portal access granted")
+      expect(registrant.reload.user).to be_basic_access
     end
   end
 

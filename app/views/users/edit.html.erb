@@ -73,6 +73,14 @@
                   </p>
                 </div>
               <% end %>
+              <% if allowed_to?(:confirm_email?, @user) && (@user.unconfirmed_email.present? || @user.confirmed_at.nil?) %>
+                <%= button_to(@user.unconfirmed_email.present? ? "Confirm new email" : "Confirm email",
+                              confirm_email_user_path(@user),
+                              method: :post,
+                              form_class: "inline",
+                              data: { turbo_confirm: "Manually confirm #{@user.unconfirmed_email.presence || @user.email}?" },
+                              class: button_classes(:warning_outline, size: :sm)) %>
+              <% end %>
               <% if allowed_to?(:own_account?, @user) %>
                 <%= link_to "Change password",
                             change_password_path,
