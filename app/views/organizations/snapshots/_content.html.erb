@@ -29,8 +29,7 @@
 
   <section class="mt-5">
     <h2 class="<%= heading_class %>">Active facilitators</h2>
-    <%= render "organizations/snapshots/count_tiles", counts: {
-          "Total" => snapshot.facilitator_count,
+    <%= render "organizations/snapshots/count_tiles", total: snapshot.facilitator_count, breakdown: {
           "2-day trained" => snapshot.live_trained_facilitator_count,
           "On-demand trained" => snapshot.on_demand_trained_facilitator_count,
           "No training on file" => snapshot.untrained_facilitator_count
@@ -40,9 +39,10 @@
   <% if Membership.enabled? %>
     <section class="mt-5">
       <h2 class="<%= heading_class %>">Memberships</h2>
-      <% membership_counts = { "Active" => snapshot.active_membership_count } %>
-      <% membership_counts["Ending, renewal off"] = snapshot.ending_membership_count if snapshot.ending_membership_count.positive? %>
-      <%= render "organizations/snapshots/count_tiles", counts: membership_counts %>
+      <%= render "organizations/snapshots/count_tiles", total: snapshot.membership_count, breakdown: {
+            "Active" => snapshot.active_membership_count,
+            "Ending, renewal off" => snapshot.ending_membership_count
+          } %>
     </section>
   <% end %>
 
