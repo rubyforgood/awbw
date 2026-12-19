@@ -45,6 +45,29 @@ RSpec.describe OrganizationSnapshot do
     end
   end
 
+  describe "#ended_facilitator_count" do
+    def served(person, **attrs) = create(:affiliation, :facilitator, person:, organization:, **attrs)
+
+    it "counts people whose facilitating here ended, even if they facilitate elsewhere" do
+      moved = create(:person)
+      2.times { |i| served(moved, start_date: (6 - i * 2).years.ago, end_date: (5 - i * 2).years.ago) }
+      create(:affiliation, :facilitator, person: moved, start_date: 1.year.ago)
+
+      expect(snapshot.ended_facilitator_count).to eq(1)
+    end
+
+    it "leaves out people who came back, are about to, never served a term, or only held a job" do
+      returned, returning, no_show, employee = create_list(:person, 4)
+      [ returned, returning ].each { |person| served(person, start_date: 4.years.ago, end_date: 3.years.ago) }
+      served(returned, start_date: 1.year.ago)
+      served(returning, start_date: 1.month.from_now)
+      served(no_show, start_date: 1.year.ago, end_date: 1.year.ago)
+      create(:affiliation, person: employee, organization:, title: "Director", start_date: 4.years.ago, end_date: 3.years.ago)
+
+      expect(snapshot.ended_facilitator_count).to eq(0)
+    end
+  end
+
   describe "membership counts" do
     it "counts the current people's renewing and ending memberships, once per membership" do
       member = facilitator
@@ -57,6 +80,16 @@ RSpec.describe OrganizationSnapshot do
       expect(snapshot.renewing_membership_count).to eq(1)
       expect(snapshot.ending_membership_count).to eq(1)
       expect(snapshot.active_membership_count).to eq(2)
+    end
+
+    it "counts each lapsed person once, leaving out anyone with a current or upcoming membership" do
+      lapsed, renewed, returning = Array.new(3) { facilitator }
+      create(:membership, person: lapsed, start_date: 4.years.ago.to_date)
+      [ lapsed, renewed, returning ].each { |person| create(:membership, person:, start_date: 2.years.ago.to_date) }
+      create(:membership, person: renewed)
+      create(:membership, person: returning, start_date: 1.month.from_now.to_date)
+
+      expect(snapshot.ended_membership_count).to eq(1)
     end
 
     it "leaves out people who have left the organization" do

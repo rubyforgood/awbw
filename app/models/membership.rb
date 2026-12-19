@@ -44,6 +44,12 @@ class Membership < ApplicationRecord
   scope :ending, ->(as_of = Date.current) { active(as_of).where.not(renewal_off_at: nil) }
   scope :upcoming, ->(as_of = Date.current) { where("start_date > ?", as_of) }
   scope :ended, ->(as_of = Date.current) { where(end_date: ...as_of) }
+  # The last membership of each person who has no current or upcoming one.
+  scope :lapsed, ->(as_of = Date.current) {
+    ended(as_of).where("NOT EXISTS (SELECT 1 FROM memberships later_memberships " \
+                       "WHERE later_memberships.person_id = memberships.person_id " \
+                       "AND later_memberships.end_date > memberships.end_date)")
+  }
 
   attr_accessor :skip_deletion_guard, :first_invoice_cost_dollars
 
