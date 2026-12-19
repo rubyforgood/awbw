@@ -685,6 +685,7 @@ RSpec.describe "Events", type: :request do
         expect(box).to have_link("2 in", href: /attendance_status=transferred_in/)
         expect(box).to have_link("1 out", href: /attendance_status=transferred_out/)
         expect(page).to have_text("Total registrations")
+        expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
         expect(page).to have_no_text("People attended", exact: true)
       end
 
