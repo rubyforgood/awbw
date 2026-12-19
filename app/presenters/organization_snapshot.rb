@@ -32,8 +32,6 @@ class OrganizationSnapshot
 
   def membership_count = active_membership_count + ending_membership_count
 
-  def ended_membership_count = memberships.lapsed.count
-
   private
 
   def memberships

@@ -27,16 +27,15 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
     end
 
-    it "counts current memberships in the total and ended ones apart" do
-      ended, ending, *renewing = create_list(:person, 4)
-      [ ended, ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
-      create(:membership, person: ended, start_date: 2.years.ago.to_date)
+    it "counts total, active and ending memberships" do
+      ending, *renewing = create_list(:person, 3)
+      [ ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
       create(:membership, :renewal_off, person: ending)
       renewing.each { |person| create(:membership, person:) }
 
       get organization_snapshot_path(organization)
 
-      expect(tile_counts("Active memberships")).to eq("Total" => "3", "Renewing" => "2", "Ending, renewal off" => "1", "Ended" => "1")
+      expect(tile_counts("Active memberships")).to eq("Total" => "3", "Active" => "2", "Ending, renewal off" => "1")
     end
 
     it "shows how long the organization has facilitated and been connected" do
@@ -55,7 +54,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Never active", "None listed by active facilitators")
-      expect(tile_counts("Active memberships")).to eq("Total" => "0", "Renewing" => "0", "Ending, renewal off" => "0", "Ended" => "0")
+      expect(tile_counts("Active memberships")).to eq("Total" => "0", "Active" => "0", "Ending, renewal off" => "0")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
     end

@@ -1,15 +1,14 @@
 <%# locals: (tiles:) -%>
 <% tones = {
-     total: [ "#{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.border_class_for(:organizations)}", "text-gray-700", "text-gray-900" ],
-     current: [ "border-gray-200 bg-gray-50", "text-gray-500", "text-gray-900" ],
-     past: [ "border-dashed border-gray-300 bg-white", "text-gray-500", "text-gray-500" ]
+     total: [ "#{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.border_class_for(:organizations)}", "text-gray-700" ],
+     current: [ "border-gray-200 bg-gray-50", "text-gray-500" ]
    } %>
 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-[5rem_repeat(3,1fr)]">
   <% tiles.each do |tile| %>
-    <% tile_classes, label_class, count_class = tones.fetch(tile.fetch(:tone, :current)) %>
+    <% tile_classes, label_class = tones.fetch(tile.fetch(:tone, :current)) %>
     <div class="flex flex-col-reverse justify-end rounded-lg border px-3 py-2 <%= tile_classes %>">
       <dt class="text-xs <%= label_class %>"><%= tile[:label] %></dt>
-      <dd class="text-xl font-semibold <%= count_class %>"><%= tile[:count] %></dd>
+      <dd class="text-xl font-semibold text-gray-900"><%= tile[:count] %></dd>
     </div>
   <% end %>
 </dl>
