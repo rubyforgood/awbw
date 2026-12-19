@@ -27,7 +27,7 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
     end
 
-    it "counts current memberships in the total and ended ones apart" do
+    it "counts active, ending and ended memberships" do
       ended, ending, *renewing = create_list(:person, 4)
       [ ended, ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
       create(:membership, person: ended, start_date: 2.years.ago.to_date)
@@ -36,7 +36,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       get organization_snapshot_path(organization)
 
-      expect(tile_counts("Memberships")).to eq("Total" => "3", "Active" => "2", "Ending, renewal off" => "1", "Ended" => "1")
+      expect(tile_counts("Active memberships")).to eq("Active" => "2", "Ending, renewal off" => "1", "Ended" => "1")
     end
 
     it "links every tile to a list holding exactly the records it counts" do
@@ -61,7 +61,7 @@ RSpec.describe "Organization snapshots", type: :request do
       tiles = Nokogiri::HTML(response.body).css("dl a").map { |link| [ link["aria-label"], link["href"], link.text.to_i ] }
 
       expect(tiles.map(&:first)).to eq([ "3 Total", "1 2-day trained", "2 On-demand trained", "1 No training",
-                                         "2 Total", "1 Active", "1 Ending, renewal off", "1 Ended" ])
+                                         "1 Active", "1 Ending, renewal off", "1 Ended" ])
       tiles.each do |label, href, count|
         people = href.start_with?(people_path)
         get href, headers: { "Turbo-Frame" => people ? "people_results" : "memberships_results" }
@@ -89,7 +89,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Never active", "None listed by active facilitators")
-      expect(tile_counts("Memberships")).to eq("Total" => "0", "Active" => "0", "Ending, renewal off" => "0", "Ended" => "0")
+      expect(tile_counts("Active memberships")).to eq("Active" => "0", "Ending, renewal off" => "0", "Ended" => "0")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
     end

@@ -40,11 +40,10 @@
 
   <% if Membership.enabled? %>
     <section class="mt-5">
-      <h2 class="<%= heading_class %>">Memberships</h2>
+      <h2 class="<%= heading_class %>">Active memberships</h2>
       <% membership_filters = { organization_ids: [ organization.id ], affiliation: "current", return_to: "organization_snapshot" } %>
       <%= render "organizations/snapshots/count_tiles", tiles: [
-            { label: "Total", count: snapshot.membership_count, path: memberships_path(membership_filters.merge(status: "current")), tone: :total },
-            { label: "Active", count: snapshot.active_membership_count, path: memberships_path(membership_filters.merge(status: "active")) },
+            { label: "Active", count: snapshot.active_membership_count, path: memberships_path(membership_filters.merge(status: "active")), tone: :total },
             { label: "Ending, renewal off", count: snapshot.ending_membership_count, path: memberships_path(membership_filters.merge(status: "ending")) },
             { label: "Ended", count: snapshot.ended_membership_count, path: memberships_path(membership_filters.merge(status: "lapsed")), tone: :past }
           ] %>

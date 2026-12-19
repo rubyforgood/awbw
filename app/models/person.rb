@@ -432,7 +432,7 @@ class Person < ApplicationRecord
     end }
   # Facilitator trainings the person attended, through any organization.
   scope :by_training, ->(training) {
-    attended = EventRegistration.attended.where.not(registrant_id: nil)
+    attended = EventRegistration.attended
     case training
     when "live", "on_demand" then where(id: attended.event_type(training).select(:registrant_id))
     when "none" then where.not(id: attended.event_type("trainings").select(:registrant_id))
