@@ -60,10 +60,8 @@
       <% end %>
     </div>
     <div class="mt-auto">
-      <%# One colour per status, in STATUS_LABELS order: attended, registered,
-          transferred in, cancelled, partial, no-show, transferred out. %>
       <%= column_chart report.chart_series, stacked: true, thousands: ",",
-            colors: [ "#2563eb", "#93c5fd", "#14b8a6", "#d1d5db", "#d97706", "#dc2626", "#9ca3af" ],
+            colors: EventParticipationReport::CHART_COLORS,
             height: "160px", legend: false, library: { borderRadius: 3 } %>
     </div>
   <% else %>

@@ -65,6 +65,12 @@ RSpec.describe EventParticipationReport do
         expect(report.chart_series.sum { |series| series[:data].sum(&:last) }).to eq(9)
       end
 
+      it "labels the chart's transfers as the ones without a partial or no-show" do
+        chart_counts = report.chart_series.to_h { |series| [ series[:name], series[:data].sum(&:last) ] }
+        expect(chart_counts).to include("Partial (1-day), incl. transfers" => 2, "No show, incl. transfers" => 2, "Other transfers out" => 1)
+        expect(chart_counts).not_to have_key("Transferred out")
+      end
+
       it "matches what each bucket's attendees link lists" do
         registrations = EventRegistration.where(event: event)
         expect(registrations.attendance_status("incomplete_attendance").count).to eq(row.count_for("incomplete_attendance"))
@@ -271,9 +277,11 @@ RSpec.describe EventParticipationReport do
     it "builds an oldest-to-newest stacked series covering every status" do
       series = report.chart_series
       expect(series.map { |s| s[:name] }).to eq(
-        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial", "No show", "Transferred out" ]
+        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial (1-day), incl. transfers",
+          "No show, incl. transfers", "Other transfers out" ]
       )
       expect(series.first[:data].map(&:first)).to eq(%w[2024 2025 2026])
+      expect(described_class::CHART_COLORS.uniq.size).to eq(series.size)
     end
   end
 

@@ -26,6 +26,14 @@ class EventParticipationReport
     "transferred_out" => "Transferred out"
   }.freeze
   STATUSES = STATUS_LABELS.keys.freeze
+  # The chart stacks each registration once, so a partial or no-show who transferred out sits under that outcome.
+  CHART_LABELS = STATUS_LABELS.merge(
+    "incomplete_attendance" => "Partial (1-day), incl. transfers",
+    "no_show" => "No show, incl. transfers",
+    "transferred_out" => "Other transfers out"
+  ).freeze
+  # One per status, in STATUS_LABELS order.
+  CHART_COLORS = %w[#2563eb #93c5fd #14b8a6 #d1d5db #d97706 #dc2626 #9ca3af].freeze
   # The outcomes with no headline card/column of their own (registered, transfers,
   # cancellations). With attended, partial and no-show they total the registration
   # count, so the four buckets read across to Registrations. Matches the
@@ -226,7 +234,7 @@ class EventParticipationReport
   # hover shows the full outcome breakdown, in STATUS_LABELS display order.
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
-    STATUS_LABELS.map do |status, label|
+    CHART_LABELS.map do |status, label|
       { name: label, data: ascending.map { |group| [ group.year.to_s, group.exclusive_count_for(status) ] } }
     end
   end

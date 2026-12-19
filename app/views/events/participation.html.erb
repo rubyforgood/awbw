@@ -70,13 +70,12 @@
         </div>
       </section>
 
-      <%# Attendance outcomes by year: attended / partial / no-show seats, one
-          stacked column per year. %>
+      <%# Every registration's outcome by year, one stacked column per year. %>
       <section class="mb-8">
         <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Attendance by year</h2>
         <div class="rounded-2xl border border-primary/10 bg-white p-4">
           <%= column_chart @report.chart_series, stacked: true, thousands: ",",
-                colors: [ "#2563eb", "#d97706", "#dc2626" ], height: "260px", library: { borderRadius: 4 } %>
+                colors: EventParticipationReport::CHART_COLORS, height: "260px", library: { borderRadius: 4 } %>
         </div>
       </section>
 
