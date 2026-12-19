@@ -1,0 +1,11 @@
+<%# Dropdown button text naming its checked boxes: the one label, or many + a count badge.
+    Locals: checked_labels, empty, many (defaults to empty). The dropdown wrapper is
+    data-collection-target="summary"; its checkboxes are "summaryCheckbox". %>
+<% many = local_assigns[:many] || empty %>
+<span class="flex min-w-0 items-center gap-2">
+  <label class="mb-0 truncate font-medium text-gray-700" data-collection-target="summaryLabel"
+         data-empty-text="<%= empty %>"
+         data-many-text="<%= many %>"><%= checked_summary_text(checked_labels, empty: empty, many: many) %></label>
+  <span class="<%= class_names("rounded-full bg-gray-200 px-2 text-xs font-semibold text-gray-700", hidden: checked_labels.size < 2) %>"
+        data-collection-target="summaryCount"><%= checked_labels.size if checked_labels.many? %></span>
+</span>
