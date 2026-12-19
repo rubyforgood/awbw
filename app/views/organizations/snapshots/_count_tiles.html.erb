@@ -1,10 +1,17 @@
-<%# locals: (total:, breakdown:) -%>
+<%# locals: (total:, breakdown:, past: {}) -%>
 <% total_classes = "#{DomainTheme.bg_class_for(:organizations, intensity: 100)} #{DomainTheme.border_class_for(:organizations)}" %>
+<% tile_groups = [
+     [ { "Total" => total }, total_classes, "text-gray-700", "text-gray-900" ],
+     [ breakdown, "border-gray-200 bg-gray-50", "text-gray-500", "text-gray-900" ],
+     [ past, "border-dashed border-gray-300 bg-white", "text-gray-500", "text-gray-500" ]
+   ] %>
 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-[5rem_repeat(3,1fr)]">
-  <% { "Total" => total, **breakdown }.each_with_index do |(label, count), index| %>
-    <div class="flex flex-col-reverse justify-end rounded-lg border px-3 py-2 <%= index.zero? ? total_classes : "border-gray-200 bg-gray-50" %>">
-      <dt class="text-xs <%= index.zero? ? "text-gray-700" : "text-gray-500" %>"><%= label %></dt>
-      <dd class="text-xl font-semibold text-gray-900"><%= count %></dd>
-    </div>
+  <% tile_groups.each do |counts, tile_classes, label_class, count_class| %>
+    <% counts.each do |label, count| %>
+      <div class="flex flex-col-reverse justify-end rounded-lg border px-3 py-2 <%= tile_classes %>">
+        <dt class="text-xs <%= label_class %>"><%= label %></dt>
+        <dd class="text-xl font-semibold <%= count_class %>"><%= count %></dd>
+      </div>
+    <% end %>
   <% end %>
 </dl>

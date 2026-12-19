@@ -42,7 +42,7 @@
       <%= render "organizations/snapshots/count_tiles", total: snapshot.membership_count, breakdown: {
             "Active" => snapshot.active_membership_count,
             "Ending, renewal off" => snapshot.ending_membership_count
-          } %>
+          }, past: { "Ended" => snapshot.ended_member_count } %>
     </section>
   <% end %>
 

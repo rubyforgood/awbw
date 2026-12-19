@@ -59,6 +59,16 @@ RSpec.describe OrganizationSnapshot do
       expect(snapshot.membership_count).to eq(2)
     end
 
+    it "counts each lapsed person once, leaving out anyone with a current or upcoming membership" do
+      lapsed, renewed, returning = Array.new(3) { facilitator }
+      create(:membership, person: lapsed, start_date: 4.years.ago.to_date)
+      [ lapsed, renewed, returning ].each { |person| create(:membership, person:, start_date: 2.years.ago.to_date) }
+      create(:membership, person: renewed)
+      create(:membership, person: returning, start_date: 1.month.from_now.to_date)
+
+      expect(snapshot.ended_member_count).to eq(1)
+    end
+
     it "leaves out people who have left the organization" do
       former = create(:person)
       create(:affiliation, :facilitator, person: former, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
