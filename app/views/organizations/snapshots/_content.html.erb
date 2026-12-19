@@ -1,6 +1,7 @@
 <%# locals: (snapshot:) -%>
 <% organization = snapshot.organization %>
-<% heading_class = "mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
+<% heading_text_class = "text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
+<% heading_class = "mb-2 #{heading_text_class}" %>
 <div class="p-6">
   <header class="pr-8">
     <div class="flex flex-wrap items-center gap-2">
@@ -59,7 +60,7 @@
   <% end %>
 
   <section class="mt-5">
-    <h2 class="<%= heading_class %>">On-demand training spots</h2>
+    <h2 class="<%= heading_text_class %>">On-demand training spots</h2>
     <% spots_left = snapshot.on_demand_spots_left %>
     <p class="font-semibold <%= spots_left.negative? ? "text-red-700" : "text-gray-900" %>">
       <%= spots_left.negative? ? "Over by #{spots_left.abs}" : "#{spots_left} left" %>
