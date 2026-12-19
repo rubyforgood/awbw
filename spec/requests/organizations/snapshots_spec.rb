@@ -3,6 +3,11 @@ require "rails_helper"
 RSpec.describe "Organization snapshots", type: :request do
   let(:organization) { create(:organization, name: "Harbor House", organization_type: "501c3/nonprofit") }
 
+  def tile_counts(heading)
+    section = Nokogiri::HTML(response.body).css("section").find { |node| node.at_css("h2")&.text == heading }
+    section.css("dl > div").to_h { |tile| [ tile.at_css("dt").text, tile.at_css("dd").text ] }
+  end
+
   context "as an admin" do
     before { sign_in create(:user, :admin) }
 
@@ -17,10 +22,20 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization)
 
       page = Nokogiri::HTML(response.body)
-      counts = page.css("dl > div").to_h { |tile| [ tile.at_css("dt").text, tile.at_css("dd").text ] }
       expect(response).to have_http_status(:ok)
-      expect(counts).to eq("Total" => "1", "2-day trained" => "1", "On-demand trained" => "0", "No training on file" => "0")
+      expect(tile_counts("Facilitators")).to eq("Active" => "1", "2-day trained" => "1", "On-demand trained" => "0", "No training" => "0")
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
+    end
+
+    it "counts active, renewing and ending memberships" do
+      ending, *renewing = create_list(:person, 3)
+      [ ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
+      create(:membership, :renewal_off, person: ending)
+      renewing.each { |person| create(:membership, person:) }
+
+      get organization_snapshot_path(organization)
+
+      expect(tile_counts("Memberships")).to eq("Active" => "3", "Renewing" => "2", "Ending, renewal off" => "1")
     end
 
     it "shows how long the organization has facilitated and been connected" do
@@ -38,7 +53,8 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Never active", "0 active", "None listed by active facilitators")
+      expect(response.body).to include("Never active", "None listed by active facilitators")
+      expect(tile_counts("Memberships")).to eq("Active" => "0", "Renewing" => "0", "Ending, renewal off" => "0")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
     end

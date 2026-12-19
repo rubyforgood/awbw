@@ -30,6 +30,8 @@ class OrganizationSnapshot
 
   def ending_membership_count = @ending_membership_count ||= memberships.ending.count
 
+  def membership_count = active_membership_count + ending_membership_count
+
   private
 
   def memberships
