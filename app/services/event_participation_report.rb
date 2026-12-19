@@ -32,7 +32,7 @@ class EventParticipationReport
     "cancelled" => "Cancelled, incl. transfers",
     "incomplete_attendance" => "Partial (1-day), incl. transfers",
     "no_show" => "No show, incl. transfers",
-    "transferred_out" => "Transferred (before event)"
+    "transferred_out" => "Transferred (no other status)"
   ).freeze
   # Full counts, stacked in their own column beside the outcomes because they overlap them.
   CHART_TRANSFER_LABELS = { "transferred_in" => "All transfers in", "transferred_out" => "All transfers out" }.freeze
