@@ -72,7 +72,7 @@ RSpec.describe EventParticipationReport do
       it "stacks each transfer out under its earlier outcome, or as registered until then" do
         chart_counts = outcome_series.to_h { |series| [ series[:name], series[:data].sum(&:last) ] }
         expect(chart_counts).to include("Cancelled, incl. transfers" => 2, "Partial (1-day), incl. transfers" => 2,
-                                        "No show, incl. transfers" => 2, "Registered, then transferred out" => 1)
+                                        "No show, incl. transfers" => 2, "Transferred (before event)" => 1)
       end
 
       it "charts every transfer in and out in one column beside the outcomes" do
@@ -300,7 +300,7 @@ RSpec.describe EventParticipationReport do
       series = report.chart_series
       expect(series.map { |s| s[:name] }).to eq(
         [ "Attended", "Registered", "Cancelled, incl. transfers", "Partial (1-day), incl. transfers",
-          "No show, incl. transfers", "Registered, then transferred out", "All transfers in", "All transfers out" ]
+          "No show, incl. transfers", "Transferred (before event)", "All transfers in", "All transfers out" ]
       )
       expect(series.first[:data].map(&:first)).to eq(%w[2024 2025 2026])
       expect(described_class::CHART_COLORS.uniq.size).to eq(series.size)
@@ -310,7 +310,7 @@ RSpec.describe EventParticipationReport do
   describe ".chart_key" do
     it "groups outcomes and transfers with their bar colors, starring outcomes that include transfers" do
       key = described_class.chart_key.to_h
-      expect(key["Outcomes"].map(&:first)).to eq([ "Attended", "Registered", "Cancelled*", "Partial (1-day)*", "No show*", "Registered, then transferred out" ])
+      expect(key["Outcomes"].map(&:first)).to eq([ "Attended", "Registered", "Cancelled*", "Partial (1-day)*", "No show*", "Transferred (before event)" ])
       expect(key["Transfers"].map(&:first)).to eq(%w[In Out])
       expect(key.values.flatten(1).map(&:last)).to eq(described_class::CHART_COLORS)
     end
