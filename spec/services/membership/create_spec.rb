@@ -37,4 +37,19 @@ RSpec.describe Membership::Create do
 
     expect(invoice_for(result).cost_cents).to eq(0)
   end
+
+  it "does not grant basic to a person without a user" do
+    expect { create_membership }.not_to change(Role, :count)
+  end
+
+  context "with a portal user" do
+    let(:person) { create(:person) }
+
+    it "grants basic access to the person's user" do
+      result = create_membership
+
+      expect(result).to be_success
+      expect(person.user.reload.has_role?(:basic)).to be(true)
+    end
+  end
 end

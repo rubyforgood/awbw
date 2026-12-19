@@ -193,14 +193,13 @@ class FormSubmission < ApplicationRecord
   # registrants roster), keyed on the submission's person.
   scope :account_status, ->(value) {
     with_user = User.where.not(person_id: nil).select(:person_id)
-    has_access = User.has_access.where.not(person_id: nil).select(:person_id)
     invited = User.invited.where.not(person_id: nil).select(:person_id)
+    confirmed = User.invited.where.not(confirmed_at: nil).where.not(person_id: nil).select(:person_id)
     case value
     when "none" then where.not(person_id: with_user)
-    when "has_access" then where(person_id: has_access)
-    when "invited" then where(person_id: invited).where.not(person_id: has_access)
-    when "no_access" then where(person_id: with_user).where.not(person_id: has_access).where.not(person_id: invited)
-    when "not_invited" then where.not(person_id: invited).where.not(person_id: has_access)
+    when "not_invited" then where.not(person_id: invited)
+    when "invited" then where(person_id: invited).where.not(person_id: confirmed)
+    when "confirmed" then where(person_id: confirmed)
     else all
     end
   }

@@ -1,19 +1,17 @@
 <% return_params = local_assigns.fetch(:return_params, {}) %>
-<% if user.confirmed_at.present? %>
-  <%= link_to user_path(user, **return_params), title: "Confirmed #{l(user.confirmed_at, format: :long)} — open user", class: "text-gray-300 hover:text-gray-500", data: { turbo_frame: "_top" } do %>
+<% if user.basic_access? %>
+  <% granted = user.roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }.map(&:granted_at).compact.min %>
+  <%= link_to edit_user_path(user, **return_params), title: "Access granted#{granted ? " #{l(granted, format: :long)}" : ""} — edit user", class: "text-gray-300 hover:text-gray-500", data: { turbo_frame: "_top" } do %>
     <i class="fa fa-check-circle"></i>
   <% end %>
-<% elsif user.welcome_instructions_sent_at.present? %>
-  <% sent_info = "Confirmation instructions sent #{l(user.welcome_instructions_sent_at, format: :long)}"
-     sent_info += " by #{user.welcome_instructions_sent_by.name}" if user.welcome_instructions_sent_by.present? %>
-  <%= link_to user_path(user, **return_params), title: sent_info, data: { turbo_frame: "_top" }, class: "hover:opacity-80" do %>
-    <i class="fa-solid fa-clock text-warning"></i>
+<% elsif allowed_to?(:send_invite?, user) %>
+  <% if user.basic_revoked_at.present? %>
+    <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
   <% end %>
-<% else %>
-  <%= link_to "Send email invite",
-              send_welcome_instructions_user_path(user, **(invite_params || {})),
+  <%= link_to(user.basic_revoked_at.present? ? "Re-invite" : "Send invite",
+              send_invite_user_path(user, **(invite_params || {})),
               class: button_classes(:secondary_outline),
-              data: { turbo_method: :post, turbo_frame: "_top" } %>
+              data: { turbo_method: :post, turbo_frame: "_top" }) %>
 <% end %>
 <% if user.unconfirmed_email.present? %>
   <i class="fa-solid fa-triangle-exclamation text-warning" title="Email change pending: <%= user.unconfirmed_email %>"></i>
