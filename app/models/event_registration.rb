@@ -177,6 +177,13 @@ class EventRegistration < ApplicationRecord
     "transferred_out" => "Transferred out"
   }.freeze
 
+  # What an admin can record as the status someone held before transferring out.
+  STATUS_BEFORE_TRANSFER_LABELS = {
+    "registered" => "Registered",
+    "incomplete_attendance" => "Partial",
+    "no_show" => "No show"
+  }.freeze
+
   # Manual onboarding checklist steps shown on the event's Onboarding tab. Each is
   # an audited boolean (stored as a row in event_registration_checklist_completions,
   # capturing who completed it and when). The keys double as the param/column keys

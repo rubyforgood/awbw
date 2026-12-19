@@ -45,6 +45,25 @@
       </dl>
     </div>
 
+    <% if source.transferred_out? %>
+      <section class="rounded-lg bg-white p-4">
+        <h2 class="mb-1 text-sm font-semibold text-gray-800">Status before transfer</h2>
+        <p class="mb-3 text-xs text-gray-500">
+          What <%= source.registrant.first_name %> was at <%= source.event.title %> before transferring out.
+          Saving this doesn't change the transfer or move any money.
+        </p>
+        <%= form_with url: update_status_before_transfer_event_registration_path(source), method: :patch, class: "flex items-end gap-3" do %>
+          <%= hidden_field_tag :return_to, @return_to, id: nil %>
+          <div class="flex-1">
+            <%= label_tag :status_before_transfer, "Status", class: "mb-1 block text-sm font-medium text-gray-700" %>
+            <%= select_tag :status_before_transfer, source.decorate.status_before_transfer_options,
+                  class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
+          </div>
+          <%= submit_tag "Save", class: button_classes(:primary) %>
+        <% end %>
+      </section>
+    <% end %>
+
     <% if returned_to %>
       <section class="rounded-lg border border-purple-200 bg-purple-50 p-4">
         <p class="text-xs text-purple-800">
