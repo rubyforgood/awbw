@@ -43,7 +43,7 @@ class EventParticipationReport
   CHART_COLORS = %w[#16a34a #93c5fd #d8b4fe #d1d5db #d97706 #dc2626 #0d9488 #7e22ce].freeze
   # The outcomes with no headline card/column of their own (registered, transfers,
   # cancellations). With attended, partial and no-show they total the registration
-  # count, so the four buckets read across to Registrations. Matches the
+  # count, so the four buckets read across to Total registrations. Matches the
   # registrants index "other" attendance filter.
   OTHER_STATUSES = (STATUSES - EventRegistration::NAMED_OUTCOME_STATUSES).freeze
 
@@ -243,7 +243,7 @@ class EventParticipationReport
   end
 
   # The same tally over active registrations (registered / attended / partial), with
-  # the inactive ones counted alongside — the Registrations headline.
+  # the inactive ones counted alongside — the Active registrations headline.
   def active_outcome(year: nil)
     tally(in_year(EventRegistration.active.where(event_id: event_ids), year),
           inactive: in_year(EventRegistration.inactive.where(event_id: event_ids), year).count)
