@@ -56,6 +56,7 @@ RSpec.describe OrganizationSnapshot do
 
       expect(snapshot.active_membership_count).to eq(1)
       expect(snapshot.ending_membership_count).to eq(1)
+      expect(snapshot.membership_count).to eq(2)
     end
 
     it "counts each lapsed person once, leaving out anyone with a current or upcoming membership" do

@@ -26,9 +26,11 @@ class OrganizationSnapshot
   end
 
   # Active and ending carry the membership directory's meanings: both cover today, ending has renewal off.
-  def active_membership_count = memberships.active.count
+  def active_membership_count = @active_membership_count ||= memberships.active.count
 
-  def ending_membership_count = memberships.ending.count
+  def ending_membership_count = @ending_membership_count ||= memberships.ending.count
+
+  def membership_count = active_membership_count + ending_membership_count
 
   def ended_membership_count = memberships.lapsed.count
 

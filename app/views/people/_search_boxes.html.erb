@@ -52,12 +52,6 @@
               blank: "Any status", field_class: search_field_class,
               wrapper_class: "w-full" %>
 
-        <!-- Facilitator training -->
-        <%= render "shared/filter_select", param: :training, label: "Facilitator training",
-              options: Person::TRAINING_FILTER_OPTIONS, selected: params[:training],
-              blank: "Any training", field_class: search_field_class,
-              wrapper_class: "w-full" %>
-
         <!-- Staff tag -->
         <% if allowed_to?(:index?, StaffTag) %>
           <%= render "shared/filter_multiselect", param: :staff_tag_ids, label: "Staff tag",

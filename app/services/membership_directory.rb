@@ -15,8 +15,6 @@ class MembershipDirectory
     @payment ||= @params[:payment].presence_in(PAYMENT_FILTERS) || "any"
   end
 
-  def currently_affiliated? = @params[:affiliation] == "current"
-
   def person_name
     @person_name ||= @params[:person_name].presence
   end
@@ -36,7 +34,9 @@ class MembershipDirectory
       relation = Membership.all
       relation = relation.public_send(status) unless status == "all"
       relation = relation.by_person_name(person_name) if person_name.present?
-      relation = relation.where(person_id: affiliations.select(:person_id)) if organization_ids.any? || currently_affiliated?
+      if organization_ids.any?
+        relation = relation.where(person_id: Person.organization_ids(organization_ids).select(:id))
+      end
       apply_payment(relation)
     end
   end
@@ -54,17 +54,11 @@ class MembershipDirectory
       status: status,
       payment: payment,
       person_name: person_name.presence,
-      organization_ids: organization_ids.presence,
-      affiliation: ("current" if currently_affiliated?)
+      organization_ids: organization_ids.presence
     }.compact
   end
 
   private
-
-  def affiliations
-    relation = currently_affiliated? ? Affiliation.active : Affiliation.all
-    organization_ids.any? ? relation.where(organization_id: organization_ids) : relation
-  end
 
   def apply_payment(relation)
     overdue_ids = MembershipInvoice.overdue.select(:membership_id)

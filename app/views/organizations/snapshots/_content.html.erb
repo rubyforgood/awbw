@@ -29,23 +29,22 @@
 
   <section class="mt-5">
     <h2 class="<%= heading_class %>">Active facilitators</h2>
-    <% facilitator_filters = { organization_id: organization.id, facilitator_status: "active", return_to: "organization_snapshot" } %>
     <%= render "organizations/snapshots/count_tiles", tiles: [
-          { label: "Total", count: snapshot.facilitator_count, path: people_path(facilitator_filters), tone: :total },
-          { label: "2-day trained", count: snapshot.live_trained_facilitator_count, path: people_path(facilitator_filters.merge(training: "live")) },
-          { label: "On-demand trained", count: snapshot.on_demand_trained_facilitator_count, path: people_path(facilitator_filters.merge(training: "on_demand")) },
-          { label: "No training", count: snapshot.untrained_facilitator_count, path: people_path(facilitator_filters.merge(training: "none")) }
+          { label: "Total", count: snapshot.facilitator_count, tone: :total },
+          { label: "2-day trained", count: snapshot.live_trained_facilitator_count },
+          { label: "On-demand trained", count: snapshot.on_demand_trained_facilitator_count },
+          { label: "No training", count: snapshot.untrained_facilitator_count }
         ] %>
   </section>
 
   <% if Membership.enabled? %>
     <section class="mt-5">
       <h2 class="<%= heading_class %>">Active memberships</h2>
-      <% membership_filters = { organization_ids: [ organization.id ], affiliation: "current", return_to: "organization_snapshot" } %>
       <%= render "organizations/snapshots/count_tiles", tiles: [
-            { label: "Active", count: snapshot.active_membership_count, path: memberships_path(membership_filters.merge(status: "active")), tone: :total },
-            { label: "Ending, renewal off", count: snapshot.ending_membership_count, path: memberships_path(membership_filters.merge(status: "ending")) },
-            { label: "Ended", count: snapshot.ended_membership_count, path: memberships_path(membership_filters.merge(status: "lapsed")), tone: :past }
+            { label: "Total", count: snapshot.membership_count, tone: :total },
+            { label: "Renewing", count: snapshot.active_membership_count },
+            { label: "Ending, renewal off", count: snapshot.ending_membership_count },
+            { label: "Ended", count: snapshot.ended_membership_count, tone: :past }
           ] %>
     </section>
   <% end %>

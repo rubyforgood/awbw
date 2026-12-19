@@ -27,7 +27,7 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
     end
 
-    it "counts active, ending and ended memberships" do
+    it "counts current memberships in the total and ended ones apart" do
       ended, ending, *renewing = create_list(:person, 4)
       [ ended, ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
       create(:membership, person: ended, start_date: 2.years.ago.to_date)
@@ -36,41 +36,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       get organization_snapshot_path(organization)
 
-      expect(tile_counts("Active memberships")).to eq("Active" => "2", "Ending, renewal off" => "1", "Ended" => "1")
-    end
-
-    it "links every tile to a list holding exactly the records it counts" do
-      elsewhere = create(:organization)
-      live = create(:event, facilitator_training: true)
-      on_demand = create(:event, facilitator_training: true, on_demand: true)
-      both, online, untrained, left, staff = create_list(:person, 5)
-      [ both, online, untrained ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
-      create(:affiliation, title: "Director", person: staff, organization:, start_date: 1.year.ago)
-      create(:affiliation, :facilitator, person: left, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
-      create(:affiliation, :facilitator, person: left, organization: elsewhere, start_date: 1.year.ago)
-      [ [ both, live ], [ both, on_demand ], [ online, on_demand ], [ left, live ] ].each do |registrant, event|
-        create(:event_registration, registrant:, event:, status: "attended")
-      end
-      create(:event_registration, registrant: untrained, event: live, status: "registered")
-      [ both, left ].each { |person| create(:membership, person:) }
-      create(:membership, :renewal_off, person: online)
-      [ both, staff ].each { |person| create(:membership, person:, start_date: 2.years.ago.to_date) }
-      create(:membership, person: staff, start_date: 4.years.ago.to_date)
-
-      get organization_snapshot_path(organization)
-      tiles = Nokogiri::HTML(response.body).css("dl a").map { |link| [ link["aria-label"], link["href"], link.text.to_i ] }
-
-      expect(tiles.map(&:first)).to eq([ "3 Total", "1 2-day trained", "2 On-demand trained", "1 No training",
-                                         "1 Active", "1 Ending, renewal off", "1 Ended" ])
-      tiles.each do |label, href, count|
-        people = href.start_with?(people_path)
-        get href, headers: { "Turbo-Frame" => people ? "people_results" : "memberships_results" }
-        listed = people ? response.body[/People \((\d+)/, 1] : response.body[/(\d+) memberships?\b/, 1]
-        expect(listed.to_i).to eq(count), "#{label} listed #{listed.inspect}"
-
-        get href
-        expect(Nokogiri::HTML(response.body).at_css("a[href='#{organization_snapshot_path(organization)}']").text).to eq("← Harbor House snapshot")
-      end
+      expect(tile_counts("Active memberships")).to eq("Total" => "3", "Renewing" => "2", "Ending, renewal off" => "1", "Ended" => "1")
     end
 
     it "shows how long the organization has facilitated and been connected" do
@@ -89,7 +55,7 @@ RSpec.describe "Organization snapshots", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Never active", "None listed by active facilitators")
-      expect(tile_counts("Active memberships")).to eq("Active" => "0", "Ending, renewal off" => "0", "Ended" => "0")
+      expect(tile_counts("Active memberships")).to eq("Total" => "0", "Renewing" => "0", "Ending, renewal off" => "0", "Ended" => "0")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
     end

@@ -209,14 +209,6 @@ RSpec.describe "People search", type: :request do
       expect(response.body).to include("Plainone")
     end
 
-    it "ignores a training filter passed by URL" do
-      create(:event_registration, registrant: marked, status: "attended", event: create(:event, facilitator_training: true))
-
-      get people_path, params: { training: "live" }, headers: turbo_headers
-
-      expect(response.body).to include("Markedone", "Plainone")
-    end
-
     it "still applies the filters the bar does offer them" do
       get people_path, params: { name_email: "Markedone" }, headers: turbo_headers
 

@@ -6,6 +6,7 @@ pr_number: 3238
 action_path: "/organizations"
 summary: >-
   The organization snapshot now shows how many people's memberships have ended, next to the
-  active and ending counts.
+  total, renewing and ending counts.
 pro_tips:
   - "Ended counts people with no current or upcoming membership, so someone who came back isn't included."
+  - "The total covers memberships that are active today: renewing plus ending."

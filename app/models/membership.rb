@@ -14,7 +14,7 @@ class Membership < ApplicationRecord
   def self.renewal_window_days = Setting.membership_renewal_window_days
   def self.autopay_window_days = Setting.membership_autopay_window_days
 
-  DIRECTORY_STATUSES = %w[all active ending upcoming ended lapsed].freeze
+  DIRECTORY_STATUSES = %w[all active ending upcoming ended].freeze
 
   has_paper_trail
 
