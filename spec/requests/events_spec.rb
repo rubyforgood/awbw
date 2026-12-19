@@ -684,7 +684,7 @@ RSpec.describe "Events", type: :request do
         box = page.find("[data-transfers-box]")
         expect(box).to have_link("2 in", href: /attendance_status=transferred_in/)
         expect(box).to have_link("1 out", href: /attendance_status=transferred_out/)
-        expect(page).to have_text("Total registrations")
+        expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
         expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
         expect(page).to have_no_text("People attended", exact: true)
       end
@@ -894,6 +894,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("Participation")
         expect(response.body).to match(/<h3[^>]*>Participation<\/h3>.*<h3[^>]*>Scholarships<\/h3>.*<h3[^>]*>Revenue<\/h3>/m)
         expect(response.body).to include("Attended")
+        expect(response.body).to include("Active registrations")
         expect(response.body).to include("Scholarships awarded")
         expect(response.body).to include("fees + funded")
         expect(response.body).to include("discounts")
