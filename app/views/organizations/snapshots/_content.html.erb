@@ -42,7 +42,7 @@
       <h2 class="<%= heading_class %>">Active memberships</h2>
       <%= render "organizations/snapshots/count_tiles", tiles: [
             { label: "Total", count: snapshot.membership_count, tone: :total },
-            { label: "Active", count: snapshot.active_membership_count },
+            { label: "Renewing", count: snapshot.active_membership_count },
             { label: "Ending, renewal off", count: snapshot.ending_membership_count }
           ] %>
     </section>
