@@ -13,7 +13,7 @@
           selected: @directory.status,
           blank: nil,
           clear_to: "all",
-          tooltip: "Active covers both renewing and ending.",
+          tooltip: "Active covers both renewing and ending. Lapsed is ended with no current or upcoming membership.",
           field_class: select_class,
           wrapper_class: "w-full md:w-44" %>
 
@@ -37,6 +37,16 @@
     </div>
 
     <%= render "shared/filter_select",
+          param: :affiliation,
+          label: "Affiliation",
+          options: [ [ "Current only", "current" ] ],
+          selected: ("current" if @directory.currently_affiliated?),
+          blank: "Any",
+          tooltip: "Current only leaves out people who have left the organization",
+          field_class: select_class,
+          wrapper_class: "w-full md:w-36" %>
+
+    <%= render "shared/filter_select",
           param: :payment,
           label: "Payment",
           options: [ [ "Any", "any" ], [ "Balance due", "overdue" ], [ "Paid", "paid" ] ],
@@ -44,7 +54,7 @@
           blank: nil,
           clear_to: "any",
           field_class: select_class,
-          wrapper_class: "w-full md:w-44" %>
+          wrapper_class: "w-full md:w-36" %>
 
     <div class="w-full md:ml-auto md:w-auto">
       <%= render "shared/search_clear", url: memberships_path %>
