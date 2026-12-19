@@ -175,6 +175,7 @@ Rails.application.routes.draw do
       get :transfer
       post :process_transfer
       patch :revert_transfer
+      patch :update_status_before_transfer
       get :link_organization
       post :select_organization
       post :create_organization
