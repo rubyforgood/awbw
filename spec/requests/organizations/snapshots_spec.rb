@@ -45,6 +45,41 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(snapshot_section("Facilitators").text).to include("2 ended")
     end
 
+    it "links every count to a list holding exactly the records it counts" do
+      elsewhere = create(:organization)
+      live = create(:event, facilitator_training: true)
+      on_demand = create(:event, facilitator_training: true, on_demand: true)
+      both, online, untrained, left, staff = create_list(:person, 5)
+      [ both, online, untrained ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
+      create(:affiliation, title: "Director", person: staff, organization:, start_date: 1.year.ago)
+      create(:affiliation, :facilitator, person: left, organization:, start_date: 3.years.ago, end_date: 1.year.ago)
+      create(:affiliation, :facilitator, person: left, organization: elsewhere, start_date: 1.year.ago)
+      [ [ both, live ], [ both, on_demand ], [ online, on_demand ], [ left, live ] ].each do |registrant, event|
+        create(:event_registration, registrant:, event:, status: "attended")
+      end
+      create(:event_registration, registrant: untrained, event: live, status: "registered")
+      [ both, left ].each { |person| create(:membership, person:) }
+      create(:membership, :renewal_off, person: online)
+      [ both, staff ].each { |person| create(:membership, person:, start_date: 2.years.ago.to_date) }
+      create(:membership, person: staff, start_date: 4.years.ago.to_date)
+
+      get organization_snapshot_path(organization)
+      counts = [ "Facilitators", "Memberships" ].flat_map { |heading| snapshot_section(heading).css("a").to_a }
+                                                .map { |link| [ link["aria-label"] || link.text, link["href"], link.text.to_i ] }
+
+      expect(counts.map(&:first)).to eq([ "1 ended", "3 Active", "1 2-day trained", "2 On-demand trained", "1 No training",
+                                          "1 ended", "2 Active", "1 Renewing", "1 Ending, renewal off" ])
+      counts.each do |label, href, count|
+        people = href.start_with?(people_path)
+        get href, headers: { "Turbo-Frame" => people ? "people_results" : "memberships_results" }
+        listed = people ? response.body[/People \((\d+)/, 1] : response.body[/(\d+) memberships?\b/, 1]
+        expect(listed.to_i).to eq(count), "#{label} listed #{listed.inspect}"
+
+        get href
+        expect(Nokogiri::HTML(response.body).at_css("a[href='#{organization_snapshot_path(organization)}']").text).to eq("← Harbor House snapshot")
+      end
+    end
+
     it "shows how long the organization has facilitated and been connected" do
       organization.update!(connected_on: Date.new(2015, 3, 1))
       create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
