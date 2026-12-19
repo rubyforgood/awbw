@@ -123,6 +123,17 @@ RSpec.describe "Organization profile events-attended section", type: :request do
     expect(response.body).not_to include("Draft Workshop")
   end
 
+  it "shows an invite-only event only to admins" do
+    register(event: create(:event, :published, :invite_only, title: "Private Retreat"), status: "attended")
+
+    get_events_section
+    expect(response.body).to include("Private Retreat")
+
+    sign_in create(:user, :facilitator)
+    get_events_section
+    expect(response.body).not_to include("Private Retreat")
+  end
+
   it "shows the org program-status chip beside the name in an admin-only wrapper" do
     create(:affiliation, organization: organization, person: create(:person), type: "facilitator", start_date: 1.year.ago, end_date: nil)
 

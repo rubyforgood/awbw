@@ -469,6 +469,75 @@ RSpec.describe EventPolicy, type: :policy do
     end
   end
 
+  describe "invite-only events" do
+    let(:event) { create(:event, :published, :publicly_visible, :invite_only) }
+    let(:user) { create(:user, :with_person) }
+
+    def invite_policy(user:, event_invites: nil)
+      described_class.new(event, user: user, event_invites: event_invites)
+    end
+
+    it "denies viewers without the invite" do
+      expect(invite_policy(user: nil)).not_to be_allowed_to(:show?)
+      expect(invite_policy(user: user)).not_to be_allowed_to(:access?)
+      expect(invite_policy(user: user)).not_to be_allowed_to(:staff?)
+      expect(invite_policy(user: user)).not_to be_allowed_to(:register?)
+    end
+
+    it "allows viewers holding the current invite token" do
+      invites = { event.id.to_s => event.invite_token }
+
+      expect(invite_policy(user: nil, event_invites: invites)).to be_allowed_to(:show?)
+      expect(invite_policy(user: user, event_invites: invites)).to be_allowed_to(:register?)
+    end
+
+    it "denies a stale token after the link is reset" do
+      invites = { event.id.to_s => event.invite_token }
+      event.reset_invite_link!
+
+      expect(invite_policy(user: nil, event_invites: invites)).not_to be_allowed_to(:show?)
+    end
+
+    it "allows active registrants without the invite" do
+      create(:event_registration, event: event, registrant: user.person)
+
+      expect(invite_policy(user: user)).to be_allowed_to(:show?)
+    end
+
+    it "allows the owner and admins" do
+      expect(invite_policy(user: event.created_by)).to be_allowed_to(:show?)
+      expect(invite_policy(user: create(:user, :admin))).to be_allowed_to(:access?)
+    end
+
+    it "still requires the invitee to sign in when the event isn't publicly visible" do
+      event.update!(publicly_visible: false)
+      invites = { event.id.to_s => event.invite_token }
+
+      expect(invite_policy(user: nil, event_invites: invites)).not_to be_allowed_to(:show?)
+      expect(invite_policy(user: user, event_invites: invites)).to be_allowed_to(:show?)
+    end
+
+    describe "relation_scope" do
+      let!(:listed_event) { create(:event, :published, :publicly_visible) }
+
+      def scoped(user)
+        described_class.new(Event, user: user).apply_scope(Event.all, type: :active_record_relation)
+      end
+
+      it "hides invite-only events from visitors and other users" do
+        expect(scoped(nil)).to contain_exactly(listed_event)
+        expect(scoped(user)).to contain_exactly(listed_event)
+      end
+
+      it "lists the event for its registrants and its owner" do
+        create(:event_registration, event: event, registrant: user.person)
+
+        expect(scoped(user)).to contain_exactly(listed_event, event)
+        expect(scoped(event.created_by)).to contain_exactly(listed_event, event)
+      end
+    end
+  end
+
   # The report suite's rows: what the viewer may aggregate over, regardless of the
   # filter params they send.
   describe "relation_scope(:reportable)" do
