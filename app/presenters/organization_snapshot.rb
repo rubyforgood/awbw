@@ -25,11 +25,15 @@ class OrganizationSnapshot
     (facilitator_ids - trained_facilitator_ids(on_demand: false) - trained_facilitator_ids(on_demand: true)).size
   end
 
+  def ended_facilitator_count = @ended_facilitator_count ||= Person.facilitators_formerly_active_at(organization.id).count
+
   def renewing_membership_count = @renewing_membership_count ||= memberships.renewing.count
 
   def ending_membership_count = @ending_membership_count ||= memberships.ending.count
 
   def active_membership_count = renewing_membership_count + ending_membership_count
+
+  def ended_membership_count = @ended_membership_count ||= memberships.lapsed.count
 
   private
 
