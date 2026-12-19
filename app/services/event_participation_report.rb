@@ -32,9 +32,9 @@ class EventParticipationReport
     "cancelled" => "Cancelled, incl. transfers",
     "incomplete_attendance" => "Partial (1-day), incl. transfers",
     "no_show" => "No show, incl. transfers",
-    "transferred_out" => "Other transfers out"
+    "transferred_out" => "Registered, then transferred out"
   ).freeze
-  # Full counts, each on its own bar beside the outcome column because they overlap it.
+  # Full counts, stacked in their own column beside the outcomes because they overlap them.
   CHART_TRANSFER_LABELS = { "transferred_in" => "All transfers in", "transferred_out" => "All transfers out" }.freeze
   # One per chart series, in the attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
   CHART_COLORS = %w[#16a34a #93c5fd #d1d5db #d97706 #dc2626 #d8b4fe #0d9488 #7e22ce].freeze
@@ -130,6 +130,16 @@ class EventParticipationReport
 
   include Aggregates
   include ReportPeriods
+
+  # [ [ group, [ [ label, color ], … ] ], … ] for the chart's key, in chart_series order.
+  # A starred outcome includes people who then transferred out.
+  def self.chart_key
+    outcome_labels = CHART_LABELS.map do |status, label|
+      status.in?(EventRegistration::PRE_TRANSFER_OUTCOMES) ? "#{STATUS_LABELS[status]}*" : label
+    end
+    [ [ "Outcomes", outcome_labels.zip(CHART_COLORS) ],
+      [ "Transfers", %w[In Out].zip(CHART_COLORS.last(CHART_TRANSFER_LABELS.size)) ] ]
+  end
 
   def initialize(events, current_year: Date.current.year, featured_year: nil)
     @events = events.to_a
@@ -238,13 +248,13 @@ class EventParticipationReport
 
   # Column series by year, oldest to newest: every registration status (seats, one
   # consistent unit) stacked so the column totals to all registrations, then
-  # transfers in and out as separate bars beside it.
+  # transfers in and out in a second column beside it.
   def chart_series
     outcomes = CHART_LABELS.map do |status, label|
       { name: label, stack: "outcomes", data: chart_points { |group| group.exclusive_count_for(status) } }
     end
     transfers = CHART_TRANSFER_LABELS.map do |status, label|
-      { name: label, stack: status, data: chart_points { |group| group.count_for(status) } }
+      { name: label, stack: "transfers", data: chart_points { |group| group.count_for(status) } }
     end
     outcomes + transfers
   end
