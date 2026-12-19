@@ -6,7 +6,7 @@ class EventRegistrationsController < ApplicationController
   SORTABLE_COLUMNS = %w[registrant event created_at].freeze
 
   # show redirects to slug URL; kept for backwards compatibility
-  before_action :set_event_registration, only: [ :show, :edit, :update, :destroy, :update_onboarding, :toggle_certificate_issued, :toggle_ce_certificate_issued, :update_attendance, :toggle_post_survey, :transfer, :process_transfer, :revert_transfer ]
+  before_action :set_event_registration, only: [ :show, :edit, :update, :destroy, :update_onboarding, :toggle_certificate_issued, :toggle_ce_certificate_issued, :update_attendance, :toggle_post_survey, :transfer, :process_transfer, :revert_transfer, :update_status_before_transfer ]
   # A transferred-out reg is locked (issue #1944): its inline write endpoints are
   # blocked with a warning rather than silently ignored. The full-form `update` is
   # handled separately (it keeps comments/communications editable).
@@ -353,6 +353,19 @@ class EventRegistrationsController < ApplicationController
     redirect_to edit_event_registration_path(@event_registration, return_to: params[:return_to].presence),
       notice: "Transfer undone — #{@event_registration.registrant.full_name} is back to #{@event_registration.attendance_status_label.downcase} on #{@event_registration.event.title}.",
       status: :see_other
+  end
+
+  # Corrects the status held before a transfer out, leaving the transfer and its money alone.
+  def update_status_before_transfer
+    authorize! @event_registration, to: :transfer?
+    return redirect_to_transfer(alert: "This registration isn't transferred out.") unless @event_registration.transferred_out?
+
+    label = EventRegistration::STATUS_BEFORE_TRANSFER_LABELS[params[:status_before_transfer]]
+    return redirect_to_transfer(alert: "Select a status.") unless label
+
+    @event_registration.update!(status_before_transfer: params[:status_before_transfer])
+    redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
+      notice: "Status before transfer saved as #{label.downcase}.", status: :see_other
   end
 
   # Admin toggle for the post-event survey — independent of the certificate toggle; clears/sets only its own timestamp.

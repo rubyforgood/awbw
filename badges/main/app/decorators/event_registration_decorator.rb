@@ -233,6 +233,16 @@ class EventRegistrationDecorator < ApplicationDecorator
       outcome: pre_transfer_outcome }
   end
 
+  # Select options for correcting the status held before a transfer out. A saved status
+  # outside the usual choices (e.g. attended) is listed, disabled, so the field shows it.
+  def status_before_transfer_options
+    labels = EventRegistration::STATUS_BEFORE_TRANSFER_LABELS
+    selected = status_before_transfer.presence || "registered"
+    options = labels.invert.to_a
+    options.unshift([ EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(selected, selected.humanize), selected ]) unless labels.key?(selected)
+    h.options_for_select(options, selected: selected, disabled: labels.key?(selected) ? nil : selected)
+  end
+
   PRE_TRANSFER_OUTCOME_CLASSES = {
     "no_show" => "text-red-600",
     "incomplete_attendance" => "text-amber-600"
