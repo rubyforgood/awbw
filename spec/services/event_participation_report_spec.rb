@@ -71,6 +71,16 @@ RSpec.describe EventParticipationReport do
         expect(chart_counts).not_to have_key("Transferred out")
       end
 
+      it "counts transfers in from the transfer link, outside every total" do
+        create(:event_registration, event: event, status: "attended", transferred_from_registration: create(:event_registration))
+        expect(row.count_for("transferred_in")).to eq(1)
+        expect(report.featured_year.count_for("transferred_in")).to eq(1)
+        expect(row.count_for("transferred_in")).to eq(EventRegistration.where(event: event).attendance_status("transferred_in").count)
+        expect(row.total_registrations).to eq(10)
+        expect(row.count_other).to eq(3)
+        expect(report.chart_series.sum { |series| series[:data].sum(&:last) }).to eq(10)
+      end
+
       it "matches what each bucket's attendees link lists" do
         registrations = EventRegistration.where(event: event)
         expect(registrations.attendance_status("incomplete_attendance").count).to eq(row.count_for("incomplete_attendance"))
@@ -277,7 +287,7 @@ RSpec.describe EventParticipationReport do
     it "builds an oldest-to-newest stacked series covering every status" do
       series = report.chart_series
       expect(series.map { |s| s[:name] }).to eq(
-        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial (1-day), incl. transfers",
+        [ "Attended", "Registered", "Cancelled", "Partial (1-day), incl. transfers",
           "No show, incl. transfers", "Other transfers out" ]
       )
       expect(series.first[:data].map(&:first)).to eq(%w[2024 2025 2026])

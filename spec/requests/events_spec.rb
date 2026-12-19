@@ -672,6 +672,22 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
       end
 
+      it "shows transfers in and out beside the total, each linking to its list" do
+        sign_in admin
+        out = create(:event_registration, event: training_2026, status: "registered")
+        out.update!(status: "transferred_out")
+        2.times { create(:event_registration, event: training_2026, transferred_from_registration: create(:event_registration)) }
+
+        get participation_events_path(event_id: training_2026.id)
+
+        page = Capybara.string(response.body)
+        box = page.find("[data-transfers-box]")
+        expect(box).to have_link("2 in", href: /attendance_status=transferred_in/)
+        expect(box).to have_link("1 out", href: /attendance_status=transferred_out/)
+        expect(page).to have_text("Total registrations")
+        expect(page).to have_no_text("People attended", exact: true)
+      end
+
       # The four angles on this population sit on the eyebrow's row, each carrying the
       # report's own filters so switching angle keeps the same events in scope.
       it "offers Details / Attendees / Scholarships / Timesheets carrying the filters" do
