@@ -96,12 +96,18 @@ class ProfileChangeRequestsController < ApplicationController
   def load_requests
     scope = authorized_scope(ProfileChangeRequest.all).where(@person ? { person: @person } : {})
     scope = scope.about_organization(@organization) if @organization
-    scope = scope.submitted_by(@submitted_by) if @submitted_by
-    scope = scope.of_type(@type) if @type
-    @status_counts = scope.group(:status).count
-    @requests = (@status == ProfileChangeRequest::ALL_STATUSES ? scope : scope.where(status: @status))
-                  .includes(:person, :requested_by, :reviewed_by)
-                  .newest_first
+    @status_counts = filtered(scope, except: :status).group(:status).count
+    @submitter_counts = ProfileChangeRequest::SUBMITTERS.keys.index_with { |submitter| filtered(scope, except: :submitter).submitted_by(submitter).count }
+    @type_counts = ProfileChangeRequest::TYPES.keys.index_with { |type| filtered(scope, except: :type).of_type(type).count }
+    @requests = filtered(scope).includes(:person, :requested_by, :reviewed_by).newest_first
+  end
+
+  # Each tab group counts with the other groups' filters applied, so a count is what clicking it shows.
+  def filtered(scope, except: nil)
+    scope = scope.where(status: @status) unless except == :status || @status == ProfileChangeRequest::ALL_STATUSES
+    scope = scope.submitted_by(@submitted_by) if @submitted_by && except != :submitter
+    scope = scope.of_type(@type) if @type && except != :type
+    scope
   end
 
   def set_request

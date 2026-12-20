@@ -276,7 +276,13 @@ RSpec.describe "Profile change requests", type: :request do
       expect(shown.call(nil)).to eq([ "typed@example.com", "12 Elm St", "Lead counselor" ])
       expect(shown.call(nil, "all")).to eq([ "typed@example.com", "12 Elm St", "Lead counselor", "Smith → Doe" ])
       expect(response.body).to include("All <span class=\"text-gray-400\">4</span>")
-      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "all", type: "name")))
+
+      get profile_change_requests_path(status: "pending", submitted_by: "person"), headers: frame
+      tab_counts = ->(group) { Nokogiri::HTML(response.body).css("nav[aria-label='#{group}'] a").map { |tab| tab.text.squish } }
+      expect(tab_counts.call("Status")).to eq([ "All 4", "Pending 3", "Resolved 1", "Declined 0" ])
+      expect(tab_counts.call("Submitter")).to eq([ "All 3", "Self 3", "Staff 0" ])
+      expect(tab_counts.call("Type")).to eq([ "All 3", "Name 0", "Email 1", "Address 1", "Affiliation 1", "License 0", "Other 0" ])
+      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "pending", submitted_by: "person", type: "name")))
     end
 
     it "sends an admin on the options page back to the profile" do

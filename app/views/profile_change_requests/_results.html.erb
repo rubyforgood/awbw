@@ -1,35 +1,20 @@
 <%# The queue's filter tabs + cards. Rendered inside the results frame, and
     directly into the page when a deep link needs a card in the first response. %>
 <% tab_class = ->(active) { "rounded-md px-3 py-1 transition-colors #{active ? "bg-white text-gray-800 shadow-sm" : eyebrow_link_class}" } %>
+<% status_counts = ProfileChangeRequest::STATUSES.index_with { |status| @status_counts[status].to_i } %>
 <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-  <div class="flex items-center gap-3">
-    <span class="w-20 shrink-0 text-sm text-gray-500">Status</span>
-    <nav class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Status">
-      <% { ProfileChangeRequest::ALL_STATUSES => @status_counts.values.sum, **ProfileChangeRequest::STATUSES.index_with { |status| @status_counts[status].to_i } }.each do |status, count| %>
-        <%= link_to change_requests_queue_path(status: status), class: tab_class.call(status == @status) do %>
-          <%= status.capitalize %> <span class="text-gray-400"><%= count %></span>
-        <% end %>
-      <% end %>
-    </nav>
-  </div>
-  <div class="flex items-center gap-3">
-    <span class="w-20 shrink-0 text-sm text-gray-500">Submitter</span>
-    <nav class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Submitter">
-      <%= link_to "All", change_requests_queue_path(submitted_by: nil), class: tab_class.call(@submitted_by.nil?) %>
-      <% ProfileChangeRequest::SUBMITTERS.each do |submitter, label| %>
-        <%= link_to label, change_requests_queue_path(submitted_by: submitter), class: tab_class.call(submitter == @submitted_by) %>
-      <% end %>
-    </nav>
-  </div>
-  <div class="flex items-center gap-3">
-    <span class="w-20 shrink-0 text-sm text-gray-500">Type</span>
-    <nav class="inline-flex flex-wrap rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Type">
-      <%= link_to "All", change_requests_queue_path(type: nil), class: tab_class.call(@type.nil?) %>
-      <% ProfileChangeRequest::TYPES.each do |type, label| %>
-        <%= link_to label, change_requests_queue_path(type: type), class: tab_class.call(type == @type) %>
-      <% end %>
-    </nav>
-  </div>
+  <%= render "profile_change_requests/filter_tabs", label: "Status", tabs: [
+        [ "All", status_counts.values.sum, change_requests_queue_path(status: ProfileChangeRequest::ALL_STATUSES), @status == ProfileChangeRequest::ALL_STATUSES ],
+        *status_counts.map { |status, count| [ status.capitalize, count, change_requests_queue_path(status: status), status == @status ] }
+      ] %>
+  <%= render "profile_change_requests/filter_tabs", label: "Submitter", wrapper_class: "lg:ml-auto", label_class: "lg:w-auto", tabs: [
+        [ "All", @submitter_counts.values.sum, change_requests_queue_path(submitted_by: nil), @submitted_by.nil? ],
+        *ProfileChangeRequest::SUBMITTERS.map { |submitter, label| [ label, @submitter_counts[submitter], change_requests_queue_path(submitted_by: submitter), submitter == @submitted_by ] }
+      ] %>
+  <%= render "profile_change_requests/filter_tabs", label: "Type", wrapper_class: "basis-full", tabs: [
+        [ "All", @type_counts.values.sum, change_requests_queue_path(type: nil), @type.nil? ],
+        *ProfileChangeRequest::TYPES.map { |type, label| [ label, @type_counts[type], change_requests_queue_path(type: type), type == @type ] }
+      ] %>
   <% [ [ "Profile", @person&.full_name, change_requests_queue_path(person: nil) ],
        [ "Organization", @organization&.name, change_requests_queue_path(organization: nil) ] ].each do |label, name, clear_path| %>
     <% next unless name %>
