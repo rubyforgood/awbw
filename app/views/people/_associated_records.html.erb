@@ -16,6 +16,9 @@
       <li class="mb-2 break-inside-avoid"><%= index_button person.memberships, path: person_memberships_path(person) %></li>
     <% end %>
     <li class="mb-2 break-inside-avoid"><%= index_button Payment.where(person_id: person.id), params: { person_id: person.id } %></li>
+    <% if allowed_to?(:index?, ProfileChangeRequest) %>
+      <li class="mb-2 break-inside-avoid"><%= index_button person.profile_change_requests, path: person_change_requests_path(person), label: "Profile data requests" %></li>
+    <% end %>
     <li class="mb-2 break-inside-avoid"><%= index_button person.scholarships, params: { recipient_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.topic_subscriptions, params: { person_id: person.id }, label: "Topic subscriptions" %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button(WorkshopLog.credited_to_person(person), path: workshop_logs_person_path(person)) %></li>

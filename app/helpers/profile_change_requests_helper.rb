@@ -4,6 +4,14 @@ module ProfileChangeRequestsHelper
     profile_change_requests_path(status: status, person_id: person&.id, submitted_by: submitted_by)
   end
 
+  # One person's queue, opened on the tab that has something to show: pending
+  # when any are waiting, otherwise their latest request's status.
+  def person_change_requests_path(person)
+    requests = person.profile_change_requests
+    status = requests.newest_first.pick(:status) unless requests.pending.exists?
+    profile_change_requests_path(person_id: person.id, status: status || "pending")
+  end
+
   # [path, label] for the change-request queue's eyebrow. A "From change request"
   # link in a change log (Ahoy::EventDecorator#return_to_params) names the log it
   # came from and the row it sat on, so the eyebrow returns there rather than to a
