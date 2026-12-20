@@ -215,10 +215,6 @@ class EventRegistrationDecorator < ApplicationDecorator
     ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question")
   end
 
-  def compact_attendance_status_label
-    status == "incomplete_attendance" ? "Incomplete" : attendance_status_label
-  end
-
   # Pill for how many of an organization's registrations for one event hold a status.
   def self.status_count_badge(status, count)
     label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
@@ -290,7 +286,7 @@ class EventRegistrationDecorator < ApplicationDecorator
     reasons = []
     reasons << "financial records — payments, scholarships, discounts, or refunds (reverted payments still count)" if allocations.exists?
     reasons << "a CE registration with payment records" if ce_allocations?
-    reasons << "an attendance outcome on record (attended, incomplete, or no-show)" if attendance_recorded?
+    reasons << "an attendance outcome on record (attended, partial, or no-show)" if attendance_recorded?
     reasons << "a transfer to another event" if transferred_out?
     "Can't be deleted — this registration has #{reasons.to_sentence}."
   end

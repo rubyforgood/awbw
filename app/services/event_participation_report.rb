@@ -9,7 +9,7 @@
 # registration count) are additive and shown alongside when they differ, which
 # is exactly where repeat attendees show up.
 #
-# The status detail (attended, partial/1-day, no-show, etc.) is a per-status
+# The status detail (attended, partial, no-show, etc.) is a per-status
 # registration count — each registration has exactly one status, so those sum
 # cleanly and reconcile to total registrations.
 class EventParticipationReport
@@ -20,7 +20,7 @@ class EventParticipationReport
     "registered" => "Registered",
     "transferred_in" => "Transferred in",
     "cancelled" => "Cancelled",
-    "incomplete_attendance" => "Partial (1-day)",
+    "incomplete_attendance" => "Partial",
     "no_show" => "No show",
     "transferred_out" => "Transferred out"
   }.freeze

@@ -36,7 +36,7 @@ RSpec.describe "Person profile events section", type: :request do
     get_events_section
 
     expect(response.body).to include("Upcoming Event", "Registered")
-    expect(response.body).to include("Partial Event", "Incomplete attendance")
+    expect(response.body).to include("Partial Event", "<span>Partial</span>")
     expect(response.body).to include("bg-violet-100")
   end
 

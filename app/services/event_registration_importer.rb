@@ -15,7 +15,7 @@ require "bigdecimal"
 #     status comes from the Status column (Attended when blank, or derived from
 #     Day N columns when only those are filled), but only where the portal has no
 #     deliberate outcome of its own: an attended, cancelled, no-show,
-#     transferred-out or incomplete registration keeps what it has, and the row's
+#     transferred-out or partial registration keeps what it has, and the row's
 #     status is recorded as a comment on it instead. Attended marks every day
 #     complete unless Day N columns say otherwise. CompletedOn is the day it was
 #     marked attended; an on-demand row without one reads its sign-up day.
@@ -51,7 +51,7 @@ class EventRegistrationImporter
   # Statuses the sheet never overwrites: a deliberate in-app outcome outranks a
   # spreadsheet read off whatever the trainer wrote down, so an attended
   # registration is never walked back and a cancelled / no-show / transferred-out /
-  # incomplete one is never revived. Only a still-"registered" registration takes
+  # partial one is never revived. Only a still-"registered" registration takes
   # the row's status; otherwise the row's status becomes a comment on it.
   PORTAL_WINS_STATUSES = (EventRegistration::INACTIVE_STATUSES + %w[attended incomplete_attendance]).freeze
 

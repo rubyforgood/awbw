@@ -67,6 +67,16 @@ class EventRegistration < ApplicationRecord
   # its money stays on the event's books.
   MONEY_STATUSES = (ACTIVE_STATUSES + %w[ transferred_out ]).freeze
   ATTENDANCE_STATUSES = (ACTIVE_STATUSES + INACTIVE_STATUSES).freeze
+  # Human labels for each attendance status — the single source of truth for
+  # status display (badges, filters, the dashboard breakdown).
+  ATTENDANCE_STATUS_LABELS = {
+    "registered" => "Registered",
+    "attended" => "Attended",
+    "incomplete_attendance" => "Partial",
+    "cancelled" => "Cancelled",
+    "no_show" => "No show",
+    "transferred_out" => "Transferred out"
+  }.freeze
   # Attendance outcomes surfaced as their own participation buckets; every other
   # status falls into "other" (registered, transfers, cancellations).
   NAMED_OUTCOME_STATUSES = %w[ attended incomplete_attendance no_show ].freeze
@@ -84,7 +94,7 @@ class EventRegistration < ApplicationRecord
   # Attendance-outcome filter options, shared by the registrations index, the
   # attendees index, and the registrant roster so the vocabulary can't drift.
   ATTENDANCE_FILTER_OPTIONS = (
-    ATTENDANCE_STATUSES.map { |status| [ status.humanize, status ] } +
+    ATTENDANCE_STATUSES.map { |status| [ ATTENDANCE_STATUS_LABELS.fetch(status), status ] } +
     [ [ "Transferred in", TRANSFERRED_IN_FILTER ], [ "Other (registered, transfers, cancellations)", "other" ] ]
   ).freeze
   # Event-type filter options, matching the .event_type scope's vocabulary and the
@@ -165,17 +175,6 @@ class EventRegistration < ApplicationRecord
     [ "Present", "present" ],
     [ "Flagged", "flagged" ]
   ].freeze
-
-  # Human labels for each attendance status — the single source of truth for
-  # status display (badges, filters, the dashboard breakdown).
-  ATTENDANCE_STATUS_LABELS = {
-    "registered" => "Registered",
-    "attended" => "Attended",
-    "incomplete_attendance" => "Incomplete attendance",
-    "cancelled" => "Cancelled",
-    "no_show" => "No show",
-    "transferred_out" => "Transferred out"
-  }.freeze
 
   # What an admin can record as the status someone held before transferring out.
   STATUS_BEFORE_TRANSFER_LABELS = {
@@ -762,7 +761,7 @@ class EventRegistration < ApplicationRecord
   # any kind (payments, scholarships, and others) and have no dependent: :destroy,
   # so a registration with any allocation must be kept — even a reverted payment
   # leaves its (now net-zero) allocation rows. An attendance outcome (attended,
-  # incomplete, or no-show) or a transfer out is likewise history worth keeping.
+  # partial, or no-show) or a transfer out is likewise history worth keeping.
   # Deleting would also cascade away its CE registrations, so a paid CE blocks too.
   def deletable?
     !allocations.exists? && !ce_allocations? && !attendance_recorded? && !transferred_out?

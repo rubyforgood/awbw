@@ -49,7 +49,7 @@
               <span class="inline-flex items-center gap-1 justify-self-start rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap <%= registration.attendance_status_classes %>">
                 <%= render "event_registrations/attendance_status_label",
                            icon: registration.attendance_status_icon,
-                           label: registration.compact_attendance_status_label,
+                           label: registration.attendance_status_label,
                            outcome: registration.pre_transfer_outcome %>
               </span>
               <div class="min-w-0">

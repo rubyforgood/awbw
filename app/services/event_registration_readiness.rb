@@ -218,7 +218,7 @@ class EventRegistrationReadiness
   # explicitly does not satisfy them; everything else means they never showed.
   def attendance_issue
     return nil if registration.attended?
-    registration.status == "incomplete_attendance" ? "Attendance incomplete" : "Did not attend"
+    registration.status == "incomplete_attendance" ? "Partial attendance" : "Did not attend"
   end
 
   # The admin-created CE billing records homed on this registration (preloaded on

@@ -79,11 +79,6 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       expect(reg.attendance_status_icon).to eq("fa-circle-check")
     end
 
-    it "shortens only incomplete attendance in the compact label" do
-      expect(build(:event_registration, status: "incomplete_attendance").decorate.compact_attendance_status_label).to eq("Incomplete")
-      expect(build(:event_registration, status: "no_show").decorate.compact_attendance_status_label).to eq("No show")
-    end
-
     it "falls back to neutral styling for an unmapped status" do
       reg = create(:event_registration, status: "registered").decorate
       allow(reg).to receive(:status).and_return("mystery")
@@ -172,14 +167,14 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     it "explains recorded attendance, enumerating the outcomes that count" do
       reg = create(:event_registration, status: "attended")
       expect(reg.decorate.deletion_blocked_reason).to eq(
-        "Can't be deleted — this registration has an attendance outcome on record (attended, incomplete, or no-show)."
+        "Can't be deleted — this registration has an attendance outcome on record (attended, partial, or no-show)."
       )
     end
 
     it "treats a no-show as a recorded attendance outcome" do
       reg = create(:event_registration, status: "no_show")
       expect(reg.decorate.deletion_blocked_reason).to eq(
-        "Can't be deleted — this registration has an attendance outcome on record (attended, incomplete, or no-show)."
+        "Can't be deleted — this registration has an attendance outcome on record (attended, partial, or no-show)."
       )
     end
 
