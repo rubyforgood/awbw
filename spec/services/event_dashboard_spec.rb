@@ -1314,6 +1314,15 @@ RSpec.describe EventDashboard do
       end
     end
 
+    it "counts partial attendances that didn't transfer in or out" do
+      event = with_registrations(create(:event, :ended))
+      create(:event_registration, event: event, status: "incomplete_attendance")
+      create(:event_registration, event: event, status: "incomplete_attendance", transferred_from_registration: create(:event_registration))
+      create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+
+      expect(described_class.new(event).unreconciled_registration_count).to eq(2)
+    end
+
     it "is zero before the event ends" do
       event = with_registrations(create(:event, start_date: 3.days.from_now, end_date: 5.days.from_now))
 

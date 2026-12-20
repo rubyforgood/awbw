@@ -103,6 +103,7 @@ RSpec.describe "Events", type: :request do
       before do
         2.times { create(:event_registration, event: recent_event, status: "registered") }
         create(:event_registration, event: recent_event, status: "attended")
+        create(:event_registration, event: recent_event, status: "incomplete_attendance")
         create(:event_registration, event: old_event, status: "registered")
         create(:event_registration, event: upcoming_event, status: "registered")
         sign_in admin
@@ -111,12 +112,12 @@ RSpec.describe "Events", type: :request do
 
       it "flags them on ended event cards and past-event rows, linked to the Registered filter" do
         page = Capybara.string(response.body)
-        expect(page).to have_link("2 unreconciled", href: registrants_event_path(recent_event, attendance_status: "still_registered"))
-        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "still_registered"))
+        expect(page).to have_link("3 unreconciled", href: registrants_event_path(recent_event, attendance_status: "unreconciled"))
+        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "unreconciled"))
       end
 
       it "doesn't flag an upcoming event" do
-        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "still_registered"))
+        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "unreconciled"))
       end
     end
 
@@ -3819,12 +3820,13 @@ RSpec.describe "Events", type: :request do
         training = create(:event, :ended)
         create(:event_registration, event: training, status: "registered")
         create(:event_registration, event: training, status: "no_show")
+        create(:event_registration, event: training, status: "incomplete_attendance")
 
         get dashboard_event_path(training)
 
         page = Capybara.string(response.body)
-        expect(page).to have_link("1 unreconciled",
-                                  href: registrants_event_path(training, attendance_status: "still_registered"),
+        expect(page).to have_link("2 unreconciled",
+                                  href: registrants_event_path(training, attendance_status: "unreconciled"),
                                   visible: :all)
       end
 

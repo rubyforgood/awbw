@@ -26,12 +26,11 @@ class EventDashboard
     @unlinked_registration_count ||= active_registrations.where.not(id: linked_registration_ids).count
   end
 
-  # Registrations still "registered" after the event ended — attendance never
-  # recorded. Before it ends, "registered" is expected, so no flag.
+  # Registrations whose attendance still needs recording once the event has ended (.unreconciled).
   def unreconciled_registration_count
     return 0 unless event.ended?
 
-    registration_status_counts.fetch("registered", 0)
+    @unreconciled_registration_count ||= event.event_registrations.unreconciled.count
   end
 
   # Registrant (Person) ids behind the inactive (cancelled / no-show)

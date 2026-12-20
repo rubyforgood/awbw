@@ -967,9 +967,16 @@ RSpec.describe EventRegistration, type: :model do
       expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial)
     end
 
-    it "finds only people still registered here, leaving out those who moved" do
+    it "finds unreconciled people at ended events: still registered, or partial without a transfer" do
+      event.update!(start_date: 3.days.ago, end_date: 2.days.ago)
       still_here = create(:event_registration, event: event, status: "registered")
-      expect(EventRegistration.attendance_status("still_registered")).to contain_exactly(still_here)
+      partial_here = create(:event_registration, event: event, status: "incomplete_attendance")
+      create(:event_registration, event: event, status: "incomplete_attendance", transferred_from_registration: create(:event_registration))
+      upcoming = create(:event, start_date: 1.week.from_now, end_date: 8.days.from_now)
+      create(:event_registration, event: upcoming, status: "registered")
+
+      expect(EventRegistration.attendance_status("unreconciled")).to contain_exactly(still_here, partial_here, partial)
+      expect(EventRegistration.unreconciled_counts_by_event([ event, upcoming ])).to eq(event.id => 3)
     end
 
     it "filters through a join" do

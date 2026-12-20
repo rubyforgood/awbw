@@ -272,17 +272,12 @@ class EventParticipationReport
     @transferred_out_counts_by_event ||= EventRegistration.where(status: "transferred_out").outcome_counts_by_event(event_ids)
   end
 
-  # { event_id => { outcome => count } } of people at an ended event whose outcome still needs
-  # recording: still registered, or partial without a transfer in or out.
+  # { event_id => { outcome => count } } of .unreconciled registrations.
   def unreconciled_counts_by_event
-    @unreconciled_counts_by_event ||= begin
-      ended = EventRegistration.where(event_id: @events.select(&:ended?).map(&:id))
-      ended.where(status: "registered")
-        .or(ended.where(status: "incomplete_attendance").not_transferred_in)
-        .group(:event_id, :status)
-        .count
-        .each_with_object({}) { |((event_id, status), count), map| (map[event_id] ||= {})[status] = count }
-    end
+    @unreconciled_counts_by_event ||= EventRegistration.where(event_id: event_ids).unreconciled
+      .group(:event_id, :status)
+      .count
+      .each_with_object({}) { |((event_id, status), count), map| (map[event_id] ||= {})[status] = count }
   end
 
   def transferred_in_counts_by_event
