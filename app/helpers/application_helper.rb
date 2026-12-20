@@ -432,6 +432,7 @@ module ApplicationHelper
     grants:              "fa-hand-holding-dollar",
     form_submissions:    "fa-file-signature",
     payments:            "fa-money-check-dollar",
+    profile_change_requests: "fa-user-pen",
     topic_subscriptions: "fa-envelope-open-text",
     memberships:         "fa-id-card",
     continuing_education_registrations: "fa-award",

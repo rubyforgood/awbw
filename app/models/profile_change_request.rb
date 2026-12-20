@@ -83,6 +83,10 @@ class ProfileChangeRequest < ApplicationRecord
   scope :self_submitted, -> { joins(:requested_by).where("users.person_id = profile_change_requests.person_id") }
   scope :staff_filed, -> { joins(:requested_by).where("users.person_id IS NULL OR users.person_id <> profile_change_requests.person_id") }
   scope :submitted_by, ->(submitter) { submitter == "staff" ? staff_filed : self_submitted }
+  scope :about_organization, ->(organization) {
+    left_joins(:affiliation).where(organization: organization)
+      .or(left_joins(:affiliation).where(affiliations: { organization_id: organization.id }))
+  }
 
   def staff_filed? = requested_by.person_id != person_id
 

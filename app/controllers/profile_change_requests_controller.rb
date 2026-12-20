@@ -6,6 +6,7 @@ class ProfileChangeRequestsController < ApplicationController
     @status = ProfileChangeRequest::STATUSES.include?(params[:status]) ? params[:status] : "pending"
     @submitted_by = params[:submitted_by].presence_in(ProfileChangeRequest::SUBMITTERS.keys)
     @person = Person.find_by(id: params[:person_id]) if params[:person_id].present?
+    @organization = Organization.find_by(id: params[:organization_id]) if params[:organization_id].present?
     # A link to one card (highlight + anchor) loads the queue up front so the card
     # is in the first response for the browser to scroll to.
     load_requests if turbo_frame_request? || params[:highlight].present?
@@ -93,6 +94,7 @@ class ProfileChangeRequestsController < ApplicationController
 
   def load_requests
     scope = authorized_scope(ProfileChangeRequest.all).where(@person ? { person: @person } : {})
+    scope = scope.about_organization(@organization) if @organization
     scope = scope.submitted_by(@submitted_by) if @submitted_by
     @status_counts = scope.group(:status).count
     @requests = scope.where(status: @status)
