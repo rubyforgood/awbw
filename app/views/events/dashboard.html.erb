@@ -372,35 +372,36 @@
       </summary>
 
       <div class="mt-3 pt-3 border-t border-gray-100 space-y-1">
-        <%# One row per attendance status. Icon/colour are presentation config;
-            labels come from EventRegistration::ATTENDANCE_STATUS_LABELS. %>
-        <% [
+        <%# One row per outcome, adding up to every registration, then the transfers that overlap them.
+            "Unresolved" only makes sense once the event is over. %>
+        <% outcome_rows = [
              [ "attended", "fa-circle-check", "text-green-600" ],
              [ "incomplete_attendance", "fa-circle-half-stroke", "text-amber-500" ],
              [ "no_show", "fa-circle-xmark", "text-red-500" ],
              [ "cancelled", "fa-ban", nil ],
-             [ "transferred_out", "fa-arrow-right-from-bracket", nil ],
-             [ "transferred_in", "fa-arrow-right-to-bracket", "text-teal-600" ],
-             [ "registered", "fa-hourglass-half", nil ]
-           ].each do |status, icon, active_color| %>
-          <%# Transferred in is FK-based (an incoming reg keeps its own status), so
-              it's counted via the transfer link, not the status column. %>
-          <% if status == EventRegistration::TRANSFERRED_IN_FILTER %>
-            <% count = @dashboard.transferred_in_count %>
-            <% registrants = @dashboard.transferred_in_registrants %>
-            <% label = "Transferred in" %>
-          <% else %>
-            <% count = @dashboard.attendance_count_for(status) %>
-            <% registrants = @dashboard.attendance_registrants(status) %>
-            <% label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status) %>
+             [ "registered", "fa-hourglass-half", nil ],
+             [ EventRegistration::REGISTERED_TRANSFERRED, "fa-right-left", nil ]
+           ].map do |outcome, icon, active_color|
+             label = outcome == "registered" && !@event.ended? ? "Registered" : EventRegistration::OUTCOME_LABELS.fetch(outcome)
+             [ label, outcome, icon, active_color, @dashboard.attendance_count_for(outcome), @dashboard.attendance_registrants(outcome) ]
+           end %>
+        <% transfer_rows = [
+             [ "Transferred in", EventRegistration::TRANSFERRED_IN_FILTER, "fa-arrow-right-to-bracket", "text-teal-600", @dashboard.transferred_in_count, @dashboard.transferred_in_registrants ],
+             [ "Transferred out", "transferred_out", "fa-arrow-right-from-bracket", "text-purple-600", @dashboard.transferred_out_count, @dashboard.transferred_out_registrants ]
+           ] %>
+        <% [ [ nil, outcome_rows ], [ "Transfers (already counted above)", transfer_rows ] ].each do |heading, rows| %>
+          <% if heading %>
+            <p class="text-2xs mt-2 border-t border-gray-100 pt-2 text-gray-400"><%= heading %></p>
           <% end %>
-          <%= render "attendance_stat_row",
-                label: label,
-                icon: icon,
-                icon_color: (count.positive? && active_color) || "text-gray-400",
-                count: count,
-                registrants: registrants,
-                filter_path: registrants_event_path(@event, attendance_status: status) %>
+          <% rows.each do |label, status, icon, active_color, count, registrants| %>
+            <%= render "attendance_stat_row",
+                  label: label,
+                  icon: icon,
+                  icon_color: (count.positive? && active_color) || "text-gray-400",
+                  count: count,
+                  registrants: registrants,
+                  filter_path: registrants_event_path(@event, attendance_status: status) %>
+          <% end %>
         <% end %>
       </div>
     </details>

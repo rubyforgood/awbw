@@ -687,6 +687,8 @@ RSpec.describe "Events", type: :request do
         expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
         expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
         expect(page).to have_no_text("People attended", exact: true)
+        expect(page).to have_link(text: /Registered \(transferred\)\s*1/, href: /attendance_status=registered_transferred/)
+        expect(page).to have_no_text("Other", exact: true)
       end
 
       # The four angles on this population sit on the eyebrow's row, each carrying the

@@ -7,5 +7,6 @@ summary: >-
   The participation report now has a Transfers box showing how many people moved
   into and out of your events. Click either number to see who they are.
 pro_tips:
+  - Cancelled and registered now have their own boxes and columns, so every outcome adds up to Total registrations.
   - Transfers are already part of Total registrations, so don't add them on top.
-  - Expand an event to see its own transfers in and out.
+  - The By event table shows each event's own transfers in and out.

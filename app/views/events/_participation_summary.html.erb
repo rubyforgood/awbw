@@ -61,7 +61,7 @@
     </div>
     <div class="mt-auto">
       <%= column_chart report.chart_series, stacked: true, thousands: ",",
-            colors: EventParticipationReport::CHART_COLORS,
+            colors: EventParticipationReport::OUTCOME_COLORS.values,
             height: "160px", legend: false, library: { borderRadius: 3 } %>
     </div>
   <% else %>

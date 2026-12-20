@@ -194,7 +194,8 @@ class EventRegistrationDecorator < ApplicationDecorator
     "cancelled" => "bg-gray-50 text-gray-500 border-gray-200",
     "no_show" => "bg-red-50 text-red-700 border-red-200",
     "transferred_in" => "bg-teal-50 text-teal-700 border-teal-200",
-    "transferred_out" => "bg-purple-50 text-purple-700 border-purple-200"
+    "transferred_out" => "bg-purple-50 text-purple-700 border-purple-200",
+    EventRegistration::REGISTERED_TRANSFERRED => "bg-purple-50 text-purple-700 border-purple-200"
   }.freeze
 
   ATTENDANCE_STATUS_ICONS = {
@@ -204,7 +205,8 @@ class EventRegistrationDecorator < ApplicationDecorator
     "cancelled" => "fa-ban",
     "no_show" => "fa-circle-xmark",
     "transferred_in" => "fa-right-to-bracket",
-    "transferred_out" => "fa-right-from-bracket"
+    "transferred_out" => "fa-right-from-bracket",
+    EventRegistration::REGISTERED_TRANSFERRED => "fa-right-from-bracket"
   }.freeze
 
   def attendance_status_classes
@@ -215,9 +217,14 @@ class EventRegistrationDecorator < ApplicationDecorator
     ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question")
   end
 
-  # Pill for how many of an organization's registrations for one event hold a status.
+  def compact_attendance_status_label
+    status == "incomplete_attendance" ? "Incomplete" : attendance_status_label
+  end
+
+  # Pill for how many of an organization's registrations for one event have an
+  # outcome. "Registered" stays plain, since the card also shows upcoming events.
   def self.status_count_badge(status, count)
-    label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
+    label = EventRegistration::ATTENDANCE_STATUS_LABELS[status] || EventRegistration::OUTCOME_LABELS.fetch(status, status.humanize)
     { label: "#{count} #{label.downcase}", icon: ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question"),
       classes: ATTENDANCE_STATUS_CLASSES.fetch(status, "bg-gray-50 text-gray-500 border-gray-200") }
   end

@@ -143,13 +143,12 @@ RSpec.describe EventScholarshipFigures do
       events.each { |e| loader.for(e) }
     end
 
-    # 4 batch component queries (registrations, scholarship rows, status counts,
-    # pre-transfer outcomes) + 1 transfer lookup (ScholarshipDollarRegistrations)
+    # 3 batch component queries + 1 transfer lookup (ScholarshipDollarRegistrations)
     # + 1 recipient lookup shared by every event and both funded/unfunded splits + 2
     # constant queries classifying AWBW-donated grants as subsidy (the org lookup +
     # its grant ids). All independent of event count — that's the point, since this
     # replaced one EventDashboard per event.
-    expect(queries).to eq(8)
+    expect(queries).to eq(7)
   end
 
   # The report rows expand to name the people behind each split, so the loader has

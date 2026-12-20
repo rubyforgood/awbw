@@ -958,7 +958,7 @@ RSpec.describe EventRegistration, type: :model do
     it "matches the incomplete attendance and transferred out filters, and no other outcome" do
       expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
       expect(EventRegistration.attendance_status("transferred_out")).to contain_exactly(partial_transfer, plain_transfer, unrecorded_transfer)
-      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.attendance_status("registered_transferred")).to contain_exactly(plain_transfer, unrecorded_transfer)
       expect(EventRegistration.attendance_status("attended")).to be_empty
     end
 
@@ -970,7 +970,7 @@ RSpec.describe EventRegistration, type: :model do
     it "filters through a join" do
       event.update!(facilitator_training: true)
       expect(EventRegistration.event_type("trainings").attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
-      expect(EventRegistration.event_type("trainings").attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.event_type("trainings").attendance_status("registered_transferred")).to contain_exactly(plain_transfer, unrecorded_transfer)
     end
 
     it "treats a no-show that transferred out the same way" do
@@ -978,22 +978,26 @@ RSpec.describe EventRegistration, type: :model do
 
       expect(EventRegistration.attendance_status("no_show")).to contain_exactly(no_show_transfer)
       expect(EventRegistration.attendance_status("transferred_out")).to include(no_show_transfer)
-      expect(EventRegistration.attendance_status("other")).not_to include(no_show_transfer)
-      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("no_show" => 1, "transferred_out" => 4)
+      expect(EventRegistration.attendance_status("registered_transferred")).not_to include(no_show_transfer)
+      expect(EventRegistration.outcome_counts_by_event([ event.id ])[event.id]).to include("no_show" => 1, "registered_transferred" => 2)
     end
 
-    it "matches a cancellation that transferred out under cancelled, transferred out and other" do
+    it "treats a cancellation that transferred out the same way" do
       cancelled_transfer = create(:event_registration, event: event, status: "cancelled").tap { |reg| reg.update!(status: "transferred_out") }
 
       expect(EventRegistration.attendance_status("cancelled")).to contain_exactly(cancelled_transfer)
       expect(EventRegistration.attendance_status("transferred_out")).to include(cancelled_transfer)
-      expect(EventRegistration.attendance_status("other")).to contain_exactly(plain_transfer, unrecorded_transfer, cancelled_transfer)
-      expect(EventRegistration.attendance_counts_by_event([ event.id ])[event.id]).to include("cancelled" => 1, "transferred_out" => 4)
+      expect(EventRegistration.attendance_status("registered_transferred")).to contain_exactly(plain_transfer, unrecorded_transfer)
+      expect(EventRegistration.outcome_counts_by_event([ event.id ])[event.id]).to include("cancelled" => 1, "registered_transferred" => 2)
     end
 
-    it "counts under both incomplete attendance and transferred out" do
-      expect(EventRegistration.attendance_counts_by_event([ event.id ]))
-        .to eq(event.id => { "incomplete_attendance" => 2, "transferred_out" => 3 })
+    it "counts each registration under one outcome, matching that outcome's filter" do
+      EventRegistration::ATTENDANCE_STATUSES.each { |status| create(:event_registration, event: event, status: status) }
+      counts = EventRegistration.outcome_counts_by_event([ event.id ])[event.id]
+
+      expect(counts).to eq("attended" => 1, "incomplete_attendance" => 3, "no_show" => 1, "cancelled" => 1, "registered" => 1, "registered_transferred" => 3)
+      expect(counts.values.sum).to eq(event.event_registrations.count)
+      EventRegistration::OUTCOME_LABELS.each_key { |outcome| expect(EventRegistration.attendance_status(outcome).count).to eq(counts[outcome]) }
     end
   end
 

@@ -68,19 +68,19 @@ class EventRegistration < ApplicationRecord
   # its money stays on the event's books.
   MONEY_STATUSES = (ACTIVE_STATUSES + %w[ transferred_out ]).freeze
   ATTENDANCE_STATUSES = (ACTIVE_STATUSES + INACTIVE_STATUSES).freeze
-  # Human labels for each attendance status — the single source of truth for
-  # status display (badges, filters, the dashboard breakdown).
-  ATTENDANCE_STATUS_LABELS = {
-    "registered" => "Registered",
+  # The outcome of a transfer out with no PRE_TRANSFER_OUTCOMES status before it.
+  REGISTERED_TRANSFERRED = "registered_transferred".freeze
+  # What happened at this event, in display order. Every registration has exactly one
+  # (.outcome_for), so these add up to the event's registrations; transfers in and out
+  # are counted apart because they overlap them.
+  OUTCOME_LABELS = {
     "attended" => "Attended",
-    "incomplete_attendance" => "Partial",
-    "cancelled" => "Cancelled",
+    "incomplete_attendance" => "Incomplete attendance",
     "no_show" => "No show",
-    "transferred_out" => "Transferred out"
+    "cancelled" => "Cancelled",
+    "registered" => "Registered (unresolved)",
+    REGISTERED_TRANSFERRED => "Registered (transferred)"
   }.freeze
-  # Attendance outcomes surfaced as their own participation buckets; every other
-  # status falls into "other" (registered, transfers, cancellations).
-  NAMED_OUTCOME_STATUSES = %w[ attended incomplete_attendance no_show ].freeze
 
   # What #certificate_available? checks, in words — the admin tooltips spell it out.
   CERTIFICATE_REQUIREMENTS = "the training has ended, the registrant is marked attended, and any scholarship tasks are complete".freeze
@@ -95,8 +95,7 @@ class EventRegistration < ApplicationRecord
   # Attendance-outcome filter options, shared by the registrations index, the
   # attendees index, and the registrant roster so the vocabulary can't drift.
   ATTENDANCE_FILTER_OPTIONS = (
-    ATTENDANCE_STATUSES.map { |status| [ ATTENDANCE_STATUS_LABELS.fetch(status), status ] } +
-    [ [ "Transferred in", TRANSFERRED_IN_FILTER ], [ "Other (registered, transfers, cancellations)", "other" ] ]
+    OUTCOME_LABELS.invert.to_a + [ [ "Transferred in", TRANSFERRED_IN_FILTER ], [ "Transferred out", "transferred_out" ] ]
   ).freeze
   # Event-type filter options, matching the .event_type scope's vocabulary and the
   # report suite's Event type select (events/_event_type_filter), so the same value
@@ -224,16 +223,13 @@ class EventRegistration < ApplicationRecord
   scope :not_transferred_in, -> { where(transferred_from_registration_id: nil) }
   # Transferred out of this event after the given outcome(s) at it.
   scope :transferred_out_after, ->(outcomes) { where(status: "transferred_out", status_before_transfer: outcomes) }
-  # "other" = any registration outside the named attendance outcomes; the virtual
-  # "transferred_in" (an FK-backed dimension, not a status) routes to the
-  # transfer scope; a PRE_TRANSFER_OUTCOMES status followed by a transfer out matches
-  # both that outcome and "transferred_out"; every other value filters the status column.
+  # An outcome (OUTCOME_LABELS) or a transfer direction. Outcomes match .outcome_for, so a
+  # transfer out matches both the outcome it followed and "transferred_out"; the virtual
+  # "transferred_in" (an FK-backed dimension, not a status) routes to the transfer scope.
   scope :attendance_status, ->(status) {
     case status.to_s
-    when "other"
-      where.not(status: NAMED_OUTCOME_STATUSES + %w[ transferred_out ])
-        .or(where(status: "transferred_out", status_before_transfer: nil))
-        .or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES & NAMED_OUTCOME_STATUSES))
+    when REGISTERED_TRANSFERRED
+      transferred_out_after(nil).or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES))
     when *PRE_TRANSFER_OUTCOMES then where(status: status).or(transferred_out_after(status))
     when TRANSFERRED_IN_FILTER then transferred_in
     else where(status: status)
@@ -600,25 +596,23 @@ class EventRegistration < ApplicationRecord
       end
   end
 
-  # { event_id => { outcome => transfers out that followed it } }
-  def self.pre_transfer_outcome_counts_by_event(event_ids)
-    transferred_out_after(PRE_TRANSFER_OUTCOMES)
-      .where(event_id: event_ids)
-      .group(:event_id, :status_before_transfer)
-      .count
-      .each_with_object({}) do |((event_id, outcome), count), map|
-        (map[event_id] ||= {})[outcome] = count
-      end
+  # The one OUTCOME_LABELS key a registration counts under.
+  def self.outcome_for(status, status_before_transfer)
+    return status unless status == "transferred_out"
+    status_before_transfer.in?(PRE_TRANSFER_OUTCOMES) ? status_before_transfer : REGISTERED_TRANSFERRED
   end
 
-  # status_counts_by_event with each transfer out also counted under the outcome
-  # (PRE_TRANSFER_OUTCOMES) it followed, matching the .attendance_status filter. The
-  # counts overlap, so they don't sum to the number of registrations.
-  def self.attendance_counts_by_event(event_ids)
-    pre_transfer_counts = pre_transfer_outcome_counts_by_event(event_ids)
-    status_counts_by_event(event_ids).to_h do |event_id, counts|
-      [ event_id, counts.merge(pre_transfer_counts.fetch(event_id, {})) { |_status, count, transferred| count + transferred } ]
-    end
+  # { event_id => { outcome => count } }, each registration once, matching the
+  # .attendance_status filter.
+  def self.outcome_counts_by_event(event_ids)
+    where(event_id: event_ids)
+      .group(:event_id, :status, :status_before_transfer)
+      .count
+      .each_with_object({}) do |((event_id, status, status_before_transfer), count), map|
+        counts = map[event_id] ||= {}
+        outcome = outcome_for(status, status_before_transfer)
+        counts[outcome] = counts.fetch(outcome, 0) + count
+      end
   end
 
   # Registrations still "registered" after their event ended — attendance never

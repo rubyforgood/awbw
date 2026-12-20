@@ -1344,7 +1344,7 @@ RSpec.describe EventDashboard do
         expect(dashboard.attendance_count_for("no_show")).to eq(1)
         expect(dashboard.attendance_count_for("registered")).to eq(2)
         expect(dashboard.attendance_count_for("cancelled")).to eq(1)
-        expect(dashboard.attendance_count_for("transferred_out")).to eq(0)
+        expect(dashboard.attendance_count_for("registered_transferred")).to eq(0)
       end
 
       it "rates full attendance over every registrant (active + no-shows, excluding cancellations)" do
@@ -1379,7 +1379,8 @@ RSpec.describe EventDashboard do
       it "counts and lists them as incomplete attendance, never as attended" do
         expect(dashboard.attendance_count_for("incomplete_attendance")).to eq(1)
         expect(dashboard.attendance_registrants("incomplete_attendance").map(&:first_name)).to eq(%w[ Ga ])
-        expect(dashboard.attendance_count_for("transferred_out")).to eq(1)
+        expect(dashboard.attendance_count_for("registered_transferred")).to eq(0)
+        expect(dashboard.transferred_out_count).to eq(1)
         expect(dashboard.attended_count).to eq(0)
       end
 
@@ -1388,6 +1389,19 @@ RSpec.describe EventDashboard do
         expect(dashboard.expected_attendee_count).to eq(0)
         expect(dashboard.attendance_recorded?).to be(false)
         expect(dashboard.attendance_rate).to be_nil
+      end
+    end
+
+    context "when someone transferred out while still registered" do
+      before do
+        create(:event_registration, event: event, registrant: create(:person, first_name: "Ja"), status: "registered")
+          .update!(status: "transferred_out")
+      end
+
+      it "lists them as registered (transferred) and under transfers out" do
+        expect(dashboard.attendance_count_for("registered")).to eq(0)
+        expect(dashboard.attendance_registrants("registered_transferred").map(&:first_name)).to eq(%w[ Ja ])
+        expect(dashboard.transferred_out_registrants.map(&:first_name)).to eq(%w[ Ja ])
       end
     end
 
@@ -1414,7 +1428,8 @@ RSpec.describe EventDashboard do
       it "counts and lists them as cancelled without expecting them at this event" do
         expect(dashboard.attendance_count_for("cancelled")).to eq(1)
         expect(dashboard.attendance_registrants("cancelled").map(&:first_name)).to eq(%w[ Ia ])
-        expect(dashboard.attendance_count_for("transferred_out")).to eq(1)
+        expect(dashboard.attendance_count_for("registered_transferred")).to eq(0)
+        expect(dashboard.transferred_out_count).to eq(1)
         expect(dashboard.expected_attendee_count).to eq(0)
       end
     end
