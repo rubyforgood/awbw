@@ -5,7 +5,7 @@ released_on: 2026-10-05
 summary: >-
   A new "Changes requested" page (linked from the admin home) collects the
   profile corrections facilitators ask for. Apply now makes the change where it
-  can; otherwise update manually and mark it resolved, or decline. Pending
+  can; otherwise edit by hand and mark it done, or decline. Pending
   requests also show on the person's edit page.
 action_path: "/profile_change_requests"
 pr_number: 2543

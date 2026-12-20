@@ -115,7 +115,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   end
 
   def resolve_confirm
-    with_email_notice("Mark this request as resolved?")
+    with_email_notice("Mark this request done?")
   end
 
   def decline_confirm
@@ -219,7 +219,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     "#{prompt} This emails #{requested_by.full_name} (#{email}), including your note."
   end
 
-  # Where "Update manually" sends an admin to make the edit by hand.
+  # Where "Edit by hand" sends an admin to make the edit by hand.
   def manual_edit_path
     case field
     when "primary_email"

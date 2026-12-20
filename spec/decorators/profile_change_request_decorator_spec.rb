@@ -69,7 +69,7 @@ RSpec.describe ProfileChangeRequestDecorator do
     end
 
     it "tells the admin resolving that the requester gets an email with the note" do
-      expect(request.resolve_confirm).to eq("Mark this request as resolved? This emails #{requester.full_name} (requester@example.com), including your note.")
+      expect(request.resolve_confirm).to eq("Mark this request done? This emails #{requester.full_name} (requester@example.com), including your note.")
     end
 
     it "tells the admin declining that the requester gets an email with the note" do

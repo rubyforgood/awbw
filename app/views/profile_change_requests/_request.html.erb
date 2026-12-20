@@ -96,10 +96,10 @@
                   class="<%= button_classes(:primary, size: :sm) %>"
                   data-turbo-confirm="<%= request.approve_confirm %>">Apply now</button>
         <% end %>
-        <%= link_to "Update manually", request.manual_edit_path,
+        <%= link_to "Edit by hand", request.manual_edit_path,
                     class: button_classes(:secondary_outline, size: :sm),
                     data: { turbo_frame: "_top" } %>
-        <%= form.submit "Mark as resolved", class: button_classes(:secondary_outline, size: :sm),
+        <%= form.submit "Mark done", class: button_classes(:secondary_outline, size: :sm),
                         data: { turbo_confirm: request.resolve_confirm } %>
         <button type="submit"
                 formaction="<%= decline_profile_change_request_path(request.object) %>"
