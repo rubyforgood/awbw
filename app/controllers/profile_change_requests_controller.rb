@@ -68,7 +68,7 @@ class ProfileChangeRequestsController < ApplicationController
 
     unless result.applied
       redirect_back_or_to profile_change_requests_path,
-                    alert: "Couldn't apply automatically: #{result.message} Use \"Edit by hand\", then \"Mark done\"."
+                    alert: "Couldn't apply automatically: #{result.message} Make the change by hand, then click \"Mark done\"."
       return
     end
 

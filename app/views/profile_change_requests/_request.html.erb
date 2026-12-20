@@ -96,7 +96,8 @@
                   class="<%= button_classes(:primary, size: :sm) %>"
                   data-turbo-confirm="<%= request.approve_confirm %>">Apply now</button>
         <% end %>
-        <%= link_to "Edit by hand", request.manual_edit_path,
+        <% edit_label, edit_path = request.manual_edit_link %>
+        <%= link_to edit_label, edit_path,
                     class: button_classes(:secondary_outline, size: :sm),
                     data: { turbo_frame: "_top" } %>
         <%= form.submit "Mark done", class: button_classes(:secondary_outline, size: :sm),
