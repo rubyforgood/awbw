@@ -1,15 +1,22 @@
 module ProfileChangeRequestsHelper
   # The queue with its current person/status/submitter filters, overriding any given.
-  def change_requests_queue_path(status: @status, submitted_by: @submitted_by, person: @person)
-    profile_change_requests_path(status: status, person_id: person&.id, submitted_by: submitted_by)
+  def change_requests_queue_path(status: @status, submitted_by: @submitted_by, person: @person, organization: @organization)
+    profile_change_requests_path(status: status, person_id: person&.id, organization_id: organization&.id, submitted_by: submitted_by)
   end
 
-  # One person's queue, opened on the tab that has something to show: pending
-  # when any are waiting, otherwise their latest request's status.
   def person_change_requests_path(person)
-    requests = person.profile_change_requests
+    filtered_change_requests_path(person.profile_change_requests, person_id: person.id)
+  end
+
+  def organization_change_requests_path(organization)
+    filtered_change_requests_path(ProfileChangeRequest.about_organization(organization), organization_id: organization.id)
+  end
+
+  # The queue filtered to these requests, opened on the tab that has something to
+  # show: pending when any are waiting, otherwise the latest request's status.
+  def filtered_change_requests_path(requests, **filters)
     status = requests.newest_first.pick(:status) unless requests.pending.exists?
-    profile_change_requests_path(person_id: person.id, status: status || "pending")
+    profile_change_requests_path(**filters, status: status || "pending")
   end
 
   # [path, label] for the change-request queue's eyebrow. A "From change request"
@@ -17,13 +24,14 @@ module ProfileChangeRequestsHelper
   # came from and the row it sat on, so the eyebrow returns there rather than to a
   # generic default: "record" is a record's inline log (back to that record),
   # "activities" is the admin activities index (back to it, filtered to the record).
-  def change_requests_return_link(person)
+  def change_requests_return_link(person, organization = nil)
     link = case params[:return_to]
     when "activities" then activities_return_link
     when "record" then record_return_link
     end
     return link if link
     return [ edit_person_path(person), person.full_name ] if person
+    return [ edit_organization_path(organization), organization.name ] if organization
 
     [ root_path, "Home" ]
   end

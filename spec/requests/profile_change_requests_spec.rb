@@ -273,6 +273,30 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("person_id=#{person.id}")
     end
 
+    it "filters the queue to requests about one organization" do
+      org = create(:organization, name: "Hillside Shelter")
+      create(:profile_change_request, :primary_email, person: person, requested_value: "unrelated@example.com")
+      create(:profile_change_request, :organization_name, person: person, organization: org, requested_value: "Renamed Shelter")
+      affiliation = create(:affiliation, organization: org)
+      create(:profile_change_request, person: affiliation.person, affiliation: affiliation, details: "Fix my end date")
+      create(:profile_change_request, requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_ADD, organization: org,
+                                      proposed_title: "Counselor", details: nil)
+
+      get profile_change_requests_path(status: "pending", organization_id: org.id), headers: { "Turbo-Frame" => "profile_change_requests_results" }
+
+      expect(response.body).to include("Renamed Shelter", "Fix my end date", "Counselor")
+      expect(response.body).not_to include("unrelated@example.com")
+      expect(response.body).to include("organization_id=#{org.id}")
+    end
+
+    it "links back to the organization on its filtered queue" do
+      org = create(:organization, name: "Hillside Shelter")
+
+      get profile_change_requests_path(organization_id: org.id)
+
+      expect(response.body).to include(edit_organization_path(org), "Showing requests about", "Show everyone")
+    end
+
     it "links back to the person on a filtered queue" do
       get profile_change_requests_path(person_id: person.id)
 

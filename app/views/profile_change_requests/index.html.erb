@@ -1,6 +1,6 @@
 <% content_for(:page_bg_class, "admin-only bg-blue-100") %>
 <div class="mx-auto w-full max-w-4xl px-4 py-6">
-  <% back_path, back_label = change_requests_return_link(@person) %>
+  <% back_path, back_label = change_requests_return_link(@person, @organization) %>
   <div class="mb-2">
     <%= link_to back_path, class: "text-sm #{eyebrow_link_class}" do %>
       <i class="fa-solid fa-arrow-left text-xs"></i> <%= back_label %>
@@ -15,6 +15,11 @@
     <p class="mt-2 text-sm text-gray-700">
       Showing requests from <span class="font-medium"><%= @person.full_name %></span>.
       <%= link_to "Show everyone's", change_requests_queue_path(person: nil), class: "underline hover:text-blue-800" %>
+    </p>
+  <% elsif @organization %>
+    <p class="mt-2 text-sm text-gray-700">
+      Showing requests about <span class="font-medium"><%= @organization.name %></span>.
+      <%= link_to "Show everyone's", change_requests_queue_path(organization: nil), class: "underline hover:text-blue-800" %>
     </p>
   <% end %>
 
