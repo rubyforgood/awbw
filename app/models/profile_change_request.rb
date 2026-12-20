@@ -32,6 +32,7 @@ class ProfileChangeRequest < ApplicationRecord
   # Fields whose new value is concrete enough for "Approve" to write directly.
   AUTO_APPLIABLE_FIELDS = [ *EMAIL_FIELDS, "organization_name" ].freeze
   STATUSES = %w[pending resolved declined].freeze
+  ALL_STATUSES = "all".freeze
   RESOLUTION_METHODS = %w[approved manual].freeze
   # What an affiliation request is asking to change (stored in requested_value),
   # so the person picks a structured category rather than only free text.

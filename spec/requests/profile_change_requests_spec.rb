@@ -274,7 +274,9 @@ RSpec.describe "Profile change requests", type: :request do
       expect(shown.call("affiliation")).to eq([ "Lead counselor" ])
       expect(shown.call("name", "resolved")).to eq([ "Smith → Doe" ])
       expect(shown.call(nil)).to eq([ "typed@example.com", "12 Elm St", "Lead counselor" ])
-      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "pending", type: "name")))
+      expect(shown.call(nil, "all")).to eq([ "typed@example.com", "12 Elm St", "Lead counselor", "Smith → Doe" ])
+      expect(response.body).to include("All <span class=\"text-gray-400\">4</span>")
+      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "all", type: "name")))
     end
 
     it "sends an admin on the options page back to the profile" do

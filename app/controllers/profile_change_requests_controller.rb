@@ -3,7 +3,7 @@ class ProfileChangeRequestsController < ApplicationController
 
   def index
     authorize! ProfileChangeRequest
-    @status = ProfileChangeRequest::STATUSES.include?(params[:status]) ? params[:status] : "pending"
+    @status = params[:status].presence_in([ ProfileChangeRequest::ALL_STATUSES, *ProfileChangeRequest::STATUSES ]) || "pending"
     @submitted_by = params[:submitted_by].presence_in(ProfileChangeRequest::SUBMITTERS.keys)
     @type = params[:type].presence_in(ProfileChangeRequest::TYPES.keys)
     @person = Person.find_by(id: params[:person_id]) if params[:person_id].present?
@@ -99,7 +99,7 @@ class ProfileChangeRequestsController < ApplicationController
     scope = scope.submitted_by(@submitted_by) if @submitted_by
     scope = scope.of_type(@type) if @type
     @status_counts = scope.group(:status).count
-    @requests = scope.where(status: @status)
+    @requests = (@status == ProfileChangeRequest::ALL_STATUSES ? scope : scope.where(status: @status))
                   .includes(:person, :requested_by, :reviewed_by)
                   .newest_first
   end
