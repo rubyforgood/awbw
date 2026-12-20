@@ -60,7 +60,7 @@
                 prior: prior&.count_for("no_show"), prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "no_show", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
           <%= render "participation_kpi", label: "Other", value: featured.count_other,
-                value_class: "text-purple-700", card_class: "border-purple-300 bg-purple-50", note: "registered, transfers, cancels",
+                value_class: "text-purple-700", card_class: "border-purple-300 bg-purple-50", note: "registered, cancelled",
                 prior: prior&.count_other, prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "other", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
           <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
