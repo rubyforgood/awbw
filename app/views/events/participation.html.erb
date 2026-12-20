@@ -129,9 +129,8 @@
                         <div class="flex min-w-0 items-center gap-2">
                           <i class="fa-solid fa-chevron-down text-xs text-gray-400 transition-transform group-open/card:rotate-180"></i>
                           <%= link_to dashboard_event_path(row.event), title: row.event.hover_title,
-                                class: "group/title block min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 transition-shadow hover:border-gray-300 hover:shadow-md" do %>
-                            <i class="fa-solid fa-arrow-up-right-from-square text-2xs float-right ml-2 text-gray-400 group-hover/title:text-gray-600"></i>
-                            <div class="truncate font-medium text-gray-900"><%= row.event.compact_label %></div>
+                                class: "block min-w-0 flex-1 rounded-lg border #{DomainTheme.border_class_for(:events, intensity: 200)} #{DomainTheme.bg_class_for(:events)} #{DomainTheme.bg_class_for(:events, hover: true)} px-2.5 py-1.5 transition-shadow hover:shadow-md" do %>
+                            <div class="truncate font-medium <%= DomainTheme.text_class_for(:events, intensity: 900) %>"><%= row.event.compact_label %></div>
                             <div class="text-xs whitespace-nowrap text-gray-500"><%= row.event.date_range %></div>
                           <% end %>
                         </div>
