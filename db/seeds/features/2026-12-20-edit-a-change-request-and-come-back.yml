@@ -6,6 +6,6 @@ pr_number: 3246
 action_path: "/profile_change_requests"
 summary: >-
   A change request's Edit button opens the person, login, organization, or license, and saving returns
-  you to that request with Mark done ready to click.
+  you to that request with Mark as done ready to click.
 pro_tips:
   - "The edit page's \"Changes requested\" back link also returns to the request."

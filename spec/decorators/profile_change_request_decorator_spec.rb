@@ -52,11 +52,11 @@ RSpec.describe ProfileChangeRequestDecorator do
   end
 
   describe "#manual_edit_link" do
-    it "sends a primary email change to the user's show page" do
+    it "sends a primary email change to the login's edit page" do
       person = create(:person)
       request = build_stubbed(:profile_change_request, :primary_email, person: person).decorate
 
-      expect(request.manual_edit_link).to eq([ "Edit login", "/users/#{person.user.id}?change_request_id=#{request.id}&return_to=change_request" ])
+      expect(request.manual_edit_link).to eq([ "Edit login", "/users/#{person.user.id}/edit?change_request_id=#{request.id}&return_to=change_request" ])
     end
 
     it "sends a free-text request to the person's edit page" do
@@ -82,7 +82,7 @@ RSpec.describe ProfileChangeRequestDecorator do
     end
 
     it "tells the admin resolving that the requester gets an email with the note" do
-      expect(request.resolve_confirm).to eq("Mark this request done? This emails #{requester.full_name} (requester@example.com), including your note.")
+      expect(request.resolve_confirm).to eq("Mark this request as done? This emails #{requester.full_name} (requester@example.com), including your note.")
     end
 
     it "tells the admin declining that the requester gets an email with the note" do

@@ -68,7 +68,7 @@ class ProfileChangeRequestsController < ApplicationController
 
     unless result.applied
       redirect_back_or_to profile_change_requests_path,
-                    alert: "Couldn't apply automatically: #{result.message} Make the change by hand, then click \"Mark done\"."
+                    alert: "Couldn't apply automatically: #{result.message} Make the change by hand, then click \"Mark as done\"."
       return
     end
 
@@ -81,7 +81,7 @@ class ProfileChangeRequestsController < ApplicationController
     authorize! @request
     @request.resolve!(method: "manual", reviewer: current_user, note: review_note)
     notify_reviewed(@request)
-    respond_with_updated_row("Marked done.")
+    respond_with_updated_row("Marked as done.")
   end
 
   def decline

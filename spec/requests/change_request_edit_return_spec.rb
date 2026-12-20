@@ -39,14 +39,30 @@ RSpec.describe "Returning to a change request after editing by hand", type: :req
     expect(response).to redirect_to(queue_path)
   end
 
-  it "links the login page back to the card" do
-    user = create(:user, person: person)
+  it "returns from the login edit page through the email confirm step" do
+    user = create(:user, person: person, email: "old@example.com")
 
-    get user_path(user, return_params)
+    get edit_user_path(user, return_params)
     expect(response.body).to include("Changes requested", ERB::Util.html_escape(queue_path))
+
+    patch user_path(user), params: { user: { email: "new@example.com" }, **return_params }
+    expect(response).to redirect_to(confirm_email_change_user_path(user, return_params))
+
+    get confirm_email_change_user_path(user, return_params)
+    expect(response.body).to include('name="change_request_id"')
+
+    post process_email_change_user_path(user), params: { send_confirmation: "0", **return_params }
+    expect(response).to redirect_to(queue_path)
   end
 
-  it "makes Mark done the main button on the card it returns to" do
+  it "returns from a login save that needs no confirm step" do
+    user = create(:user, person: person)
+
+    patch user_path(user), params: { user: { notes: "Checked" }, **return_params }
+    expect(response).to redirect_to(queue_path)
+  end
+
+  it "makes Mark as done the main button on the card it returns to" do
     email_request = create(:profile_change_request, :secondary_email, person: create(:person))
     card_buttons = ->(path) {
       get path
@@ -54,7 +70,7 @@ RSpec.describe "Returning to a change request after editing by hand", type: :req
       card.css("button, input[type=submit]").to_h { |button| [ (button["value"] || button.text).strip, button["class"].split.include?("bg-primary") ] }
     }
 
-    expect(card_buttons.call(profile_change_requests_path(highlight: email_request.id))).to include("Apply now" => true, "Mark done" => false)
-    expect(card_buttons.call(profile_change_requests_path(highlight: email_request.id, edited: 1))).to include("Apply now" => false, "Mark done" => true)
+    expect(card_buttons.call(profile_change_requests_path(highlight: email_request.id))).to include("Apply now" => true, "Mark as done" => false)
+    expect(card_buttons.call(profile_change_requests_path(highlight: email_request.id, edited: 1))).to include("Apply now" => false, "Mark as done" => true)
   end
 end

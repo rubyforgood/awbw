@@ -115,7 +115,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   end
 
   def resolve_confirm
-    with_email_notice("Mark this request done?")
+    with_email_notice("Mark this request as done?")
   end
 
   def decline_confirm
@@ -223,7 +223,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   def manual_edit_link
     case field
     when "primary_email"
-      person.user ? [ "Edit login", h.user_path(person.user, **return_params) ] : edit_person_link
+      person.user ? [ "Edit login", h.edit_user_path(person.user, **return_params) ] : edit_person_link
     when "secondary_email", ProfileChangeRequest::OTHER_FIELD, ProfileChangeRequest::NAME_FIELD
       edit_person_link
     when ProfileChangeRequest::LICENSE_FIELD

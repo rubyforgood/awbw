@@ -101,7 +101,7 @@
         <%= link_to edit_label, edit_path,
                     class: button_classes(:secondary_outline, size: :sm),
                     data: { turbo_frame: "_top" } %>
-        <%= form.submit "Mark done", class: button_classes(mark_done_first ? :primary : :secondary_outline, size: :sm),
+        <%= form.submit "Mark as done", class: button_classes(mark_done_first ? :primary : :secondary_outline, size: :sm),
                         data: { turbo_confirm: request.resolve_confirm } %>
         <button type="submit"
                 formaction="<%= decline_profile_change_request_path(request.object) %>"

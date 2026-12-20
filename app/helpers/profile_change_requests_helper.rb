@@ -10,7 +10,7 @@ module ProfileChangeRequestsHelper
     params[:return_to] == CHANGE_REQUEST_RETURN_TO && params[:change_request_id].present?
   end
 
-  # Back to the request's card in the queue, highlighted, with Mark done as its main button.
+  # Back to the request's card in the queue, highlighted, with Mark as done as its main button.
   def change_request_return_path
     request = ProfileChangeRequest.find_by(id: params[:change_request_id])
     return profile_change_requests_path unless request
