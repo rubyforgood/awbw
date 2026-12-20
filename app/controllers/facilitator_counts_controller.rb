@@ -4,7 +4,7 @@ class FacilitatorCountsController < ApplicationController
   def index
     authorize! Affiliation, to: :counts?
     @rows = FacilitatorCounts.new.rows
-    @filemaker = FilemakerFacilitatorCounts.new
     @show = params[:show].presence_in(SHOW_OPTIONS)
+    @filemaker = FilemakerFacilitatorCounts.new if params[:filemaker] == "1"
   end
 end

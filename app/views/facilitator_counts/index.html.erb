@@ -18,7 +18,7 @@
           <%= render "shared/column_toggle_switch", group: "la_county", label: "LA County" %>
           <%= render "shared/column_toggle_switch", group: "us_states", label: "US states" %>
           <%= render "shared/column_toggle_switch", group: "countries", label: "Countries" %>
-          <%= render "shared/column_toggle_switch", group: "filemaker", label: "FileMaker" %>
+          <%= render "filemaker_switch", on: @filemaker.present? %>
         </div>
         <div class="flex items-center gap-4">
           <%= render "shared/column_toggle_switch", group: "facilitators", label: "Facilitators", on: show_facilitators %>
@@ -68,12 +68,12 @@
         <% @rows.each do |row| %>
           <% active = { kind: "facilitator", active_year: row.year } %>
           <% started = { kind: "facilitator", start_year: row.year } %>
-          <% filemaker = @filemaker.row(row.year) %>
+          <% filemaker = @filemaker&.row(row.year) %>
           <tr id="<%= "year-#{row.year}" %>" class="hover:bg-gray-50">
             <th scope="row" class="px-3 py-2 text-left font-semibold text-gray-800"><%= row.year %></th>
             <td class="<%= facilitators_class %> border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="facilitators">
               <%= render "count", count: row.facilitators, filters: active %>
-              <%= render "filemaker", count: filemaker&.facilitators %>
+              <%= render "filemaker", count: filemaker&.facilitators if @filemaker %>
             </td>
             <td class="<%= facilitators_class %> px-3 py-2 text-right" data-column-toggle-col="facilitators">
               <%= render "count", count: row.new_facilitators, filters: started.merge(first_year: row.year) %>
@@ -83,7 +83,7 @@
             </td>
             <td class="<%= programs_class %> border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="programs">
               <%= render "count", count: row.programs, filters: active %>
-              <%= render "filemaker", count: filemaker&.programs %>
+              <%= render "filemaker", count: filemaker&.programs if @filemaker %>
             </td>
             <td class="hidden border-l border-gray-100 px-3 py-2 text-right" data-column-toggle-col="us_states">
               <%= render "count", count: row.states, filters: active %>
@@ -100,7 +100,7 @@
             <% FacilitatorProgramStatus::STATUSES.each_with_index do |status, index| %>
               <td class="<%= programs_class %> <%= "border-l border-gray-100" if index.zero? %> px-3 py-2 text-right" data-column-toggle-col="programs">
                 <%= render "count", count: row.program_types[status], filters: started %>
-                <%= render "filemaker", count: filemaker&.program_types&.dig(status) %>
+                <%= render "filemaker", count: filemaker&.program_types&.dig(status) if @filemaker %>
               </td>
             <% end %>
           </tr>

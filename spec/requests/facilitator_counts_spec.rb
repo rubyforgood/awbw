@@ -58,12 +58,20 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(Capybara.string(response.body)).to have_link("← Affiliations", href: affiliations_path)
     end
 
-    it "shows FileMaker's counts under the portal's behind a switch" do
-      FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021", "Status" => "Active" })
-      get facilitator_counts_path
+    it "leaves FileMaker's counts out until its switch turns them on" do
+      expect(FilemakerFacilitatorCounts).not_to receive(:new)
+      get facilitator_counts_path(show: "programs")
       page = Capybara.string(response.body)
-      expect(page).to have_css("[data-column-toggle-group-value='filemaker']")
-      expect(page.find("tr#year-2021")).to have_css("[data-column-toggle-col='filemaker'].hidden", text: "FM 1", count: 3)
+      expect(page).to have_link("FileMaker", href: facilitator_counts_path(show: "programs", filemaker: "1"))
+      expect(page).to have_no_css("[data-column-toggle-col='filemaker']")
+    end
+
+    it "shows FileMaker's counts under the portal's when its switch is on" do
+      FmPersonnel.create!(fm_id: "PS1", data: { "PersonID" => "001", "ProjectID" => "P1", "DateEntered" => "03/01/2021", "Status" => "Active" })
+      get facilitator_counts_path(filemaker: "1")
+      page = Capybara.string(response.body)
+      expect(page).to have_link("FileMaker", href: facilitator_counts_path)
+      expect(page.find("tr#year-2021")).to have_css("[data-column-toggle-col='filemaker']:not(.hidden)", text: "FM 1", count: 3)
     end
   end
 end
