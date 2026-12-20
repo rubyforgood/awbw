@@ -114,7 +114,7 @@ class EventDashboard
     people_sorted(transferred_in_registrant_ids)
   end
 
-  # Registrations with an attendance outcome on record (attended / incomplete /
+  # Registrations with an attendance outcome on record (attended / partial /
   # no-show).
   def attendance_outcome_count
     attended_count + attendance_count_for("incomplete_attendance") + no_show_count

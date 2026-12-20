@@ -2057,6 +2057,15 @@ RSpec.describe "Dedupable concern", type: :request do
         expect(response.body).to include("Same registrant name")
       end
 
+      it "lists a partial attendance as Partial" do
+        registration_for(first_name: "Jane", last_name: "Doe", email: "jane@example.com").update!(status: "incomplete_attendance")
+        registration_for(first_name: "Jane", last_name: "Doe", email: "jane@work.com")
+
+        get dedupe_index_event_registrations_path
+
+        expect(response.body).to include("jane@example.com · Partial")
+      end
+
       it "does not issue more queries as more candidates are listed" do
         create_candidate_pairs = ->(count) do
           count.times do

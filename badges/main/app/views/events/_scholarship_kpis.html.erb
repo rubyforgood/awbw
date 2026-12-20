@@ -38,7 +38,7 @@
           it, not inside it — their scholarships and fees still count in the money
           figures, but they didn't complete the training. %>
       <div class="mt-1 text-xl font-bold tabular-nums text-purple-700">
-        <%= number_with_delimiter(featured.attended_count) %><% if featured.incomplete_count.positive? %><span class="text-sm font-medium text-gray-500"> (<%= number_with_delimiter(featured.incomplete_count) %> incomplete)</span><% end %>
+        <%= number_with_delimiter(featured.attended_count) %><% if featured.incomplete_count.positive? %><span class="text-sm font-medium text-gray-500"> (<%= number_with_delimiter(featured.incomplete_count) %> partial)</span><% end %>
       </div>
       <div class="mt-1 text-xs text-gray-500"><%= featured.live_attended_count %> live · <%= featured.on_demand_attended_count %> on-demand</div>
     </div>

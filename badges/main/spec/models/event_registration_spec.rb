@@ -1,6 +1,10 @@
 require "rails_helper"
 
 RSpec.describe EventRegistration, type: :model do
+  it "offers the same attendance labels in the filters as on the badges" do
+    expect(described_class::ATTENDANCE_FILTER_OPTIONS.to_h(&:reverse)).to include(described_class::ATTENDANCE_STATUS_LABELS)
+  end
+
   subject { create(:event_registration) }
 
   describe "associations" do

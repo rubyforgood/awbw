@@ -1022,7 +1022,7 @@ RSpec.describe "Events", type: :request do
       # whatever the attendance, but "trained" means a completed attendance. So an
       # incomplete one is reported beside the attended figure, never inside it, and
       # its scholarship still lands in the dollar columns.
-      it "reports incomplete attendance beside the attended count, keeping its money" do
+      it "reports partial attendance beside the attended count, keeping its money" do
         partial = create(:person, first_name: "Pat", last_name: "Partial")
         reg = create(:event_registration, event: training, registrant: partial, status: "incomplete_attendance")
         create(:event_registration, event: training, registrant: create(:person), status: "attended")
@@ -1032,7 +1032,7 @@ RSpec.describe "Events", type: :request do
         sign_in admin
         get scholarships_events_path
 
-        expect(response.body).to include("incomplete attendance, counted in the money but not as attended")
+        expect(response.body).to include("partial attendance, counted in the money but not as attended")
         expect(response.body).to include("$30")
       end
 
@@ -2876,7 +2876,7 @@ RSpec.describe "Events", type: :request do
         get registrants_event_path(event)
 
         expect(response.body).to include("$10 due")
-        expect(response.body).not_to include("Partial")
+        expect(response.body).not_to include("Partial payment")
       end
 
       it "shows the partial badge when a payment covers part of the cost" do
@@ -2897,7 +2897,7 @@ RSpec.describe "Events", type: :request do
         get registrants_event_path(event)
 
         expect(response.body).to include("$6 due")
-        expect(response.body).not_to include("Partial")
+        expect(response.body).not_to include("Partial payment")
       end
 
       it "shows Paid when paid in full" do
@@ -4020,11 +4020,11 @@ RSpec.describe "Events", type: :request do
           expect(response.body).to include("Roster Org")
         end
 
-        # An incomplete attendance holds this event's scholarship and paid its fees,
+        # A partial attendance holds this event's scholarship and paid its fees,
         # so it stays in the roster's population — dropping it would pull that money
         # out of the page's totals. "Completed the training" is a separate figure;
         # here the header just names how many of the registrants were partial.
-        it "keeps incomplete attendance in the roster and names it in the header" do
+        it "keeps partial attendance in the roster and names it in the header" do
           partial = create(:person, first_name: "Zed", last_name: "Zulu")
           create(:event_registration, event: owned_event, registrant: partial, status: "incomplete_attendance")
 
@@ -4032,14 +4032,14 @@ RSpec.describe "Events", type: :request do
 
           expect(response.body).to include("Lovelace")
           expect(response.body).to include("Zulu")
-          expect(response.body).to include("2 active registrants (1 with incomplete attendance)")
+          expect(response.body).to include("2 active registrants (1 with partial attendance)")
         end
 
-        it "omits the incomplete note when nobody has a partial attendance" do
+        it "omits the partial note when nobody has a partial attendance" do
           get roster_event_path(owned_event)
 
           expect(response.body).to include("1 active registrant")
-          expect(response.body).not_to include("with incomplete attendance")
+          expect(response.body).not_to include("with partial attendance")
         end
 
         it "links each registrant row to their registration, not their profile" do
