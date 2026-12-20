@@ -45,7 +45,7 @@
             <span class="text-xs font-medium text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">In progress</span>
           <% end %>
         </div>
-        <%# The five outcomes add up to total registrations; transfers overlap them, so they sit apart at the end. %>
+        <%# The five outcomes add up to total registrations; transfers overlap them, so they ride under each count. %>
         <% kpi_link = ->(status) { attendees_events_path(attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") } %>
         <% kpi_styles = {
              "attended" => [ "text-green-700", "border-green-300 bg-green-50", featured.attended_seats == featured.unique_people ? "fully attended" : "#{number_with_delimiter(featured.attended_seats)} seats" ],
@@ -54,18 +54,19 @@
              "cancelled" => [ "text-gray-600", "border-gray-300 bg-gray-50", "withdrew" ],
              "registered" => [ "text-blue-700", "border-blue-300 bg-blue-50", "no outcome yet" ]
            } %>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
           <% EventRegistration::OUTCOME_LABELS.each do |outcome, label| %>
             <% value_class, card_class, note = kpi_styles.fetch(outcome) %>
             <% value_of = ->(group) { outcome == "attended" ? group&.unique_people : group&.count_for(outcome) } %>
             <%= render "participation_kpi", label: label, value: value_of.call(featured), value_class: value_class,
                   card_class: card_class, note: note, prior: value_of.call(prior), prior_year: prior&.year, href: kpi_link.call(outcome),
-                  transferred_out: featured.transferred_out_count_for(outcome), transferred_in: featured.transferred_in_count_for(outcome) %>
+                  transferred_out: featured.transferred_out_count_for(outcome), transferred_in: featured.transferred_in_count_for(outcome),
+                  unreconciled: (featured.unreconciled_count if outcome == "registered") %>
           <% end %>
           <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
                 value_class: "text-gray-900", card_class: "border-gray-400 bg-white", note: "all outcomes",
-                prior: prior&.total_registrations, prior_year: prior&.year, href: kpi_link.call(EventRegistration::FILTER_ALL) %>
-          <%= render "participation_transfers_kpi", featured: featured, kpi_link: kpi_link %>
+                prior: prior&.total_registrations, prior_year: prior&.year, href: kpi_link.call(EventRegistration::FILTER_ALL),
+                transferred_out: featured.count_for("transferred_out"), transferred_in: featured.count_for(EventRegistration::TRANSFERRED_IN_FILTER) %>
         </div>
       </section>
 

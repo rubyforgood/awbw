@@ -21,14 +21,12 @@ class EventParticipationReport
     "cancelled" => "#d1d5db",
     "registered" => "#93c5fd"
   }.freeze
-  # Nobody who transferred out counts as attended.
-  OUTCOMES_WITH_TRANSFERS_OUT = (EventRegistration::OUTCOME_LABELS.keys - %w[ attended ]).freeze
 
   # Per-event outcome counts. Unique people equals attended seats here: the
   # [registrant_id, event_id] uniqueness index means a person holds one
   # registration per event, so people and seats only diverge once aggregated
   # across events (a year subtotal or the grand total).
-  Row = Struct.new(:event, :outcome_counts, :transferred_out_counts, :transferred_in_counts, keyword_init: true) do
+  Row = Struct.new(:event, :outcome_counts, :transferred_out_counts, :transferred_in_counts, :unreconciled_count, keyword_init: true) do
     def year
       event.start_date&.year
     end
@@ -72,6 +70,10 @@ class EventParticipationReport
       rows.sum { |row| row.count_for(status) }
     end
 
+    def unreconciled_count
+      rows.sum(&:unreconciled_count)
+    end
+
     def transferred_out_count_for(outcome)
       rows.sum { |row| row.transferred_out_count_for(outcome) }
     end
@@ -94,11 +96,9 @@ class EventParticipationReport
   include Aggregates
   include ReportPeriods
 
-  # [ [ label, color ], … ] for the chart's key. A starred outcome includes people who then transferred out.
+  # [ [ label, color ], … ] for the chart's key.
   def self.chart_key
-    EventRegistration::OUTCOME_LABELS.map do |outcome, label|
-      [ outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}*" : label, OUTCOME_COLORS.fetch(outcome) ]
-    end
+    EventRegistration::OUTCOME_LABELS.map { |outcome, label| [ label, OUTCOME_COLORS.fetch(outcome) ] }
   end
 
   def initialize(events, current_year: Date.current.year, featured_year: nil)
@@ -113,7 +113,8 @@ class EventParticipationReport
     @rows ||= @events.map do |event|
       Row.new(event: event, outcome_counts: outcome_counts_by_event.fetch(event.id, {}),
               transferred_out_counts: transferred_out_counts_by_event.fetch(event.id, {}),
-              transferred_in_counts: transferred_in_counts_by_event.fetch(event.id, {}))
+              transferred_in_counts: transferred_in_counts_by_event.fetch(event.id, {}),
+              unreconciled_count: unreconciled_counts_by_event.fetch(event.id, 0))
     end
   end
 
@@ -212,8 +213,7 @@ class EventParticipationReport
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
     EventRegistration::OUTCOME_LABELS.map do |outcome, label|
-      name = outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}, incl. transfers" : label
-      { name: name, data: ascending.map { |group| [ group.year.to_s, group.count_for(outcome) ] } }
+      { name: label, data: ascending.map { |group| [ group.year.to_s, group.count_for(outcome) ] } }
     end
   end
 
@@ -266,6 +266,10 @@ class EventParticipationReport
 
   def transferred_out_counts_by_event
     @transferred_out_counts_by_event ||= EventRegistration.where(status: "transferred_out").outcome_counts_by_event(event_ids)
+  end
+
+  def unreconciled_counts_by_event
+    @unreconciled_counts_by_event ||= EventRegistration.unreconciled_counts_by_event(@events)
   end
 
   def transferred_in_counts_by_event

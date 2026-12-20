@@ -672,23 +672,22 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
       end
 
-      it "shows transfers in and out beside the total, each linking to its list" do
+      it "shows transfers out and in under the total, with no separate Transfers box" do
         sign_in admin
         out = create(:event_registration, event: training_2026, status: "registered")
         out.update!(status: "transferred_out")
         2.times { create(:event_registration, event: training_2026, transferred_from_registration: create(:event_registration)) }
+        training_2026.update!(end_date: Date.new(2026, 5, 2))
 
         get participation_events_path(event_id: training_2026.id)
 
         page = Capybara.string(response.body)
-        box = page.find("[data-transfers-box]")
-        expect(box).to have_link("2 in", href: /attendance_status=transferred_in/)
-        expect(box).to have_link("1 out", href: /attendance_status=transferred_out/)
+        expect(page).to have_no_css("[data-transfers-box]")
+        expect(page).to have_link(text: /Total registrations\s*5.*1 out · 2 in/m, href: /attendance_status=all/)
         expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
-        expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
+        expect(page.find("[data-chart-key]")).to have_text("Every outcome can include people who transferred out or in")
         expect(page).to have_no_text("People attended", exact: true)
-        expect(page).to have_link(text: /Registered\s*3.*1 out · 2 in/m, href: /attendance_status=registered&/)
-        expect(box.text.squish).to match(/1 out 2 in/)
+        expect(page).to have_link(text: /Registered\s*3\s*\(2 unreconciled\).*1 out · 2 in/m, href: /attendance_status=registered&/)
         expect(page).to have_no_text("Other", exact: true)
       end
 

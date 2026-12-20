@@ -4,10 +4,11 @@ display_status: admin_facing
 released_on: 2026-12-19
 action_path: /events/participation
 summary: >-
-  The participation report now has a Transfers box showing how many people moved
-  out of and into your events. Click either number to see who they are.
+  The participation report now shows how many people moved out of and into your
+  events, under Total registrations and under each outcome.
 pro_tips:
   - Cancelled and registered now have their own boxes and columns, so every outcome adds up to Total registrations.
   - Transfers are already part of Total registrations, so don't add them on top.
-  - Each outcome's box also shows how many of its people transferred out or in.
+  - Choose Transferred out or Transferred in in the attendance filter to see who they are.
   - The By event table shows each event's own transfers out and in.
+  - Registered shows in red how many are still unreconciled after their event ended.
