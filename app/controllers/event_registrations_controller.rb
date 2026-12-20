@@ -612,7 +612,7 @@ class EventRegistrationsController < ApplicationController
           fields["slug"] = { delete: { text: "stops working unless picked", loss: true }, keep: "the link not picked stops working" }
         end
         if (status = EventRegistrationServices::RegistrationMerge.new(keep, delete).status_after_merge)
-          fields["status"] = { keep: "becomes #{status.humanize(capitalize: false)} from the days filled in" }
+          fields["status"] = { keep: "becomes #{EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status).downcase} from the days filled in" }
           fields["status"][:delete] = "kept: the days carry it" if status == delete.status
         end
         { fields: fields }
@@ -636,7 +636,7 @@ class EventRegistrationsController < ApplicationController
       },
       after_merge: ->(_keep) { @registration_merge.reconcile! },
       record_extras: ->(registration) {
-        [ registration.registrant&.preferred_email.presence, registration.status&.humanize ].compact.join(" · ").presence
+        [ registration.registrant&.preferred_email.presence, registration.attendance_status_label ].compact.join(" · ").presence
       }
     }
   end
