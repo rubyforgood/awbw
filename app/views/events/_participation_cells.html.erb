@@ -6,10 +6,15 @@
     <span class="text-xs font-normal text-gray-500">(<%= number_with_delimiter(source.attended_seats) %> seats)</span>
   <% end %>
 </div>
-<% [ [ "incomplete_attendance", "text-amber-700" ], [ "no_show", "text-red-600" ], [ "cancelled", "text-gray-500" ],
-     [ "registered", "text-blue-700" ] ].each do |outcome, color_class| %>
+<% [ [ "incomplete_attendance", "text-amber-700" ], [ "no_show", "text-red-600" ], [ "cancelled", "text-gray-500" ] ].each do |outcome, color_class| %>
   <div class="text-right tabular-nums <%= color_class %>"><%= number_with_delimiter(source.count_for(outcome)) %></div>
 <% end %>
+<div class="text-right text-blue-700 tabular-nums" data-registered-cell>
+  <%= number_with_delimiter(source.count_for("registered")) %>
+  <% if source.unreconciled_count.positive? %>
+    <span class="block text-xs font-medium text-red-600" title="Still registered after their event ended — record their attendance">(<%= number_with_delimiter(source.unreconciled_count) %> unreconciled)</span>
+  <% end %>
+</div>
 <div class="text-right font-semibold text-gray-900 tabular-nums"><%= number_with_delimiter(source.total_registrations) %></div>
 <div class="text-right text-purple-700 tabular-nums"><%= number_with_delimiter(source.count_for("transferred_out")) %></div>
 <div class="text-right text-teal-700 tabular-nums"><%= number_with_delimiter(source.count_for(EventRegistration::TRANSFERRED_IN_FILTER)) %></div>
