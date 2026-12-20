@@ -65,7 +65,7 @@ RSpec.describe ProfileChangeRequestDecorator do
     let(:request) { build_stubbed(:profile_change_request, :other, requested_by: requester).decorate }
 
     it "tells the admin approving that the requester gets an email with the note" do
-      expect(request.approve_confirm).to eq("Approve and apply this change now? This emails #{requester.full_name} (requester@example.com), including your note.")
+      expect(request.approve_confirm).to eq("Apply this change now? This emails #{requester.full_name} (requester@example.com), including your note.")
     end
 
     it "tells the admin resolving that the requester gets an email with the note" do

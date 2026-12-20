@@ -175,15 +175,15 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   def approve_change_confirm
     case field
     when "primary_email"
-      "Approve and send a confirmation email to #{requested_value}?"
+      "Send a confirmation email to #{requested_value}?"
     when "secondary_email"
-      "Approve and change the secondary email to #{requested_value}?"
+      "Change the secondary email to #{requested_value}?"
     when "organization_name"
       org_rename_confirm(target_organization, requested_value)
     when "affiliation"
       affiliation_approve_confirm
     else
-      "Approve and apply this change now?"
+      "Apply this change now?"
     end
   end
 
@@ -196,7 +196,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     when ProfileChangeRequest::AFFILIATION_CHANGE_ADD
       add_affiliation_confirm
     else
-      "Approve and apply this change now?"
+      "Apply this change now?"
     end
   end
 

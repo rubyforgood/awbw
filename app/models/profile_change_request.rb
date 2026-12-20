@@ -29,7 +29,7 @@ class ProfileChangeRequest < ApplicationRecord
     OTHER_FIELD => "Profile data",
     NAME_FIELD => "Name"
   }.freeze
-  # Fields whose new value is concrete enough for "Approve" to write directly.
+  # Fields whose new value is concrete enough for "Apply now" to write directly.
   AUTO_APPLIABLE_FIELDS = [ *EMAIL_FIELDS, "organization_name" ].freeze
   STATUSES = %w[pending resolved declined].freeze
   ALL_STATUSES = "all".freeze

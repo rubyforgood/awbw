@@ -349,7 +349,7 @@ RSpec.describe "Profile change requests", type: :request do
       get profile_change_requests_path(status: "pending"), headers: { "Turbo-Frame" => "profile_change_requests_results" }
 
       expect(response.body).to include("Hillside Shelter (not in the portal yet)")
-      expect(response.body).not_to include(">Approve<")
+      expect(response.body).not_to include(">Apply now<")
     end
 
     it "approves an organization name request by renaming the org" do
@@ -383,7 +383,7 @@ RSpec.describe "Profile change requests", type: :request do
                        proposed_organization_address: address, details: nil)
 
       get profile_change_requests_path(status: "pending"), headers: { "Turbo-Frame" => "profile_change_requests_results" }
-      expect(response.body).to include(ERB::Util.html_escape(address.name), ">Approve<")
+      expect(response.body).to include(ERB::Util.html_escape(address.name), ">Apply now<")
 
       post approve_profile_change_request_path(request)
 

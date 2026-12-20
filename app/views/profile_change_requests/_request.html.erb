@@ -94,7 +94,7 @@
           <button type="submit"
                   formaction="<%= approve_profile_change_request_path(request.object) %>"
                   class="<%= button_classes(:primary, size: :sm) %>"
-                  data-turbo-confirm="<%= request.approve_confirm %>">Approve</button>
+                  data-turbo-confirm="<%= request.approve_confirm %>">Apply now</button>
         <% end %>
         <%= link_to "Update manually", request.manual_edit_path,
                     class: button_classes(:secondary_outline, size: :sm),
