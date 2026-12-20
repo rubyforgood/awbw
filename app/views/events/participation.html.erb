@@ -44,6 +44,7 @@
           <% if featured.in_progress %>
             <span class="text-xs font-medium text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">In progress</span>
           <% end %>
+          <span class="ml-auto text-xs text-gray-500" data-transfers-key><i class="fa-solid fa-right-left text-2xs text-gray-400"></i> = transfers out and in</span>
         </div>
         <%# The five outcomes add up to total registrations; transfers overlap them, so they ride under each count. %>
         <% kpi_link = ->(status) { attendees_events_path(attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") } %>
@@ -66,7 +67,8 @@
           <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
                 value_class: "text-gray-900", card_class: "border-gray-400 bg-white", note: "all outcomes",
                 prior: prior&.total_registrations, prior_year: prior&.year, href: kpi_link.call(EventRegistration::FILTER_ALL),
-                transferred_out: featured.count_for("transferred_out"), transferred_in: featured.count_for(EventRegistration::TRANSFERRED_IN_FILTER) %>
+                transferred_out: featured.count_for("transferred_out"), transferred_in: featured.count_for(EventRegistration::TRANSFERRED_IN_FILTER),
+                transfer_links: { "out" => kpi_link.call("transferred_out"), "in" => kpi_link.call(EventRegistration::TRANSFERRED_IN_FILTER) } %>
         </div>
       </section>
 

@@ -1,19 +1,21 @@
 <% note = local_assigns[:note] %>
 <% card_class = local_assigns.fetch(:card_class, "border-gray-200 bg-white") %>
 <% href = local_assigns[:href] %>
-<% tag = href ? :a : :div %>
-<%= content_tag tag, href: href,
-      class: class_names("block rounded-xl border p-3", card_class, "transition-shadow hover:shadow-md" => href.present?) do %>
-  <% if href %>
-    <i class="fa-solid fa-arrow-up-right-from-square text-2xs float-right text-gray-400"></i>
-  <% end %>
-  <div class="min-h-8 text-xs font-semibold text-gray-500"><%= label %></div>
-  <div class="mt-1 text-2xl font-bold tabular-nums <%= value_class %>">
-    <%= number_with_delimiter(value) %>
-    <% if local_assigns[:unreconciled].to_i.positive? %>
-      <span class="text-xs font-medium text-red-600" title="Still registered after their event ended — record their attendance">(<%= number_with_delimiter(local_assigns[:unreconciled]) %> unreconciled)</span>
+<% transfer_links = local_assigns.fetch(:transfer_links, {}) %>
+<%# The card's link stretches over the whole card; transfer links sit above it, so no link nests in another. %>
+<div class="<%= class_names("relative rounded-xl border p-3", card_class, "transition-shadow hover:shadow-md" => href.present?) %>" data-kpi="<%= label %>">
+  <%= content_tag href ? :a : :div, href: href, class: class_names("block", "after:absolute after:inset-0 after:rounded-xl" => href.present?) do %>
+    <% if href %>
+      <i class="fa-solid fa-arrow-up-right-from-square text-2xs float-right text-gray-400"></i>
     <% end %>
-  </div>
+    <div class="min-h-8 text-xs font-semibold text-gray-500"><%= label %></div>
+    <div class="mt-1 text-2xl font-bold tabular-nums <%= value_class %>">
+      <%= number_with_delimiter(value) %>
+      <% if local_assigns[:unreconciled].to_i.positive? %>
+        <span class="text-xs font-medium text-red-600" title="Still registered after their event ended — record their attendance">(<%= number_with_delimiter(local_assigns[:unreconciled]) %> unreconciled)</span>
+      <% end %>
+    </div>
+  <% end %>
   <% if note %>
     <div class="text-xs text-gray-400 italic">(<%= note %>)</div>
   <% end %>
@@ -22,11 +24,14 @@
     <div class="mt-1 text-xs whitespace-nowrap text-gray-600 tabular-nums"
          title="Of these, <%= transfers.map { |count, direction| "#{number_with_delimiter(count)} transferred #{direction}" }.to_sentence %>">
       <i class="fa-solid fa-right-left text-2xs text-gray-400"></i>
-      <%= transfers.map { |count, direction| "#{number_with_delimiter(count)} #{direction}" }.join(" · ") %>
+      <%= safe_join(transfers.map { |count, direction|
+            text = "#{number_with_delimiter(count)} #{direction}"
+            (link = transfer_links[direction]) ? link_to(text, link, class: "relative z-10 hover:underline") : text
+          }, " · ") %>
     </div>
   <% end %>
   <% delta = participation_delta(value, local_assigns[:prior]) %>
   <% if delta %>
     <div class="mt-1 flex items-center gap-1.5"><%= delta %><span class="text-xs text-gray-400">vs <%= local_assigns[:prior_year] %></span></div>
   <% end %>
-<% end %>
+</div>

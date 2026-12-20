@@ -683,11 +683,19 @@ RSpec.describe "Events", type: :request do
 
         page = Capybara.string(response.body)
         expect(page).to have_no_css("[data-transfers-box]")
-        expect(page).to have_link(text: /Total registrations\s*5.*1 out · 2 in/m, href: /attendance_status=all/)
+        expect(page.find("[data-transfers-key]")).to have_text("= transfers out and in")
+        total = page.find("[data-kpi='Total registrations']")
+        expect(total).to have_link(text: /Total registrations\s*5/, href: /attendance_status=all/)
+        expect(total).to have_link("1 out", href: /attendance_status=transferred_out/)
+        expect(total).to have_link("2 in", href: /attendance_status=transferred_in/)
+        expect(page).to have_no_css("a a")
         expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
         expect(page.find("[data-chart-key]")).to have_text("Every outcome can include people who transferred out or in")
         expect(page).to have_no_text("People attended", exact: true)
-        expect(page).to have_link(text: /Registered\s*3\s*\(2 unreconciled\).*1 out · 2 in/m, href: /attendance_status=registered&/)
+        registered = page.find("[data-kpi='Registered']")
+        expect(registered).to have_link(text: /Registered\s*3\s*\(2 unreconciled\)/, href: /attendance_status=registered&/)
+        expect(registered.text.squish).to include("1 out · 2 in")
+        expect(registered).to have_no_link("1 out")
         expect(page).to have_no_text("Other", exact: true)
       end
 
