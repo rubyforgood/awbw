@@ -12,7 +12,7 @@
     <div class="mt-1 text-2xl font-bold tabular-nums <%= value_class %>">
       <%= number_with_delimiter(value) %>
       <% if local_assigns[:unreconciled].to_i.positive? %>
-        <span class="text-xs font-normal text-red-600" title="Still registered after their event ended — record their attendance">(<%= number_with_delimiter(local_assigns[:unreconciled]) %> unreconciled)</span>
+        <span class="text-xs font-normal text-red-600" title="Their event has ended — record their attendance or transfer them">(<%= number_with_delimiter(local_assigns[:unreconciled]) %> unreconciled)</span>
       <% end %>
     </div>
   <% end %>

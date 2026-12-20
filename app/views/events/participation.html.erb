@@ -62,7 +62,7 @@
             <%= render "participation_kpi", label: label, value: value_of.call(featured), value_class: value_class,
                   card_class: card_class, note: note, prior: value_of.call(prior), prior_year: prior&.year, href: kpi_link.call(outcome),
                   transferred_out: featured.transferred_out_count_for(outcome), transferred_in: featured.transferred_in_count_for(outcome),
-                  unreconciled: (featured.unreconciled_count if outcome == "registered") %>
+                  unreconciled: featured.unreconciled_count_for(outcome) %>
           <% end %>
           <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
                 value_class: "text-gray-900", card_class: "border-gray-400 bg-white", note: "all outcomes",

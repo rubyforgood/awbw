@@ -33,8 +33,21 @@ RSpec.describe EventParticipationReport do
       create(:event_registration, event: event, status: "registered").update!(status: "transferred_out")
 
       report = described_class.new([ event, upcoming ])
-      expect(report.rows.map(&:unreconciled_count)).to eq([ 1, 0 ])
-      expect(report.unreconciled_count).to eq(1)
+      expect(report.rows.map { |row| row.unreconciled_count_for("registered") }).to eq([ 1, 0 ])
+      expect(report.unreconciled_count_for("registered")).to eq(1)
+    end
+
+    it "counts partial attendances at an ended event as unreconciled unless they transferred in or out" do
+      upcoming = create(:event, start_date: 1.week.from_now, end_date: 8.days.from_now)
+      create(:event_registration, event: upcoming, status: "incomplete_attendance")
+      event.update!(start_date: 3.days.ago, end_date: 2.days.ago)
+      create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+      create(:event_registration, event: event, status: "incomplete_attendance", transferred_from_registration: create(:event_registration))
+
+      report = described_class.new([ event, upcoming ])
+      expect(report.rows.map { |row| row.unreconciled_count_for("incomplete_attendance") }).to eq([ 1, 0 ])
+      expect(report.unreconciled_count_for("incomplete_attendance")).to eq(1)
+      expect(report.unreconciled_count_for("no_show")).to eq(0)
     end
 
     it "totals every registration regardless of outcome" do

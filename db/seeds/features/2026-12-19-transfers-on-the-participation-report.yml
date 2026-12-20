@@ -11,4 +11,4 @@ pro_tips:
   - Transfers are already part of Total registrations, so don't add them on top.
   - Choose Transferred out or Transferred in in the attendance filter to see who they are.
   - The By event table shows each event's own transfers out and in.
-  - Registered shows in red how many are still unreconciled after their event ended, in its box and on each year and event in the table.
+  - Registered and Partial show in red how many are unreconciled after their event ended, in their boxes and on each year and event in the table. Partial leaves out people who transferred in or out.

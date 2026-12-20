@@ -672,15 +672,19 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
       end
 
-      it "flags unreconciled registrations under Registered on each event, year and all-years row" do
+      it "flags unreconciled registered and partial people on each event, year and all-years row" do
         sign_in admin
         training_2026.update!(end_date: Date.new(2026, 5, 2))
         create(:event_registration, event: training_2026, status: "registered")
+        create(:event_registration, event: training_2026, status: "incomplete_attendance")
 
         get participation_events_path(event_id: training_2026.id)
 
         page = Capybara.string(response.body)
         expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "(1 unreconciled) 1" ] * 3)
+        expect(page.all("[data-partial-cell]").map { |cell| cell.text.squish }).to eq([ "(1 unreconciled) 1" ] * 3)
+        expect(page.find("[data-kpi='Partial']").text.squish).to include("1 (1 unreconciled)")
+        expect(response.body).not_to include("data--cell")
       end
 
       it "shows transfers out and in under the total, with no separate Transfers box" do
