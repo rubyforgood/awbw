@@ -171,7 +171,7 @@ class EventRegistration < ApplicationRecord
   ATTENDANCE_STATUS_LABELS = {
     "registered" => "Registered",
     "attended" => "Attended",
-    "incomplete_attendance" => "Incomplete attendance",
+    "incomplete_attendance" => "Partial",
     "cancelled" => "Cancelled",
     "no_show" => "No show",
     "transferred_out" => "Transferred out"
@@ -762,7 +762,7 @@ class EventRegistration < ApplicationRecord
   # any kind (payments, scholarships, and others) and have no dependent: :destroy,
   # so a registration with any allocation must be kept — even a reverted payment
   # leaves its (now net-zero) allocation rows. An attendance outcome (attended,
-  # incomplete, or no-show) or a transfer out is likewise history worth keeping.
+  # partial, or no-show) or a transfer out is likewise history worth keeping.
   # Deleting would also cascade away its CE registrations, so a paid CE blocks too.
   def deletable?
     !allocations.exists? && !ce_allocations? && !attendance_recorded? && !transferred_out?

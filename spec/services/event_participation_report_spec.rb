@@ -241,7 +241,7 @@ RSpec.describe EventParticipationReport do
     it "builds an oldest-to-newest stacked series covering every status" do
       series = report.chart_series
       expect(series.map { |s| s[:name] }).to eq(
-        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial (1-day)", "No show", "Transferred out" ]
+        [ "Attended", "Registered", "Transferred in", "Cancelled", "Partial", "No show", "Transferred out" ]
       )
       expect(series.first[:data].map(&:first)).to eq(%w[2024 2025 2026])
     end

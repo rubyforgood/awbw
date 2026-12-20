@@ -33,14 +33,13 @@ RSpec.describe "Person snapshots", type: :request do
       expect(response.body).to include(">Membership</h2>")
     end
 
-    it "shortens incomplete attendance" do
+    it "badges a partial attendance" do
       event = create(:event, facilitator_training: true)
       create(:event_registration, registrant: person, event:, status: "incomplete_attendance")
 
       get person_snapshot_path(person)
 
-      expect(response.body).to include("<span>Incomplete</span>")
-      expect(response.body).not_to include("Incomplete attendance")
+      expect(response.body).to include("<span>Partial</span>")
     end
 
     it "shows the user account state badge, admin chip and pending email change as one link" do

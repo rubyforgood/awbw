@@ -1,0 +1,12 @@
+name: "Partial attendance has one name everywhere"
+area: events
+display_status: admin_facing
+released_on: 2026-12-20
+action_path: /events/attendees
+summary: >-
+  Someone who came to some but not all days of a training now shows as "Partial"
+  on every page. It used to read "Incomplete attendance", "Incomplete" or
+  "Partial (1-day)" depending on where you looked.
+pro_tips:
+  - Only the name changed. Everyone keeps the status and counts they had.
+  - Registrant spreadsheets can say Partial. Incomplete attendance still works too.

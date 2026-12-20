@@ -51,7 +51,7 @@
                 note: featured.attended_seats == featured.unique_people ? "fully attended" : "#{number_with_delimiter(featured.attended_seats)} seats",
                 prior: prior&.unique_people, prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "attended", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
-          <%= render "participation_kpi", label: "Partial (1-day)", value: featured.count_for("incomplete_attendance"),
+          <%= render "participation_kpi", label: "Partial", value: featured.count_for("incomplete_attendance"),
                 value_class: "text-amber-700", card_class: "border-amber-300 bg-amber-50", note: "some days only",
                 prior: prior&.count_for("incomplete_attendance"), prior_year: prior&.year,
                 href: attendees_events_path(attendance_status: "incomplete_attendance", event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") %>
