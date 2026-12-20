@@ -2,6 +2,7 @@ name: "See when people change their own name"
 area: people
 display_status: admin_facing
 released_on: 2026-12-20
+pr_number: 3246
 action_path: "/profile_change_requests?status=resolved"
 summary: >-
   When someone changes their name on their own profile, it's now logged with their change requests
