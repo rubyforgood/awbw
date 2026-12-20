@@ -55,7 +55,7 @@
              "registered" => [ "text-blue-700", "border-blue-300 bg-blue-50", "no outcome yet" ]
            } %>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-          <% EventParticipationReport::OUTCOME_LABELS.each do |outcome, label| %>
+          <% EventRegistration::OUTCOME_LABELS.each do |outcome, label| %>
             <% value_class, card_class, note = kpi_styles.fetch(outcome) %>
             <% value_of = ->(group) { outcome == "attended" ? group&.unique_people : group&.count_for(outcome) } %>
             <%= render "participation_kpi", label: label, value: value_of.call(featured), value_class: value_class,
@@ -96,7 +96,7 @@
             <div class="grid items-end gap-x-3 px-3 py-2 text-xs font-semibold text-gray-500"
                  style="grid-template-columns: var(--part-cols)">
               <div>Event</div>
-              <% EventParticipationReport::OUTCOME_LABELS.each_value do |label| %>
+              <% EventRegistration::OUTCOME_LABELS.each_value do |label| %>
                 <div class="text-right"><%= label %></div>
               <% end %>
               <div class="text-right">Total registrations</div>
@@ -135,7 +135,7 @@
                       <div class="px-3 pb-3 pl-8 bg-gray-50">
                         <%# Links to this event's attendees by outcome, then by transfer direction. %>
                         <div class="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs">
-                          <% EventParticipationReport::OUTCOME_LABELS.merge("transferred_out" => "Transferred out", "transferred_in" => "Transferred in").each do |status, label| %>
+                          <% EventRegistration::OUTCOME_LABELS.merge("transferred_out" => "Transferred out", "transferred_in" => "Transferred in").each do |status, label| %>
                             <% next if row.count_for(status).zero? %>
                             <%= link_to "#{number_with_delimiter(row.count_for(status))} #{label.downcase}",
                                   attendees_events_path(event_id: row.event.id, attendance_status: status, event_type: EventRegistration::FILTER_ALL, return_to: "participation"),

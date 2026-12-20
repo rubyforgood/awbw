@@ -51,7 +51,7 @@ RSpec.describe "Organization profile events-attended section", type: :request do
 
     get_events_section
 
-    expect(response.body).to include("1 incomplete attendance", "1 registered")
+    expect(response.body).to include("1 partial", "1 registered")
     expect(response.body).not_to include("1 attended", "transferred out")
   end
 

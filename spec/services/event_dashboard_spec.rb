@@ -1375,7 +1375,7 @@ RSpec.describe EventDashboard do
           .tap { |reg| reg.update!(status: "transferred_out") }
       end
 
-      it "counts and lists them as incomplete attendance, never as attended" do
+      it "counts and lists them as partial, never as attended" do
         expect(dashboard.attendance_count_for("incomplete_attendance")).to eq(1)
         expect(dashboard.attendance_registrants("incomplete_attendance").map(&:first_name)).to eq(%w[ Ga ])
         expect(dashboard.transferred_out_count).to eq(1)

@@ -189,7 +189,7 @@ class EventScholarshipFigures
   end
 
   # { event_id => { outcome => count } } from one grouped query — the attended and
-  # incomplete-attendance headcounts both read from it. Deliberately over every
+  # partial-attendance headcounts both read from it. Deliberately over every
   # registration, not just the ones the money figures use: it answers who
   # completed the training, which is a different question from who was on it.
   def outcome_counts_by_event

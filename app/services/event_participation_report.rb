@@ -9,11 +9,10 @@
 # registration count) are additive and shown alongside when they differ, which
 # is exactly where repeat attendees show up.
 #
-# Every registration has one outcome (attended, partial/1-day, no-show, etc.), so the
+# Every registration has one outcome (attended, partial, no-show, etc.), so the
 # outcomes add up to total registrations. Transfers out and in are counted apart, in
 # total and within each outcome: someone who transferred out keeps the outcome they had here.
 class EventParticipationReport
-  OUTCOME_LABELS = EventRegistration::OUTCOME_LABELS.merge("incomplete_attendance" => "Partial (1-day)").freeze
   # The attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
   OUTCOME_COLORS = {
     "attended" => "#16a34a",
@@ -23,7 +22,7 @@ class EventParticipationReport
     "registered" => "#93c5fd"
   }.freeze
   # Nobody who transferred out counts as attended.
-  OUTCOMES_WITH_TRANSFERS_OUT = (OUTCOME_LABELS.keys - %w[ attended ]).freeze
+  OUTCOMES_WITH_TRANSFERS_OUT = (EventRegistration::OUTCOME_LABELS.keys - %w[ attended ]).freeze
 
   # Per-event outcome counts. Unique people equals attended seats here: the
   # [registrant_id, event_id] uniqueness index means a person holds one
@@ -97,7 +96,7 @@ class EventParticipationReport
 
   # [ [ label, color ], … ] for the chart's key. A starred outcome includes people who then transferred out.
   def self.chart_key
-    OUTCOME_LABELS.map do |outcome, label|
+    EventRegistration::OUTCOME_LABELS.map do |outcome, label|
       [ outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}*" : label, OUTCOME_COLORS.fetch(outcome) ]
     end
   end
@@ -212,7 +211,7 @@ class EventParticipationReport
   # hover shows the full outcome breakdown, in OUTCOME_LABELS order.
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
-    OUTCOME_LABELS.map do |outcome, label|
+    EventRegistration::OUTCOME_LABELS.map do |outcome, label|
       name = outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}, incl. transfers" : label
       { name: name, data: ascending.map { |group| [ group.year.to_s, group.count_for(outcome) ] } }
     end

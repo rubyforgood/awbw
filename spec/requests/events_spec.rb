@@ -4065,10 +4065,10 @@ RSpec.describe "Events", type: :request do
 
           expect(response.body).to include("1 active registrant")
           expect(response.body).not_to include("Zulu")
-          expect(response.body).not_to include("with incomplete attendance")
+          expect(response.body).not_to include("with partial attendance")
         end
 
-        it "omits the incomplete note when nobody has a partial attendance" do
+        it "omits the partial note when nobody has a partial attendance" do
           get roster_event_path(owned_event)
 
           expect(response.body).to include("1 active registrant")

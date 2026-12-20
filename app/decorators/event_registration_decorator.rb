@@ -215,14 +215,10 @@ class EventRegistrationDecorator < ApplicationDecorator
     ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question")
   end
 
-  def compact_attendance_status_label
-    status == "incomplete_attendance" ? "Incomplete" : attendance_status_label
-  end
-
   # Pill for how many of an organization's registrations for one event have an
-  # outcome. "Registered" stays plain, since the card also shows upcoming events.
+  # outcome.
   def self.status_count_badge(status, count)
-    label = EventRegistration::ATTENDANCE_STATUS_LABELS[status] || EventRegistration::OUTCOME_LABELS.fetch(status, status.humanize)
+    label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
     { label: "#{count} #{label.downcase}", icon: ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question"),
       classes: ATTENDANCE_STATUS_CLASSES.fetch(status, "bg-gray-50 text-gray-500 border-gray-200") }
   end

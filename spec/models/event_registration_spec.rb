@@ -955,14 +955,14 @@ RSpec.describe EventRegistration, type: :model do
       create(:event_registration, event: event, status: "transferred_out").tap { |reg| reg.update_column(:status_before_transfer, nil) }
     end
 
-    it "matches the incomplete attendance and transferred out filters, and no other outcome" do
+    it "matches the partial and transferred out filters, and no other outcome" do
       expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial, partial_transfer)
       expect(EventRegistration.attendance_status("transferred_out")).to contain_exactly(partial_transfer, plain_transfer, unrecorded_transfer)
       expect(EventRegistration.attendance_status("registered")).to contain_exactly(plain_transfer, unrecorded_transfer)
       expect(EventRegistration.attendance_status("attended")).to be_empty
     end
 
-    it "stops matching incomplete attendance once the transfer is undone to another status" do
+    it "stops matching partial once the transfer is undone to another status" do
       partial_transfer.update!(status: "registered")
       expect(EventRegistration.attendance_status("incomplete_attendance")).to contain_exactly(partial)
     end

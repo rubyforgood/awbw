@@ -131,7 +131,7 @@ class EventDashboard
   end
 
   # Everyone expected (#expected_attendee_count) with an attendance outcome on
-  # record (attended / incomplete / no-show).
+  # record (attended / partial / no-show).
   def attendance_outcome_count
     attended_count + active_partial_count + untransferred_no_show_count
   end

@@ -68,16 +68,20 @@ class EventRegistration < ApplicationRecord
   # its money stays on the event's books.
   MONEY_STATUSES = (ACTIVE_STATUSES + %w[ transferred_out ]).freeze
   ATTENDANCE_STATUSES = (ACTIVE_STATUSES + INACTIVE_STATUSES).freeze
+  # Human labels for each attendance status — the single source of truth for
+  # status display (badges, filters, the dashboard breakdown).
+  ATTENDANCE_STATUS_LABELS = {
+    "registered" => "Registered",
+    "attended" => "Attended",
+    "incomplete_attendance" => "Partial",
+    "cancelled" => "Cancelled",
+    "no_show" => "No show",
+    "transferred_out" => "Transferred out"
+  }.freeze
   # What happened at this event, in display order. Every registration has exactly one
   # (.outcome_for), so these add up to the event's registrations; transfers out and in
   # are counted apart because they overlap them.
-  OUTCOME_LABELS = {
-    "attended" => "Attended",
-    "incomplete_attendance" => "Incomplete attendance",
-    "no_show" => "No show",
-    "cancelled" => "Cancelled",
-    "registered" => "Registered"
-  }.freeze
+  OUTCOME_LABELS = ATTENDANCE_STATUS_LABELS.slice("attended", "incomplete_attendance", "no_show", "cancelled", "registered").freeze
 
   # What #certificate_available? checks, in words — the admin tooltips spell it out.
   CERTIFICATE_REQUIREMENTS = "the training has ended, the registrant is marked attended, and any scholarship tasks are complete".freeze
