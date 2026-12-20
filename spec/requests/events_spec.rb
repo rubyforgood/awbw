@@ -680,7 +680,7 @@ RSpec.describe "Events", type: :request do
         get participation_events_path(event_id: training_2026.id)
 
         page = Capybara.string(response.body)
-        expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "1 (1 unreconciled)" ] * 3)
+        expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "(1 unreconciled) 1" ] * 3)
       end
 
       it "shows transfers out and in under the total, with no separate Transfers box" do
