@@ -2,6 +2,7 @@ name: "Open a person's profile data requests from their edit page"
 area: people
 display_status: admin_facing
 released_on: 2026-12-20
+pr_number: 3244
 summary: >-
   A person's edit page now has a "Profile data requests" card under Associated
   records, showing how many profile changes they've requested and opening their list.
