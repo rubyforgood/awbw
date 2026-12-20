@@ -3,7 +3,7 @@
 <% tab_class = ->(active) { "rounded-md px-3 py-1 transition-colors #{active ? "bg-white text-gray-800 shadow-sm" : eyebrow_link_class}" } %>
 <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
   <div class="flex items-center gap-3">
-    <span class="text-sm text-gray-500">Status</span>
+    <span class="w-20 shrink-0 text-sm text-gray-500">Status</span>
     <nav class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Status">
       <% { ProfileChangeRequest::ALL_STATUSES => @status_counts.values.sum, **ProfileChangeRequest::STATUSES.index_with { |status| @status_counts[status].to_i } }.each do |status, count| %>
         <%= link_to change_requests_queue_path(status: status), class: tab_class.call(status == @status) do %>
@@ -13,7 +13,7 @@
     </nav>
   </div>
   <div class="flex items-center gap-3">
-    <span class="text-sm text-gray-500">Submitter</span>
+    <span class="w-20 shrink-0 text-sm text-gray-500">Submitter</span>
     <nav class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Submitter">
       <%= link_to "All", change_requests_queue_path(submitted_by: nil), class: tab_class.call(@submitted_by.nil?) %>
       <% ProfileChangeRequest::SUBMITTERS.each do |submitter, label| %>
@@ -22,7 +22,7 @@
     </nav>
   </div>
   <div class="flex items-center gap-3">
-    <span class="text-sm text-gray-500">Type</span>
+    <span class="w-20 shrink-0 text-sm text-gray-500">Type</span>
     <nav class="inline-flex flex-wrap rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="Type">
       <%= link_to "All", change_requests_queue_path(type: nil), class: tab_class.call(@type.nil?) %>
       <% ProfileChangeRequest::TYPES.each do |type, label| %>
