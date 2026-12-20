@@ -26,7 +26,7 @@ class EventParticipationReport
   # [registrant_id, event_id] uniqueness index means a person holds one
   # registration per event, so people and seats only diverge once aggregated
   # across events (a year subtotal or the grand total).
-  Row = Struct.new(:event, :outcome_counts, :transferred_out_counts, :transferred_in_counts, :unreconciled_counts, keyword_init: true) do
+  Row = Struct.new(:event, :outcome_counts, :transferred_out_counts, :transferred_in_counts, :to_fix_counts, keyword_init: true) do
     def year
       event.start_date&.year
     end
@@ -44,8 +44,8 @@ class EventParticipationReport
       transferred_out_counts.fetch(outcome, 0)
     end
 
-    def unreconciled_count_for(outcome)
-      unreconciled_counts.fetch(outcome, 0)
+    def to_fix_count_for(outcome)
+      to_fix_counts.fetch(outcome, 0)
     end
 
     def transferred_in_count_for(outcome)
@@ -74,8 +74,8 @@ class EventParticipationReport
       rows.sum { |row| row.count_for(status) }
     end
 
-    def unreconciled_count_for(outcome)
-      rows.sum { |row| row.unreconciled_count_for(outcome) }
+    def to_fix_count_for(outcome)
+      rows.sum { |row| row.to_fix_count_for(outcome) }
     end
 
     def transferred_out_count_for(outcome)
@@ -118,7 +118,7 @@ class EventParticipationReport
       Row.new(event: event, outcome_counts: outcome_counts_by_event.fetch(event.id, {}),
               transferred_out_counts: transferred_out_counts_by_event.fetch(event.id, {}),
               transferred_in_counts: transferred_in_counts_by_event.fetch(event.id, {}),
-              unreconciled_counts: unreconciled_counts_by_event.fetch(event.id, {}))
+              to_fix_counts: to_fix_counts_by_event.fetch(event.id, {}))
     end
   end
 
@@ -272,9 +272,9 @@ class EventParticipationReport
     @transferred_out_counts_by_event ||= EventRegistration.where(status: "transferred_out").outcome_counts_by_event(event_ids)
   end
 
-  # { event_id => { outcome => count } } of .unreconciled registrations.
-  def unreconciled_counts_by_event
-    @unreconciled_counts_by_event ||= EventRegistration.where(event_id: event_ids).unreconciled
+  # { event_id => { outcome => count } } of .to_fix registrations.
+  def to_fix_counts_by_event
+    @to_fix_counts_by_event ||= EventRegistration.where(event_id: event_ids).to_fix
       .group(:event_id, :status)
       .count
       .each_with_object({}) { |((event_id, status), count), map| (map[event_id] ||= {})[status] = count }

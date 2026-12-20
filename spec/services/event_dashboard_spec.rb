@@ -1298,7 +1298,7 @@ RSpec.describe EventDashboard do
     end
   end
 
-  describe "#unreconciled_registration_count" do
+  describe "#to_fix_count" do
     def with_registrations(event)
       create(:event_registration, event: event, status: "registered")
       create(:event_registration, event: event, status: "attended")
@@ -1310,23 +1310,23 @@ RSpec.describe EventDashboard do
       [ true, false ].each do |training|
         event = with_registrations(create(:event, :ended, facilitator_training: training))
 
-        expect(described_class.new(event).unreconciled_registration_count).to eq(1)
+        expect(described_class.new(event).to_fix_count).to eq(1)
       end
     end
 
-    it "counts partial attendances that didn't transfer in or out" do
+    it "counts partial attendances, including transfers in, but not transfers out" do
       event = with_registrations(create(:event, :ended))
       create(:event_registration, event: event, status: "incomplete_attendance")
       create(:event_registration, event: event, status: "incomplete_attendance", transferred_from_registration: create(:event_registration))
       create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
 
-      expect(described_class.new(event).unreconciled_registration_count).to eq(2)
+      expect(described_class.new(event).to_fix_count).to eq(3)
     end
 
     it "is zero before the event ends" do
       event = with_registrations(create(:event, start_date: 3.days.from_now, end_date: 5.days.from_now))
 
-      expect(described_class.new(event).unreconciled_registration_count).to eq(0)
+      expect(described_class.new(event).to_fix_count).to eq(0)
     end
   end
 
@@ -1407,7 +1407,7 @@ RSpec.describe EventDashboard do
 
       it "lists them as registered and under transfers out, with no attendance left to record" do
         event.update!(start_date: 3.days.ago, end_date: 2.days.ago)
-        expect(dashboard.unreconciled_registration_count).to eq(0)
+        expect(dashboard.to_fix_count).to eq(0)
         expect(dashboard.attendance_registrants("registered").map(&:first_name)).to eq(%w[ Ja ])
         expect(dashboard.transferred_out_registrants.map(&:first_name)).to eq(%w[ Ja ])
       end

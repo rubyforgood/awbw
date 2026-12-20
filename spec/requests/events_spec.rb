@@ -112,12 +112,12 @@ RSpec.describe "Events", type: :request do
 
       it "flags them on ended event cards and past-event rows, linked to the Registered filter" do
         page = Capybara.string(response.body)
-        expect(page).to have_link("3 unreconciled", href: registrants_event_path(recent_event, attendance_status: "unreconciled"))
-        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "unreconciled"))
+        expect(page).to have_link("3 to fix", href: registrants_event_path(recent_event, attendance_status: "to_fix"))
+        expect(page).to have_link("1 to fix", href: registrants_event_path(old_event, attendance_status: "to_fix"))
       end
 
       it "doesn't flag an upcoming event" do
-        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "unreconciled"))
+        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "to_fix"))
       end
     end
 
@@ -133,14 +133,14 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include("Drafts and events over 12 months old")
       end
 
-      it "never shows the unreconciled chip" do
+      it "never shows the to-fix chip" do
         ended = create(:event, :published, :publicly_visible, start_date: 5.days.ago, end_date: 4.days.ago)
         create(:event_registration, event: ended, status: "registered")
 
         sign_in user
         get events_path
 
-        expect(response.body).not_to include("unreconciled")
+        expect(response.body).not_to include("to fix")
       end
 
       it "shows signed-in users recently ended events they didn't register for" do
@@ -673,7 +673,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
       end
 
-      it "flags unreconciled registered and partial people on each event, year and all-years row" do
+      it "flags registered and partial people to fix on each event, year and all-years row" do
         sign_in admin
         training_2026.update!(end_date: Date.new(2026, 5, 2))
         create(:event_registration, event: training_2026, status: "registered")
@@ -682,9 +682,9 @@ RSpec.describe "Events", type: :request do
         get participation_events_path(event_id: training_2026.id)
 
         page = Capybara.string(response.body)
-        expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "(1 unreconciled) 1" ] * 3)
-        expect(page.all("[data-partial-cell]").map { |cell| cell.text.squish }).to eq([ "(1 unreconciled) 1" ] * 3)
-        expect(page.find("[data-kpi='Partial']").text.squish).to include("1 (1 unreconciled)")
+        expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "(1 to fix) 1" ] * 3)
+        expect(page.all("[data-partial-cell]").map { |cell| cell.text.squish }).to eq([ "(1 to fix) 1" ] * 3)
+        expect(page.find("[data-kpi='Partial']").text.squish).to include("1 (1 to fix)")
         expect(response.body).not_to include("data--cell")
       end
 
@@ -709,7 +709,7 @@ RSpec.describe "Events", type: :request do
         expect(page.find("[data-chart-key]")).to have_text("Every outcome can include people who transferred out or in")
         expect(page).to have_no_text("People attended", exact: true)
         registered = page.find("[data-kpi='Registered']")
-        expect(registered).to have_link(text: /Registered\s*3\s*\(2 unreconciled\)/, href: /attendance_status=registered&/)
+        expect(registered).to have_link(text: /Registered\s*3\s*\(2 to fix\)/, href: /attendance_status=registered&/)
         expect(registered.text.squish).to include("1 out · 2 in")
         expect(registered).to have_no_link("1 out")
         expect(page).to have_no_text("Other", exact: true)
@@ -3816,7 +3816,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include("unlinked")
       end
 
-      it "flags an ended event's still-registered registrants via an unreconciled badge" do
+      it "flags an ended event's still-registered registrants via a to-fix badge" do
         training = create(:event, :ended)
         create(:event_registration, event: training, status: "registered")
         create(:event_registration, event: training, status: "no_show")
@@ -3825,15 +3825,15 @@ RSpec.describe "Events", type: :request do
         get dashboard_event_path(training)
 
         page = Capybara.string(response.body)
-        expect(page).to have_link("2 unreconciled",
-                                  href: registrants_event_path(training, attendance_status: "unreconciled"),
+        expect(page).to have_link("2 to fix",
+                                  href: registrants_event_path(training, attendance_status: "to_fix"),
                                   visible: :all)
       end
 
-      it "omits the unreconciled badge before the event ends" do
+      it "omits the to-fix badge before the event ends" do
         get dashboard_event_path(event)
 
-        expect(response.body).not_to include("unreconciled")
+        expect(response.body).not_to include("to fix")
       end
 
       it "drills the CE card into the registrants filtered to continuing education" do

@@ -15,8 +15,8 @@
 <% [ [ "incomplete_attendance", "text-amber-700", "partial" ], [ "no_show", "text-red-600" ], [ "cancelled", "text-gray-500" ],
      [ "registered", "text-blue-700", "registered" ] ].each do |outcome, color_class, cell| %>
   <div class="text-right tabular-nums whitespace-nowrap <%= color_class %>" <%= tag.attributes("data-#{cell}-cell": cell && "") %>>
-    <% if (unreconciled = source.unreconciled_count_for(outcome)).positive? %>
-      <span class="text-xs font-normal text-red-600" title="Their event has ended — record their attendance or transfer them">(<%= number_with_delimiter(unreconciled) %> unreconciled)</span>
+    <% if (to_fix = source.to_fix_count_for(outcome)).positive? %>
+      <span class="text-xs font-normal text-red-600" title="Their event has ended — record their attendance or transfer them">(<%= number_with_delimiter(to_fix) %> to fix)</span>
     <% end %>
     <%= count.call(source.count_for(outcome), outcome) %>
   </div>

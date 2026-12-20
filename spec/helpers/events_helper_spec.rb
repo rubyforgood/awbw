@@ -4,7 +4,7 @@ RSpec.describe EventsHelper, type: :helper do
   describe "#attendance_outcome_label" do
     it "words the Attendance filter's choice for beside a count" do
       expect(helper.attendance_outcome_label("attended")).to eq("attended")
-      expect(helper.attendance_outcome_label("unreconciled")).to eq("unreconciled")
+      expect(helper.attendance_outcome_label("to_fix")).to eq("to fix")
       expect(helper.attendance_outcome_label(EventRegistration::FILTER_ALL)).to eq("all outcomes")
     end
   end

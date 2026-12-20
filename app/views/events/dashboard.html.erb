@@ -299,8 +299,8 @@
           <i class="fa-solid fa-chevron-down text-gray-400 transition-transform group-open/card:rotate-180"></i>
         </div>
         <p class="text-xs text-gray-500 mt-1"><%= render "stat_link", label: "#{@dashboard.registrant_count} active", path: registrants_event_path(@event, status_filter: "active") %><% if @dashboard.inactive_registration_count.positive? %> · <%= render "stat_link", label: "#{@dashboard.inactive_registration_count} inactive", path: registrants_event_path(@event, status_filter: "inactive") %><% end %><% if @event_staffs.any? %> · <%= render "stat_link", label: "#{@event_staffs.size} event staff", path: registrants_event_path(@event, anchor: "event-staff") %><% end %></p>
-        <% unreconciled_count = @dashboard.unreconciled_registration_count %>
-        <% if @dashboard.unlinked_registration_count.positive? || unreconciled_count.positive? %>
+        <% to_fix_count = @dashboard.to_fix_count %>
+        <% if @dashboard.unlinked_registration_count.positive? || to_fix_count.positive? %>
           <%# Rectangular amber callouts matching the "Unallocated bulk payments"
               card in the grand-total equation: same rounded-lg border, amber-50
               fill, and darker amber-700 circle-exclamation. %>
@@ -313,8 +313,8 @@
                 <%= @dashboard.unlinked_registration_count %> unlinked
               <% end %>
             <% end %>
-            <% if unreconciled_count.positive? %>
-              <%= render "unreconciled_chip", event: @event, count: unreconciled_count %>
+            <% if to_fix_count.positive? %>
+              <%= render "to_fix_chip", event: @event, count: to_fix_count %>
             <% end %>
           </div>
         <% end %>

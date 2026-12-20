@@ -93,13 +93,13 @@ class EventRegistration < ApplicationRecord
   # incoming reg keeps its own real status, so "transferred in" is a filter (routed
   # through the attendance_status scope to the transfer FK), not a status. (#1944)
   TRANSFERRED_IN_FILTER = "transferred_in".freeze
-  # Sentinel filter value for .unreconciled: people at an ended event whose attendance still needs recording.
-  UNRECONCILED_FILTER = "unreconciled".freeze
+  # Sentinel filter value for .to_fix: people at an ended event whose attendance still needs recording.
+  TO_FIX_FILTER = "to_fix".freeze
   # Attendance-outcome filter options, shared by the registrations index, the
   # attendees index, and the registrant roster so the vocabulary can't drift.
   ATTENDANCE_FILTER_OPTIONS = (
     OUTCOME_LABELS.invert.to_a + [
-      [ "Unreconciled", UNRECONCILED_FILTER ],
+      [ "To fix", TO_FIX_FILTER ],
       [ "Transferred out", "transferred_out" ],
       [ "Transferred in", TRANSFERRED_IN_FILTER ]
     ]
@@ -228,11 +228,8 @@ class EventRegistration < ApplicationRecord
   scope :transferred_in, -> { where.not(transferred_from_registration_id: nil) }
   # Registrations that didn't arrive by transfer. (#1944)
   scope :not_transferred_in, -> { where(transferred_from_registration_id: nil) }
-  # At an ended event, still registered, or partial without a transfer in or out.
-  scope :unreconciled, -> {
-    where(event_id: Event.where(end_date: ...Time.current).select(:id))
-      .and(where(status: "registered").or(where(status: "incomplete_attendance").not_transferred_in))
-  }
+  # At an ended event and still registered or partial: a partial who transferred in should have ended up attended.
+  scope :to_fix, -> { where(event_id: Event.where(end_date: ...Time.current).select(:id), status: %w[ registered incomplete_attendance ]) }
   # Transferred out of this event after the given outcome(s) at it.
   scope :transferred_out_after, ->(outcomes) { where(status: "transferred_out", status_before_transfer: outcomes) }
   # An outcome (OUTCOME_LABELS) or a transfer direction. Outcomes match .outcome_for, so a
@@ -243,7 +240,7 @@ class EventRegistration < ApplicationRecord
     when "registered"
       where(status: "registered").or(transferred_out_after(nil)).or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES))
     when *PRE_TRANSFER_OUTCOMES then where(status: status).or(transferred_out_after(status))
-    when UNRECONCILED_FILTER then unreconciled
+    when TO_FIX_FILTER then to_fix
     when TRANSFERRED_IN_FILTER then transferred_in
     else where(status: status)
     end
@@ -628,12 +625,12 @@ class EventRegistration < ApplicationRecord
       end
   end
 
-  # .unreconciled registrations counted per event in one query.
-  def self.unreconciled_counts_by_event(events)
+  # .to_fix registrations counted per event in one query.
+  def self.to_fix_counts_by_event(events)
     ended_ids = events.select(&:ended?).map(&:id)
     return {} if ended_ids.empty?
 
-    where(event_id: ended_ids).unreconciled.group(:event_id).count
+    where(event_id: ended_ids).to_fix.group(:event_id).count
   end
 
   def self.search_by_params(params)
