@@ -45,22 +45,22 @@
             <span class="text-xs font-medium text-amber-700 bg-amber-100 rounded px-1.5 py-0.5">In progress</span>
           <% end %>
         </div>
-        <%# The six outcomes add up to total registrations; transfers overlap them, so they sit apart at the end. %>
+        <%# The five outcomes add up to total registrations; transfers overlap them, so they sit apart at the end. %>
         <% kpi_link = ->(status) { attendees_events_path(attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: featured.year, event_id: params[:event_id].presence, return_to: "participation") } %>
         <% kpi_styles = {
              "attended" => [ "text-green-700", "border-green-300 bg-green-50", featured.attended_seats == featured.unique_people ? "fully attended" : "#{number_with_delimiter(featured.attended_seats)} seats" ],
              "incomplete_attendance" => [ "text-amber-700", "border-amber-300 bg-amber-50", "some days only" ],
              "no_show" => [ "text-red-600", "border-red-300 bg-red-50", "absent" ],
              "cancelled" => [ "text-gray-600", "border-gray-300 bg-gray-50", "withdrew" ],
-             "registered" => [ "text-blue-700", "border-blue-300 bg-blue-50", "not marked yet" ],
-             EventRegistration::REGISTERED_TRANSFERRED => [ "text-purple-700", "border-purple-300 bg-purple-50", "moved events" ]
+             "registered" => [ "text-blue-700", "border-blue-300 bg-blue-50", "no outcome yet" ]
            } %>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           <% EventParticipationReport::OUTCOME_LABELS.each do |outcome, label| %>
             <% value_class, card_class, note = kpi_styles.fetch(outcome) %>
             <% value_of = ->(group) { outcome == "attended" ? group&.unique_people : group&.count_for(outcome) } %>
             <%= render "participation_kpi", label: label, value: value_of.call(featured), value_class: value_class,
-                  card_class: card_class, note: note, prior: value_of.call(prior), prior_year: prior&.year, href: kpi_link.call(outcome) %>
+                  card_class: card_class, note: note, prior: value_of.call(prior), prior_year: prior&.year, href: kpi_link.call(outcome),
+                  transferred_out: featured.transferred_out_count_for(outcome), transferred_in: featured.transferred_in_count_for(outcome) %>
           <% end %>
           <%= render "participation_kpi", label: "Total registrations", value: featured.total_registrations,
                 value_class: "text-gray-900", card_class: "border-gray-400 bg-white", note: "all outcomes",
@@ -82,7 +82,7 @@
       <%# Per-event detail, grouped by year. Each year leads with its subtotal;
           each event expands to the full status breakdown. Shared column template
           (--part-cols) keeps every row aligned. %>
-      <section data-controller="toggle-details" style="--part-cols: minmax(11rem, 1.8fr) repeat(9, minmax(4.5rem, 1fr))">
+      <section data-controller="toggle-details" style="--part-cols: minmax(11rem, 1.8fr) repeat(8, minmax(4.5rem, 1fr))">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">By event</h2>
           <button type="button" data-toggle-details-target="toggleBtn" data-action="toggle-details#toggleAll"
@@ -100,8 +100,8 @@
                 <div class="text-right"><%= label %></div>
               <% end %>
               <div class="text-right">Total registrations</div>
-              <div class="text-right">Transfers in</div>
               <div class="text-right">Transfers out</div>
+              <div class="text-right">Transfers in</div>
             </div>
 
             <% @report.years.each do |group| %>
@@ -135,7 +135,7 @@
                       <div class="px-3 pb-3 pl-8 bg-gray-50">
                         <%# Links to this event's attendees by outcome, then by transfer direction. %>
                         <div class="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs">
-                          <% EventParticipationReport::OUTCOME_LABELS.merge("transferred_in" => "Transferred in", "transferred_out" => "Transferred out").each do |status, label| %>
+                          <% EventParticipationReport::OUTCOME_LABELS.merge("transferred_out" => "Transferred out", "transferred_in" => "Transferred in").each do |status, label| %>
                             <% next if row.count_for(status).zero? %>
                             <%= link_to "#{number_with_delimiter(row.count_for(status))} #{label.downcase}",
                                   attendees_events_path(event_id: row.event.id, attendance_status: status, event_type: EventRegistration::FILTER_ALL, return_to: "participation"),
@@ -174,9 +174,9 @@
           so they differ when someone completes more than one training in the period.
           <span class="font-medium">Partial</span> = attended some but not all days.
           Every registration has one outcome, so the outcomes add up to <span class="font-medium">total registrations</span>.
-          Someone who was <span class="font-medium">partial</span>, a <span class="font-medium">no show</span> or
-          <span class="font-medium">cancelled</span> and then transferred out keeps that outcome.
-          <span class="font-medium">Transfers</span> in and out are already in the total, so don't add them on top.
+          Someone who transferred out keeps the outcome they had here, or counts as
+          <span class="font-medium">registered</span> if none was recorded.
+          <span class="font-medium">Transfers</span> out and in are already in the total, so don't add them on top.
         </p>
       </section>
     <% else %>

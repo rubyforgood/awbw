@@ -12,6 +12,14 @@
   <% if note %>
     <div class="text-xs text-gray-400 italic">(<%= note %>)</div>
   <% end %>
+  <% transfers = [ [ local_assigns[:transferred_out], "out" ], [ local_assigns[:transferred_in], "in" ] ].select { |count, _| count.to_i.positive? } %>
+  <% if transfers.any? %>
+    <div class="mt-1 text-xs whitespace-nowrap text-gray-600 tabular-nums"
+         title="Of these, <%= transfers.map { |count, direction| "#{number_with_delimiter(count)} transferred #{direction}" }.to_sentence %>">
+      <i class="fa-solid fa-right-left text-2xs text-gray-400"></i>
+      <%= transfers.map { |count, direction| "#{number_with_delimiter(count)} #{direction}" }.join(" · ") %>
+    </div>
+  <% end %>
   <% delta = participation_delta(value, local_assigns[:prior]) %>
   <% if delta %>
     <div class="mt-1 flex items-center gap-1.5"><%= delta %><span class="text-xs text-gray-400">vs <%= local_assigns[:prior_year] %></span></div>

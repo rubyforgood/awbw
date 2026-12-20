@@ -372,22 +372,19 @@
       </summary>
 
       <div class="mt-3 pt-3 border-t border-gray-100 space-y-1">
-        <%# One row per outcome, adding up to every registration, then the transfers that overlap them.
-            "Unresolved" only makes sense once the event is over. %>
+        <%# One row per outcome, adding up to every registration, then the transfers that overlap them. %>
         <% outcome_rows = [
              [ "attended", "fa-circle-check", "text-green-600" ],
              [ "incomplete_attendance", "fa-circle-half-stroke", "text-amber-500" ],
              [ "no_show", "fa-circle-xmark", "text-red-500" ],
              [ "cancelled", "fa-ban", nil ],
-             [ "registered", "fa-hourglass-half", nil ],
-             [ EventRegistration::REGISTERED_TRANSFERRED, "fa-right-left", nil ]
+             [ "registered", "fa-hourglass-half", nil ]
            ].map do |outcome, icon, active_color|
-             label = outcome == "registered" && !@event.ended? ? "Registered" : EventRegistration::OUTCOME_LABELS.fetch(outcome)
-             [ label, outcome, icon, active_color, @dashboard.attendance_count_for(outcome), @dashboard.attendance_registrants(outcome) ]
+             [ EventRegistration::OUTCOME_LABELS.fetch(outcome), outcome, icon, active_color, @dashboard.attendance_count_for(outcome), @dashboard.attendance_registrants(outcome) ]
            end %>
         <% transfer_rows = [
-             [ "Transferred in", EventRegistration::TRANSFERRED_IN_FILTER, "fa-arrow-right-to-bracket", "text-teal-600", @dashboard.transferred_in_count, @dashboard.transferred_in_registrants ],
-             [ "Transferred out", "transferred_out", "fa-arrow-right-from-bracket", "text-purple-600", @dashboard.transferred_out_count, @dashboard.transferred_out_registrants ]
+             [ "Transferred out", "transferred_out", "fa-arrow-right-from-bracket", "text-purple-600", @dashboard.transferred_out_count, @dashboard.transferred_out_registrants ],
+             [ "Transferred in", EventRegistration::TRANSFERRED_IN_FILTER, "fa-arrow-right-to-bracket", "text-teal-600", @dashboard.transferred_in_count, @dashboard.transferred_in_registrants ]
            ] %>
         <% [ [ nil, outcome_rows ], [ "Transfers (already counted above)", transfer_rows ] ].each do |heading, rows| %>
           <% if heading %>

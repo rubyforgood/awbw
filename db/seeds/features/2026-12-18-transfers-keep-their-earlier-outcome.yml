@@ -11,6 +11,8 @@ pro_tips:
   - The event dashboard, participation report and organization pages count them
     the same way, and the scholarship report includes the partial ones.
   - They still appear under "Transferred out" too.
+  - Someone who transferred out with none of those recorded counts as registered.
+  - Choose "Still registered" in the attendance filter to leave out people who transferred out.
   - Totals on the participation report count each registration once.
   - Bulk emails to no-shows or cancellations leave out anyone who transferred, unless you include
     inactive registrants.

@@ -163,15 +163,15 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(response.body).not_to include(existing_registration.registrant.name)
       end
 
-      it "filters registrations to people who transferred out while still registered" do
+      it "filters registered to include people who transferred out while still registered" do
         moved = create(:event_registration).tap { |reg| reg.update!(status: "transferred_out") }
         moved_no_show = create(:event_registration, status: "no_show").tap { |reg| reg.update!(status: "transferred_out") }
 
-        get event_registrations_path(attendance_status: "registered_transferred")
+        get event_registrations_path(attendance_status: "registered")
         expect(response).to have_http_status(:success)
         expect(response.body).to include(moved.registrant.name)
+        expect(response.body).to include(existing_registration.registrant.name)
         expect(response.body).not_to include(moved_no_show.registrant.name)
-        expect(response.body).not_to include(existing_registration.registrant.name)
       end
 
       it "filters registrations by event year" do

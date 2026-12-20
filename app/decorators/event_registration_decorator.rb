@@ -194,8 +194,7 @@ class EventRegistrationDecorator < ApplicationDecorator
     "cancelled" => "bg-gray-50 text-gray-500 border-gray-200",
     "no_show" => "bg-red-50 text-red-700 border-red-200",
     "transferred_in" => "bg-teal-50 text-teal-700 border-teal-200",
-    "transferred_out" => "bg-purple-50 text-purple-700 border-purple-200",
-    EventRegistration::REGISTERED_TRANSFERRED => "bg-purple-50 text-purple-700 border-purple-200"
+    "transferred_out" => "bg-purple-50 text-purple-700 border-purple-200"
   }.freeze
 
   ATTENDANCE_STATUS_ICONS = {
@@ -205,8 +204,7 @@ class EventRegistrationDecorator < ApplicationDecorator
     "cancelled" => "fa-ban",
     "no_show" => "fa-circle-xmark",
     "transferred_in" => "fa-right-to-bracket",
-    "transferred_out" => "fa-right-from-bracket",
-    EventRegistration::REGISTERED_TRANSFERRED => "fa-right-from-bracket"
+    "transferred_out" => "fa-right-from-bracket"
   }.freeze
 
   def attendance_status_classes

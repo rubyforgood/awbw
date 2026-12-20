@@ -111,12 +111,12 @@ RSpec.describe "Events", type: :request do
 
       it "flags them on ended event cards and past-event rows, linked to the Registered filter" do
         page = Capybara.string(response.body)
-        expect(page).to have_link("2 unreconciled", href: registrants_event_path(recent_event, attendance_status: "registered"))
-        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "registered"))
+        expect(page).to have_link("2 unreconciled", href: registrants_event_path(recent_event, attendance_status: "still_registered"))
+        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "still_registered"))
       end
 
       it "doesn't flag an upcoming event" do
-        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "registered"))
+        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "still_registered"))
       end
     end
 
@@ -687,7 +687,8 @@ RSpec.describe "Events", type: :request do
         expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
         expect(page.find("[data-chart-key]")).to have_text("* Includes people who then transferred out")
         expect(page).to have_no_text("People attended", exact: true)
-        expect(page).to have_link(text: /Registered \(transferred\)\s*1/, href: /attendance_status=registered_transferred/)
+        expect(page).to have_link(text: /Registered\s*3.*1 out · 2 in/m, href: /attendance_status=registered&/)
+        expect(box.text.squish).to match(/1 out 2 in/)
         expect(page).to have_no_text("Other", exact: true)
       end
 
@@ -3783,7 +3784,7 @@ RSpec.describe "Events", type: :request do
 
         page = Capybara.string(response.body)
         expect(page).to have_link("1 unreconciled",
-                                  href: registrants_event_path(training, attendance_status: "registered"),
+                                  href: registrants_event_path(training, attendance_status: "still_registered"),
                                   visible: :all)
       end
 

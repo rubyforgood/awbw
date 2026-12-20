@@ -1,12 +1,13 @@
-name: "See transfers in and out on the participation report"
+name: "See transfers out and in on the participation report"
 area: reporting
 display_status: admin_facing
 released_on: 2026-12-19
 action_path: /events/participation
 summary: >-
   The participation report now has a Transfers box showing how many people moved
-  into and out of your events. Click either number to see who they are.
+  out of and into your events. Click either number to see who they are.
 pro_tips:
   - Cancelled and registered now have their own boxes and columns, so every outcome adds up to Total registrations.
   - Transfers are already part of Total registrations, so don't add them on top.
-  - The By event table shows each event's own transfers in and out.
+  - Each outcome's box also shows how many of its people transferred out or in.
+  - The By event table shows each event's own transfers out and in.

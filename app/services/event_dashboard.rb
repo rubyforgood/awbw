@@ -31,7 +31,7 @@ class EventDashboard
   def unreconciled_registration_count
     return 0 unless event.ended?
 
-    attendance_count_for("registered")
+    registration_status_counts.fetch("registered", 0)
   end
 
   # Registrant (Person) ids behind the inactive (cancelled / no-show)

@@ -10,8 +10,8 @@
 # is exactly where repeat attendees show up.
 #
 # Every registration has one outcome (attended, partial/1-day, no-show, etc.), so the
-# outcomes add up to total registrations. Transfers in and out are counted apart:
-# someone who transferred out keeps the outcome they had here.
+# outcomes add up to total registrations. Transfers out and in are counted apart, in
+# total and within each outcome: someone who transferred out keeps the outcome they had here.
 class EventParticipationReport
   OUTCOME_LABELS = EventRegistration::OUTCOME_LABELS.merge("incomplete_attendance" => "Partial (1-day)").freeze
   # The attendance badges' hues (EventRegistrationDecorator::ATTENDANCE_STATUS_CLASSES).
@@ -20,15 +20,16 @@ class EventParticipationReport
     "incomplete_attendance" => "#d97706",
     "no_show" => "#dc2626",
     "cancelled" => "#d1d5db",
-    "registered" => "#93c5fd",
-    EventRegistration::REGISTERED_TRANSFERRED => "#d8b4fe"
+    "registered" => "#93c5fd"
   }.freeze
+  # Nobody who transferred out counts as attended.
+  OUTCOMES_WITH_TRANSFERS_OUT = (OUTCOME_LABELS.keys - %w[ attended ]).freeze
 
   # Per-event outcome counts. Unique people equals attended seats here: the
   # [registrant_id, event_id] uniqueness index means a person holds one
   # registration per event, so people and seats only diverge once aggregated
   # across events (a year subtotal or the grand total).
-  Row = Struct.new(:event, :outcome_counts, :transferred_in_count, :transferred_out_count, keyword_init: true) do
+  Row = Struct.new(:event, :outcome_counts, :transferred_out_counts, :transferred_in_counts, keyword_init: true) do
     def year
       event.start_date&.year
     end
@@ -36,10 +37,18 @@ class EventParticipationReport
     # An outcome or a transfer direction, matching the .attendance_status filter.
     def count_for(filter)
       case filter
-      when EventRegistration::TRANSFERRED_IN_FILTER then transferred_in_count
-      when "transferred_out" then transferred_out_count
+      when "transferred_out" then transferred_out_counts.values.sum
+      when EventRegistration::TRANSFERRED_IN_FILTER then transferred_in_counts.values.sum
       else outcome_counts.fetch(filter, 0)
       end
+    end
+
+    def transferred_out_count_for(outcome)
+      transferred_out_counts.fetch(outcome, 0)
+    end
+
+    def transferred_in_count_for(outcome)
+      transferred_in_counts.fetch(outcome, 0)
     end
 
     def attended_seats
@@ -64,6 +73,14 @@ class EventParticipationReport
       rows.sum { |row| row.count_for(status) }
     end
 
+    def transferred_out_count_for(outcome)
+      rows.sum { |row| row.transferred_out_count_for(outcome) }
+    end
+
+    def transferred_in_count_for(outcome)
+      rows.sum { |row| row.transferred_in_count_for(outcome) }
+    end
+
     def total_registrations
       rows.sum(&:total_registrations)
     end
@@ -81,7 +98,7 @@ class EventParticipationReport
   # [ [ label, color ], … ] for the chart's key. A starred outcome includes people who then transferred out.
   def self.chart_key
     OUTCOME_LABELS.map do |outcome, label|
-      [ outcome.in?(EventRegistration::PRE_TRANSFER_OUTCOMES) ? "#{label}*" : label, OUTCOME_COLORS.fetch(outcome) ]
+      [ outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}*" : label, OUTCOME_COLORS.fetch(outcome) ]
     end
   end
 
@@ -96,8 +113,8 @@ class EventParticipationReport
   def rows
     @rows ||= @events.map do |event|
       Row.new(event: event, outcome_counts: outcome_counts_by_event.fetch(event.id, {}),
-              transferred_in_count: transferred_in_counts_by_event.fetch(event.id, 0),
-              transferred_out_count: transferred_out_counts_by_event.fetch(event.id, 0))
+              transferred_out_counts: transferred_out_counts_by_event.fetch(event.id, {}),
+              transferred_in_counts: transferred_in_counts_by_event.fetch(event.id, {}))
     end
   end
 
@@ -196,7 +213,7 @@ class EventParticipationReport
   def chart_series
     ascending = years.reject { |group| group.year.nil? }.reverse
     OUTCOME_LABELS.map do |outcome, label|
-      name = outcome.in?(EventRegistration::PRE_TRANSFER_OUTCOMES) ? "#{label}, incl. transfers" : label
+      name = outcome.in?(OUTCOMES_WITH_TRANSFERS_OUT) ? "#{label}, incl. transfers" : label
       { name: name, data: ascending.map { |group| [ group.year.to_s, group.count_for(outcome) ] } }
     end
   end
@@ -248,12 +265,12 @@ class EventParticipationReport
     @outcome_counts_by_event ||= EventRegistration.outcome_counts_by_event(event_ids)
   end
 
-  def transferred_in_counts_by_event
-    @transferred_in_counts_by_event ||= EventRegistration.transferred_in.where(event_id: event_ids).group(:event_id).count
+  def transferred_out_counts_by_event
+    @transferred_out_counts_by_event ||= EventRegistration.where(status: "transferred_out").outcome_counts_by_event(event_ids)
   end
 
-  def transferred_out_counts_by_event
-    @transferred_out_counts_by_event ||= EventRegistration.where(event_id: event_ids, status: "transferred_out").group(:event_id).count
+  def transferred_in_counts_by_event
+    @transferred_in_counts_by_event ||= EventRegistration.transferred_in.outcome_counts_by_event(event_ids)
   end
 
   # { year => distinct attended people } in one grouped distinct query. A nil
