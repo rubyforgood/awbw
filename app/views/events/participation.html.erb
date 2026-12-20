@@ -72,7 +72,7 @@
 
       <%# Every registration's outcome by year, one stacked column per year. %>
       <section class="mb-8">
-        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Attendance by year</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500 mb-3">Attendance status by year</h2>
         <div class="rounded-2xl border border-primary/10 bg-white p-4">
           <%= render "participation_chart_key" %>
           <%= column_chart @report.chart_series, stacked: true, thousands: ",",

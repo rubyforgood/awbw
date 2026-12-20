@@ -646,7 +646,7 @@ RSpec.describe "Events", type: :request do
         get participation_events_path
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Event participation")
-        expect(response.body).to include("Attendance by year")
+        expect(response.body).to include("Attendance status by year")
         expect(response.body).to include("TAC 261")
         expect(response.body).to include("Open webinar")
         expect(response.body).to include("2026", "2025")
