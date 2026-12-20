@@ -15,7 +15,7 @@ RSpec.describe "Changing your own name", type: :request do
     }.to change(ProfileChangeRequest, :count).by(1)
 
     expect(person.profile_change_requests.sole).to have_attributes(
-      field: "other", status: "resolved", resolution_method: "approved", requested_by: owner_user, reviewed_by: nil,
+      field: "name", status: "resolved", resolution_method: "approved", requested_by: owner_user, reviewed_by: nil,
       reviewed_at: be_present,
       details: "First name: Jane → Janet\nMiddle name: Ann → (blank)\nLast name: Smith → Doe\nOther first name: (blank) → Jane"
     )

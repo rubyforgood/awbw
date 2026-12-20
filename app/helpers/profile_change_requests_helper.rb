@@ -1,7 +1,7 @@
 module ProfileChangeRequestsHelper
-  # The queue with its current person/status/submitter filters, overriding any given.
-  def change_requests_queue_path(status: @status, submitted_by: @submitted_by, person: @person, organization: @organization)
-    profile_change_requests_path(status: status, person_id: person&.id, organization_id: organization&.id, submitted_by: submitted_by)
+  # The queue with its current person/organization/status/submitter/type filters, overriding any given.
+  def change_requests_queue_path(status: @status, submitted_by: @submitted_by, type: @type, person: @person, organization: @organization)
+    profile_change_requests_path(status: status, person_id: person&.id, organization_id: organization&.id, submitted_by: submitted_by, type: type)
   end
 
   def person_change_requests_path(person)

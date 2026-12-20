@@ -5,6 +5,7 @@ class ProfileChangeRequestsController < ApplicationController
     authorize! ProfileChangeRequest
     @status = ProfileChangeRequest::STATUSES.include?(params[:status]) ? params[:status] : "pending"
     @submitted_by = params[:submitted_by].presence_in(ProfileChangeRequest::SUBMITTERS.keys)
+    @type = params[:type].presence_in(ProfileChangeRequest::TYPES.keys)
     @person = Person.find_by(id: params[:person_id]) if params[:person_id].present?
     @organization = Organization.find_by(id: params[:organization_id]) if params[:organization_id].present?
     # A link to one card (highlight + anchor) loads the queue up front so the card
@@ -96,6 +97,7 @@ class ProfileChangeRequestsController < ApplicationController
     scope = authorized_scope(ProfileChangeRequest.all).where(@person ? { person: @person } : {})
     scope = scope.about_organization(@organization) if @organization
     scope = scope.submitted_by(@submitted_by) if @submitted_by
+    scope = scope.of_type(@type) if @type
     @status_counts = scope.group(:status).count
     @requests = scope.where(status: @status)
                   .includes(:person, :requested_by, :reviewed_by)
@@ -107,7 +109,7 @@ class ProfileChangeRequestsController < ApplicationController
   end
 
   def requested_field
-    ProfileChangeRequest::FIELDS.include?(params[:field]) ? params[:field] : "affiliation"
+    ProfileChangeRequest::REQUESTABLE_FIELDS.include?(params[:field]) ? params[:field] : "affiliation"
   end
 
   def review_note

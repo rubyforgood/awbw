@@ -252,6 +252,31 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("self-sent@example.com", "staff-filed@example.com")
     end
 
+    it "filters the queue by type" do
+      affiliation = create(:affiliation, person: person, organization: create(:organization, name: "Riverside Center"))
+      create(:profile_change_request, :secondary_email, person: person, requested_by: owner_user, requested_value: "typed@example.com")
+      create(:profile_change_request, person: person, requested_by: owner_user, affiliation: affiliation, details: nil,
+                                      requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_WORK_ADDRESS,
+                                      proposed_street_address: "12 Elm St", proposed_city: "Reno", proposed_state: "NV")
+      create(:profile_change_request, person: person, requested_by: owner_user, details: nil,
+                                      affiliation: create(:affiliation, person: person, organization: create(:organization)),
+                                      requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_TITLE, proposed_title: "Lead counselor")
+      create(:profile_change_request, person: person, requested_by: owner_user, field: ProfileChangeRequest::NAME_FIELD,
+                                      requested_value: nil, details: "Last name: Smith → Doe", status: "resolved")
+      frame = { "Turbo-Frame" => "profile_change_requests_results" }
+      shown = ->(type, status = "pending") {
+        get profile_change_requests_path(status: status, type: type), headers: frame
+        [ "typed@example.com", "12 Elm St", "Lead counselor", "Smith → Doe" ].select { |text| response.body.include?(text) }
+      }
+
+      expect(shown.call("email")).to eq([ "typed@example.com" ])
+      expect(shown.call("address")).to eq([ "12 Elm St" ])
+      expect(shown.call("affiliation")).to eq([ "Lead counselor" ])
+      expect(shown.call("name", "resolved")).to eq([ "Smith → Doe" ])
+      expect(shown.call(nil)).to eq([ "typed@example.com", "12 Elm St", "Lead counselor" ])
+      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "pending", type: "name")))
+    end
+
     it "sends an admin on the options page back to the profile" do
       create(:affiliation, person: person, organization: create(:organization))
       create(:affiliation, person: person, organization: create(:organization))

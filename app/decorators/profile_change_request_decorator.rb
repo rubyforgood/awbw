@@ -224,7 +224,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     case field
     when "primary_email"
       person.user ? h.user_path(person.user) : h.edit_person_path(person)
-    when "secondary_email", ProfileChangeRequest::OTHER_FIELD
+    when "secondary_email", ProfileChangeRequest::OTHER_FIELD, ProfileChangeRequest::NAME_FIELD
       h.edit_person_path(person)
     when ProfileChangeRequest::LICENSE_FIELD
       professional_license ? h.edit_professional_license_path(professional_license, return_to: "person") : h.edit_person_path(person, anchor: "professional-licenses")

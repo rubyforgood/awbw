@@ -23,7 +23,7 @@ module ProfileChangeRequests
       return if changes.empty?
 
       @person.profile_change_requests.create!(
-        field: ProfileChangeRequest::OTHER_FIELD, details: changes.join("\n"), requested_by: @user,
+        field: ProfileChangeRequest::NAME_FIELD, details: changes.join("\n"), requested_by: @user,
         status: "resolved", resolution_method: "approved", reviewed_at: Time.current
       )
     end

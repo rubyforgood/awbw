@@ -15,15 +15,19 @@ class ProfileChangeRequest < ApplicationRecord
 
   OTHER_FIELD = "other".freeze
   LICENSE_FIELD = "professional_license".freeze
+  # A name change someone saved on their own profile, logged already resolved.
+  NAME_FIELD = "name".freeze
   EMAIL_FIELDS = %w[primary_email secondary_email].freeze
-  FIELDS = [ *EMAIL_FIELDS, "organization_name", "affiliation", LICENSE_FIELD, OTHER_FIELD ].freeze
+  REQUESTABLE_FIELDS = [ *EMAIL_FIELDS, "organization_name", "affiliation", LICENSE_FIELD, OTHER_FIELD ].freeze
+  FIELDS = [ *REQUESTABLE_FIELDS, NAME_FIELD ].freeze
   FIELD_LABELS = {
     "primary_email" => "Primary email",
     "secondary_email" => "Secondary email",
     "organization_name" => "Organization name",
     "affiliation" => "Affiliation details",
     LICENSE_FIELD => "Professional license",
-    OTHER_FIELD => "Profile data"
+    OTHER_FIELD => "Profile data",
+    NAME_FIELD => "Name"
   }.freeze
   # Fields whose new value is concrete enough for "Approve" to write directly.
   AUTO_APPLIABLE_FIELDS = [ *EMAIL_FIELDS, "organization_name" ].freeze
@@ -57,7 +61,7 @@ class ProfileChangeRequest < ApplicationRecord
   validates :field, inclusion: { in: FIELDS }
   validates :status, inclusion: { in: STATUSES }
   validates :resolution_method, inclusion: { in: RESOLUTION_METHODS }, allow_nil: true
-  validates :requested_value, presence: true, unless: -> { other? || license? }
+  validates :requested_value, presence: true, unless: -> { other? || license? || name? }
   validates :requested_value, format: { with: URI::MailTo::EMAIL_REGEXP, message: "must be a valid email address" },
                               if: -> { field.in?(EMAIL_FIELDS) && requested_value.present? }
   validates :proposed_email_type, inclusion: { in: Person::CONTACT_TYPES }, allow_blank: true
@@ -87,6 +91,19 @@ class ProfileChangeRequest < ApplicationRecord
     left_joins(:affiliation).where(organization: organization)
       .or(left_joins(:affiliation).where(affiliations: { organization_id: organization.id }))
   }
+  TYPES = { "name" => "Name", "email" => "Email", "address" => "Address", "affiliation" => "Affiliation",
+            "license" => "License", "other" => "Other" }.freeze
+  scope :of_type, ->(type) {
+    case type
+    when "name" then where(field: NAME_FIELD)
+    when "email" then where(field: EMAIL_FIELDS)
+    when "address" then where(field: "affiliation", requested_value: AFFILIATION_WORK_ADDRESS_CATEGORIES)
+    when "affiliation" then where(field: %w[organization_name affiliation]).where.not(field: "affiliation", requested_value: AFFILIATION_WORK_ADDRESS_CATEGORIES)
+    when "license" then where(field: LICENSE_FIELD)
+    when "other" then where(field: OTHER_FIELD)
+    else all
+    end
+  }
 
   def staff_filed? = requested_by.person_id != person_id
 
@@ -94,6 +111,7 @@ class ProfileChangeRequest < ApplicationRecord
   def resolved? = status == "resolved"
   def declined? = status == "declined"
   def other? = field == OTHER_FIELD
+  def name? = field == NAME_FIELD
   def license? = field == LICENSE_FIELD
   def email? = field.in?(EMAIL_FIELDS)
 
@@ -242,7 +260,7 @@ class ProfileChangeRequest < ApplicationRecord
   end
 
   def requires_details?
-    other? || license? || (closing_program? && pending?) || (field == "affiliation" && requested_value == AFFILIATION_CHANGE_OTHER)
+    other? || license? || name? || (closing_program? && pending?) || (field == "affiliation" && requested_value == AFFILIATION_CHANGE_OTHER)
   end
 
   # A category's hidden sibling inputs still post their (stale) values; drop the

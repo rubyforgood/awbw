@@ -1,0 +1,12 @@
+name: "Filter change requests by type"
+area: people
+display_status: admin_facing
+released_on: 2026-12-20
+pr_number: 3246
+action_path: "/profile_change_requests"
+summary: >-
+  The change requests queue has a Type filter (Name, Email, Address, Affiliation, License, Other),
+  so you can work through one kind of change at a time.
+pro_tips:
+  - "Name shows the name changes people made on their own profile."
+  - "Address is work address requests; Affiliation is the other job and organization changes."
