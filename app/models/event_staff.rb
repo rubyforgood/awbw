@@ -17,7 +17,7 @@ class EventStaff < ApplicationRecord
     results = all
     results = results.where(event_id: params[:event_id]) if params[:event_id].present?
     if params[:person_query].present?
-      results = results.where(person: Person.remote_search(params[:person_query]).reorder(nil))
+      results = results.where(person: Person.remote_search_or_requests(params[:person_query]).reorder(nil))
     end
     results = results.where("event_staffs.title LIKE ?", "%#{sanitize_sql_like(params[:title])}%") if params[:title].present?
     results = results.where(expected_to_attend: params[:expected_to_attend] == "yes") if params[:expected_to_attend].present?

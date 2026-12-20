@@ -27,7 +27,7 @@
 <% chips = render "events/attendees_chips" %>
 
 <% primary = capture do %>
-  <%# Person.search_name_email — the people index's own scope, borrowed whole so
+  <%# The people index's own name search, borrowed whole so
       the same words find the same people on both pages. %>
   <%= render "shared/filter_text", param: :name_email, label: "Name or email",
         field_class: field_class, submit: true, wrapper_class: "w-full md:flex-1 md:min-w-[14rem]" %>

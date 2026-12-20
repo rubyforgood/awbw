@@ -106,7 +106,10 @@ class User < ApplicationRecord
 
   def self.search_by_params(params)
     results = is_a?(ActiveRecord::Relation) ? self : all
-    results = results.search(params[:search]) if params[:search].present?
+    if params[:search].present?
+      results = results.where(id: unscoped.search(params[:search]).select(:id))
+        .or(results.where(person_id: Person.on_file_or_requested_name_email(params[:search]).select(:id)))
+    end
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
     if params[:access] == "true"
       results = results.has_access

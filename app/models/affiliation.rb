@@ -122,7 +122,7 @@ class Affiliation < ApplicationRecord
   # portal id. Person/org portal ids are left out because a person and an organization can share one.
   scope :matching_name, ->(query) {
     query = query.to_s.strip
-    matches = where(person_id: Person.search_name_email(query).select(:id))
+    matches = where(person_id: Person.search_name_email_or_requests(query).select(:id))
       .or(where(organization_id: Organization.search(query).select(:id)))
     matches = matches.or(where(id: query)) if query.match?(/\A\d+\z/)
     next matches unless FilemakerCoded.code_shaped?(query)

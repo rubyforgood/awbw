@@ -50,7 +50,7 @@ class ProfessionalLicense < ApplicationRecord
   def self.search_by_params(params)
     results = all
     if params[:person_query].present?
-      results = results.where(person: Person.remote_search(params[:person_query]).reorder(nil))
+      results = results.where(person: Person.remote_search_or_requests(params[:person_query]).reorder(nil))
     end
     results = results.of_kind(params[:kind]) if params[:kind].present?
     results = results.located_in(params[:location]) if params[:location].present?

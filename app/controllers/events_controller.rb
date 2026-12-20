@@ -945,7 +945,10 @@ class EventsController < ApplicationController
     scope = Person.where(id: attendee_registrations.select(:registrant_id))
     # Dash-joined person ids, e.g. from the reports-hub participation totals.
     scope = scope.where(id: params[:registrant_ids].to_s.split("-")) if params[:registrant_ids].present?
-    scope = scope.search_name_email(params[:name_email]) if params[:name_email].present?
+    if params[:name_email].present?
+      name_email_scope = allowed_to?(:index?, ProfileChangeRequest) ? :search_name_email_or_requests : :search_name_email
+      scope = scope.public_send(name_email_scope, params[:name_email])
+    end
     # ContactSearchable's prefixed search over the person's own live addresses and
     # phones — the people index's box generalised, not the box itself.
     scope = scope.search_location(params[:contact_info]) if params[:contact_info].present?

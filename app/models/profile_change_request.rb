@@ -105,6 +105,13 @@ class ProfileChangeRequest < ApplicationRecord
     else all
     end
   }
+  # Email requests, plus the free-text "Profile data" ones, which is where name changes arrive.
+  # Prose matches from the start of a word, so "Art" doesn't find "start".
+  scope :asking_for_name_or_email, ->(term) {
+    where(field: [ *EMAIL_FIELDS, OTHER_FIELD ])
+      .where("profile_change_requests.requested_value LIKE :like OR REGEXP_LIKE(profile_change_requests.details, :word_start, 'i')",
+             like: "%#{sanitize_sql_like(term)}%", word_start: "\\b#{Regexp.escape(term)}")
+  }
 
   def staff_filed? = requested_by.person_id != person_id
 
