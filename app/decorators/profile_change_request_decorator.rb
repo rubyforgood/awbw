@@ -223,19 +223,21 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   def manual_edit_link
     case field
     when "primary_email"
-      person.user ? [ "Edit login", h.user_path(person.user) ] : edit_person_link
+      person.user ? [ "Edit login", h.user_path(person.user, **return_params) ] : edit_person_link
     when "secondary_email", ProfileChangeRequest::OTHER_FIELD, ProfileChangeRequest::NAME_FIELD
       edit_person_link
     when ProfileChangeRequest::LICENSE_FIELD
-      professional_license ? [ "Edit license", h.edit_professional_license_path(professional_license, return_to: "person") ] : edit_person_link(anchor: "professional-licenses")
+      professional_license ? [ "Edit license", h.edit_professional_license_path(professional_license, **return_params) ] : edit_person_link(anchor: "professional-licenses")
     when "organization_name"
-      target_organization ? [ "Edit organization", h.edit_organization_path(target_organization) ] : edit_person_link(anchor: "affiliations")
+      target_organization ? [ "Edit organization", h.edit_organization_path(target_organization, **return_params) ] : edit_person_link(anchor: "affiliations")
     else
       edit_person_link(anchor: affiliation ? h.dom_id(affiliation) : "affiliations")
     end
   end
 
   def edit_person_link(anchor: nil)
-    [ "Edit person", h.edit_person_path(person, anchor: anchor) ]
+    [ "Edit person", h.edit_person_path(person, anchor: anchor, **return_params) ]
   end
+
+  def return_params = h.change_request_return_params(object)
 end

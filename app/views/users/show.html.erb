@@ -19,6 +19,11 @@
             <i class="fa-solid fa-arrow-left text-xs"></i> Users
           <% end %>
         <% end %>
+        <% if returning_to_change_request? %>
+          <%= link_to change_request_return_path, class: "mr-auto inline-flex items-center gap-1 text-sm #{eyebrow_link_class} px-2 py-1" do %>
+            <i class="fa-solid fa-arrow-left text-xs"></i> Changes requested
+          <% end %>
+        <% end %>
         <% unless @user.person %>
           <div class="admin-only bg-blue-100 p-2">
             Not associated with a person

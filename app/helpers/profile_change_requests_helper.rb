@@ -1,4 +1,29 @@
 module ProfileChangeRequestsHelper
+  CHANGE_REQUEST_RETURN_TO = "change_request".freeze
+
+  # The params an edit page opened from a request's card carries so it can send the admin back to that card.
+  def change_request_return_params(request)
+    { return_to: CHANGE_REQUEST_RETURN_TO, change_request_id: request.id }
+  end
+
+  def returning_to_change_request?
+    params[:return_to] == CHANGE_REQUEST_RETURN_TO && params[:change_request_id].present?
+  end
+
+  # Back to the request's card in the queue, highlighted, with Mark done as its main button.
+  def change_request_return_path
+    request = ProfileChangeRequest.find_by(id: params[:change_request_id])
+    return profile_change_requests_path unless request
+
+    profile_change_requests_path(status: request.status, highlight: request.id, edited: 1, anchor: dom_id(request))
+  end
+
+  def change_request_return_fields
+    return unless returning_to_change_request?
+
+    safe_join([ hidden_field_tag(:return_to, CHANGE_REQUEST_RETURN_TO), hidden_field_tag(:change_request_id, params[:change_request_id]) ])
+  end
+
   # The queue with its current person/organization/status/submitter/type filters, overriding any given.
   def change_requests_queue_path(status: @status, submitted_by: @submitted_by, type: @type, person: @person, organization: @organization)
     profile_change_requests_path(status: status, person_id: person&.id, organization_id: organization&.id, submitted_by: submitted_by, type: type)

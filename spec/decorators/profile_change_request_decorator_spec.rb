@@ -56,20 +56,20 @@ RSpec.describe ProfileChangeRequestDecorator do
       person = create(:person)
       request = build_stubbed(:profile_change_request, :primary_email, person: person).decorate
 
-      expect(request.manual_edit_link).to eq([ "Edit login", "/users/#{person.user.id}" ])
+      expect(request.manual_edit_link).to eq([ "Edit login", "/users/#{person.user.id}?change_request_id=#{request.id}&return_to=change_request" ])
     end
 
     it "sends a free-text request to the person's edit page" do
       request = build_stubbed(:profile_change_request, :other).decorate
 
-      expect(request.manual_edit_link).to eq([ "Edit person", "/people/#{request.person.to_param}/edit" ])
+      expect(request.manual_edit_link).to eq([ "Edit person", "/people/#{request.person.to_param}/edit?change_request_id=#{request.id}&return_to=change_request" ])
     end
 
     it "sends an organization name change to the organization's edit page" do
       organization = create(:affiliation).organization
       request = build_stubbed(:profile_change_request, :organization_name, person: organization.affiliations.first.person, organization: organization).decorate
 
-      expect(request.manual_edit_link).to eq([ "Edit organization", "/organizations/#{organization.to_param}/edit" ])
+      expect(request.manual_edit_link).to eq([ "Edit organization", "/organizations/#{organization.to_param}/edit?change_request_id=#{request.id}&return_to=change_request" ])
     end
   end
 

@@ -976,6 +976,8 @@ class PeopleController < ApplicationController
       dedupe_index_people_path(anchor: "dedupe-record-#{@person.id}")
     elsif params[:return_to] == CommentsHelper::FEED_RETURN_TO
       helpers.feed_return_path
+    elsif helpers.returning_to_change_request?
+      helpers.change_request_return_path
     elsif params[:return_to] == "registration_link" && params[:event_registration_id].present?
       link_organization_event_registration_path(params[:event_registration_id], return_to: params[:link_org_return_to].presence)
     else

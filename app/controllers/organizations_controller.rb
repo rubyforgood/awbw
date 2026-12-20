@@ -139,7 +139,8 @@ class OrganizationsController < ApplicationController
     @organization.assign_attributes(organization_params)
 
     if @organization.save
-      redirect_to organization_path(@organization), notice: "Organization was successfully updated.", status: :see_other
+      return_path = helpers.returning_to_change_request? ? helpers.change_request_return_path : organization_path(@organization)
+      redirect_to return_path, notice: "Organization was successfully updated.", status: :see_other
     else
       set_form_variables
       render :edit, status: :unprocessable_content
