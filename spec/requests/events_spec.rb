@@ -805,6 +805,8 @@ RSpec.describe "Events", type: :request do
         page = Capybara.string(response.body)
         expect(page).to have_link(training_2026.decorate.compact_label, href: dashboard_event_path(training_2026))
         expect(page).to have_link(webinar_2025.decorate.compact_label, href: dashboard_event_path(webinar_2025))
+        expect(page.find_link(href: dashboard_event_path(training_2026))[:class]).to include("rounded-lg", "border")
+        expect(page.find_link(href: dashboard_event_path(training_2026)).text.squish).to match(/\ATAC 261 \w{3}, \w{3} \d+, 2026/)
         expect(page).to have_no_link("Open event dashboard →")
         expect(page).to have_no_link(href: attendance_event_path(training_2026))
       end
