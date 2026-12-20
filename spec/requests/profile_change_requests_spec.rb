@@ -271,6 +271,9 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("mine@example.com")
       expect(response.body).not_to include("someone-else@example.com")
       expect(response.body).to include("person_id=#{person.id}")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("nav[aria-label='Profile']", text: person.full_name)
+      expect(page).to have_css("nav[aria-label='Profile'] a[href='#{profile_change_requests_path(status: "pending")}']", text: "All")
     end
 
     it "filters the queue to requests about one organization" do
@@ -304,7 +307,6 @@ RSpec.describe "Profile change requests", type: :request do
       get profile_change_requests_path(person_id: person.id)
 
       expect(response.body).to include(edit_person_path(person))
-      expect(response.body).to include("Show everyone")
     end
 
     it "offers no Approve for an organization that isn't in the portal yet" do

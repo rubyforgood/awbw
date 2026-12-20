@@ -11,12 +11,6 @@
   <p class="mt-1 text-gray-600">
     Requests from facilitators to update profile details they can't edit themselves.
   </p>
-  <% if @person %>
-    <p class="mt-2 text-sm text-gray-700">
-      Showing requests from <span class="font-medium"><%= @person.full_name %></span>.
-      <%= link_to "Show everyone's", change_requests_queue_path(person: nil), class: "underline hover:text-blue-800" %>
-    </p>
-  <% end %>
 
   <%# A link to one card (highlight + anchor, from a change log) arrives with the
       requests already loaded, so the card is in this response for the browser to
