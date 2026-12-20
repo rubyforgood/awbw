@@ -798,6 +798,21 @@ RSpec.describe "Events", type: :request do
         end
       end
 
+      it "links each event row's numbers to that event's attendee lists, with nothing to expand" do
+        sign_in admin
+        create(:event_registration, event: training_2026, status: "registered").update!(status: "transferred_out")
+
+        get participation_events_path(event_id: training_2026.id)
+
+        row = Capybara.string(response.body).find("[data-event-row='#{training_2026.id}']")
+        expect(row).to have_no_css("details")
+        hrefs = row.all("a").map { |link| link[:href] }
+        %w[ attended no_show registered all transferred_out ].each do |status|
+          expect(hrefs).to include(a_string_including("event_id=#{training_2026.id}", "attendance_status=#{status}", "return_to=participation"))
+        end
+        expect(hrefs).not_to include(a_string_including("attendance_status=cancelled"))
+      end
+
       it "links each event's title to its dashboard, with no separate dashboard or timesheet links" do
         sign_in admin
         get participation_events_path

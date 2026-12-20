@@ -82,15 +82,15 @@
         </div>
       </section>
 
-      <%# Per-event detail, grouped by year. Each year leads with its subtotal;
-          each event expands to the full status breakdown. Shared column template
+      <%# Per-event detail, grouped by year. Each year leads with its subtotal; each
+          event's counts link to its attendee lists. Shared column template
           (--part-cols) keeps every row aligned. %>
-      <section data-controller="toggle-details" style="--part-cols: minmax(14.5rem, 1.9fr) repeat(5, minmax(4.5rem, 1fr)) minmax(7.5rem, 1.2fr) repeat(2, minmax(4.5rem, 1fr))">
+      <section data-controller="toggle-details" style="--part-cols: minmax(13.5rem, 1.9fr) repeat(5, minmax(4.5rem, 1fr)) minmax(7.5rem, 1.2fr) repeat(2, minmax(4.5rem, 1fr))">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">By event</h2>
           <button type="button" data-toggle-details-target="toggleBtn" data-action="toggle-details#toggleAll"
                   class="text-xs font-medium <%= DomainTheme.text_class_for(:events, intensity: 700) %> hover:underline">
-            Expand all
+            Collapse all
           </button>
         </div>
 
@@ -123,31 +123,15 @@
 
                 <div class="border-x border-b border-gray-200 rounded-b-lg divide-y divide-gray-100 bg-white">
                   <% group.rows.each do |row| %>
-                    <details class="group/card">
-                      <summary class="grid items-center gap-x-3 px-3 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-gray-50"
-                               style="grid-template-columns: var(--part-cols)">
-                        <div class="flex min-w-0 items-center gap-2">
-                          <i class="fa-solid fa-chevron-down text-xs text-gray-400 transition-transform group-open/card:rotate-180"></i>
-                          <%= link_to dashboard_event_path(row.event), title: row.event.hover_title,
-                                class: "block min-w-0 flex-1 rounded-lg border #{DomainTheme.border_class_for(:events, intensity: 200)} #{DomainTheme.bg_class_for(:events)} #{DomainTheme.bg_class_for(:events, hover: true)} px-2.5 py-1.5 transition-shadow hover:shadow-md" do %>
-                            <div class="truncate font-medium <%= DomainTheme.text_class_for(:events, intensity: 900) %>"><%= row.event.compact_label %></div>
-                            <div class="text-xs whitespace-nowrap text-gray-500"><%= row.event.date_range %></div>
-                          <% end %>
-                        </div>
-                        <%= render "participation_cells", source: row %>
-                      </summary>
-                      <div class="px-3 py-2 pl-8 bg-gray-50">
-                        <%# Links to this event's attendees by outcome, then by transfer direction. %>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                          <% EventRegistration::OUTCOME_LABELS.merge("transferred_out" => "Transferred out", "transferred_in" => "Transferred in").each do |status, label| %>
-                            <% next if row.count_for(status).zero? %>
-                            <%= link_to "#{number_with_delimiter(row.count_for(status))} #{label.downcase}",
-                                  attendees_events_path(event_id: row.event.id, attendance_status: status, event_type: EventRegistration::FILTER_ALL, return_to: "participation"),
-                                  class: "text-gray-600 tabular-nums hover:underline" %>
-                          <% end %>
-                        </div>
-                      </div>
-                    </details>
+                    <div class="grid items-center gap-x-3 px-3 py-2.5" style="grid-template-columns: var(--part-cols)" data-event-row="<%= row.event.id %>">
+                      <%= link_to dashboard_event_path(row.event), title: row.event.hover_title,
+                            class: "block min-w-0 rounded-lg border #{DomainTheme.border_class_for(:events, intensity: 200)} #{DomainTheme.bg_class_for(:events)} #{DomainTheme.bg_class_for(:events, hover: true)} px-2.5 py-1.5 transition-shadow hover:shadow-md" do %>
+                        <div class="truncate font-medium <%= DomainTheme.text_class_for(:events, intensity: 900) %>"><%= row.event.compact_label %></div>
+                        <div class="text-xs whitespace-nowrap text-gray-500"><%= row.event.date_range %></div>
+                      <% end %>
+                      <%= render "participation_cells", source: row,
+                            link_for: ->(status) { attendees_events_path(event_id: row.event.id, attendance_status: status, event_type: EventRegistration::FILTER_ALL, return_to: "participation") } %>
+                    </div>
                   <% end %>
                 </div>
               </details>
