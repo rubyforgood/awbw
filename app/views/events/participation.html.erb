@@ -85,7 +85,7 @@
       <%# Per-event detail, grouped by year. Each year leads with its subtotal;
           each event expands to the full status breakdown. Shared column template
           (--part-cols) keeps every row aligned. %>
-      <section data-controller="toggle-details" style="--part-cols: minmax(11rem, 1.8fr) repeat(8, minmax(4.5rem, 1fr))">
+      <section data-controller="toggle-details" style="--part-cols: minmax(13rem, 1.9fr) repeat(5, minmax(4.5rem, 1fr)) minmax(7.5rem, 1.2fr) repeat(2, minmax(4.5rem, 1fr))">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-500">By event</h2>
           <button type="button" data-toggle-details-target="toggleBtn" data-action="toggle-details#toggleAll"
@@ -129,31 +129,24 @@
                         <div class="min-w-0">
                           <div class="flex items-center gap-2">
                             <i class="fa-solid fa-chevron-down text-xs text-gray-400 transition-transform group-open/card:rotate-180"></i>
-                            <span class="font-medium text-gray-900 truncate" title="<%= row.event.hover_title %>"><%= row.event.compact_label %></span>
+                            <%= link_to dashboard_event_path(row.event), title: row.event.hover_title,
+                                  class: "group/title flex min-w-0 items-center gap-1.5 font-medium text-gray-900 hover:underline" do %>
+                              <span class="truncate"><%= row.event.compact_label %></span>
+                              <i class="fa-solid fa-arrow-up-right-from-square text-2xs shrink-0 text-gray-400 group-hover/title:text-gray-600"></i>
+                            <% end %>
                           </div>
-                          <div class="text-xs text-gray-500 pl-5"><%= row.event.date_range %></div>
+                          <div class="text-xs whitespace-nowrap text-gray-500 pl-5"><%= row.event.date_range %></div>
                         </div>
                         <%= render "participation_cells", source: row %>
                       </summary>
-                      <div class="px-3 pb-3 pl-8 bg-gray-50 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:py-2">
+                      <div class="px-3 py-2 pl-8 bg-gray-50">
                         <%# Links to this event's attendees by outcome, then by transfer direction. %>
-                        <div class="flex flex-wrap gap-x-4 gap-y-1 py-2 text-xs lg:py-0">
+                        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs">
                           <% EventRegistration::OUTCOME_LABELS.merge("transferred_out" => "Transferred out", "transferred_in" => "Transferred in").each do |status, label| %>
                             <% next if row.count_for(status).zero? %>
                             <%= link_to "#{number_with_delimiter(row.count_for(status))} #{label.downcase}",
                                   attendees_events_path(event_id: row.event.id, attendance_status: status, event_type: EventRegistration::FILTER_ALL, return_to: "participation"),
                                   class: "text-gray-600 tabular-nums hover:underline" %>
-                          <% end %>
-                        </div>
-                        <div class="flex shrink-0 flex-wrap items-center gap-4">
-                          <%= link_to "Open event dashboard →", dashboard_event_path(row.event),
-                                class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
-                          <% if row.event.ce_eligible? %>
-                            <%= link_to "CE timesheets →", attendance_event_path(row.event, ce: "true", return_to: "participation"),
-                                  class: "text-xs font-medium text-teal-700 hover:underline" %>
-                          <% else %>
-                            <%= link_to "Timesheets →", attendance_event_path(row.event, return_to: "participation"),
-                                  class: "text-xs font-medium text-teal-700 hover:underline" %>
                           <% end %>
                         </div>
                       </div>

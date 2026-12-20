@@ -798,14 +798,15 @@ RSpec.describe "Events", type: :request do
         end
       end
 
-      it "links each event to its timesheets, CE-scoped only when CE is enabled" do
-        training_2026.update!(ce_hours_offered: 6)
+      it "links each event's title to its dashboard, with no separate dashboard or timesheet links" do
         sign_in admin
         get participation_events_path
-        expect(response.body).to include("CE timesheets")
-        expect(response.body).to include(attendance_event_path(training_2026))
-        expect(response.body).to include("Timesheets →")
-        expect(response.body).to include(attendance_event_path(webinar_2025))
+
+        page = Capybara.string(response.body)
+        expect(page).to have_link(training_2026.decorate.compact_label, href: dashboard_event_path(training_2026))
+        expect(page).to have_link(webinar_2025.decorate.compact_label, href: dashboard_event_path(webinar_2025))
+        expect(page).to have_no_link("Open event dashboard →")
+        expect(page).to have_no_link(href: attendance_event_path(training_2026))
       end
 
       # The Event dropdown lists every event, so the report rows are identified by
