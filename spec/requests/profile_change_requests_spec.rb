@@ -287,6 +287,9 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("Renamed Shelter", "Fix my end date", "Counselor")
       expect(response.body).not_to include("unrelated@example.com")
       expect(response.body).to include("organization_id=#{org.id}")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("nav[aria-label='Organization']", text: "Hillside Shelter")
+      expect(page).to have_css("nav[aria-label='Organization'] a[href='#{profile_change_requests_path(status: "pending")}']", text: "All")
     end
 
     it "links back to the organization on its filtered queue" do
@@ -294,7 +297,7 @@ RSpec.describe "Profile change requests", type: :request do
 
       get profile_change_requests_path(organization_id: org.id)
 
-      expect(response.body).to include(edit_organization_path(org), "Showing requests about", "Show everyone")
+      expect(response.body).to include(edit_organization_path(org))
     end
 
     it "links back to the person on a filtered queue" do
