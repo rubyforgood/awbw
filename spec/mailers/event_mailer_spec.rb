@@ -152,13 +152,13 @@ RSpec.describe EventMailer, type: :mailer do
 
       it "shows the holiday closure through January 3 Pacific" do
         travel_to Time.utc(2027, 1, 4, 7, 59) do
-          expect(bodies).to all(include("Holiday closure:"))
+          expect(bodies).to all(include("Except over the holidays:"))
         end
       end
 
       it "drops the holiday closure once the office reopens" do
         travel_to Time.utc(2027, 1, 4, 8, 0) do
-          expect(bodies.join).not_to include("Holiday closure:")
+          expect(bodies.join).not_to include("Except over the holidays:")
           expect(bodies).to all(include("Within 3 business days of submitting your registration"))
         end
       end
@@ -182,7 +182,7 @@ RSpec.describe EventMailer, type: :mailer do
 
         expect(body).to include("This message confirms your registration")
         expect(body).not_to include("What happens next?")
-        expect(body).not_to include("Holiday closure:")
+        expect(body).not_to include("Except over the holidays:")
       end
     end
   end
