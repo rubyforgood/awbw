@@ -99,6 +99,7 @@ FileUtils.chdir APP_ROOT do
     system! "bin/rails db:seed"
   end
 
+  # Prepares the first test database; parallel_rspec needs one per process: `rake parallel:create parallel:load_schema`.
   puts "\n== Preparing test database =="
   system! "RAILS_ENV=test bin/rails db:drop"
   system! "RAILS_ENV=test bin/rails db:create"
