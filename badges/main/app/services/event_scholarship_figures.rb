@@ -112,8 +112,8 @@ class EventScholarshipFigures
       unfunded_cents: unfunded.sum { |_grant_id, amount, _recipient_id| amount },
       funded_count: funded.size,
       unfunded_count: unfunded.size,
-      attended_count: status_counts_by_event.dig(event.id, "attended").to_i,
-      incomplete_count: status_counts_by_event.dig(event.id, "incomplete_attendance").to_i,
+      attended_count: outcome_counts_by_event.dig(event.id, "attended").to_i,
+      incomplete_count: outcome_counts_by_event.dig(event.id, "incomplete_attendance").to_i,
       funded_cents_by_recipient: funded_by_recipient,
       unfunded_cents_by_recipient: unfunded_by_recipient,
       funded_recipients: recipients_for(funded_by_recipient.keys),
@@ -188,11 +188,11 @@ class EventScholarshipFigures
     @report_grant_ids ||= @report_grants.ids
   end
 
-  # { event_id => { status => count } } from one grouped query — the attended and
+  # { event_id => { outcome => count } } from one grouped query — the attended and
   # partial-attendance headcounts both read from it. Deliberately over every
   # registration, not just the ones the money figures use: it answers who
   # completed the training, which is a different question from who was on it.
-  def status_counts_by_event
-    @status_counts_by_event ||= EventRegistration.status_counts_by_event(@events.map(&:id))
+  def outcome_counts_by_event
+    @outcome_counts_by_event ||= EventRegistration.outcome_counts_by_event(@events.map(&:id))
   end
 end

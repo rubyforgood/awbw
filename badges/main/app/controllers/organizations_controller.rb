@@ -57,9 +57,9 @@ class OrganizationsController < ApplicationController
       events = events.published unless allowed_to?(:manage?, Event)
       events = events.paginate(page: params[:page], per_page: 9)
       counted = allowed_to?(:show_attendance_breakdown?, @organization) ? registrations : registrations.attended
-      status_counts = counted.where(event_id: events.map(&:id)).group(:event_id, :status).count
+      outcome_counts = counted.outcome_counts_by_event(events.map(&:id))
       return render partial: "organizations/sections/events",
-                    locals: { organization: @organization, events: events, status_counts: status_counts }
+                    locals: { organization: @organization, events: events, outcome_counts: outcome_counts }
     end
 
     if turbo_frame_request? && params[:section] == "workshop_logs"

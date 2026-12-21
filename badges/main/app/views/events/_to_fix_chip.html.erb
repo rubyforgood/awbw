@@ -1,0 +1,9 @@
+<%# Amber "N to fix" chip: registrants still registered or partial after the event
+    ended, linking to that attendance filter. Locals: event, count. %>
+<%= link_to registrants_event_path(event, attendance_status: EventRegistration::TO_FIX_FILTER),
+      data: { turbo_frame: "_top" },
+      class: "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 transition-colors",
+      title: "Registered or partial after the event ended — record their attendance or transfer them" do %>
+  <i class="fa-solid fa-circle-exclamation"></i>
+  <%= count %> to fix
+<% end %>

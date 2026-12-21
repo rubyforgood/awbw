@@ -105,7 +105,7 @@ RSpec.describe "Events program-status report", type: :request do
     get reports_events_path(period: "all_time", attendance_status: "no_show")
 
     participation = Capybara.string(response.body).find("h3", text: "Participation").ancestor("div.rounded-xl")
-    expect(participation).to have_text("Registrations 1 (1 inactive)", normalize_ws: true)
+    expect(participation).to have_text("Active registrations 1 (1 inactive)", normalize_ws: true)
     expect(participation).to have_text("No shows 1", normalize_ws: true)
   end
 

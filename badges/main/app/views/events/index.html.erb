@@ -36,7 +36,7 @@
   <% if @events.any? %>
     <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <% @events.each do |event| %>
-        <%= render "card", event: event, unreconciled_count: @unreconciled_counts[event.id] %>
+        <%= render "card", event: event, to_fix_count: @to_fix_counts[event.id] %>
       <% end %>
     </div>
 
@@ -50,6 +50,6 @@
   <p class="mt-6 text-sm text-gray-500 italic">Showing events from the past <%= Event::CARD_ARCHIVE_AGE.inspect %>.</p>
 
   <% if archived_events.any? %>
-    <%= render "archived_events", events: archived_events, unreconciled_counts: @unreconciled_counts %>
+    <%= render "archived_events", events: archived_events, to_fix_counts: @to_fix_counts %>
   <% end %>
 <% end %>

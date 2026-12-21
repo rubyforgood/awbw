@@ -215,7 +215,8 @@ class EventRegistrationDecorator < ApplicationDecorator
     ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question")
   end
 
-  # Pill for how many of an organization's registrations for one event hold a status.
+  # Pill for how many of an organization's registrations for one event have an
+  # outcome.
   def self.status_count_badge(status, count)
     label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
     { label: "#{count} #{label.downcase}", icon: ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question"),
@@ -240,6 +241,7 @@ class EventRegistrationDecorator < ApplicationDecorator
   end
 
   PRE_TRANSFER_OUTCOME_CLASSES = {
+    "cancelled" => "text-gray-500",
     "no_show" => "text-red-600",
     "incomplete_attendance" => "text-amber-600"
   }.freeze

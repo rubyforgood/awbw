@@ -62,7 +62,8 @@ class EventRegistration < ApplicationRecord
 
   ACTIVE_STATUSES = %w[ registered attended incomplete_attendance ].freeze
   INACTIVE_STATUSES = %w[ cancelled no_show transferred_out ].freeze
-  PRE_TRANSFER_OUTCOME_LABELS = { "no_show" => "No show", "incomplete_attendance" => "Partial" }.freeze
+  PRE_TRANSFER_OUTCOME_LABELS = { "cancelled" => "Cancelled", "no_show" => "No show", "incomplete_attendance" => "Partial" }.freeze
+  PRE_TRANSFER_OUTCOMES = PRE_TRANSFER_OUTCOME_LABELS.keys.freeze
   # Money is tracked apart from attendance: a transferred-out reg left the event but
   # its money stays on the event's books.
   MONEY_STATUSES = (ACTIVE_STATUSES + %w[ transferred_out ]).freeze
@@ -77,9 +78,10 @@ class EventRegistration < ApplicationRecord
     "no_show" => "No show",
     "transferred_out" => "Transferred out"
   }.freeze
-  # Attendance outcomes surfaced as their own participation buckets; every other
-  # status falls into "other" (registered, transfers, cancellations).
-  NAMED_OUTCOME_STATUSES = %w[ attended incomplete_attendance no_show ].freeze
+  # What happened at this event, in display order. Every registration has exactly one
+  # (.outcome_for), so these add up to the event's registrations; transfers out and in
+  # are counted apart because they overlap them.
+  OUTCOME_LABELS = ATTENDANCE_STATUS_LABELS.slice("attended", "incomplete_attendance", "no_show", "cancelled", "registered").freeze
 
   # What #certificate_available? checks, in words — the admin tooltips spell it out.
   CERTIFICATE_REQUIREMENTS = "the training has ended, the registrant is marked attended, and any scholarship tasks are complete".freeze
@@ -91,11 +93,16 @@ class EventRegistration < ApplicationRecord
   # incoming reg keeps its own real status, so "transferred in" is a filter (routed
   # through the attendance_status scope to the transfer FK), not a status. (#1944)
   TRANSFERRED_IN_FILTER = "transferred_in".freeze
+  # Sentinel filter value for .to_fix: people at an ended event whose attendance still needs recording.
+  TO_FIX_FILTER = "to_fix".freeze
   # Attendance-outcome filter options, shared by the registrations index, the
   # attendees index, and the registrant roster so the vocabulary can't drift.
   ATTENDANCE_FILTER_OPTIONS = (
-    ATTENDANCE_STATUSES.map { |status| [ ATTENDANCE_STATUS_LABELS.fetch(status), status ] } +
-    [ [ "Transferred in", TRANSFERRED_IN_FILTER ], [ "Other (registered, transfers, cancellations)", "other" ] ]
+    OUTCOME_LABELS.invert.to_a + [
+      [ "To fix", TO_FIX_FILTER ],
+      [ "Transferred out", "transferred_out" ],
+      [ "Transferred in", TRANSFERRED_IN_FILTER ]
+    ]
   ).freeze
   # Event-type filter options, matching the .event_type scope's vocabulary and the
   # report suite's Event type select (events/_event_type_filter), so the same value
@@ -221,12 +228,19 @@ class EventRegistration < ApplicationRecord
   scope :transferred_in, -> { where.not(transferred_from_registration_id: nil) }
   # Registrations that didn't arrive by transfer. (#1944)
   scope :not_transferred_in, -> { where(transferred_from_registration_id: nil) }
-  # "other" = any status outside the named attendance outcomes; the virtual
-  # "transferred_in" (an FK-backed dimension, not a status) routes to the
-  # transfer scope; every real value filters the status column.
+  # At an ended event and still registered or partial: a partial who transferred in should have ended up attended.
+  scope :to_fix, -> { where(event_id: Event.where(end_date: ...Time.current).select(:id), status: %w[ registered incomplete_attendance ]) }
+  # Transferred out of this event after the given outcome(s) at it.
+  scope :transferred_out_after, ->(outcomes) { where(status: "transferred_out", status_before_transfer: outcomes) }
+  # An outcome (OUTCOME_LABELS) or a transfer direction. Outcomes match .outcome_for, so a
+  # transfer out matches both the outcome it followed and "transferred_out"; the virtual
+  # "transferred_in" (an FK-backed dimension, not a status) routes to the transfer scope.
   scope :attendance_status, ->(status) {
     case status.to_s
-    when "other" then where.not(status: NAMED_OUTCOME_STATUSES)
+    when "registered"
+      where(status: "registered").or(transferred_out_after(nil)).or(where(status: "transferred_out").where.not(status_before_transfer: PRE_TRANSFER_OUTCOMES))
+    when *PRE_TRANSFER_OUTCOMES then where(status: status).or(transferred_out_after(status))
+    when TO_FIX_FILTER then to_fix
     when TRANSFERRED_IN_FILTER then transferred_in
     else where(status: status)
     end
@@ -592,14 +606,31 @@ class EventRegistration < ApplicationRecord
       end
   end
 
-  # Registrations still "registered" after their event ended — attendance never
-  # recorded — counted per event in one query. Upcoming events are skipped, since
-  # "registered" is expected before an event happens.
-  def self.unreconciled_counts_by_event(events)
+  # The one OUTCOME_LABELS key a registration counts under.
+  def self.outcome_for(status, status_before_transfer)
+    return status unless status == "transferred_out"
+    status_before_transfer.in?(PRE_TRANSFER_OUTCOMES) ? status_before_transfer : "registered"
+  end
+
+  # { event_id => { outcome => count } }, each registration once, matching the
+  # .attendance_status filter.
+  def self.outcome_counts_by_event(event_ids)
+    where(event_id: event_ids)
+      .group(:event_id, :status, :status_before_transfer)
+      .count
+      .each_with_object({}) do |((event_id, status, status_before_transfer), count), map|
+        counts = map[event_id] ||= {}
+        outcome = outcome_for(status, status_before_transfer)
+        counts[outcome] = counts.fetch(outcome, 0) + count
+      end
+  end
+
+  # .to_fix registrations counted per event in one query.
+  def self.to_fix_counts_by_event(events)
     ended_ids = events.select(&:ended?).map(&:id)
     return {} if ended_ids.empty?
 
-    where(event_id: ended_ids, status: "registered").group(:event_id).count
+    where(event_id: ended_ids).to_fix.group(:event_id).count
   end
 
   def self.search_by_params(params)

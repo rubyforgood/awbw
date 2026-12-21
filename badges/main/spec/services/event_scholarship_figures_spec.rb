@@ -52,6 +52,14 @@ RSpec.describe EventScholarshipFigures do
     expect(figures.scholarship_count).to eq(3)
   end
 
+  it "counts a partial attendance that transferred out as incomplete, matching the dashboard" do
+    create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+
+    expect(figures.attended_count).to eq(2)
+    expect(figures.incomplete_count).to eq(1)
+    expect(figures.incomplete_count).to eq(EventDashboard.new(event).attendance_count_for("incomplete_attendance"))
+  end
+
   it "counts an AWBW self-donated grant as unfunded, matching the dashboard" do
     awbw = create(:organization, name: "A Window Between Worlds")
     reg = create(:event_registration, event: event, registrant: create(:person), status: "attended")

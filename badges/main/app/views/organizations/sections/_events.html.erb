@@ -6,9 +6,9 @@
         <%# Admins alone get unpublished events and events no member attended, so
             those take the admin-only wash. Counts other than attended reach only
             admins and members (the controller drops them for everyone else). %>
-        <% count_badge = ->(status) { (count = status_counts[[ event.id, status ]]) && EventRegistrationDecorator.status_count_badge(status, count) } %>
+        <% count_badge = ->(outcome) { (count = outcome_counts.dig(event.id, outcome)) && EventRegistrationDecorator.status_count_badge(outcome, count) } %>
         <% attended_badge = count_badge.call("attended") %>
-        <% other_badges = (EventRegistration::ATTENDANCE_STATUSES - [ "attended" ]).filter_map { |status| count_badge.call(status) } %>
+        <% other_badges = (EventRegistration::OUTCOME_LABELS.keys - [ "attended" ]).filter_map { |outcome| count_badge.call(outcome) } %>
         <%= render "people/show_card",
                    bookmarkable: event,
                    record_title: decorated.profile_card_title,
