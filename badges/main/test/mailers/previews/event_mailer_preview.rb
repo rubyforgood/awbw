@@ -4,6 +4,12 @@ class EventMailerPreview < ActionMailer::Preview
     EventMailer.event_registration_confirmation(event_registration)
   end
 
+  def event_registration_confirmation_on_demand
+    event_registration = sample_event_registration
+    event_registration.event.assign_attributes(on_demand: true, facilitator_training: true)
+    EventMailer.event_registration_confirmation(event_registration)
+  end
+
   def event_registration_duplicate
     event_registration = sample_event_registration
     EventMailer.event_registration_confirmation(

@@ -249,6 +249,15 @@ RSpec.describe "Admin::Settings", type: :request do
       expect(Setting.locked_person_ids).to contain_exactly(programs.id, trainings.id, facilitator.id, staff.id)
     end
 
+    it "saves who on-demand registrants should contact" do
+      person = create(:person)
+
+      patch admin_settings_path, params: { setting: { on_demand_contact_person_id: person.id } }
+
+      expect(response).to have_http_status(:see_other)
+      expect(Setting.on_demand_contact).to eq(person)
+    end
+
     it "points each mailbox at a record" do
       contact, no_reply, reply_to = create_list(:person, 3)
 
