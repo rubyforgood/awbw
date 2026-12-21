@@ -3,6 +3,8 @@ class ApplicationRecord < ActiveRecord::Base
   include AhoyTrackable
   include UserStampable
 
+  validate :dates_have_plausible_years
+
   # Records a search box's text names outright: the exact portal id, or (on
   # FileMaker-coded models) one whole FileMaker code.
   def self.matching_identifier(query)
@@ -39,6 +41,14 @@ class ApplicationRecord < ActiveRecord::Base
       self.bookmarks.length
     else
       0
+    end
+  end
+
+  private
+
+  def dates_have_plausible_years
+    PlausibleDate.rejected_attributes(self).each do |attr|
+      errors.add(attr, :implausible_year, message: PlausibleDate::ERROR_MESSAGE)
     end
   end
 end

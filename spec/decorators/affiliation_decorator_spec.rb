@@ -89,25 +89,6 @@ RSpec.describe AffiliationDecorator do
 
   # An inactive row sits on the Inactive tab, so a back link must land on the
   # section rather than a row the page isn't showing.
-  describe "#picker_date" do
-    it "formats the date for a date input" do
-      affiliation = build_stubbed(:affiliation, start_date: Date.new(2020, 6, 1))
-
-      expect(affiliation.decorate.picker_date(:start_date)).to eq("2020-06-01")
-    end
-
-    it "falls back to the saved date when the edited one is out of range" do
-      affiliation = create(:affiliation, end_date: Date.new(2024, 3, 9))
-      affiliation.end_date = "20245-03-09"
-
-      expect(affiliation.decorate.picker_date(:end_date)).to eq("2024-03-09")
-    end
-
-    it "is nil for a blank date" do
-      expect(build_stubbed(:affiliation, start_date: nil).decorate.picker_date(:start_date)).to be_nil
-    end
-  end
-
   describe "#return_anchor" do
     it "points at the row itself when the affiliation is active" do
       affiliation = create(:affiliation, start_date: 1.year.ago.to_date, end_date: nil)

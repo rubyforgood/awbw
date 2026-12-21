@@ -191,9 +191,7 @@
                     label_html: { class: "block text-sm font-medium text-gray-700 mb-1" },
                     input_html: {
                       type: "date",
-                      value: @affiliation.decorate.picker_date(:start_date),
-                      min: Affiliation::DATE_RANGE.min,
-                      max: Affiliation::DATE_RANGE.max,
+                      **date_input_attrs(@affiliation, :start_date),
                       class: "focus:text-gray-800! #{field_bg.call(@affiliation.start_date.present?)} #{"text-transparent!" if start_placeholder}",
                       data: { inactive_toggle_target: "valueField startDate", action: "change->inactive-toggle#paintFields change->inactive-toggle#updateBadges" }
                     } %>
@@ -214,9 +212,7 @@
                   label_html: { class: "block text-sm font-medium text-gray-700 mb-1" },
                   input_html: {
                     type: "date",
-                    value: @affiliation.decorate.picker_date(:end_date),
-                    min: Affiliation::DATE_RANGE.min,
-                    max: Affiliation::DATE_RANGE.max,
+                    **date_input_attrs(@affiliation, :end_date),
                     class: field_bg.call(@affiliation.end_date.present?),
                     data: { inactive_toggle_target: "endDate valueField", action: "change->inactive-toggle#endDateChanged" }
                   } %>

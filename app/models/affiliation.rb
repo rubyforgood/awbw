@@ -10,7 +10,6 @@ class Affiliation < ApplicationRecord
   TYPES = [ TYPE_JOB, TYPE_FACILITATOR ].freeze
 
   FACILITATOR_LABEL = "Facilitator".freeze
-  DATE_RANGE = Date.new(1900, 1, 1)..Date.new(2100, 12, 31)
   ORGANIZATION_STATUS_COMMENT_TOPIC = "Status".freeze
 
   # Status taxonomy shown as a chip on each person's row, in display order.
@@ -64,7 +63,6 @@ class Affiliation < ApplicationRecord
   validates :title, length: { maximum: 255 }
   validate :organization_address_belongs_to_organization
   validate :job_title_is_not_facilitator_label
-  validate :edited_dates_have_plausible_years
 
   # Not flagged inactive and not past its end date. Includes affiliations whose
   # start_date is still in the future (e.g. a Facilitator affiliation dated to an
@@ -378,14 +376,6 @@ class Affiliation < ApplicationRecord
     "#{person.name}" if person
   end
 
-  # Only edited dates are checked, so legacy out-of-range dates don't block unrelated saves.
-  def implausible_edited_dates
-    %i[start_date end_date].select do |attr|
-      date = self[attr]
-      date && will_save_change_to_attribute?(attr) && !DATE_RANGE.cover?(date)
-    end
-  end
-
   private
 
   # The linked address must be one of this affiliation's organization's own
@@ -403,12 +393,6 @@ class Affiliation < ApplicationRecord
     self.title = nil if facilitator?
   end
 
-  def edited_dates_have_plausible_years
-    implausible_edited_dates.each do |attr|
-      errors.add(attr, "must have a year between #{DATE_RANGE.min.year} and #{DATE_RANGE.max.year}")
-    end
-  end
-
   def job_title_is_not_facilitator_label
     return unless job?
     return unless title == FACILITATOR_LABEL
@@ -417,7 +401,7 @@ class Affiliation < ApplicationRecord
   end
 
   def skip_if_duplicate
-    return if implausible_edited_dates.any?
+    return if PlausibleDate.rejected_attributes(self).any?
 
     scope = Affiliation.where(
       organization_id: organization_id,
