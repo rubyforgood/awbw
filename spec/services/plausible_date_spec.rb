@@ -24,6 +24,10 @@ RSpec.describe PlausibleDate do
       expect(described_class.parse("")).to be_nil
       expect(described_class.parse(nil)).to be_nil
     end
+
+    it "is nil for a param too long for Date.parse" do
+      expect(described_class.parse("2026-06-01#{" " * 130}")).to be_nil
+    end
   end
 
   describe ".rejected_attributes" do

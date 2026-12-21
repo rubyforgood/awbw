@@ -12,7 +12,7 @@ module PlausibleDate
   def self.parse(value)
     date = Date.parse(value.to_s)
     date if cover?(date)
-  rescue Date::Error
+  rescue ArgumentError
     nil
   end
 
