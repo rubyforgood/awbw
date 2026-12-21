@@ -1,0 +1,3 @@
+# Resolves version-line conflicts between branches that each add a migration.
+# bin/setup registers the driver.
+db/schema.rb merge=rails_schema

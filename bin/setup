@@ -119,9 +119,14 @@ FileUtils.chdir APP_ROOT do
     FileUtils.mkdir_p(hooks_dir)
     %w[pre-commit pre-push].each do |hook|
       dest = File.join(hooks_dir, hook)
-      FileUtils.cp("bin/#{hook}", dest)
+      FileUtils.cp("bin/git-hook-dispatch", dest)
       FileUtils.chmod(0o755, dest)
     end
+
+    puts "\n== Registering the db/schema.rb merge driver =="
+    system! "git", "config", "merge.rails_schema.name", "Keep the newer db/schema.rb version"
+    system! "git", "config", "merge.rails_schema.driver", "bin/git-merge-schema %O %A %B"
+
     puts "\n== Cleaning logs and tempfiles =="
     system! "bin/rails log:clear tmp:clear"
   end
