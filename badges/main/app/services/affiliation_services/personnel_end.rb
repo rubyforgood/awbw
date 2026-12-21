@@ -10,7 +10,8 @@ module AffiliationServices
     LEFT_NOTE = /\bno longer (with|at|works|employed)\b|\bleft\b/i
     FULL_DATE = %r{\b\d{1,2}/\d{1,2}/\d{2,4}\b}
     MONTH_YEAR = %r{\b(\d{1,2})/(\d{4})\b}
-    STOPPED = /no longer|inactiv|removed|not active/i
+    STOPPED = /no longer|inactiv|deactivat|removed|not active/i
+    STILL_FACILITATING = /(?:removed|deactivated) as (?:a )?user in TalentLMS|no longer (?:be )?(?:the |a )?(?:program |\w+'s )?liaison/i
     NEVER_STARTED = /never started/i
 
     def initialize
@@ -73,8 +74,9 @@ module AffiliationServices
     # Each date owns the text after it, or the text before it when nothing follows. The latest
     # entry saying they stopped wins; a month and year means the 1st of that month.
     def noted_end(notes, start)
+      notes = notes.gsub(STILL_FACILITATING, " ")
       tokens = []
-      notes.scan(FULL_DATE) { tokens << [ Regexp.last_match.begin(0), Regexp.last_match.end(0), parse_date(Regexp.last_match[0]) ] }
+      notes.scan(FULL_DATE) { tokens << [ Regexp.last_match.begin(0), Regexp.last_match.end(0), note_date(Regexp.last_match[0]) ] }
       notes.scan(MONTH_YEAR) do
         match = Regexp.last_match
         next if tokens.any? { |from, to, _| match.begin(0) >= from && match.begin(0) < to }
@@ -89,6 +91,13 @@ module AffiliationServices
         date if date && text.match?(STOPPED) && date.between?(start, Date.yesterday)
       end
       stopped.max
+    end
+
+    # Staff typed notes as things happened, so a two-digit year is the latest one already reached.
+    def note_date(text)
+      month, day, year = text.split("/").map(&:to_i)
+      year += year <= Date.current.year % 100 ? 2000 : 1900 if year < 100
+      Date.new(year, month, day) if Date.valid_date?(year, month, day)
     end
   end
 end

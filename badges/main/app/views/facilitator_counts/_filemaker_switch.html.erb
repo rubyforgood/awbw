@@ -1,0 +1,9 @@
+<%# The FileMaker switch reloads the page, so the archive is only read when someone asks for it. Locals: on. %>
+<%= link_to facilitator_counts_path(request.query_parameters.except("filemaker").merge(on ? {} : { filemaker: "1" })),
+      class: "relative inline-flex shrink-0 items-center gap-2 select-none", aria: { pressed: on } do %>
+  <span class="text-sm leading-tight whitespace-nowrap text-gray-500">FileMaker</span>
+  <span class="relative inline-block h-5 w-9 shrink-0">
+    <span class="absolute inset-0 rounded-full transition-colors <%= on ? "bg-blue-600" : "bg-gray-300" %>"></span>
+    <span class="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform <%= "translate-x-4" if on %>"></span>
+  </span>
+<% end %>
