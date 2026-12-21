@@ -28,6 +28,15 @@ RSpec.describe "People memberships", type: :request do
       }
     end
 
+    it "re-renders with an error for a typo start year instead of starting today" do
+      expect {
+        post person_memberships_path(person), params: { membership: { start_date: "20205-06-01", cost_dollars: "50" } }
+      }.not_to change(Membership, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Start date must have a year between 1900 and 2100")
+    end
+
     it "bills the locked price for the first invoice when no amount is entered" do
       expect { create_membership(cost: "50") }.to change(Membership, :count).by(1)
 

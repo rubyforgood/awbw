@@ -170,6 +170,7 @@ class Membership < ApplicationRecord
 
   def no_overlapping_membership_dates
     return if start_date.blank? || end_date.blank? || person_id.blank?
+    return if PlausibleDate.rejected_attributes(self).any?
 
     overlapping = Membership.where(person_id: person_id)
       .where.not(id: id)

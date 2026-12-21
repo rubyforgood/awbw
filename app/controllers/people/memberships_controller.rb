@@ -25,7 +25,14 @@ module People
     def create
       authorize! :membership
 
-      start_date = PlausibleDate.parse(params.dig(:membership, :start_date)) || Date.current
+      start_param = params.dig(:membership, :start_date)
+      start_date = PlausibleDate.parse(start_param)
+      if start_param.present? && start_date.nil?
+        @membership = @person.memberships.new(start_date: Date.current)
+        @errors = [ "Start date #{PlausibleDate::ERROR_MESSAGE}" ]
+        return render :new, status: :unprocessable_content
+      end
+      start_date ||= Date.current
       cost_cents = MoneyParser.cents(params.dig(:membership, :cost_dollars))
       invoice_cost_cents = MoneyParser.cents(params.dig(:membership, :first_invoice_cost_dollars))
 

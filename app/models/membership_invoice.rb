@@ -263,6 +263,7 @@ class MembershipInvoice < ApplicationRecord
 
   def no_overlapping_invoice_for_membership
     return if start_date.blank? || end_date.blank? || membership.blank?
+    return if PlausibleDate.rejected_attributes(self).any?
 
     overlapping = membership.membership_invoices
       .where(start_date: ..end_date, end_date: start_date..)

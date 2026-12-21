@@ -23,4 +23,22 @@ RSpec.describe ApplicationRecord do
       expect(feature.reload.update(name: "Renamed")).to be(true)
     end
   end
+
+  describe "validations that query by date" do
+    it "rejects a typo year on a membership without running the overlap query" do
+      membership = create(:membership)
+      membership.end_date = Date.new(20205, 6, 1)
+
+      expect(membership).not_to be_valid
+      expect(membership.errors[:end_date]).to include(PlausibleDate::ERROR_MESSAGE)
+    end
+
+    it "rejects a typo year on a membership invoice without running the overlap query" do
+      invoice = create(:membership_invoice)
+      invoice.end_date = Date.new(20205, 6, 1)
+
+      expect(invoice).not_to be_valid
+      expect(invoice.errors[:end_date]).to include(PlausibleDate::ERROR_MESSAGE)
+    end
+  end
 end

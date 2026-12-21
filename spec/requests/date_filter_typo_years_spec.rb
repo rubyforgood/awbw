@@ -23,6 +23,6 @@ RSpec.describe "Date filters with a typo year", type: :request do
     post event_copy_path(event), params: { start_on: typo }
 
     expect(response).to have_http_status(:unprocessable_content)
-    expect(response.body).to include("Start date isn&#39;t a valid date.")
+    expect(flash[:alert]).to eq("Start date isn't a valid date.")
   end
 end
