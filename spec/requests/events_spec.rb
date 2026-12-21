@@ -103,6 +103,7 @@ RSpec.describe "Events", type: :request do
       before do
         2.times { create(:event_registration, event: recent_event, status: "registered") }
         create(:event_registration, event: recent_event, status: "attended")
+        create(:event_registration, event: recent_event, status: "incomplete_attendance")
         create(:event_registration, event: old_event, status: "registered")
         create(:event_registration, event: upcoming_event, status: "registered")
         sign_in admin
@@ -111,12 +112,12 @@ RSpec.describe "Events", type: :request do
 
       it "flags them on ended event cards and past-event rows, linked to the Registered filter" do
         page = Capybara.string(response.body)
-        expect(page).to have_link("2 unreconciled", href: registrants_event_path(recent_event, attendance_status: "registered"))
-        expect(page).to have_link("1 unreconciled", href: registrants_event_path(old_event, attendance_status: "registered"))
+        expect(page).to have_link("3 to fix", href: registrants_event_path(recent_event, attendance_status: "to_fix"))
+        expect(page).to have_link("1 to fix", href: registrants_event_path(old_event, attendance_status: "to_fix"))
       end
 
       it "doesn't flag an upcoming event" do
-        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "registered"))
+        expect(response.body).not_to include(registrants_event_path(upcoming_event, attendance_status: "to_fix"))
       end
     end
 
@@ -132,14 +133,14 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include("Drafts and events over 12 months old")
       end
 
-      it "never shows the unreconciled chip" do
+      it "never shows the to-fix chip" do
         ended = create(:event, :published, :publicly_visible, start_date: 5.days.ago, end_date: 4.days.ago)
         create(:event_registration, event: ended, status: "registered")
 
         sign_in user
         get events_path
 
-        expect(response.body).not_to include("unreconciled")
+        expect(response.body).not_to include("to fix")
       end
 
       it "shows signed-in users recently ended events they didn't register for" do
@@ -646,7 +647,7 @@ RSpec.describe "Events", type: :request do
         get participation_events_path
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("Event participation")
-        expect(response.body).to include("Attendance by year")
+        expect(response.body).to include("Attendance status by year")
         expect(response.body).to include("TAC 261")
         expect(response.body).to include("Open webinar")
         expect(response.body).to include("2026", "2025")
@@ -670,6 +671,48 @@ RSpec.describe "Events", type: :request do
         # "Registrations" counts every outcome, so it opts out of both defaults.
         expect(hrefs).to include(a_string_including("attendance_status=all", "event_type=all"))
         expect(response.body).not_to include(%(href="#{event_registrations_path}?))
+      end
+
+      it "flags registered and partial people to fix on each event, year and all-years row" do
+        sign_in admin
+        training_2026.update!(end_date: Date.new(2026, 5, 2))
+        create(:event_registration, event: training_2026, status: "registered")
+        create(:event_registration, event: training_2026, status: "incomplete_attendance")
+
+        get participation_events_path(event_id: training_2026.id)
+
+        page = Capybara.string(response.body)
+        expect(page.all("[data-registered-cell]").map { |cell| cell.text.squish }).to eq([ "(1 to fix) 1" ] * 3)
+        expect(page.all("[data-partial-cell]").map { |cell| cell.text.squish }).to eq([ "(1 to fix) 1" ] * 3)
+        expect(page.find("[data-kpi='Partial']").text.squish).to include("1 (1 to fix)")
+        expect(response.body).not_to include("data--cell")
+      end
+
+      it "shows transfers out and in under the total, with no separate Transfers box" do
+        sign_in admin
+        out = create(:event_registration, event: training_2026, status: "registered")
+        out.update!(status: "transferred_out")
+        2.times { create(:event_registration, event: training_2026, transferred_from_registration: create(:event_registration)) }
+        training_2026.update!(end_date: Date.new(2026, 5, 2))
+
+        get participation_events_path(event_id: training_2026.id)
+
+        page = Capybara.string(response.body)
+        expect(page).to have_no_css("[data-transfers-box]")
+        expect(page.find("[data-transfers-key]")).to have_text("= transfers out and in")
+        total = page.find("[data-kpi='Total registrations']")
+        expect(total).to have_link(text: /Total registrations\s*5/, href: /attendance_status=all/)
+        expect(total).to have_link("1 out", href: /attendance_status=transferred_out/)
+        expect(total).to have_link("2 in", href: /attendance_status=transferred_in/)
+        expect(page).to have_no_css("a a")
+        expect(page.all("div", text: "Total registrations", exact_text: true).size).to eq(2)
+        expect(page.find("[data-chart-key]")).to have_text("Every outcome can include people who transferred out or in")
+        expect(page).to have_no_text("People attended", exact: true)
+        registered = page.find("[data-kpi='Registered']")
+        expect(registered).to have_link(text: /Registered\s*3\s*\(2 to fix\)/, href: /attendance_status=registered&/)
+        expect(registered.text.squish).to include("1 out · 2 in")
+        expect(registered).to have_no_link("1 out")
+        expect(page).to have_no_text("Other", exact: true)
       end
 
       # The four angles on this population sit on the eyebrow's row, each carrying the
@@ -760,14 +803,32 @@ RSpec.describe "Events", type: :request do
         end
       end
 
-      it "links each event to its timesheets, CE-scoped only when CE is enabled" do
-        training_2026.update!(ce_hours_offered: 6)
+      it "links each event row's numbers to that event's attendee lists, with nothing to expand" do
+        sign_in admin
+        create(:event_registration, event: training_2026, status: "registered").update!(status: "transferred_out")
+
+        get participation_events_path(event_id: training_2026.id)
+
+        row = Capybara.string(response.body).find("[data-event-row='#{training_2026.id}']")
+        expect(row).to have_no_css("details")
+        hrefs = row.all("a").map { |link| link[:href] }
+        %w[ attended no_show registered all transferred_out ].each do |status|
+          expect(hrefs).to include(a_string_including("event_id=#{training_2026.id}", "attendance_status=#{status}", "return_to=participation"))
+        end
+        expect(hrefs).not_to include(a_string_including("attendance_status=cancelled"))
+      end
+
+      it "links each event's title to its dashboard, with no separate dashboard or timesheet links" do
         sign_in admin
         get participation_events_path
-        expect(response.body).to include("CE timesheets")
-        expect(response.body).to include(attendance_event_path(training_2026))
-        expect(response.body).to include("Timesheets →")
-        expect(response.body).to include(attendance_event_path(webinar_2025))
+
+        page = Capybara.string(response.body)
+        expect(page).to have_link(training_2026.decorate.compact_label, href: dashboard_event_path(training_2026))
+        expect(page).to have_link(webinar_2025.decorate.compact_label, href: dashboard_event_path(webinar_2025))
+        expect(page.find_link(href: dashboard_event_path(training_2026))[:class]).to include("rounded-lg", "border")
+        expect(page.find_link(href: dashboard_event_path(training_2026)).text.squish).to match(/\ATAC 261 \w{3}, \w{3} \d+, 2026/)
+        expect(page).to have_no_link("Open event dashboard →")
+        expect(page).to have_no_link(href: attendance_event_path(training_2026))
       end
 
       # The Event dropdown lists every event, so the report rows are identified by
@@ -877,6 +938,7 @@ RSpec.describe "Events", type: :request do
         expect(response.body).to include("Participation")
         expect(response.body).to match(/<h3[^>]*>Participation<\/h3>.*<h3[^>]*>Scholarships<\/h3>.*<h3[^>]*>Revenue<\/h3>/m)
         expect(response.body).to include("Attended")
+        expect(response.body).to include("Active registrations")
         expect(response.body).to include("Scholarships awarded")
         expect(response.body).to include("fees + funded")
         expect(response.body).to include("discounts")
@@ -3754,23 +3816,24 @@ RSpec.describe "Events", type: :request do
         expect(response.body).not_to include("unlinked")
       end
 
-      it "flags an ended event's still-registered registrants via an unreconciled badge" do
+      it "flags an ended event's still-registered registrants via a to-fix badge" do
         training = create(:event, :ended)
         create(:event_registration, event: training, status: "registered")
         create(:event_registration, event: training, status: "no_show")
+        create(:event_registration, event: training, status: "incomplete_attendance")
 
         get dashboard_event_path(training)
 
         page = Capybara.string(response.body)
-        expect(page).to have_link("1 unreconciled",
-                                  href: registrants_event_path(training, attendance_status: "registered"),
+        expect(page).to have_link("2 to fix",
+                                  href: registrants_event_path(training, attendance_status: "to_fix"),
                                   visible: :all)
       end
 
-      it "omits the unreconciled badge before the event ends" do
+      it "omits the to-fix badge before the event ends" do
         get dashboard_event_path(event)
 
-        expect(response.body).not_to include("unreconciled")
+        expect(response.body).not_to include("to fix")
       end
 
       it "drills the CE card into the registrants filtered to continuing education" do
@@ -4033,6 +4096,18 @@ RSpec.describe "Events", type: :request do
           expect(response.body).to include("Lovelace")
           expect(response.body).to include("Zulu")
           expect(response.body).to include("2 active registrants (1 with partial attendance)")
+        end
+
+        it "leaves a partial attendance that transferred out off the roster and its header count" do
+          left = create(:person, first_name: "Zed", last_name: "Zulu")
+          create(:event_registration, event: owned_event, registrant: left, status: "incomplete_attendance")
+            .update!(status: "transferred_out")
+
+          get roster_event_path(owned_event)
+
+          expect(response.body).to include("1 active registrant")
+          expect(response.body).not_to include("Zulu")
+          expect(response.body).not_to include("with partial attendance")
         end
 
         it "omits the partial note when nobody has a partial attendance" do

@@ -30,7 +30,7 @@ states = [
     **upcoming.(9), registration_close_date: 2.days.ago, register_viewers: true },
   # Ended recently.
   { title: "Autumn Community Art Night", published: true, publicly_visible: true, **past.(3.weeks) },
-  # Ended, Amy and Umberto still "Registered" (shows the unreconciled chip to admins).
+  # Ended, Amy and Umberto still "Registered" (shows the to-fix chip to admins).
   { title: "Summer Community Art Night", published: true, publicly_visible: true,
     **past.(5.months), register_viewers: true },
   # Ended over 12 months ago (admin archive list only).

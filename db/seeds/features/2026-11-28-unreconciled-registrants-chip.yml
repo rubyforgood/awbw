@@ -5,6 +5,7 @@ released_on: 2026-11-28
 pr_number: 3068
 action_path: "/events"
 summary: >-
-  Once an event ends, an amber "N unreconciled" chip flags anyone still marked
-  Registered, meaning attendance was never recorded. It shows on the event
-  dashboard and the events list, and links to those registrants.
+  Once an event ends, an amber "N to fix" chip flags anyone still marked
+  Registered or Partial, meaning their attendance still needs finishing or a
+  transfer. It shows on the event dashboard and the events list, and links to
+  those registrants.
