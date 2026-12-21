@@ -1,6 +1,5 @@
 <%# The queue's filter tabs + cards. Rendered inside the results frame, and
     directly into the page when a deep link needs a card in the first response. %>
-<% tab_class = ->(active) { "rounded-md px-3 py-1 transition-colors #{active ? "bg-white text-gray-800 shadow-sm" : eyebrow_link_class}" } %>
 <% status_counts = ProfileChangeRequest::STATUSES.index_with { |status| @status_counts[status].to_i } %>
 <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
   <%= render "profile_change_requests/filter_tabs", label: "Status", tabs: [
@@ -15,16 +14,17 @@
         [ "All", @type_counts.values.sum, change_requests_queue_path(type: nil), @type.nil? ],
         *ProfileChangeRequest::TYPES.map { |type, label| [ label, @type_counts[type], change_requests_queue_path(type: type), type == @type ] }
       ] %>
-  <% [ [ "Profile", @person&.full_name, change_requests_queue_path(person: nil) ],
-       [ "Organization", @organization&.name, change_requests_queue_path(organization: nil) ] ].each do |label, name, clear_path| %>
-    <% next unless name %>
-    <div class="flex items-center gap-3">
-      <span class="text-sm text-gray-500"><%= label %></span>
-      <nav class="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="<%= label %>">
-        <%= link_to "All", clear_path, class: tab_class.call(false) %>
-        <span class="<%= tab_class.call(true) %>"><%= name %></span>
-      </nav>
-    </div>
+  <% if @person %>
+    <%= render "profile_change_requests/filter_tabs", label: "Profile", wrapper_class: "basis-full", tabs: [
+          [ "All", @everyone_count, change_requests_queue_path(person: nil), false ],
+          [ @person.full_name, @requests.size, change_requests_queue_path, true ]
+        ] %>
+  <% end %>
+  <% if @organization %>
+    <%= render "profile_change_requests/filter_tabs", label: "Organization", wrapper_class: "basis-full", tabs: [
+          [ "All", @every_organization_count, change_requests_queue_path(organization: nil), false ],
+          [ @organization.name, @requests.size, change_requests_queue_path, true ]
+        ] %>
   <% end %>
 </div>
 

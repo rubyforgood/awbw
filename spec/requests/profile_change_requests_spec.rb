@@ -328,6 +328,24 @@ RSpec.describe "Profile change requests", type: :request do
       expect(page).to have_css("nav[aria-label='Organization'] a[href='#{profile_change_requests_path(status: "pending")}']", text: "All")
     end
 
+    it "counts every tab group within the organization and combines it with the other filters" do
+      org = create(:organization, name: "Hillside Shelter")
+      create(:profile_change_request, :organization_name, person: person, organization: org, requested_by: owner_user, requested_value: "Renamed Shelter")
+      create(:profile_change_request, :primary_email, person: person, requested_by: owner_user, requested_value: "unrelated@example.com")
+
+      get profile_change_requests_path(status: "all", organization_id: org.id, submitted_by: "person", type: "affiliation"),
+          headers: { "Turbo-Frame" => "profile_change_requests_results" }
+
+      tab_counts = ->(group) { Nokogiri::HTML(response.body).css("nav[aria-label='#{group}'] a").map { |tab| tab.text.squish } }
+      expect(response.body).to include("Renamed Shelter")
+      expect(tab_counts.call("Status")).to eq([ "All 1", "Pending 1", "Resolved 0", "Declined 0" ])
+      expect(tab_counts.call("Type")).to include("All 1", "Email 0", "Affiliation 1")
+      expect(tab_counts.call("Organization")).to eq([ "All 1", "Hillside Shelter 1" ])
+
+      get profile_change_requests_path(status: "all", organization_id: org.id), headers: { "Turbo-Frame" => "profile_change_requests_results" }
+      expect(tab_counts.call("Organization")).to eq([ "All 2", "Hillside Shelter 1" ])
+    end
+
     it "links back to the organization on its filtered queue" do
       org = create(:organization, name: "Hillside Shelter")
 
