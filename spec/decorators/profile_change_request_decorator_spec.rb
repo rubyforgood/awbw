@@ -80,6 +80,16 @@ RSpec.describe ProfileChangeRequestDecorator do
       expect(request.review_email_recipient).to eq("#{requester.full_name} <requester@example.com>")
     end
 
+    it "names the new address for a primary-email approval" do
+      request = build_stubbed(:profile_change_request, :primary_email, requested_by: requester,
+                            requested_value: "new@example.com").decorate
+
+      expect(request.approve_confirm).to eq(
+        "Approve this login email change? This emails #{requester.full_name} (new@example.com), including your note."
+      )
+      expect(request.review_email_recipient).to eq("#{requester.full_name} <new@example.com>")
+    end
+
     it "skips the email notice when the requester has no email" do
       request = build_stubbed(:profile_change_request, :other, requested_by: nil).decorate
       expect(request.decline_confirm).to eq("Decline this request?")

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "/features", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
 
   let!(:user_facing) { create(:feature, name: "Facilitator feature", display_status: "user_facing", published: true) }
   let!(:admin_facing) { create(:feature, name: "Admin-only feature", display_status: "admin_facing", published: true) }

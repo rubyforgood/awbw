@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "/home/stories", type: :request do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :member) }
 
   describe "GET /home/stories" do
     before { sign_in user }

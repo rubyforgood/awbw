@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe NotificationPolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, :admin }
-  let(:regular_user) { build_stubbed :user, email: "user@example.com" }
+  let(:regular_user) { basic_user(email: "user@example.com") }
   let(:notification) { build_stubbed :notification, recipient_email: "user@example.com" }
 
   def policy_for(record: nil, user:)

@@ -6,7 +6,7 @@ class ResourcePolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || record.publicly_visible? || (authenticated? && record.published?)
+    admin? || record.publicly_visible? || (member? && record.published?)
   end
 
   def create?
@@ -14,7 +14,7 @@ class ResourcePolicy < ApplicationPolicy
   end
 
   def search?
-    authenticated?
+    admin? || member?
   end
 
   def update?
@@ -31,7 +31,7 @@ class ResourcePolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    visible = authenticated? ? relation.published : relation.publicly_visible
+    visible = member? ? relation.published : relation.publicly_visible
     visible.searchable
   end
 end

@@ -1,0 +1,17 @@
+<h1>Welcome to the AWBW Portal</h1>
+
+<div style="text-align: left;">
+  <p>
+    Hello <strong><%= @user.first_name_or_email %></strong>,
+  </p>
+
+  <p>Your account is ready. Visit the portal and log in to explore.</p>
+</div>
+
+<div style="background-color:#f3f4f6; border-radius:6px; padding:12px; margin:16px 0;">
+  <p>
+    <%= link_to "Visit the portal",
+                @portal_url,
+                style: "display:inline-block; padding:10px 16px; background:#2563eb; color:#ffffff; text-decoration:none; border-radius:6px; font-weight:bold;" %>
+  </p>
+</div>

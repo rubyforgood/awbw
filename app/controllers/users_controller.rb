@@ -17,11 +17,7 @@ class UsersController < ApplicationController
       '$.updated_at', '$.updated_by_id')) = 0
   SQL
 
-  before_action :set_user, only: [ :show, :edit, :update, :destroy,
-                                   :toggle_lock_status, :confirm_email,
-                                   :send_invite, :revoke_access,
-                                   :confirm_email_change, :process_email_change,
-                                   :confirm_email_manual, :process_email_manual ]
+  before_action :set_user, only: [ :show, :edit, :update, :destroy, :confirm_email ]
 
   def index
     authorize!
@@ -44,7 +40,7 @@ class UsersController < ApplicationController
 
   def show
     authorize! @user
-    @user = User.find(params[:id]).decorate
+    @user = User.includes(:roles).find(params[:id]).decorate
 
     if turbo_frame_request? && params[:section] == "account_activity"
       @account_events = account_events_for(@user, search: params[:search], by_user_id: params[:by_user_id])
@@ -92,7 +88,6 @@ class UsersController < ApplicationController
       end
     end
 
-    # do NOT have Devise send confirmation email - we'll handle that manually after creation via send_invite
     @user.skip_confirmation_notification!
 
     # Optional: assign random password if none provided
@@ -131,7 +126,13 @@ class UsersController < ApplicationController
 
     @user.assign_attributes(user_params)
 
-    # Suppress Devise's automatic reconfirmation email so the interstitial can control it
+    if @user.email_changed?
+      @user.confirmed_at = nil
+      @user.unconfirmed_email = nil
+      @user.skip_reconfirmation!
+    end
+
+    # Admin email changes update the address directly; suppress Devise's reconfirmation email.
     @user.skip_confirmation_notification!
 
     if @user.save
@@ -139,11 +140,6 @@ class UsersController < ApplicationController
 
       # Session identity check, so it stays out of policies: re-signing in keeps you logged in after editing your own login.
       bypass_sign_in(@user) if @user == current_user
-
-      if @user.saved_change_to_unconfirmed_email? && @user.unconfirmed_email.present?
-        redirect_to confirm_email_change_user_path(@user)
-        return
-      end
 
       redirect_to @user, notice: "User was successfully updated."
     else
@@ -196,140 +192,23 @@ class UsersController < ApplicationController
   end
 
   # ---------------------------------------------------------
-  # LOCK / UNLOCK
-  # ---------------------------------------------------------
-
-  def toggle_lock_status
-    authorize! @user, to: :toggle_lock_status?
-
-    if @user.locked_at.present?
-      # Unlock the user
-      @user.update(locked_at: nil, failed_attempts: 0)
-      message = "User has been unlocked."
-    else
-      # Lock the user
-      @user.update(locked_at: Time.current)
-      message = "User has been locked."
-    end
-
-    return redirect_to(user_path(@user), notice: message, status: :see_other) if params[:return_to] == "user"
-
-    respond_to do |format|
-      format.turbo_stream { flash.now[:notice] = message }
-      format.html { redirect_to user_path(@user), notice: message }
-    end
-  end
-
-  # ---------------------------------------------------------
   # CONFIRM EMAIL
   # ---------------------------------------------------------
 
   def confirm_email
     authorize! @user, to: :confirm_email?
 
-    if @user.confirmed_at.present?
-      message = "Email is already confirmed."
+    pending_email = @user.unconfirmed_email.presence
+    @user.updated_by = current_user
+
+    if @user.confirmed_at.present? && pending_email.blank?
+      redirect_back_or_to user_path(@user), notice: "Email is already confirmed."
+    elsif @user.confirm
+      redirect_back_or_to user_path(@user),
+                          notice: (pending_email ? "Email changed to #{pending_email}." : "Email confirmed.")
     else
-      @user.update(confirmed_at: Time.current)
-      message = "Email has been manually confirmed."
+      redirect_back_or_to user_path(@user), alert: @user.errors.full_messages.to_sentence
     end
-
-    respond_to do |format|
-      format.turbo_stream { flash.now[:notice] = message }
-      format.html { redirect_to user_path(@user), notice: message }
-    end
-  end
-
-  # ---------------------------------------------------------
-  # EMAIL CHANGE INTERSTITIAL
-  # ---------------------------------------------------------
-
-  def confirm_email_change
-    authorize! @user, to: :confirm_email_change?
-  end
-
-  def process_email_change
-    authorize! @user, to: :process_email_change?
-
-    result = UserServices::ProcessEmailChange.call(
-      user: @user,
-      send_confirmation: params[:send_confirmation] == "1",
-      current_user: current_user
-    )
-
-    redirect_to @user, notice: result.summary
-  end
-
-  # ---------------------------------------------------------
-  # MANUAL EMAIL CONFIRMATION INTERSTITIAL
-  # ---------------------------------------------------------
-
-  def confirm_email_manual
-    authorize! @user, to: :confirm_email_manual?
-  end
-
-  def process_email_manual
-    authorize! @user, to: :process_email_manual?
-
-    result = UserServices::ProcessEmailManualConfirm.call(
-      user: @user,
-      action: params[:confirm_action],
-      current_user: current_user
-    )
-
-    redirect_to @user, notice: result.summary
-  end
-
-  # ---------------------------------------------------------
-  # SEND INVITATION
-  # ---------------------------------------------------------
-  def send_invite
-    authorize! @user
-
-    if @user.basic_access?
-      redirect_to user_path(@user), notice: "#{@user.email} already has access."
-      return
-    end
-
-    AccountInviter.call(@user, sender: current_user)
-
-    # Back to the form submissions index with the row highlighted, when invited
-    # from there; back to the submission itself when invited from its processing
-    # panel; the users index otherwise.
-    if params[:return_to] == "user"
-      redirect_to user_path(@user), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    if params[:return_to] == "form_submissions" && params[:form_submission_id].present?
-      redirect_to form_submissions_path(anchor: helpers.form_submission_row_id(params[:form_submission_id]), highlight: params[:form_submission_id]), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    if params[:return_to] == "form_submission" && params[:form_submission_id].present?
-      redirect_to form_submission_path(params[:form_submission_id]), notice: "Invitation sent to #{@user.email}."
-      return
-    end
-
-    redirect_to users_path(search: params[:search],
-                           super_user: params[:super_user],
-                           access: params[:access],
-                           confirmed: params[:confirmed],
-                           inactive: params[:inactive],
-                           locked: params[:locked],
-                           sort: params[:sort],
-                           direction: params[:direction],
-                           page: params[:page],
-                           number_of_items_per_page: params[:number_of_items_per_page]),
-                notice: "Invitation sent to #{@user.email}."
-  end
-
-  def revoke_access
-    authorize! @user, to: :revoke_access?
-
-    AccountRoles.end!(@user, :basic, reason: "revoked", by: current_user)
-
-    redirect_to user_path(@user), notice: "Access revoked for #{@user.email}."
   end
 
   # =========================================================

@@ -171,9 +171,9 @@ class EventRegistration < ApplicationRecord
   # Login-account filter options (the .account_status scope's vocabulary).
   ACCOUNT_STATUS_FILTER_OPTIONS = [
     [ "No account", "none" ],
-    [ "Not invited", "not_invited" ],
-    [ "Invited", "invited" ],
-    [ "Confirmed", "confirmed" ]
+    [ "No access", "not_invited" ],
+    [ "Access (unconfirmed)", "invited" ],
+    [ "Access (confirmed)", "confirmed" ]
   ].freeze
   # Comment filter options (the .comment_status scope's vocabulary).
   COMMENT_STATUS_FILTER_OPTIONS = [
@@ -490,7 +490,7 @@ class EventRegistration < ApplicationRecord
   }
   # Mirrors EventRegistration#account_status (none / not_invited / invited /
   # confirmed) as a DB filter, joining the registrant's login account.
-  # "not_invited" is an umbrella for everyone who still needs an invite (no
+  # "not_invited" is an umbrella for everyone without basic access (no
   # account at all, or an account that was never granted basic).
   scope :account_status, ->(value) {
     # Guard every subquery against NULL person_id (system/audit users) — a NULL in

@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe OrganizationPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
-  let(:facilitator_user) { create(:user, :facilitator) }
+  let(:facilitator_user) { persisted_basic_user(:facilitator) }
 
   let(:organization) { build_stubbed(:organization) }
 

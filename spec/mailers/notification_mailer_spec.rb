@@ -87,6 +87,21 @@ RSpec.describe NotificationMailer, type: :mailer do
       expect(mail.text_part.body.decoded).to include("We've declined your request to change your secondary email")
       expect(mail.text_part.body.decoded).to include("Thank you,\nAWBW Staff")
     end
+
+    it "tells a primary-email requester to sign in from the new address when approved" do
+      approved = create(:profile_change_request, :primary_email, person: requester.person,
+                        requested_by: requester, requested_value: "new@example.com",
+                        status: "resolved", resolution_method: "approved")
+      approved_notification = create(:notification, kind: "profile_change_reviewed", noticeable: approved,
+                                      recipient_role: "person", recipient_email: "new@example.com")
+
+      mail = described_class.profile_change_reviewed(approved_notification)
+
+      html = mail.html_part.body.decoded
+      expect(html).to include("Your login email is now <strong>new@example.com</strong>")
+      expect(html).to include("Sign in from that address to confirm it")
+      expect(html).not_to include("confirmation link")
+    end
   end
 
   describe "#bulk_payment_confirmation_fyi" do

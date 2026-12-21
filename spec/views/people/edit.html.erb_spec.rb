@@ -29,6 +29,22 @@ RSpec.describe "people/edit", type: :view do
     expect(rendered).to have_link('Profile', href: person_path(person))
   end
 
+  it "does not offer an account action for the person's login" do
+    expect(rendered).not_to have_button("Send sign-in link")
+    expect(rendered).not_to have_button("Create account & send sign-in link")
+    expect(rendered).not_to have_link("Create user")
+  end
+
+  context "when the person has no user" do
+    let(:person) { create(:person_without_user, email: "person@example.com") }
+
+    it "does not offer an account action" do
+      expect(rendered).to have_content("No user!")
+      expect(rendered).not_to have_button("Create account & send sign-in link")
+      expect(rendered).not_to have_link("Create user")
+    end
+  end
+
   it "has a link to the change password page" do
     expect(rendered).to have_link('Change password', href: change_password_path)
   end

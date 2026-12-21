@@ -39,8 +39,7 @@ module People
         person: @person,
         start_date: start_date,
         cost_cents: cost_cents,
-        invoice_cost_cents: invoice_cost_cents,
-        by: current_user
+        invoice_cost_cents: invoice_cost_cents
       )
 
       if result.success?

@@ -111,7 +111,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
 
   # Every review action emails the requester, so each prompt says who gets it.
   def approve_confirm
-    with_email_notice(approve_change_confirm)
+    with_email_notice(approve_change_confirm, email: approval_email_recipient)
   end
 
   def resolve_confirm
@@ -166,8 +166,12 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   end
 
   def review_email_recipient
-    email = requested_by&.email
+    email = approval_email_recipient
     "#{requested_by.full_name} <#{email}>" if email.present?
+  end
+
+  def approval_email_recipient
+    field == "primary_email" ? requested_value : requested_by&.email
   end
 
   # Spells out the blast radius where the change reaches beyond this one person
@@ -175,7 +179,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   def approve_change_confirm
     case field
     when "primary_email"
-      "Approve and send a confirmation email to #{requested_value}?"
+      "Approve this login email change?"
     when "secondary_email"
       "Approve and change the secondary email to #{requested_value}?"
     when "organization_name"
@@ -212,8 +216,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     "Rename \"#{org&.name}\" to \"#{new_name}\"? #{helpers.pluralize(count, "affiliation")} across the portal use this organization."
   end
 
-  def with_email_notice(prompt)
-    email = requested_by&.email
+  def with_email_notice(prompt, email: requested_by&.email)
     return prompt if email.blank?
 
     "#{prompt} This emails #{requested_by.full_name} (#{email}), including your note."

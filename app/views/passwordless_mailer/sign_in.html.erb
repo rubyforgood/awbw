@@ -1,15 +1,23 @@
-<h1><%= @invite ? "You're invited to the AWBW Portal" : "Your AWBW Portal sign-in code" %></h1>
+<h1>
+  <% if @admin_initiated %>
+    Your AWBW Portal account is active
+  <% else %>
+    Your AWBW Portal sign-in code
+  <% end %>
+</h1>
 
 <div style="text-align: left;">
   <p>
     Hello <strong><%= @user.first_name_or_email %></strong>,
   </p>
 
-  <% if @invite %>
-    <p>An account has been created for you. Use the button below to sign in.</p>
+  <% if @admin_initiated %>
+    <p>Your AWBW Portal account is active. Use the button below to sign in.</p>
   <% else %>
-    <p>Use the button below to sign in. The code expires in <%= PasswordlessToken::TTL.inspect %>.</p>
+    <p>Use the button below to sign in.</p>
   <% end %>
+
+  <p>This link and code expire in <%= PasswordlessToken::TTL.inspect %>.</p>
 </div>
 
 <div style="background-color:#f3f4f6; border-radius:6px; padding:12px; margin:16px 0;">
@@ -24,4 +32,9 @@
   </p>
 </div>
 
-<p>If you didn't ask to sign in, you can ignore this email.</p>
+<p>
+  If it expires, go to the <%= link_to "sign-in page", @sign_in_url %> and enter your email address
+  to request a new one.
+</p>
+
+<p>If you weren't expecting this email, you can ignore it.</p>

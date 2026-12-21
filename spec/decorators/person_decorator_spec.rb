@@ -87,7 +87,7 @@ RSpec.describe PersonDecorator do
     it "suggests keeping an invited login over an uninvited one" do
       usable = person.user
       AccountRoles.grant!(usable, :basic)
-      create(:user, person: person, confirmed_at: nil, updated_at: 1.minute.from_now)
+      create(:user, :no_basic, person: person, confirmed_at: nil, updated_at: 1.minute.from_now)
 
       expect(person.decorate.suggested_user_account).to eq(usable)
     end
