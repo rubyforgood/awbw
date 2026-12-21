@@ -1,4 +1,6 @@
 class EventMailer < ApplicationMailer
+  HOLIDAY_CLOSURE_LAST_DAY = Date.new(2027, 1, 3)
+
   # `duplicate:` marks a resubmission merged into an existing registration; its
   # `changes_message` lists what that resubmission changed (see ResubmissionChanges).
   def event_registration_confirmation(event_registration, duplicate: false, changes_message: nil)
@@ -14,6 +16,7 @@ class EventMailer < ApplicationMailer
     @time_zone = recipient_time_zone(@person)
     @organization_name = Setting.app_organization_name
     @organization_website = Setting.organization_website.presence || root_url
+    set_on_demand_details if @event.on_demand_facilitator_training?
 
     mail(
       to: @person.preferred_email,
@@ -138,6 +141,13 @@ class EventMailer < ApplicationMailer
   end
 
   private
+
+  def set_on_demand_details
+    @on_demand_training = true
+    @show_holiday_closure = Event.program_today <= HOLIDAY_CLOSURE_LAST_DAY
+    @contact_name = ENV["ON_DEMAND_CONTACT_NAME"].presence
+    @contact_email = ENV["ON_DEMAND_CONTACT_EMAIL"].presence || Setting.trainings_email
+  end
 
   # [label, url] for the reminder's callout button, or nil when there isn't one.
   # The url is the per-registrant redirect (Events::CalloutsController#go), which

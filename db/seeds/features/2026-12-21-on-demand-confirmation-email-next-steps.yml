@@ -1,0 +1,11 @@
+name: "On-demand confirmation email explains what happens next"
+area: communications
+display_status: admin_facing
+released_on: 2026-12-21
+summary: >-
+  The confirmation email for the on-demand facilitator training now says when the training login
+  arrives, how long people have to finish, and who to contact. It also shows the holiday closure
+  through January 3.
+pro_tips:
+  - "The holiday closure note drops off by itself on January 4."
+  - "Live trainings and other events keep their usual confirmation email."

@@ -137,6 +137,60 @@ RSpec.describe EventMailer, type: :mailer do
         expect(mail.body.encoded).not_to include("Request CE credit by")
       end
     end
+
+    context "for an on-demand facilitator training" do
+      let(:event) { create(:event, on_demand: true, facilitator_training: true) }
+      let(:event_registration) { create(:event_registration, event: event) }
+      let(:bodies) { [ mail.html_part, mail.text_part ].map { |part| part.body.decoded.force_encoding("UTF-8").squish } }
+
+      it "explains when the login arrives and how long the training window is" do
+        expect(bodies).to all(include("Thank you for registering for the AWBW On-Demand Windows Facilitator Training!"))
+        expect(bodies).to all(include("Within 3 business days of submitting your registration"))
+        expect(bodies).to all(include("You’ll have three weeks to complete the training"))
+        expect(bodies.join).not_to include("This message confirms your registration")
+      end
+
+      it "shows the holiday closure through January 3 Pacific" do
+        travel_to Time.utc(2027, 1, 4, 7, 59) do
+          expect(bodies).to all(include("Holiday closure:"))
+        end
+      end
+
+      it "drops the holiday closure once the office reopens" do
+        travel_to Time.utc(2027, 1, 4, 8, 0) do
+          expect(bodies.join).not_to include("Holiday closure:")
+          expect(bodies).to all(include("Within 3 business days of submitting your registration"))
+        end
+      end
+
+      it "names the configured contact and signs off as them" do
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_NAME").and_return("Umberto")
+        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_EMAIL").and_return("on-demand@example.test")
+
+        expect(bodies.first).to include("please contact Umberto at <a href=\"mailto:on-demand@example.test\">")
+        expect(bodies.last).to include("please contact Umberto at on-demand@example.test.", "All the best, Umberto")
+      end
+
+      it "falls back to the trainings mailbox with no contact configured" do
+        allow(ENV).to receive(:[]).and_call_original
+        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_NAME").and_return(nil)
+        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_EMAIL").and_return(nil)
+
+        expect(bodies.last).to include("please contact us at #{Setting.trainings_email}.", "All the best, The AWBW team")
+      end
+    end
+
+    it "leaves the on-demand details out for live trainings and other on-demand events" do
+      [ { on_demand: false, facilitator_training: true }, { on_demand: true, facilitator_training: false } ].each do |kind|
+        registration = create(:event_registration, event: create(:event, **kind))
+        body = described_class.event_registration_confirmation(registration).body.encoded
+
+        expect(body).to include("This message confirms your registration")
+        expect(body).not_to include("What happens next?")
+        expect(body).not_to include("Holiday closure:")
+      end
+    end
   end
 
   describe "event times for a registrant with no login" do
