@@ -31,6 +31,7 @@
                   method: :post,
                   data: { turbo: false },
                   class: "space-y-3" do %>
+      <%= change_request_return_fields %>
 
       <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
         <%= check_box_tag :send_confirmation, "1", true, class: "mt-0.5" %>

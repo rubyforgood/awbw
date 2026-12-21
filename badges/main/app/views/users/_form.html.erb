@@ -4,6 +4,7 @@
   <%= render "duplicate_users_warning" %>
   <%= f.hidden_field :person_id, value: @person&.id || f.object.person_id || params[:person_id] %>
   <%= hidden_field_tag :event_registration_id, params[:event_registration_id] if params[:event_registration_id].present? %>
+  <%= change_request_return_fields %>
 
   <!-- Account Details -->
   <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">

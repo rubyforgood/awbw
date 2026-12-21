@@ -3,8 +3,9 @@ class ProfileChangeRequestsController < ApplicationController
 
   def index
     authorize! ProfileChangeRequest
-    @status = ProfileChangeRequest::STATUSES.include?(params[:status]) ? params[:status] : "pending"
+    @status = params[:status].presence_in([ ProfileChangeRequest::ALL_STATUSES, *ProfileChangeRequest::STATUSES ]) || "pending"
     @submitted_by = params[:submitted_by].presence_in(ProfileChangeRequest::SUBMITTERS.keys)
+    @type = params[:type].presence_in(ProfileChangeRequest::TYPES.keys)
     @person = Person.find_by(id: params[:person_id]) if params[:person_id].present?
     @organization = Organization.find_by(id: params[:organization_id]) if params[:organization_id].present?
     # A link to one card (highlight + anchor) loads the queue up front so the card
@@ -67,7 +68,7 @@ class ProfileChangeRequestsController < ApplicationController
 
     unless result.applied
       redirect_back_or_to profile_change_requests_path,
-                    alert: "Couldn't apply automatically: #{result.message} Use \"Update manually\", then mark it resolved."
+                    alert: "Couldn't apply automatically: #{result.message} Make the change by hand, then click \"Mark as done\"."
       return
     end
 
@@ -80,7 +81,7 @@ class ProfileChangeRequestsController < ApplicationController
     authorize! @request
     @request.resolve!(method: "manual", reviewer: current_user, note: review_note)
     notify_reviewed(@request)
-    respond_with_updated_row("Marked as resolved.")
+    respond_with_updated_row("Marked as done.")
   end
 
   def decline
@@ -93,13 +94,23 @@ class ProfileChangeRequestsController < ApplicationController
   private
 
   def load_requests
-    scope = authorized_scope(ProfileChangeRequest.all).where(@person ? { person: @person } : {})
-    scope = scope.about_organization(@organization) if @organization
-    scope = scope.submitted_by(@submitted_by) if @submitted_by
-    @status_counts = scope.group(:status).count
-    @requests = scope.where(status: @status)
-                  .includes(:person, :requested_by, :reviewed_by)
-                  .newest_first
+    @status_counts = filtered_requests(except: :status).group(:status).count
+    @submitter_counts = ProfileChangeRequest::SUBMITTERS.keys.index_with { |submitter| filtered_requests(except: :submitter).submitted_by(submitter).count }
+    @type_counts = ProfileChangeRequest::TYPES.keys.index_with { |type| filtered_requests(except: :type).of_type(type).count }
+    @everyone_count = filtered_requests(except: :person).count if @person
+    @every_organization_count = filtered_requests(except: :organization).count if @organization
+    @requests = filtered_requests.includes(:person, :requested_by, :reviewed_by).newest_first
+  end
+
+  # Each tab group counts with the other groups' filters applied, so a count is what clicking it shows.
+  def filtered_requests(except: nil)
+    scope = authorized_scope(ProfileChangeRequest.all)
+    scope = scope.where(person: @person) if @person && except != :person
+    scope = scope.about_organization(@organization) if @organization && except != :organization
+    scope = scope.where(status: @status) unless except == :status || @status == ProfileChangeRequest::ALL_STATUSES
+    scope = scope.submitted_by(@submitted_by) if @submitted_by && except != :submitter
+    scope = scope.of_type(@type) if @type && except != :type
+    scope
   end
 
   def set_request
@@ -107,7 +118,7 @@ class ProfileChangeRequestsController < ApplicationController
   end
 
   def requested_field
-    ProfileChangeRequest::FIELDS.include?(params[:field]) ? params[:field] : "affiliation"
+    ProfileChangeRequest::REQUESTABLE_FIELDS.include?(params[:field]) ? params[:field] : "affiliation"
   end
 
   def review_note
