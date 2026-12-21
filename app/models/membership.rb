@@ -14,7 +14,15 @@ class Membership < ApplicationRecord
   def self.renewal_window_days = Setting.membership_renewal_window_days
   def self.autopay_window_days = Setting.membership_autopay_window_days
 
-  DIRECTORY_STATUSES = %w[all active ending upcoming ended].freeze
+  DIRECTORY_STATUS_LABELS = {
+    "all" => "All",
+    "active" => "Active",
+    "renewing" => "Active, renewing",
+    "ending" => "Active, ending",
+    "upcoming" => "Upcoming",
+    "ended" => "Ended"
+  }.freeze
+  DIRECTORY_STATUSES = DIRECTORY_STATUS_LABELS.keys.freeze
 
   has_paper_trail
 
@@ -31,14 +39,9 @@ class Membership < ApplicationRecord
   scope :renewal_on, -> { where(renewal_off_at: nil) }
   scope :unlocked, -> { where(locked_at: nil) }
 
-  scope :active, ->(as_of = Date.current) {
-    where(renewal_off_at: nil)
-      .where(start_date: ..as_of, end_date: as_of..)
-  }
-  scope :ending, ->(as_of = Date.current) {
-    where.not(renewal_off_at: nil)
-      .where(start_date: ..as_of, end_date: as_of..)
-  }
+  scope :active, ->(as_of = Date.current) { where(start_date: ..as_of, end_date: as_of..) }
+  scope :renewing, ->(as_of = Date.current) { active(as_of).where(renewal_off_at: nil) }
+  scope :ending, ->(as_of = Date.current) { active(as_of).where.not(renewal_off_at: nil) }
   scope :upcoming, ->(as_of = Date.current) { where("start_date > ?", as_of) }
   scope :ended, ->(as_of = Date.current) { where(end_date: ...as_of) }
 

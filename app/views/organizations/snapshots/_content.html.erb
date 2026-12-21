@@ -41,8 +41,8 @@
     <section class="mt-5">
       <h2 class="<%= heading_class %>">Memberships</h2>
       <%= render "organizations/snapshots/count_tiles", tiles: [
-            { label: "Active", count: snapshot.membership_count, tone: :active },
-            { label: "Renewing", count: snapshot.active_membership_count },
+            { label: "Active", count: snapshot.active_membership_count, tone: :active },
+            { label: "Renewing", count: snapshot.renewing_membership_count },
             { label: "Ending, renewal off", count: snapshot.ending_membership_count }
           ] %>
     </section>
