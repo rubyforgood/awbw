@@ -3,7 +3,7 @@ class MembershipsController < ApplicationController
 
   def index
     authorize!
-    directory = MembershipDirectory.new(params)
+    directory = MembershipDirectory.new(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
     @directory = directory
     @bulk_actions = Membership::BulkAction.all
 

@@ -322,7 +322,8 @@ class Person < ApplicationRecord
     OR people.id IN (:requesters)
   SQL
 
-  # Admin-only: every term must match the name or email on file, or one the person asked staff to change it to.
+  # The one place change requests join a name search: every term must match the name or email
+  # on file, or one from a change request. Callers pass with_requests from ProfileChangeRequestPolicy#search?.
   scope :on_file_or_requested_name_email, ->(query) {
     terms = search_terms(query)
     next none if terms.empty?
@@ -334,10 +335,12 @@ class Person < ApplicationRecord
     end
   }
 
-  scope :search_name_email_or_requests, ->(query) {
+  def self.matching_name_email(query, with_requests: false)
+    return search_name_email(query) unless with_requests
+
     where(id: unscoped.search_name_email(query).select(:id))
       .or(where(id: unscoped.on_file_or_requested_name_email(query).select(:id)))
-  }
+  end
 
   # Contact-info search for non-admins: every term must match something the person's profile shows.
   def self.shared_contact_search(query)
@@ -818,8 +821,9 @@ class Person < ApplicationRecord
 
   remote_searchable_by :first_name, :last_name, :email, :legal_first_name, :email_2
 
-  # Admin-only: the picker search, widened to names and emails from change requests.
-  def self.remote_search_or_requests(query)
+  def self.remote_search(query, with_requests: false)
+    return super(query) unless with_requests
+
     where(id: unscoped.remote_search(query).reorder(nil).select(:id))
       .or(where(id: unscoped.on_file_or_requested_name_email(query).select(:id)))
       .order(remote_search_columns.index_with { :asc })

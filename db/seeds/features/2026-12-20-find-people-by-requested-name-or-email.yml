@@ -9,6 +9,6 @@ summary: >-
   name or email finds them even before it's on their profile, and an old name still finds them after
   they change it.
 pro_tips:
-  - Works on the people, users, attendees, affiliations, licenses and event staff searches, and in the person pickers.
+  - Works on every admin search by a person's name, from people and users to registrants, payments and memberships.
   - It covers pending, resolved and declined requests.
   - Only admins get these extra matches.

@@ -7,7 +7,7 @@ class EventStaffsController < ApplicationController
     return render :index unless turbo_frame_request?
 
     base_scope = EventStaff.includes(:person, :event)
-    filtered = sorted(base_scope.search_by_params(params))
+    filtered = sorted(base_scope.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest)))
     @count_display = count_display(filtered.count, base_scope.count)
     @event_staffs = filtered.paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 25)
     render :event_staffs_results

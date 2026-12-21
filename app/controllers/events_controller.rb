@@ -249,7 +249,7 @@ class EventsController < ApplicationController
     scope = @event.event_registrations
       .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
       .joins(:registrant)
-    scope = scope.keyword(params[:keyword]) if params[:keyword].present?
+    scope = scope.keyword(params[:keyword], with_requests: allowed_to?(:search?, ProfileChangeRequest)) if params[:keyword].present?
     scope = scope.payment_status(params[:payment_status]) if params[:payment_status].present?
     scope = scope.payment_method(params[:payment_method]) if params[:payment_method].present?
     scope = scope.scholarship_status(params[:scholarship]) if params[:scholarship].present?
@@ -330,7 +330,7 @@ class EventsController < ApplicationController
       # association — unloaded, that's a per-org query pulling every affiliation row.
       .includes(:checklist_completions, { organizations: :affiliations }, :allocations, :scholarships, :comments, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: [ :user, { affiliations: :organization } ])
       .joins(:registrant)
-    scope = scope.keyword(params[:keyword]) if params[:keyword].present?
+    scope = scope.keyword(params[:keyword], with_requests: allowed_to?(:search?, ProfileChangeRequest)) if params[:keyword].present?
 
     @active_count = scope.active.count
     @inactive_count = scope.inactive.count
@@ -945,10 +945,7 @@ class EventsController < ApplicationController
     scope = Person.where(id: attendee_registrations.select(:registrant_id))
     # Dash-joined person ids, e.g. from the reports-hub participation totals.
     scope = scope.where(id: params[:registrant_ids].to_s.split("-")) if params[:registrant_ids].present?
-    if params[:name_email].present?
-      name_email_scope = allowed_to?(:index?, ProfileChangeRequest) ? :search_name_email_or_requests : :search_name_email
-      scope = scope.public_send(name_email_scope, params[:name_email])
-    end
+    scope = scope.matching_name_email(params[:name_email], with_requests: allowed_to?(:search?, ProfileChangeRequest)) if params[:name_email].present?
     # ContactSearchable's prefixed search over the person's own live addresses and
     # phones — the people index's box generalised, not the box itself.
     scope = scope.search_location(params[:contact_info]) if params[:contact_info].present?

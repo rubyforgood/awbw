@@ -18,7 +18,7 @@ class EventRegistrationsController < ApplicationController
     authorize!
     per_page = params[:number_of_items_per_page].presence || 25
     base_scope = authorized_scope(EventRegistration.all)
-    filtered = base_scope.search_by_params(params)
+    filtered = base_scope.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
     @event_registrations_count = filtered.size
     @sort = SORTABLE_COLUMNS.include?(params[:sort]) ? params[:sort] : "created_at"
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"

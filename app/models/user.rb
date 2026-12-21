@@ -104,12 +104,9 @@ class User < ApplicationRecord
   scope :invited, -> { where.not(welcome_instructions_sent_at: nil) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
-  def self.search_by_params(params)
+  def self.search_by_params(params, with_requests: false)
     results = is_a?(ActiveRecord::Relation) ? self : all
-    if params[:search].present?
-      results = results.where(id: unscoped.search(params[:search]).select(:id))
-        .or(results.where(person_id: Person.on_file_or_requested_name_email(params[:search]).select(:id)))
-    end
+    results = results.search_or_requested(params[:search], with_requests:) if params[:search].present?
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
     if params[:access] == "true"
       results = results.has_access
@@ -125,6 +122,12 @@ class User < ApplicationRecord
     end
     results = results.where("users.sign_in_count > 0") if params[:authenticated] == "true"
     results
+  end
+
+  def self.search_or_requested(query, with_requests:)
+    return search(query) unless with_requests
+
+    where(id: unscoped.search(query).select(:id)).or(where(person_id: Person.on_file_or_requested_name_email(query).select(:id)))
   end
 
   # Email tiebreaks every column sort, so boolean columns page deterministically.
@@ -161,11 +164,12 @@ class User < ApplicationRecord
   end
 
   # Not limited to has_access (unlike remote_search) — the activity log spans deactivated and historical accounts.
-  def self.activity_search(query)
+  def self.activity_search(query, with_requests: false)
     return none if query.blank?
 
     pattern = "%#{sanitize_sql_like(query.to_s.strip)}%"
-    left_joins(:person).where(
+    matches = left_joins(:person)
+    on_file = matches.where(
       "users.email LIKE :p OR users.first_name LIKE :p OR users.last_name LIKE :p OR " \
       "people.first_name LIKE :p OR people.last_name LIKE :p OR people.legal_first_name LIKE :p OR " \
       "people.email LIKE :p OR people.email_2 LIKE :p OR " \
@@ -174,6 +178,9 @@ class User < ApplicationRecord
       "CONCAT(users.first_name, ' ', users.last_name) LIKE :p",
       p: pattern
     )
+    return on_file unless with_requests
+
+    on_file.or(matches.where(person_id: Person.on_file_or_requested_name_email(query).select(:id)))
   end
 
   def active_for_authentication?

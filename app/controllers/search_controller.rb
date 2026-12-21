@@ -73,7 +73,7 @@ class SearchController < ApplicationController
     query = params[:q].to_s.strip
     return [] if query.blank?
 
-    records = authorized_scope(User.activity_search(query))
+    records = authorized_scope(User.activity_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)))
     records = records.where.not(id: params[:exclude].split(",").map(&:to_i)) if params[:exclude].present?
     records.includes(:person).limit(25).map { |user| user.decorate.search_label_with_status }
   end
@@ -92,7 +92,7 @@ class SearchController < ApplicationController
     query = params[:q].to_s.strip
     return render json: [] if query.blank?
 
-    text_matches = any_status_user ? User.activity_search(query).includes(:person) : text_matches_for(model_class, query)
+    text_matches = any_status_user ? User.activity_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)).includes(:person) : text_matches_for(model_class, query)
     identifier_matches = model_class.matching_identifier(query).limit(25).to_a
     records = (text_matches.limit(25 - identifier_matches.size).to_a + identifier_matches).uniq
     render json: records.map { |record|
@@ -102,7 +102,7 @@ class SearchController < ApplicationController
   end
 
   def text_matches_for(model_class, query)
-    return Person.remote_search_or_requests(query) if model_class == Person && allowed_to?(:index?, ProfileChangeRequest)
+    return Person.remote_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)) if model_class == Person
 
     model_class.remote_search(query)
   end

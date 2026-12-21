@@ -184,7 +184,7 @@ module Admin
       end
 
       if params[:user_search].present?
-        scope = scope.where(user_id: User.activity_search(params[:user_search]).select(:id))
+        scope = scope.where(user_id: User.activity_search(params[:user_search], with_requests: allowed_to?(:search?, ProfileChangeRequest)).select(:id))
       end
 
       # Filter by visit

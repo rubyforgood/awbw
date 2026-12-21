@@ -50,12 +50,12 @@ class Payment < ApplicationRecord
     scope
   }
 
-  def self.search_by_params(params)
+  def self.search_by_params(params, with_requests: false)
     results = all
     results = results.by_type(params[:type]) if params[:type].present?
     results = results.where(payer_type: params[:payer_type]) if params[:payer_type].present?
     results = results.where(person_id: params[:person_id]) if params[:person_id].present?
-    results = results.by_person_name(params[:person_name]) if params[:person_name].present?
+    results = results.by_person_name(params[:person_name], with_requests:) if params[:person_name].present?
     results = results.where(organization_id: params[:organization_id]) if params[:organization_id].present?
     results = results.has_remaining(params[:has_remaining]) if params[:has_remaining].present? && params[:has_remaining] != "all"
     results = results.matching_search(params[:search]) if params[:search].present?

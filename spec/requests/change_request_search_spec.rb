@@ -49,6 +49,13 @@ RSpec.describe "Searching people by a requested name or email", type: :request d
       expect(frame_body(attendees_events_path, "attendees_results", name_email: "Quillfeather", event_type: "all")).to include("Oldname")
     end
 
+    it "finds a registrant on the event's registrants page" do
+      registration = create(:event_registration, registrant: person)
+
+      get registrants_event_path(registration.event), params: { keyword: "Quillfeather" }
+      expect(response.body).to include("Oldname")
+    end
+
     it "finds the person in the pickers" do
       %w[person person_dedupe person_or_organization].each do |model|
         get "/search/#{model}", params: { q: "Marisol Quillfeather" }

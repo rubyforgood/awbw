@@ -110,7 +110,7 @@ class MembershipInvoicesController < ApplicationController
   def filtered_invoices
     scope = MembershipInvoice
       .includes(:allocations, :charge_attempts, membership: :person)
-      .by_person_name(params[:person_name])
+      .by_person_name(params[:person_name], with_requests: allowed_to?(:search?, ProfileChangeRequest))
 
     case @status_filter
     when "paid" then scope.paid_in_full

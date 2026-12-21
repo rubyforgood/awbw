@@ -3,7 +3,7 @@ class ProfessionalLicensesController < ApplicationController
 
   def index
     authorize!
-    scope = ProfessionalLicense.search_by_params(params)
+    scope = ProfessionalLicense.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
       .includes(:person, :continuing_education_registrations)
     @sort = VALID_SORTS.include?(params[:sort]) ? params[:sort] : nil
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"

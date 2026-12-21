@@ -8,7 +8,7 @@
   <%= hidden_field_tag "organization_id", params[:organization_id] if params[:organization_id].present? %>
   <div class="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start">
     <!-- Name or email -->
-    <% name_tooltip = allowed_to?(:index?, ProfileChangeRequest) ? "Also matches a portal ID, FM code, or a name or email from a change request" : "Also matches a portal ID or FM code" %>
+    <% name_tooltip = allowed_to?(:search?, ProfileChangeRequest) ? "Also matches a portal ID, FM code, or a name or email from a change request" : "Also matches a portal ID or FM code" %>
     <%= render "shared/filter_text", param: :name_email, label: "Name or email", submit: true,
           tooltip: name_tooltip,
           wrapper_class: "w-full md:flex-1" %>
