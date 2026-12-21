@@ -13,7 +13,7 @@ module Events
     def create
       authorize! @event, to: :copy?
       @title = params[:title]
-      @start_on = PlausibleDate.parse(params[:start_on])
+      @start_on = Event.parse_date(params[:start_on])
       return render_new(params[:start_on].present? ? "Start date isn't a valid date." : "Choose a start date for the copy.") unless @start_on
 
       service = EventCopyService.for_event(@event)

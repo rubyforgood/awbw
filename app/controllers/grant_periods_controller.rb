@@ -92,8 +92,8 @@ class GrantPeriodsController < ApplicationController
   def filter_grant_periods(scope)
     scope = scope.where(grant_id: params[:grant_id]) if params[:grant_id].present?
     scope = scope.where(grant_id: Grant.where(funder: @filter_funder).select(:id)) if @filter_funder
-    from = PlausibleDate.parse(params[:from])
-    to = PlausibleDate.parse(params[:to])
+    from = GrantPeriod.parse_date(params[:from])
+    to = GrantPeriod.parse_date(params[:to])
     scope = scope.overlapping(from, to) if from || to
 
     case params[:funds]

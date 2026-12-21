@@ -4,7 +4,7 @@
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
     <%= f.input :name, input_html: { class: "w-full", maxlength: 150 } %>
     <%= f.input :released_on, as: :string,
-                input_html: { type: "date", **date_input_attrs(feature, :released_on), class: "w-full" } %>
+                input_html: { type: "date", value: feature.decorate.picker_date(:released_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: "w-full" } %>
   </div>
 
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2">

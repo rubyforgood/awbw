@@ -55,12 +55,12 @@
 
       <div class="w-full md:w-36">
         <label for="issued_from" class="<%= label_class %>">Issued from</label>
-        <%= date_field_tag "issued_from", params[:issued_from], **date_input_bounds, class: date_filter_class(field_class, params[:issued_from]) %>
+        <%= date_field_tag "issued_from", params[:issued_from], min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(field_class, params[:issued_from]) %>
       </div>
 
       <div class="w-full md:w-36">
         <label for="issued_to" class="<%= label_class %>">Issued to</label>
-        <%= date_field_tag "issued_to", params[:issued_to], **date_input_bounds, class: date_filter_class(field_class, params[:issued_to]) %>
+        <%= date_field_tag "issued_to", params[:issued_to], min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(field_class, params[:issued_to]) %>
       </div>
 
       <%= render "shared/search_clear", url: continuing_education_registrations_path, label: "Clear" %>

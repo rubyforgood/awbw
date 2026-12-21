@@ -55,12 +55,12 @@ class Comment < ApplicationRecord
   }
 
   scope :created_on_or_after, ->(value) {
-    date = PlausibleDate.parse(value)
+    date = parse_date(value)
     date ? where("comments.created_at >= ?", date.beginning_of_day) : all
   }
 
   scope :created_on_or_before, ->(value) {
-    date = PlausibleDate.parse(value)
+    date = parse_date(value)
     date ? where("comments.created_at <= ?", date.end_of_day) : all
   }
 

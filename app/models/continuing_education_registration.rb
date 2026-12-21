@@ -91,10 +91,10 @@ class ContinuingEducationRegistration < ApplicationRecord
     results = results.denied if params[:approval] == "denied"
     results = results.certificate_issued if params[:certificate] == "issued"
     results = results.certificate_pending if params[:certificate] == "pending"
-    if (from = PlausibleDate.parse(params[:issued_from]))
+    if (from = parse_date(params[:issued_from]))
       results = results.issued_on_or_after(from)
     end
-    if (to = PlausibleDate.parse(params[:issued_to]))
+    if (to = parse_date(params[:issued_to]))
       results = results.issued_on_or_before(to)
     end
     results

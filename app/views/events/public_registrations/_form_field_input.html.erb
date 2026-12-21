@@ -113,7 +113,6 @@
         extra_attrs = []
         extra_attrs << 'min="1" step="1" pattern="[0-9]*" inputmode="numeric"' if field.number_integer?
         extra_attrs << 'inputmode="url"' if field.field_identifier == "organization_website"
-        extra_attrs << tag.attributes(**date_input_bounds) if field.date?
         extra_attrs << %(maxlength="#{field.effective_max_characters}") if field.effective_max_characters
       %>
       <input type="<%= html_type %>"
@@ -122,6 +121,7 @@
              value="<%= value %>"
              class="<%= input_classes %>"
              <%= "required" if required %>
+             <% if field.date? %>min="<%= ApplicationRecord::DATE_RANGE.min %>" max="<%= ApplicationRecord::DATE_RANGE.max %>"<% end %>
              <%= raw(extra_attrs.join(" ")) %>>
     <% end %>
 

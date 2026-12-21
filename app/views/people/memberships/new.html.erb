@@ -22,7 +22,7 @@
           html5: true,
           label: "Starts",
           hint: "The term runs 12 months from this date. Its first invoice is created at the same time.",
-          input_html: { class: "bg-white", **date_input_bounds } %>
+          input_html: { class: "bg-white", min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
 
     <%= f.input :cost_dollars,
           label: "Locked price ($ per year)",

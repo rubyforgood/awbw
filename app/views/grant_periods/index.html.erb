@@ -47,11 +47,11 @@
             selected: params[:grant_id], blank: "All grants", field_class: search_field_class, wrapper_class: "w-full md:flex-1" %>
       <div class="w-full md:w-40">
         <%= label_tag :from, "From", class: search_label_class %>
-        <%= date_field_tag :from, params[:from], **date_input_bounds, class: date_filter_class(search_field_class, params[:from]) %>
+        <%= date_field_tag :from, params[:from], min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(search_field_class, params[:from]) %>
       </div>
       <div class="w-full md:w-40">
         <%= label_tag :to, "To", class: search_label_class %>
-        <%= date_field_tag :to, params[:to], **date_input_bounds, class: date_filter_class(search_field_class, params[:to]) %>
+        <%= date_field_tag :to, params[:to], min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(search_field_class, params[:to]) %>
       </div>
       <%= render "shared/filter_select", param: :funds, label: "Funds remaining",
             options: [ [ "Available", "available" ], [ "None left", "none" ] ],

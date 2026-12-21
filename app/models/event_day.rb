@@ -41,7 +41,7 @@ class EventDay < ApplicationRecord
   end
 
   def ends_after_start
-    return if starts_at.blank? || ends_at.blank? || ends_at > starts_at || implausible_dates?
+    return if starts_at.blank? || ends_at.blank? || ends_at > starts_at || implausible_edited_dates.any?
 
     errors.add(:base, "Day #{day_number} must end after it starts.")
   end

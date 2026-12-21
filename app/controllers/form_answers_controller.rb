@@ -87,8 +87,8 @@ class FormAnswersController < ApplicationController
   # By when the submission was made, not when the answer row was written, so this
   # list agrees with the same date range on a form's results page.
   def date_scoped(scope)
-    start_date = PlausibleDate.parse(params[:start_date])
-    end_date = PlausibleDate.parse(params[:end_date])
+    start_date = FormSubmission.parse_date(params[:start_date])
+    end_date = FormSubmission.parse_date(params[:end_date])
     return scope unless start_date || end_date
 
     scope.joins(:form_submission).merge(FormSubmission.submitted_between(start_date, end_date))

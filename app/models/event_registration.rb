@@ -269,10 +269,10 @@ class EventRegistration < ApplicationRecord
   # so callers can pass params straight through.
   scope :registered_between, ->(start_date, end_date) {
     scope = all
-    if (from = PlausibleDate.parse(start_date))
+    if (from = parse_date(start_date))
       scope = scope.where(created_at: from.beginning_of_day..)
     end
-    if (to = PlausibleDate.parse(end_date))
+    if (to = parse_date(end_date))
       scope = scope.where(created_at: ..to.end_of_day)
     end
     scope

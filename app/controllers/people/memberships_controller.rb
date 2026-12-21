@@ -26,10 +26,10 @@ module People
       authorize! :membership
 
       start_param = params.dig(:membership, :start_date)
-      start_date = PlausibleDate.parse(start_param)
+      start_date = Membership.parse_date(start_param)
       if start_param.present? && start_date.nil?
         @membership = @person.memberships.new(start_date: Date.current)
-        @errors = [ "Start date #{PlausibleDate::ERROR_MESSAGE}" ]
+        @errors = [ "Start date must have a year between #{Membership::DATE_RANGE.min.year} and #{Membership::DATE_RANGE.max.year}" ]
         return render :new, status: :unprocessable_content
       end
       start_date ||= Date.current

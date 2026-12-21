@@ -8,7 +8,7 @@
           options_from_collection_for_select(@callout_forms, :id, :name, f.object.form_id),
           { include_blank: "Select a form…" },
           class: "rounded border-gray-300 bg-white shadow-sm px-2 py-1 text-sm" %>
-    <%= f.datetime_local_field :display_from, **date_input_attrs(f.object, :display_from, type: :datetime),
+    <%= f.datetime_local_field :display_from, value: ApplicationDecorator.new(f.object).picker_datetime(:display_from), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
           class: "rounded border-gray-300 bg-white shadow-sm px-2 py-1 text-sm" %>
   </div>
   <% if local_assigns.fetch(:removable, true) %>

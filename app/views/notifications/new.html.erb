@@ -71,7 +71,7 @@
             <div class="flex items-center gap-2">
               <label class="shrink-0 text-sm font-medium text-gray-700" for="notification_created_at">Date &amp; time</label>
               <div class="min-w-0 flex-1">
-                <%= f.datetime_field :created_at, **date_input_attrs(@notification, :created_at, type: :datetime, fallback: Time.current),
+                <%= f.datetime_field :created_at, value: @notification.decorate.picker_datetime(:created_at, fallback: Time.current), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
                                      class: "w-full bg-white rounded-lg border border-gray-300 px-3 py-2 text-gray-800 shadow-sm" %>
               </div>
             </div>

@@ -249,7 +249,7 @@ class FormSubmission < ApplicationRecord
     results = results.org_link_status(params[:org_status]) if params[:org_status].present?
     results = results.account_status(params[:account_status]) if params[:account_status].present?
     results = results.scenario(params[:scenario]) if params[:scenario].present?
-    results.submitted_between(PlausibleDate.parse(params[:start_date]), PlausibleDate.parse(params[:end_date]))
+    results.submitted_between(parse_date(params[:start_date]), parse_date(params[:end_date]))
   end
 
   def self.generate_unique_slug

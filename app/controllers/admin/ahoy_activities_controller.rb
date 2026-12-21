@@ -71,11 +71,11 @@ module Admin
       # Time filter
       scope = scope.where(time: time_range) if time_range.present?
 
-      if (from_date = PlausibleDate.parse(params[:from]))
+      if (from_date = Ahoy::Event.parse_date(params[:from]))
         scope = scope.where("ahoy_events.time >= ?", from_date.beginning_of_day)
       end
 
-      if (to_date = PlausibleDate.parse(params[:to]))
+      if (to_date = Ahoy::Event.parse_date(params[:to]))
         scope = scope.where("ahoy_events.time <= ?", to_date.end_of_day)
       end
 
@@ -206,11 +206,11 @@ module Admin
       scope = apply_audience_filter(scope)
 
       # Date filtering
-      if (from_date = PlausibleDate.parse(params[:from]))
+      if (from_date = Ahoy::Event.parse_date(params[:from]))
         scope = scope.where("ahoy_visits.started_at >= ?", from_date.beginning_of_day)
       end
 
-      if (to_date = PlausibleDate.parse(params[:to]))
+      if (to_date = Ahoy::Event.parse_date(params[:to]))
         scope = scope.where("ahoy_visits.started_at <= ?", to_date.end_of_day)
       end
 

@@ -36,7 +36,7 @@
           html5: true,
           label: "Invoice date",
           required: true,
-          input_html: { class: "bg-white", **date_input_attrs(f.object, :date) } %>
+          input_html: { class: "bg-white", value: ApplicationDecorator.new(f.object).picker_date(:date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
 
     <%= f.input :number,
           label: "Invoice number",

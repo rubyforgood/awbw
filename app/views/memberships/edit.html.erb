@@ -18,12 +18,12 @@
             as: :date,
             html5: true,
             label: "Starts",
-            input_html: { class: "bg-white", **date_input_bounds } %>
+            input_html: { class: "bg-white", min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
       <%= f.input :end_date,
             as: :date,
             html5: true,
             label: "Ends",
-            input_html: { class: "bg-white", **date_input_bounds } %>
+            input_html: { class: "bg-white", min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
     </div>
 
     <%= f.input :cost_dollars,

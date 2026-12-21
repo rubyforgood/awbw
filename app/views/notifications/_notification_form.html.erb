@@ -41,7 +41,7 @@
                   wrapper_html: { class: "mb-0" } %>
       <label class="flex items-center gap-2">
         <span class="shrink-0 text-sm font-medium text-gray-700">When</span>
-        <%= f.datetime_field :created_at, **date_input_attrs(f.object, :created_at, type: :datetime, fallback: Time.current), class: select_class %>
+        <%= f.datetime_field :created_at, value: f.object.decorate.picker_datetime(:created_at, fallback: Time.current), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: select_class %>
       </label>
     </div>
     <%= f.input :email_body_text, as: :text, label: "Body (brief summary)",

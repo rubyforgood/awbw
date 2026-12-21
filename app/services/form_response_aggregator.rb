@@ -88,7 +88,7 @@ class FormResponseAggregator
     scope = @form.form_submissions
     scope = scope.where(event_id: @event_id) if @event_id
     scope = scope.for_organization(@organization_id) if @organization_id
-    scope.submitted_between(PlausibleDate.parse(@start_date), PlausibleDate.parse(@end_date))
+    scope.submitted_between(FormSubmission.parse_date(@start_date), FormSubmission.parse_date(@end_date))
   end
 
   def submission_by_id

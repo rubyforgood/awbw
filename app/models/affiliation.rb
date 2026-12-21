@@ -401,7 +401,7 @@ class Affiliation < ApplicationRecord
   end
 
   def skip_if_duplicate
-    return if implausible_dates?
+    return if implausible_edited_dates.any?
 
     scope = Affiliation.where(
       organization_id: organization_id,

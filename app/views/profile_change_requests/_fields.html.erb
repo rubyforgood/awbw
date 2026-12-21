@@ -83,8 +83,8 @@
       <p class="text-gray-700">Right now: <span class="font-medium"><%= current.period_label %></span>. Leave a date blank to keep it as it is.</p>
     <% end %>
     <div class="flex flex-col gap-4 sm:flex-row">
-      <%= f.input :proposed_start_date, as: :date, html5: true, label: "Start date", wrapper_html: { class: "flex-1" }, input_html: { class: "w-full text-lg", **date_input_attrs(f.object, :proposed_start_date) } %>
-      <%= f.input :proposed_end_date, as: :date, html5: true, label: "End date", wrapper_html: { class: "flex-1" }, input_html: { class: "w-full text-lg", **date_input_attrs(f.object, :proposed_end_date) } %>
+      <%= f.input :proposed_start_date, as: :date, html5: true, label: "Start date", wrapper_html: { class: "flex-1" }, input_html: { class: "w-full text-lg", value: f.object.decorate.picker_date(:proposed_start_date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
+      <%= f.input :proposed_end_date, as: :date, html5: true, label: "End date", wrapper_html: { class: "flex-1" }, input_html: { class: "w-full text-lg", value: f.object.decorate.picker_date(:proposed_end_date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
     </div>
   <% elsif change == ProfileChangeRequest::AFFILIATION_CHANGE_ORGANIZATION %>
     <%= f.input :proposed_organization_name, label: "Correct organization name",
@@ -93,13 +93,13 @@
   <% elsif request.closing_program? %>
     <p class="text-lg text-gray-700">We'll close your AWBW program at <strong><%= current.organization&.name %></strong>.</p>
     <%= f.input :proposed_end_date, as: :date, html5: true, label: "Last day of the program (optional)",
-                hint: "Leave blank if it has already ended.", input_html: { class: "w-full text-lg sm:w-1/2", **date_input_attrs(f.object, :proposed_end_date) } %>
+                hint: "Leave blank if it has already ended.", input_html: { class: "w-full text-lg sm:w-1/2", value: f.object.decorate.picker_date(:proposed_end_date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
     <%= f.input :leaving_job, as: :boolean, label: "I'm also leaving my job at #{current.organization&.name}",
                 input_html: { class: "rounded border-gray-300" } %>
   <% elsif change == ProfileChangeRequest::AFFILIATION_CHANGE_REMOVE %>
     <p class="text-lg text-gray-700">We'll mark <strong><%= current&.organization&.name %></strong> as an organization you no longer work with.</p>
     <%= f.input :proposed_end_date, as: :date, html5: true, label: "Your last day (optional)",
-                input_html: { class: "w-full text-lg sm:w-1/2", **date_input_attrs(f.object, :proposed_end_date) } %>
+                input_html: { class: "w-full text-lg sm:w-1/2", value: f.object.decorate.picker_date(:proposed_end_date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
   <% end %>
   <% if change.in?(ProfileChangeRequest::AFFILIATION_WORK_ADDRESS_CATEGORIES) %>
     <%= render "profile_change_requests/work_address_fields", f: f, affiliation: current %>

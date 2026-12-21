@@ -20,7 +20,7 @@
     <%= f.label :ce_hours_request_deadline, class: "block text-xs font-medium text-gray-600 mb-1" do %>
       Request CE credit by <span class="font-normal text-gray-400">(optional)</span>
     <% end %>
-    <%= f.text_field :ce_hours_request_deadline, type: "date", **date_input_attrs(f.object, :ce_hours_request_deadline),
+    <%= f.text_field :ce_hours_request_deadline, type: "date", value: f.object.decorate.picker_date(:ce_hours_request_deadline), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
           class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 bg-white focus:ring-blue-500 focus:border-blue-500" %>
   </div>
   <div>
@@ -28,7 +28,7 @@
       Payment due by <span class="font-normal text-gray-400">(optional)</span>
     <% end %>
     <div class="flex gap-2">
-      <%= f.text_field :ce_payment_due_deadline_date, type: "date", **date_input_attrs(f.object, :ce_payment_due_deadline),
+      <%= f.text_field :ce_payment_due_deadline_date, type: "date", value: f.object.decorate.picker_date(:ce_payment_due_deadline), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
             class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 bg-white focus:ring-blue-500 focus:border-blue-500" %>
       <%= f.text_field :ce_payment_due_deadline_time, type: "time",
             class: "w-28 shrink-0 rounded border-gray-300 shadow-sm px-3 py-2 bg-white focus:ring-blue-500 focus:border-blue-500" %>
@@ -53,7 +53,7 @@
         Timesheet closes <span class="font-normal text-gray-400">(optional)</span>
       <% end %>
       <div class="flex gap-2">
-        <%= f.text_field :ce_timesheet_closes_at_date, type: "date", **date_input_attrs(f.object, :ce_timesheet_closes_at),
+        <%= f.text_field :ce_timesheet_closes_at_date, type: "date", value: f.object.decorate.picker_date(:ce_timesheet_closes_at), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
               class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 bg-white focus:ring-blue-500 focus:border-blue-500" %>
         <%= f.text_field :ce_timesheet_closes_at_time, type: "time",
               class: "w-28 shrink-0 rounded border-gray-300 shadow-sm px-3 py-2 bg-white focus:ring-blue-500 focus:border-blue-500" %>

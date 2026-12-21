@@ -31,14 +31,14 @@
     <div class="min-w-0">
       <%= date_field_tag "affiliation[start_date]", affiliation.start_date,
             id: dom_id(affiliation, :start_date), class: date_class, style: "height: 42px;",
-            **date_input_bounds,
+            min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
             "aria-label": "Start date", data: { action: "change->autosave#save" } %>
       <%= render "shared/autosave_status", field_name: "affiliation[start_date]", classes: "mt-1 block" %>
     </div>
     <div class="min-w-0">
       <%= date_field_tag "affiliation[end_date]", affiliation.end_date,
             id: dom_id(affiliation, :end_date), class: date_class, style: "height: 42px;",
-            **date_input_bounds,
+            min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max,
             "aria-label": "End date", data: { action: "change->autosave#save" } %>
       <% if (end_source = decorated.personnel_import_end_source_label) %>
         <span class="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-2xs font-medium text-gray-600"

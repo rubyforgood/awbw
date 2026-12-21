@@ -1,6 +1,36 @@
 require "rails_helper"
 
 RSpec.describe ApplicationRecord do
+  describe ".parse_date" do
+    it "parses a date param" do
+      expect(described_class.parse_date("2026-06-01")).to eq(Date.new(2026, 6, 1))
+    end
+
+    it "is nil for a typo year, junk, or blank" do
+      expect(described_class.parse_date("20205-06-01")).to be_nil
+      expect(described_class.parse_date("not a date")).to be_nil
+      expect(described_class.parse_date("")).to be_nil
+      expect(described_class.parse_date(nil)).to be_nil
+    end
+  end
+
+  describe "#implausible_edited_dates" do
+    it "lists edited date and datetime columns outside the range" do
+      feature = create(:feature)
+      feature.released_on = "20205-06-01"
+      feature.created_at = Time.zone.local(20205, 6, 1)
+
+      expect(feature.implausible_edited_dates).to contain_exactly(:released_on, :created_at)
+    end
+
+    it "ignores an out-of-range date that wasn't edited" do
+      feature = create(:feature)
+      feature.update_column(:released_on, Date.new(1850, 1, 1))
+
+      expect(feature.reload.implausible_edited_dates).to be_empty
+    end
+  end
+
   describe "date year validation" do
     it "rejects a typo year on any date column instead of crashing the save" do
       feature = create(:feature)
@@ -30,7 +60,7 @@ RSpec.describe ApplicationRecord do
       membership.end_date = Date.new(20205, 6, 1)
 
       expect(membership).not_to be_valid
-      expect(membership.errors[:end_date]).to include(PlausibleDate::ERROR_MESSAGE)
+      expect(membership.errors[:end_date]).to include("must have a year between 1900 and 2100")
     end
 
     it "rejects a typo year on a membership invoice without running the overlap query" do
@@ -38,7 +68,7 @@ RSpec.describe ApplicationRecord do
       invoice.end_date = Date.new(20205, 6, 1)
 
       expect(invoice).not_to be_valid
-      expect(invoice.errors[:end_date]).to include(PlausibleDate::ERROR_MESSAGE)
+      expect(invoice.errors[:end_date]).to include("must have a year between 1900 and 2100")
     end
   end
 

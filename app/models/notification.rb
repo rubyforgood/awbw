@@ -275,11 +275,11 @@ class Notification < ApplicationRecord
     where("LOWER(notifications.email_subject) LIKE :pattern OR LOWER(notifications.email_body_text) LIKE :pattern", pattern: pattern)
   }
   scope :created_on_or_after, ->(value) {
-    date = PlausibleDate.parse(value)
+    date = parse_date(value)
     date ? where("notifications.created_at >= ?", date.beginning_of_day) : all
   }
   scope :created_on_or_before, ->(value) {
-    date = PlausibleDate.parse(value)
+    date = parse_date(value)
     date ? where("notifications.created_at <= ?", date.end_of_day) : all
   }
   # The staff user on the sending side, plus the person's own incoming messages
