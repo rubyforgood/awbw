@@ -2,6 +2,7 @@ name: "On-demand confirmation email explains what happens next"
 area: communications
 display_status: admin_facing
 released_on: 2026-12-21
+pr_number: 3249
 summary: >-
   The confirmation email for the on-demand facilitator training now says when the training login
   arrives, how long people have to finish, and who to contact. It also shows the holiday closure
