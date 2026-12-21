@@ -53,6 +53,11 @@ RSpec.describe "Facilitator counts", type: :request do
       expect(page).to have_no_css("tr#year-2021 td.hidden[data-column-toggle-col='programs']")
     end
 
+    it "says the years before 2026 are estimates" do
+      get facilitator_counts_path
+      expect(Capybara.string(response.body)).to have_text("Years before 2026 come from FileMaker, so treat them as estimates.")
+    end
+
     it "links back to affiliations by default" do
       get facilitator_counts_path
       expect(Capybara.string(response.body)).to have_link("← Affiliations", href: affiliations_path)
