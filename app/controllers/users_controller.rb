@@ -143,11 +143,11 @@ class UsersController < ApplicationController
       bypass_sign_in(@user) if @user == current_user
 
       if @user.saved_change_to_unconfirmed_email? && @user.unconfirmed_email.present?
-        redirect_to confirm_email_change_user_path(@user)
+        redirect_to confirm_email_change_user_path(@user, **change_request_return_params)
         return
       end
 
-      redirect_to @user, notice: "User was successfully updated."
+      redirect_to (helpers.returning_to_change_request? ? helpers.change_request_return_path : @user), notice: "User was successfully updated."
     else
       flash[:alert] = "Unable to update user."
       set_form_variables
@@ -272,7 +272,7 @@ class UsersController < ApplicationController
       current_user: current_user
     )
 
-    redirect_to @user, notice: result.summary
+    redirect_to (helpers.returning_to_change_request? ? helpers.change_request_return_path : @user), notice: result.summary
   end
 
   # ---------------------------------------------------------
@@ -503,5 +503,9 @@ class UsersController < ApplicationController
       notifications_attributes: Notification::PERMITTED_LOG_ATTRIBUTES,
       affiliations_attributes: [ :id, :organization_id, :title, :inactive, :inactive_supplied, :primary_contact, :start_date, :end_date, :_destroy ],
     )
+  end
+
+  def change_request_return_params
+    helpers.returning_to_change_request? ? params.permit(:return_to, :change_request_id).to_h.symbolize_keys : {}
   end
 end

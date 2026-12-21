@@ -1,0 +1,12 @@
+<%# One labeled row of queue filter tabs; each tab is [label, count, path, active]. %>
+<%# locals: (label:, tabs:, wrapper_class: "", label_class: "") %>
+<div class="flex items-center gap-3 <%= wrapper_class %>">
+  <span class="w-24 shrink-0 text-sm text-gray-500 <%= label_class %>"><%= label %></span>
+  <nav class="inline-flex flex-wrap rounded-lg bg-gray-100 p-0.5 text-sm font-medium" aria-label="<%= label %>">
+    <% tabs.each do |tab_label, count, path, active| %>
+      <%= link_to path, class: "rounded-md px-3 py-1 transition-colors #{active ? "bg-white text-gray-800 shadow-sm" : eyebrow_link_class}" do %>
+        <%= tab_label %> <span class="text-gray-400"><%= count %></span>
+      <% end %>
+    <% end %>
+  </nav>
+</div>

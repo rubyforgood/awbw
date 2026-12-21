@@ -4,6 +4,7 @@
       affiliation_dates_status_buckets_value: OrganizationDecorator.status_bucket_styles(admin: allowed_to?(:manage?, Organization)).to_json
     } }) do |f| %>
   <%= render 'shared/errors', resource: @organization if @organization.errors.any? %>
+  <%= change_request_return_fields %>
   <%= render "duplicate_organizations_warning" %>
   <% card_class = "rounded-lg border border-gray-200 bg-gray-50 p-4 shadow-sm" %>
   <% heading_class = "mb-3 font-semibold text-gray-700" %>
