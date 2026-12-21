@@ -145,8 +145,9 @@ class EventMailer < ApplicationMailer
   def set_on_demand_details
     @on_demand_training = true
     @show_holiday_closure = Event.program_today <= HOLIDAY_CLOSURE_LAST_DAY
-    @contact_name = ENV["ON_DEMAND_CONTACT_NAME"].presence
-    @contact_email = ENV["ON_DEMAND_CONTACT_EMAIL"].presence || Setting.trainings_email
+    contact = Setting.on_demand_contact
+    @contact_name = contact&.first_name
+    @contact_email = contact&.preferred_email || Setting.trainings_email
   end
 
   # [label, url] for the reminder's callout button, or nil when there isn't one.

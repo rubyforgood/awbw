@@ -163,20 +163,14 @@ RSpec.describe EventMailer, type: :mailer do
         end
       end
 
-      it "names the configured contact and signs off as them" do
-        allow(ENV).to receive(:[]).and_call_original
-        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_NAME").and_return("Umberto")
-        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_EMAIL").and_return("on-demand@example.test")
+      it "names the contact chosen in App settings and signs off as them" do
+        Setting.create!(on_demand_contact_person: create(:person, first_name: "Umberto", email: "on-demand@example.test"))
 
         expect(bodies.first).to include("please contact Umberto at <a href=\"mailto:on-demand@example.test\">")
         expect(bodies.last).to include("please contact Umberto at on-demand@example.test.", "All the best, Umberto")
       end
 
-      it "falls back to the trainings mailbox with no contact configured" do
-        allow(ENV).to receive(:[]).and_call_original
-        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_NAME").and_return(nil)
-        allow(ENV).to receive(:[]).with("ON_DEMAND_CONTACT_EMAIL").and_return(nil)
-
+      it "falls back to the trainings mailbox when no contact is chosen" do
         expect(bodies.last).to include("please contact us at #{Setting.trainings_email}.", "All the best, The AWBW team")
       end
     end
