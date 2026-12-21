@@ -21,8 +21,8 @@ class MembershipDecorator < ApplicationDecorator
 
   def status_label
     return "Upcoming" if upcoming?
-    return "Ending #{end_date.strftime("%b %-d, %Y")}" if active? && renewal_off?
-    return "Active" if active?
+    return "Active, ending #{end_date.strftime("%b %-d, %Y")}" if active? && renewal_off?
+    return "Active, renewing" if active?
 
     "Ended"
   end
