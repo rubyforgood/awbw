@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#/ Installed by bin/setup as the pre-commit and pre-push hooks. Runs the matching
+#/ bin/<hook> from the worktree being committed or pushed.
+#/
+#/ Git keeps one hooks folder for every worktree and doesn't version it. Running
+#/ the checked-out script means hook edits apply right away, on their own branch.
+#/ This file is still a copy, so changing it needs a bin/setup rerun.
+
+hook=$(basename "$0")
+root=$(git rev-parse --show-toplevel) || exit 1
+
+if [ ! -x "$root/bin/$hook" ]; then
+  echo "git-hook-dispatch: no executable bin/$hook on this branch, so $hook checks were skipped." >&2
+  exit 0
+fi
+
+exec "$root/bin/$hook" "$@"
