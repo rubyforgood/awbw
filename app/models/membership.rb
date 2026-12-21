@@ -163,14 +163,14 @@ class Membership < ApplicationRecord
   end
 
   def end_date_after_start_date
-    return if start_date.blank? || end_date.blank?
+    return if start_date.blank? || end_date.blank? || implausible_dates?
 
     errors.add(:end_date, "must be after the start date") if end_date < start_date
   end
 
   def no_overlapping_membership_dates
     return if start_date.blank? || end_date.blank? || person_id.blank?
-    return if PlausibleDate.rejected_attributes(self).any?
+    return if implausible_dates?
 
     overlapping = Membership.where(person_id: person_id)
       .where.not(id: id)

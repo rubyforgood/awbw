@@ -35,6 +35,7 @@ RSpec.describe "Dates with a typo year", type: :request do
     expect(response).to have_http_status(:unprocessable_content)
     expect(response.body).to include(PlausibleDate::ERROR_MESSAGE)
     expect(Capybara.string(response.body).find("input[name='event[start_date_date]']").value).to eq(saved)
+    expect(response.body).not_to include("can&#39;t be before the start date")
     expect(event.reload.title).not_to eq("Edited")
   end
 

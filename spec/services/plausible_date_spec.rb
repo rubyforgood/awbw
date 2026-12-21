@@ -45,5 +45,12 @@ RSpec.describe PlausibleDate do
 
       expect(described_class.rejected_attributes(feature.reload)).to be_empty
     end
+
+    it "skips date columns a partial select didn't load" do
+      feature = Feature.select(:id, :name).find(create(:feature).id)
+      feature.name = "Renamed"
+
+      expect(described_class.rejected_attributes(feature)).to be_empty
+    end
   end
 end

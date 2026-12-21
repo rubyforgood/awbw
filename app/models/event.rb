@@ -736,7 +736,7 @@ class Event < ApplicationRecord
   # Compared by calendar day so an event that starts and ends the same day passes
   # even when no end time was entered (end_date lands at midnight, before the start).
   def end_date_not_before_start_date
-    return if start_date.blank? || end_date.blank?
+    return if start_date.blank? || end_date.blank? || implausible_dates?
     return if end_date.to_date >= start_date.to_date
 
     errors.add(:end_date, "can't be before the start date")

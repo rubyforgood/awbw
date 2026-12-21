@@ -36,6 +36,11 @@ class ApplicationRecord < ActiveRecord::Base
     reorder(Arel.sql(rank), *all.order_values)
   end
 
+  # A typo date also trips start/end comparisons and can't be queried, so those validations skip it.
+  def implausible_dates?
+    PlausibleDate.rejected_attributes(self).any?
+  end
+
   def bookmarks_count
     if self.respond_to?(:bookmarks)
       self.bookmarks.length

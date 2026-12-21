@@ -401,7 +401,7 @@ class Affiliation < ApplicationRecord
   end
 
   def skip_if_duplicate
-    return if PlausibleDate.rejected_attributes(self).any?
+    return if implausible_dates?
 
     scope = Affiliation.where(
       organization_id: organization_id,

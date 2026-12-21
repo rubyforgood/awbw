@@ -19,10 +19,10 @@ module PlausibleDate
   # Only edited columns, so a legacy out-of-range value doesn't block unrelated saves.
   def self.rejected_attributes(record)
     record.class.columns.filter_map do |column|
-      next unless column.type.in?(COLUMN_TYPES)
+      next unless column.type.in?(COLUMN_TYPES) && record.will_save_change_to_attribute?(column.name)
 
       value = record[column.name]
-      column.name if value && record.will_save_change_to_attribute?(column.name) && !cover?(value)
+      column.name if value && !cover?(value)
     end
   end
 end

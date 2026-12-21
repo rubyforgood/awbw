@@ -25,7 +25,7 @@ class Banner < ApplicationRecord
   private
 
   def ended_at_after_started_at
-    return if started_at.blank? || ended_at.blank?
+    return if started_at.blank? || ended_at.blank? || implausible_dates?
     errors.add(:ended_at, "must be after the start date") if ended_at <= started_at
   end
 end
