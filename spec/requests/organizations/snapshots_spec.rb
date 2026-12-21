@@ -8,8 +8,11 @@ RSpec.describe "Organization snapshots", type: :request do
   let(:organization) { create(:organization, name: "Harbor House", organization_type: "501c3/nonprofit") }
 
   def tile_counts(heading)
-    section = Nokogiri::HTML(response.body).css("section").find { |node| node.at_css("h2")&.text == heading }
-    section.css("dl > div").to_h { |tile| [ tile.at_css("dt").text, tile.at_css("dd").text ] }
+    snapshot_section(heading).css("dl > div").to_h { |tile| [ tile.at_css("dt").text, tile.at_css("dd").text ] }
+  end
+
+  def snapshot_section(heading)
+    Nokogiri::HTML(response.body).css("section").find { |node| node.at_css("h2")&.text == heading }
   end
 
   context "as an admin" do
@@ -31,15 +34,19 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(page.text).to include("Harbor House", "501c3/nonprofit", "Housing", "Jordan Sample")
     end
 
-    it "counts active, renewing and ending memberships" do
-      ending, *renewing = create_list(:person, 3)
-      [ ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
+    it "counts active, renewing and ending memberships, and who has ended" do
+      ended, ending, *renewing = create_list(:person, 4)
+      [ ended, ending, *renewing ].each { |person| create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago) }
+      create(:membership, person: ended, start_date: 2.years.ago.to_date)
       create(:membership, :renewal_off, person: ending)
       renewing.each { |person| create(:membership, person:) }
+      2.times { create(:affiliation, :facilitator, organization:, start_date: 3.years.ago, end_date: 1.year.ago) }
 
       get organization_snapshot_path(organization)
 
       expect(tile_counts("Memberships")).to eq("Active" => "3", "Renewing" => "2", "Ending, renewal off" => "1")
+      expect(snapshot_section("Memberships").text).to include("1 ended")
+      expect(snapshot_section("Facilitators").text).to include("2 ended")
     end
 
     it "shows how long the organization has facilitated and been connected" do
@@ -59,6 +66,8 @@ RSpec.describe "Organization snapshots", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Never active", "None listed by active facilitators")
       expect(tile_counts("Memberships")).to eq("Active" => "0", "Renewing" => "0", "Ending, renewal off" => "0")
+      expect(snapshot_section("Memberships").text).not_to include("ended")
+      expect(snapshot_section("Facilitators").text).not_to include("ended")
       expect(response.body).not_to include("Primary contact")
       expect(response.body).not_to include("Facilitators since")
     end

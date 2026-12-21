@@ -1,0 +1,12 @@
+name: "Ended facilitators and members on the organization snapshot"
+area: people
+display_status: admin_facing
+released_on: 2026-12-19
+pr_number: 3241
+action_path: "/organizations"
+summary: >-
+  The organization snapshot now shows how many people used to facilitate there and how many
+  people's memberships have ended, beside the current counts.
+pro_tips:
+  - "Ended leaves out anyone who came back or is about to."
+  - "Someone who left but facilitates at another organization still counts as ended here."
