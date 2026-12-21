@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_021626) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_142718) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -2390,15 +2390,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021626) do
     t.string "phone3"
     t.integer "primary_address"
     t.datetime "remember_created_at", precision: nil
-    t.datetime "reset_password_sent_at", precision: nil
-    t.string "reset_password_token"
     t.integer "sign_in_count", default: 0, null: false
     t.string "state"
     t.string "state2"
     t.string "subscribecode"
     t.boolean "super_user", default: false, null: false
     t.string "time_zone", default: "Pacific Time (US & Canada)"
-    t.string "unconfirmed_email"
     t.string "unlock_token"
     t.datetime "updated_at", precision: nil
     t.integer "updated_by_id"
@@ -2413,7 +2410,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_021626) do
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["favorite_event_id"], name: "index_users_on_favorite_event_id"
     t.index ["person_id"], name: "index_users_on_person_id"
-    t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
     t.index ["updated_by_id"], name: "index_users_on_updated_by_id"
     t.index ["welcome_instructions_sent_by_id"], name: "index_users_on_welcome_instructions_sent_by_id"

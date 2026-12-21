@@ -672,10 +672,7 @@ RSpec.describe NotificationMailer, type: :mailer do
     end
 
     it "renders the body" do
-      # user.send_reset_password_instructions
-      # user.reload
       expect(mail.body.encoded).to match("requested a password reset")
-      # expect(mail.body.encoded).to match(user.reset_password_token)
     end
 
     it "includes the user email in the email body" do

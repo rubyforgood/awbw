@@ -67,7 +67,10 @@ class PeopleController < ApplicationController
     @person = Person.includes(:avatar_attachment, :contact_methods, :user,
                               categorizable_items: { category: :category_type }).find(params[:id]).decorate
     track_view(@person)
-    @pending_change_requests = own_pending_change_requests unless turbo_frame_request?
+    unless turbo_frame_request?
+      @pending_change_requests = own_pending_change_requests
+      @pending_primary_email = @person.profile_change_requests.pending.find_by(field: "primary_email")&.requested_value
+    end
 
     set_checkout_flash
     set_membership
@@ -729,14 +732,7 @@ class PeopleController < ApplicationController
     records = folded.to_h do |login|
       [ login, { text: "folds into #{primary.email}; signing in as #{login.email} stops working", loss: true } ]
     end
-    # Logins fold in id order, so only the first pending change reaches a keeper without one.
-    moved = false
-    pending_emails = folded.select { |login| login.unconfirmed_email.present? }.to_h do |login|
-      moves = !moved && UserServices::MergeLogins.takes_pending_email?(primary, login)
-      moved ||= moves
-      [ login, moves ? :moves : :dropped ]
-    end
-    { records: records, pending_emails: pending_emails }
+    { records: records }
   end
 
   # Runs after the people merge, so every folded login already points at the kept person.
@@ -845,6 +841,11 @@ class PeopleController < ApplicationController
 
     @staff_tags_collection = StaffTag.published.ordered.pluck(:name, :id)
     @current_staff_tag_ids = @person.staff_tag_ids
+    @pending_email_requests = if @person.persisted?
+      @person.profile_change_requests.pending.where(field: ProfileChangeRequest::EMAIL_FIELDS).index_by(&:field)
+    else
+      {}
+    end
   end
 
   def find_duplicate_people(first_name, last_name, email, legal_first_name: nil, email_2: nil)
@@ -981,8 +982,6 @@ class PeopleController < ApplicationController
     end
   end
 
-  # A linked person's primary email mirrors their login, so an edited one goes to the
-  # login as a pending change and reaches the person once confirmed (PersonLoginEmailSync).
   def extract_login_email_change!(attrs)
     user = @person.user
     email = Person.normalize_value_for(:email, attrs[:email])
@@ -1005,9 +1004,6 @@ class PeopleController < ApplicationController
     user = @person.user
     user.email = email
     user.confirmed_at = nil
-    user.unconfirmed_email = nil
-    user.skip_reconfirmation!
-    user.skip_confirmation_notification!
     return true if user.save
 
     user.restore_attributes

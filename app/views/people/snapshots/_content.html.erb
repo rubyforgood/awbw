@@ -5,6 +5,7 @@
     <% if person.preferred_email.present? %>
       <p class="text-sm text-gray-600"><%= person.preferred_email %></p>
     <% end %>
+    <%= render "people/pending_email_change_badge", person: person, pending_email: snapshot.pending_primary_email %>
     <% if allowed_to?(:send_sign_in_instructions?, person) %>
       <%= render "sign_in_instructions/button",
                  person: person,

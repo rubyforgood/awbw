@@ -67,6 +67,3 @@
     <i class="fa fa-check-circle"></i>
   <% end %>
 <% end %>
-<% if user&.unconfirmed_email.present? %>
-  <i class="fa-solid fa-triangle-exclamation text-warning" title="Email change pending: <%= user.unconfirmed_email %>"></i>
-<% end %>

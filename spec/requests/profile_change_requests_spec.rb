@@ -125,7 +125,7 @@ RSpec.describe "Profile change requests", type: :request do
 
       expect(request.reload).to be_resolved
       expect(request.resolution_method).to eq("approved")
-      expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil, unconfirmed_email: nil)
+      expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil)
     end
 
     it "sends the approval notice to the new email for a self-submitted change" do
@@ -155,7 +155,6 @@ RSpec.describe "Profile change requests", type: :request do
 
       expect(request.reload).to be_resolved
       expect(person.reload.email_type).to eq("personal")
-      expect(person.user.reload.unconfirmed_email).to be_blank
     end
 
     it "carries the type onto the login when the primary address changes" do
@@ -166,7 +165,7 @@ RSpec.describe "Profile change requests", type: :request do
 
       expect(person.reload.email_type).to eq("personal")
       expect(person.user.reload).to have_attributes(email: "changed@example.com", confirmed_at: nil,
-                                                    unconfirmed_email: nil, email_type: "personal")
+                                                    email_type: "personal")
     end
 
     it "approves a secondary email request with its type" do
@@ -725,7 +724,6 @@ RSpec.describe "Profile change requests", type: :request do
 
       expect(request.reload).to be_pending
       expect(person.user.reload.email).not_to eq("taken@example.com")
-      expect(person.user.reload.unconfirmed_email).to be_blank
     end
 
     it "resolves without re-sending when the email already matches" do

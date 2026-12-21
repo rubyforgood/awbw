@@ -321,6 +321,9 @@ class User < ApplicationRecord
     errors.add(:person_id, "cannot be removed once set")
   end
 
+  # Overrides Devise's confirmable callback; confirmation happens via passwordless sign-in or staff.
+  def send_on_create_confirmation_instructions
+  end
 
   def after_confirmation
     super
@@ -345,8 +348,6 @@ class User < ApplicationRecord
     if saved_change_to_email?
       from, to = saved_change_to_email
       track_auth_event("auth.email_changed", { changes: { email: { before: from, after: to } } })
-    elsif saved_change_to_unconfirmed_email? && unconfirmed_email.present?
-      track_auth_event("auth.email_update_requested", { changes: { email: { before: email, after: unconfirmed_email } } })
     end
   end
 
