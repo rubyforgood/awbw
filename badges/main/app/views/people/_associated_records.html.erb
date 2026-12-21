@@ -16,6 +16,9 @@
       <li class="mb-2 break-inside-avoid"><%= index_button person.memberships, path: person_memberships_path(person) %></li>
     <% end %>
     <li class="mb-2 break-inside-avoid"><%= index_button Payment.where(person_id: person.id), params: { person_id: person.id } %></li>
+    <% if allowed_to?(:index?, ProfileChangeRequest) %>
+      <li class="mb-2 break-inside-avoid"><%= index_button person.profile_change_requests, path: person_change_requests_path(person), label: "Profile data requests" %></li>
+    <% end %>
     <li class="mb-2 break-inside-avoid"><%= index_button person.scholarships, params: { recipient_id: person.id } %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button person.topic_subscriptions, params: { person_id: person.id }, label: "Topic subscriptions" %></li>
     <li class="mb-2 break-inside-avoid"><%= index_button(WorkshopLog.credited_to_person(person), path: workshop_logs_person_path(person)) %></li>
@@ -30,10 +33,12 @@
         <% end %>
       </li>
     <% end %>
-    <%# Aggregate Ahoy history (person + user + all associated data). Placed last
-        so the column flow lands it in the otherwise-empty bottom-right cell. %>
-    <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
-      <li class="mb-2 break-inside-avoid">
+  </ul>
+  <%# Aggregate Ahoy history (person + user + all associated data), on its own row
+      under the last column. %>
+  <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
+    <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2 md:grid-cols-3">
+      <div class="sm:col-start-2 md:col-start-3">
         <%= link_to person_activity_path(person),
                     data: { turbo_prefetch: false },
                     class: "group flex items-center gap-3 w-full px-3 py-2 rounded-lg admin-only bg-blue-50 hover:bg-blue-100 border border-gray-200 transition-colors duration-200 shadow-sm" do %>
@@ -41,9 +46,9 @@
           <span class="truncate font-medium text-gray-700">Activity</span>
           <span class="ml-auto inline-flex min-w-[2.25rem] items-center justify-center rounded-full border border-gray-200 bg-white px-2 py-0.5 text-sm font-semibold text-gray-700"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
         <% end %>
-      </li>
-    <% end %>
-  </ul>
+      </div>
+    </div>
+  <% end %>
 </div>
 
 <div>

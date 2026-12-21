@@ -16,6 +16,19 @@ RSpec.describe "Organization edit associated records", type: :request do
     expect(response.body).to include(CGI.escapeHTML(grants_path(funder_id: organization.id, funder_type: "Organization")))
   end
 
+  it "links to the profile data requests about the organization" do
+    create(:profile_change_request, :organization_name, organization: organization)
+    affiliation = create(:affiliation, organization: organization)
+    create(:profile_change_request, person: affiliation.person, affiliation: affiliation)
+    create(:profile_change_request, :organization_name)
+
+    get edit_organization_path(organization)
+
+    expect(Capybara.string(response.body)).to have_link(
+      href: profile_change_requests_path(organization_id: organization.id, status: "pending"), text: /Profile data requests\s*2/
+    )
+  end
+
   it "keeps the other administrative cards filtered to the organization" do
     get edit_organization_path(organization)
 
