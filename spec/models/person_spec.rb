@@ -729,6 +729,14 @@ RSpec.describe Person, type: :model do
           expect(Person.public_send(search, 'fresh@newmail')).to include(person_alice)
         end
 
+        it "#{search} finds the old and new names in a logged name change, but not its labels" do
+          create(:profile_change_request, :resolved, person: person_bob, field: 'name', requested_value: nil,
+                 details: "First name: (blank) → Mary Jo\nMiddle name: Quentin → (blank)\nLast name: Smith-Oakes → Thistlewood")
+
+          [ 'Quentin', 'thistle', 'Oakes', 'mary jo', 'Bob Thistlewood' ].each { |query| expect(Person.public_send(search, query)).to include(person_bob), query }
+          [ 'Middle', 'Las', 'nam', 'blan', 'histlewood' ].each { |query| expect(Person.public_send(search, query)).not_to include(person_bob), query }
+        end
+
         it "#{search} skips mid-word prose, affiliation requests and regex characters" do
           create(:profile_change_request, person: person_bob, details: 'Zebulon is my new supervisor')
 

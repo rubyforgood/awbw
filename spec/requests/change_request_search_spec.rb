@@ -27,6 +27,16 @@ RSpec.describe "Searching people by a requested name or email", type: :request d
       expect(frame_body(professional_licenses_path, "professional_licenses_results", person_query: "Quillfeather")).to include("Oldname")
     end
 
+    it "finds someone by the name they had before changing it on their own profile" do
+      owner = create(:user, :with_person)
+      owner.person.update!(first_name: "Odalys", last_name: "Fernhollow")
+      sign_in owner
+      patch person_path(owner.person), params: { person: { last_name: "Brightwater" } }
+      sign_in admin
+
+      expect(frame_body(people_path, "people_results", name_email: "Odalys Fernhollow")).to include("Brightwater")
+    end
+
     it "finds the person's login on the users index" do
       create(:user, person: person, email: "marisol@oldmail.org")
 

@@ -6,7 +6,8 @@ action_path: "/people"
 pr_number: 3245
 summary: >-
   Searching for a person now also checks their profile change requests, so a new
-  name or email finds them even before it's on their profile.
+  name or email finds them even before it's on their profile, and an old name still finds them after
+  they change it.
 pro_tips:
   - Works on the people, users, attendees, affiliations, licenses and event staff searches, and in the person pickers.
   - It covers pending, resolved and declined requests.
