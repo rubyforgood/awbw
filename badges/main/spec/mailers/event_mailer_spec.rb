@@ -139,6 +139,25 @@ RSpec.describe EventMailer, type: :mailer do
     end
   end
 
+  describe "event times for a registrant with no login" do
+    let(:event) do
+      create(:event, start_date: Time.utc(2027, 7, 10, 17), end_date: Time.utc(2027, 7, 10, 19),
+                     registration_close_date: Time.utc(2027, 7, 9, 17))
+    end
+    let(:event_registration) { create(:event_registration, event: event, registrant: create(:person_without_user)) }
+
+    it "shows Pacific time in the confirmation, reminder, and cancellation" do
+      mails = [ described_class.event_registration_confirmation(event_registration),
+                described_class.event_registration_reminder(event_registration),
+                described_class.event_registration_cancelled(event_registration) ]
+
+      mails.flat_map { |mail| [ mail.html_part, mail.text_part ] }.each do |part|
+        expect(part.body.decoded).to include("10 am - 12 pm PDT")
+        expect(part.body.decoded).not_to include("UTC")
+      end
+    end
+  end
+
   describe "#bulk_payment_confirmation" do
     let(:event) { create(:event) }
     let(:form) do

@@ -11,7 +11,7 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration confirmation"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @organization_name = Setting.app_organization_name
     @organization_website = Setting.organization_website.presence || root_url
 
@@ -75,7 +75,7 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration reminder"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @organization_name = Setting.app_organization_name
     @organization_website = Setting.organization_website.presence || root_url
 
@@ -106,7 +106,7 @@ class EventMailer < ApplicationMailer
     # Mirror what registrants received: note the ticket link only when it was sent.
     @hide_ticket_button = hide_ticket_button
     @notification_type = "Event registration reminder"
-    @time_zone = Time.zone.name
+    @time_zone = FALLBACK_TIME_ZONE
     @organization_name = Setting.app_organization_name
 
     count = @recipient_labels.size
@@ -125,7 +125,7 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration cancellation"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @event_url = event_url(@event, reg: @event_registration.slug)
     @organization_name = Setting.app_organization_name
 
