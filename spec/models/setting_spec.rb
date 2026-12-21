@@ -288,6 +288,27 @@ RSpec.describe Setting do
     end
   end
 
+  describe ".on_demand_contact" do
+    it "returns the chosen person, who is then locked" do
+      person = create(:person)
+      described_class.create!(on_demand_contact_person: person)
+
+      expect(described_class.on_demand_contact).to eq(person)
+      expect(described_class.locked_person_ids).to contain_exactly(person.id)
+    end
+
+    it "is nil when nobody is chosen" do
+      expect(described_class.on_demand_contact).to be_nil
+    end
+
+    it "skips a person whose only address is a placeholder" do
+      person = create(:person, user: nil, email: PlaceholderEmail.first, email_2: nil)
+      described_class.create!(on_demand_contact_person: person)
+
+      expect(described_class.on_demand_contact).to be_nil
+    end
+  end
+
   describe ".locked_person_ids" do
     it "is every person chosen in App settings" do
       administrator, stand_in, payer, programs, staff = create_list(:person, 5)
