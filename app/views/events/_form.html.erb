@@ -84,7 +84,7 @@
                 <h3 class="mb-2 font-medium">Start <abbr title="required">*</abbr></h3>
 
                 <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :start_date_date,
-                           type: "date",
+                           type: "date", **date_input_attrs(f.object, :start_date),
                            class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
                            required: true %></div>
                 <div class="group-has-checked/daily:hidden"><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :start_date_time,
@@ -102,7 +102,7 @@
                 <h3 class="mb-2 font-medium">End <abbr title="required">*</abbr></h3>
 
                 <div class="mb-2"><label class="mb-0.5 block text-xs text-gray-600">Date</label><%= f.text_field :end_date_date,
-                           type: "date",
+                           type: "date", **date_input_attrs(f.object, :end_date),
                            class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500",
                            required: true %></div>
                 <div class="group-has-checked/daily:hidden"><label class="mb-0.5 block text-xs text-gray-600">Time</label><%= f.text_field :end_date_time,
@@ -123,7 +123,7 @@
                   <label class="mb-0.5 block text-xs text-gray-600">Date</label>
 
                   <%= f.text_field :registration_close_date_date,
-                           type: "date",
+                           type: "date", **date_input_attrs(f.object, :registration_close_date),
                            class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
                 </div>
 
@@ -198,7 +198,7 @@
             <div>
               <%= f.label :payment_due_deadline_date, "Payment due by", class: "block font-medium mb-1" %>
               <div class="flex gap-2">
-                <%= f.text_field :payment_due_deadline_date, type: "date",
+                <%= f.text_field :payment_due_deadline_date, type: "date", **date_input_attrs(f.object, :payment_due_deadline),
                       class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
                 <%= f.text_field :payment_due_deadline_time, type: "time",
                       class: "w-28 shrink-0 rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
@@ -207,7 +207,7 @@
 
             <div>
               <%= f.label :completion_deadline, "Complete training by", class: "block font-medium mb-1" %>
-              <%= f.text_field :completion_deadline, type: "date",
+              <%= f.text_field :completion_deadline, type: "date", **date_input_attrs(f.object, :completion_deadline),
                     class: "w-full rounded border-gray-300 shadow-sm px-3 py-2 focus:ring-blue-500 focus:border-blue-500" %>
               <p class="mt-1 text-xs text-gray-500">The date registrants must finish the training by. Leave blank if there's no deadline.</p>
             </div>

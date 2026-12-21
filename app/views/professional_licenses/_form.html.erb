@@ -64,7 +64,7 @@
 
     <div>
       <label for="professional_license_expires_on" class="<%= label_class %>">Expires</label>
-      <%= f.input_field :expires_on, as: :date, html5: true, class: field_class %>
+      <%= f.input_field :expires_on, as: :date, html5: true, **date_input_attrs(f.object, :expires_on), class: field_class %>
     </div>
   </div>
 

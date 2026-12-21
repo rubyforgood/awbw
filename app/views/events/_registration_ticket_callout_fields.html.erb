@@ -216,7 +216,7 @@
                 <div>
                   <%= f.label :display_from, "Display date", class: "block text-xs font-medium text-gray-600 mb-0.5" %>
 
-                  <%= f.date_field :display_from,
+                  <%= f.date_field :display_from, **date_input_attrs(f.object, :display_from),
                         class: "w-full rounded border-gray-300 bg-white shadow-sm px-2 py-1 text-sm" %>
 
                   <p class="text-xs text-gray-500 mt-0.5">Drips onto the ticket on and after this date in your time zone (<%= Time.zone.name %>); registrants see it in theirs. Leave blank to show right away.</p>

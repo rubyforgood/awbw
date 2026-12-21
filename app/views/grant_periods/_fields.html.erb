@@ -13,20 +13,20 @@
   </div>
   <div>
     <%= pf.input :funds_received_on, label: "Funds received on", as: :string,
-                 input_html: { type: "date", value: period.funds_received_on&.iso8601, class: input_class } %>
+                 input_html: { type: "date", **date_input_attrs(period, :funds_received_on), class: input_class } %>
   </div>
   <div>
     <%= pf.input :starts_on, label: "Period starts", as: :string, required: true,
-                 input_html: { type: "date", value: period.starts_on&.iso8601, class: input_class } %>
+                 input_html: { type: "date", **date_input_attrs(period, :starts_on), class: input_class } %>
   </div>
   <div>
     <%= pf.input :ends_on, label: "Period ends", as: :string, required: true,
-                 input_html: { type: "date", value: period.ends_on&.iso8601, class: input_class } %>
+                 input_html: { type: "date", **date_input_attrs(period, :ends_on), class: input_class } %>
   </div>
   <div>
     <%= pf.input :funds_allocation_deadline, label: "Funds allocation deadline", as: :string, required: true,
                  hint: "Award this period's full amount in scholarships by this date.",
-                 input_html: { type: "date", value: period.funds_allocation_deadline&.iso8601, class: input_class } %>
+                 input_html: { type: "date", **date_input_attrs(period, :funds_allocation_deadline), class: input_class } %>
   </div>
   <div>
     <%= pf.input :filemaker_code, as: :text, label: "FileMaker code",

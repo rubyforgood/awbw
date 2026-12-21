@@ -37,7 +37,7 @@
           <%= f.input_field :email_subject,
                             required: true,
                             class: field_class %>
-          <%= f.datetime_field :created_at, value: (entry.created_at || Time.current).strftime("%Y-%m-%dT%H:%M"), class: field_class %>
+          <%= f.datetime_field :created_at, **date_input_attrs(entry, :created_at, type: :datetime, fallback: Time.current), class: field_class %>
           <%= f.input_field :email_body_text,
                             as: :text,
                             rows: 3,

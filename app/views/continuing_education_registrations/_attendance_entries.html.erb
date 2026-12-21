@@ -11,7 +11,6 @@
     backwards times) the controller has already applied the submitted values to this
     association, and re-reading the database here would throw the admin's edits away. %>
 <% entries = registration.event_attendance_time_entries.to_a.sort_by { |entry| entry.signed_in_at || Time.zone.at(0) } %>
-<% dt = ->(time) { time&.in_time_zone(Time.zone)&.strftime("%Y-%m-%dT%H:%M") } %>
 <% input_class = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-teal-500 focus:ring focus:ring-teal-200 focus:outline-none" %>
 
 <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -36,9 +35,9 @@
           <input type="hidden" name="continuing_education_registration[time_entries][<%= i %>][id]" value="<%= entry.id %>">
         <% end %>
         <input type="datetime-local" class="<%= input_class %>"
-               name="continuing_education_registration[time_entries][<%= i %>][signed_in_at]" value="<%= dt.call(entry.signed_in_at) %>">
+               name="continuing_education_registration[time_entries][<%= i %>][signed_in_at]" value="<%= date_input_attrs(entry, :signed_in_at, type: :datetime)[:value] %>" <%= tag.attributes(**date_input_bounds(:datetime)) %>>
         <input type="datetime-local" class="<%= input_class %>"
-               name="continuing_education_registration[time_entries][<%= i %>][signed_out_at]" value="<%= dt.call(entry.signed_out_at) %>">
+               name="continuing_education_registration[time_entries][<%= i %>][signed_out_at]" value="<%= date_input_attrs(entry, :signed_out_at, type: :datetime)[:value] %>" <%= tag.attributes(**date_input_bounds(:datetime)) %>>
         <div class="text-right text-sm text-gray-500 tabular-nums"><%= entry.decorate.duration_label %></div>
         <label class="flex items-center justify-center">
           <input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-400"
@@ -52,9 +51,9 @@
     <% idx = entries.size %>
     <div class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_5rem_4rem] items-center gap-3 border-t border-gray-100 py-2">
       <input type="datetime-local" class="<%= input_class %>"
-             name="continuing_education_registration[time_entries][<%= idx %>][signed_in_at]">
+             name="continuing_education_registration[time_entries][<%= idx %>][signed_in_at]" <%= tag.attributes(**date_input_bounds(:datetime)) %>>
       <input type="datetime-local" class="<%= input_class %>"
-             name="continuing_education_registration[time_entries][<%= idx %>][signed_out_at]">
+             name="continuing_education_registration[time_entries][<%= idx %>][signed_out_at]" <%= tag.attributes(**date_input_bounds(:datetime)) %>>
       <div class="text-right text-xs text-gray-300 tabular-nums">—</div>
       <div></div>
     </div>

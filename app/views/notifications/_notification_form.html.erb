@@ -10,7 +10,6 @@
 <% sender_user = f.object.sender || current_user %>
 <% sender_color = chip_color(sender_user&.id) %>
 <% sender_first = sender_user&.person&.first_name || sender_user&.name.to_s.split.first %>
-<% logged_at = (f.object.created_at || Time.current).strftime("%Y-%m-%dT%H:%M") %>
 <% select_class = "min-w-0 flex-1 truncate bg-white rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
 <div data-controller="field-required" data-action="input->field-required#update">
   <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -42,7 +41,7 @@
                   wrapper_html: { class: "mb-0" } %>
       <label class="flex items-center gap-2">
         <span class="shrink-0 text-sm font-medium text-gray-700">When</span>
-        <%= f.datetime_field :created_at, value: logged_at, class: select_class %>
+        <%= f.datetime_field :created_at, **date_input_attrs(f.object, :created_at, type: :datetime, fallback: Time.current), class: select_class %>
       </label>
     </div>
     <%= f.input :email_body_text, as: :text, label: "Body (brief summary)",

@@ -274,7 +274,7 @@
                         label: "Completed on",
                         hint: "The date on their certificate. Blank means the sign-up day.",
                         wrapper_html: { class: "mb-0!" },
-                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200" } %>
+                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200", **date_input_attrs(f.object, :marked_attended_on) } %>
           </div>
         <% end %>
       </div>

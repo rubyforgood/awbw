@@ -17,7 +17,7 @@
     </div>
     <div>
       <%= f.label :start_on, "New start date", class: "mb-1 block text-sm font-medium text-gray-700" %>
-      <%= f.date_field :start_on, value: @start_on, required: true,
+      <%= f.date_field :start_on, value: @start_on, **date_input_bounds, required: true,
                                   class: "rounded border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
       <p class="mt-1 text-xs text-gray-500">
         Currently starts <%= @event.starts_on&.to_fs(:long) %>. Start and end times stay the same.
