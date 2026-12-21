@@ -9,7 +9,7 @@
           as: :date,
           html5: true,
           label: "Date",
-          input_html: { class: "bg-white", value: ApplicationDecorator.new(f.object).picker_date(:date), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, data: { field_required_target: "field" } } %>
+          input_html: { class: "bg-white", min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, data: { field_required_target: "field" } } %>
 
     <%= f.input :quantity,
           label: "Quantity",
