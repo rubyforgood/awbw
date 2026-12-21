@@ -59,6 +59,6 @@
 
     <div class="site-footer print:hidden <%= 'mt-12' unless controller_name == 'home' %>"><%= render "shared/footer" %></div>
     <%= render "shared/footer_nav" %>
-    <div id="modal_mount"></div>
+    <div id="modal_mount"><% if (reopened_snapshot = reopened_organization_snapshot) %><%= render "organizations/snapshots/dialog", snapshot: reopened_snapshot, return_path: SnapshotReturnPath.local_path(request.fullpath) %><% end %></div>
   </body>
 </html>

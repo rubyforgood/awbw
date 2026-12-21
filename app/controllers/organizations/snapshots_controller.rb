@@ -7,7 +7,7 @@ module Organizations
       @snapshot = OrganizationSnapshot.new(@organization)
 
       respond_to do |format|
-        format.turbo_stream
+        format.turbo_stream { @return_path = SnapshotReturnPath.local_path(request.referer, host: request.host) }
         format.html
       end
     end
