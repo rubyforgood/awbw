@@ -1,10 +1,12 @@
 require "rails_helper"
 
 RSpec.describe MembershipPolicy, type: :policy do
-  let(:owner) { create(:user, :with_person) }
+  let(:owner) { create(:user, :with_person, :invited) }
+  let(:non_basic_owner) { create(:user, :with_person) }
   let(:admin) { create(:user, :admin) }
   let(:other) { create(:user, :with_person) }
   let(:membership) { create(:membership, person: owner.person) }
+  let(:non_basic_membership) { create(:membership, person: non_basic_owner.person) }
 
   def policy_for(user:, record: membership)
     described_class.new(record, user: user)
@@ -118,6 +120,10 @@ RSpec.describe MembershipPolicy, type: :policy do
       expect(policy_for(user: owner)).not_to be_allowed_to(:enable_autopay?)
     end
 
+    it "denies an owner without basic access" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_membership)).not_to be_allowed_to(:enable_autopay?)
+    end
+
     it "denies a membership with renewal off" do
       membership.update!(renewal_off_at: Time.current)
 
@@ -137,6 +143,10 @@ RSpec.describe MembershipPolicy, type: :policy do
       allow(Membership).to receive(:enabled?).and_return(false)
       expect(policy_for(user: owner)).not_to be_allowed_to(:disable_autopay?)
     end
+
+    it "denies an owner without basic access" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_membership)).not_to be_allowed_to(:disable_autopay?)
+    end
   end
 
   describe "#manage_membership?" do
@@ -151,6 +161,10 @@ RSpec.describe MembershipPolicy, type: :policy do
 
       allow(Membership).to receive(:enabled?).and_return(false)
       expect(policy_for(user: owner)).not_to be_allowed_to(:manage_membership?)
+    end
+
+    it "denies an owner without basic access" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_membership)).not_to be_allowed_to(:manage_membership?)
     end
   end
 end

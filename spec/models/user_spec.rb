@@ -121,24 +121,6 @@ RSpec.describe User do
     end
   end
 
-  describe "#has_access?" do
-    it "is true for a confirmed, unlocked, active account" do
-      expect(build(:user, confirmed_at: Time.current, locked_at: nil, inactive: false).has_access?).to be(true)
-    end
-
-    it "is false when unconfirmed" do
-      expect(build(:user, confirmed_at: nil).has_access?).to be(false)
-    end
-
-    it "is false when locked" do
-      expect(build(:user, confirmed_at: Time.current, locked_at: Time.current).has_access?).to be(false)
-    end
-
-    it "is false when deactivated" do
-      expect(build(:user, confirmed_at: Time.current, inactive: true).has_access?).to be(false)
-    end
-  end
-
   describe "#has_role?" do
     let(:user) { create(:user) }
     let(:organization) { create(:organization) }
@@ -168,34 +150,69 @@ RSpec.describe User do
     end
   end
 
-  describe "#invited? and .invited" do
-    it "is true once welcome instructions have been sent" do
-      expect(build(:user, welcome_instructions_sent_at: Time.current).invited?).to be(true)
+  describe "#basic_access?" do
+    let(:user) { create(:user) }
+
+    it "is true with an active basic role" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.basic_access?).to be(true)
     end
 
-    it "is false when welcome instructions were never sent" do
-      expect(build(:user, welcome_instructions_sent_at: nil).invited?).to be(false)
+    it "is false without a basic role" do
+      expect(user.basic_access?).to be(false)
     end
 
-    it ".invited returns only users who were sent welcome instructions" do
-      invited = create(:user, welcome_instructions_sent_at: Time.current)
-      create(:user, welcome_instructions_sent_at: nil)
-      expect(User.invited).to contain_exactly(invited)
+    it "is false once the basic role has ended" do
+      AccountRoles.grant!(user, :basic)
+      AccountRoles.end!(user, :basic, reason: "revoked")
+
+      expect(user.basic_access?).to be(false)
+    end
+
+    it "is false for a super user until the invite grants basic" do
+      expect(create(:user, :admin).basic_access?).to be(false)
     end
   end
 
-  describe "#clear_welcome_instructions_token!" do
-    it "clears the token but preserves the invited record" do
-      user = create(:user, welcome_instructions_sent_at: Time.current)
-      user.set_welcome_instructions_token!
+  describe ".invited" do
+    it "includes active basic holders and excludes ended or ungranted accounts" do
+      granted = create(:user)
+      AccountRoles.grant!(granted, :basic)
 
-      user.clear_welcome_instructions_token!
+      revoked = create(:user)
+      AccountRoles.grant!(revoked, :basic)
+      AccountRoles.end!(revoked, :basic, reason: "revoked")
 
-      user.reload
-      expect(user.welcome_instructions_token).to be_nil
-      expect(user.welcome_instructions_created_at).to be_nil
-      expect(user.welcome_instructions_sent_at).to be_present
-      expect(user.invited?).to be(true)
+      create(:user)
+
+      expect(User.invited).to contain_exactly(granted)
+    end
+  end
+
+  describe "#can_receive_sign_in_link?" do
+    it "requires basic access" do
+      user = create(:user)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
+
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.reload.can_receive_sign_in_link?).to be(true)
+    end
+
+    it "is false when inactive" do
+      user = create(:user, inactive: true)
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
+    end
+
+    it "is false when locked" do
+      user = create(:user, locked: true)
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.can_receive_sign_in_link?).to be(false)
     end
   end
 
@@ -330,6 +347,48 @@ RSpec.describe User do
     end
   end
 
+  describe "#valid_password?" do
+    let(:password) { "MyString" }
+    let(:user) { create(:user, password: password) }
+
+    it "accepts the right password without basic access" do
+      expect(user.valid_password?(password)).to be(true)
+    end
+
+    it "accepts the right password for an account with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_password?(password)).to be(true)
+    end
+
+    it "rejects the wrong password even with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_password?("wrong")).to be(false)
+    end
+  end
+
+  describe "#valid_for_authentication?" do
+    let(:password) { "MyString" }
+    let(:user) { create(:user, password: password) }
+
+    it "accepts an account with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_for_authentication? { user.valid_password?(password) }).to be(true)
+    end
+
+    it "rejects an account without basic access" do
+      expect(user.valid_for_authentication? { user.valid_password?(password) }).to be(false)
+    end
+
+    it "rejects a wrong password with basic access" do
+      AccountRoles.grant!(user, :basic)
+
+      expect(user.valid_for_authentication? { user.valid_password?("wrong") }).to be(false)
+    end
+  end
+
   describe "#first_name_or_email" do
     it "returns person first_name when person exists" do
       person = create(:person, first_name: "Jane")
@@ -407,41 +466,63 @@ RSpec.describe User do
       expect(results).not_to include(unconfirmed_user)
     end
 
-    context 'with invited and uninvited unconfirmed users' do
-      let!(:invited_user) { create(:user, confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago) }
-      let!(:uninvited_user) { create(:user, confirmed_at: nil, welcome_instructions_sent_at: nil) }
+    it 'filters by legacy inactive accounts' do
+      results = User.search_by_params(inactive: 'true')
+      expect(results).to include(inactive_user)
+      expect(results).not_to include(admin_user, regular_user, locked_user)
+    end
+
+    it 'filters by accounts that are not legacy inactive' do
+      results = User.search_by_params(inactive: 'false')
+      expect(results).to include(admin_user, regular_user, locked_user)
+      expect(results).not_to include(inactive_user)
+    end
+
+    it 'filters by locked accounts' do
+      results = User.search_by_params(locked: 'true')
+      expect(results).to include(locked_user)
+      expect(results).not_to include(admin_user, regular_user, inactive_user)
+    end
+
+    it 'filters by unlocked accounts' do
+      results = User.search_by_params(locked: 'false')
+      expect(results).to include(admin_user, regular_user, inactive_user)
+      expect(results).not_to include(locked_user)
+    end
+
+    context 'with and without basic access' do
+      let!(:basic_user) { create(:user, confirmed_at: nil) }
+      let!(:revoked_user) { create(:user) }
+      let!(:no_access_user) { create(:user, confirmed_at: nil) }
+
+      before do
+        AccountRoles.grant!(basic_user, :basic)
+        AccountRoles.grant!(revoked_user, :basic)
+        AccountRoles.end!(revoked_user, :basic, reason: "revoked")
+      end
 
       it 'filters by confirmed false to every unconfirmed user' do
         results = User.search_by_params(confirmed: 'false')
-        expect(results).to include(invited_user, uninvited_user)
+        expect(results).to include(basic_user, no_access_user)
         expect(results).not_to include(admin_user, regular_user)
       end
 
-      it 'filters to unconfirmed users who were invited' do
-        regular_user.update_columns(welcome_instructions_sent_at: 2.days.ago)
-
-        results = User.search_by_params(confirmed: 'invited')
-        expect(results).to include(invited_user)
-        expect(results).not_to include(uninvited_user, regular_user)
+      it 'filters to invited users' do
+        results = User.search_by_params(access: 'invited')
+        expect(results).to include(basic_user)
+        expect(results).not_to include(revoked_user, admin_user, no_access_user, regular_user, inactive_user, locked_user)
       end
 
-      it 'filters to unconfirmed users who were never invited' do
-        results = User.search_by_params(confirmed: 'not_invited')
-        expect(results).to include(uninvited_user)
-        expect(results).not_to include(invited_user, admin_user, regular_user)
+      it 'filters to revoked users' do
+        results = User.search_by_params(access: 'revoked')
+        expect(results).to contain_exactly(revoked_user)
       end
-    end
 
-    it 'filters by access true (has access)' do
-      results = User.search_by_params(access: 'true')
-      expect(results).to include(admin_user, regular_user)
-      expect(results).not_to include(inactive_user, locked_user)
-    end
-
-    it 'filters by access false (no access)' do
-      results = User.search_by_params(access: 'false')
-      expect(results).to include(inactive_user, locked_user)
-      expect(results).not_to include(admin_user, regular_user)
+      it 'filters to users who were never invited' do
+        results = User.search_by_params(access: 'never_invited')
+        expect(results).to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
+        expect(results).not_to include(basic_user, revoked_user)
+      end
     end
 
     it 'chains search and super_user filters' do
@@ -474,11 +555,11 @@ RSpec.describe User do
       expect(sorted).to eq([ unlinked, zed, amy ])
     end
 
-    it "sorts by confirmation, grouping invited users among the unconfirmed" do
-      invited = create(:user, email: "invited@example.com", confirmed_at: nil, welcome_instructions_sent_at: 1.day.ago)
+    it "sorts by confirmation" do
+      unconfirmed = create(:user, email: "unconfirmed@example.com", confirmed_at: nil)
 
-      sorted = User.where(id: [ zed, amy, invited ]).sorted_by("confirmed", "desc").to_a
-      expect(sorted).to eq([ zed, invited, amy ])
+      sorted = User.where(id: [ zed, amy, unconfirmed ]).sorted_by("confirmed", "desc").to_a
+      expect(sorted.last).to eq(unconfirmed)
     end
 
     it "sorts by access, breaking ties on email" do

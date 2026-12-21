@@ -138,7 +138,7 @@ class Membership::LaunchSeed
   end
 
   def build_org_summaries(active)
-    access_ids = User.has_access.where.not(person_id: nil).select(:person_id)
+    access_ids = User.invited.where.not(person_id: nil).select(:person_id)
 
     @organizations.map do |organization|
       scope = active.where(organization_id: organization.id)
@@ -164,13 +164,13 @@ class Membership::LaunchSeed
     end
   end
 
-  # Mirrors User#has_access? for the person's login so a skipped row can say why.
+  # Explain why a skipped row has no usable portal login.
   def missing_account_reason(person)
     user = person.user
     return "no user account" if user.nil?
     return "inactive" if user.inactive?
     return "locked" if user.locked_at.present?
-    return "unconfirmed" if user.confirmed_at.nil?
+    return "not invited" unless user.basic_access?
 
     nil
   end

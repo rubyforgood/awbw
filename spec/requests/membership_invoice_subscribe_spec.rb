@@ -18,7 +18,7 @@ RSpec.describe "Membership invoice subscribe action", type: :request do
   end
 
   it "offers Pay and Subscribe instead of Pay now to an owner with a balance and no card" do
-    sign_in create(:user, person:)
+    sign_in create(:user, :invited, person:)
 
     get membership_invoice_path(invoice)
 
@@ -39,7 +39,7 @@ RSpec.describe "Membership invoice subscribe action", type: :request do
       error_code: "card_declined",
       error_message: "Your card was declined."
     )
-    sign_in create(:user, person:)
+    sign_in create(:user, :invited, person:)
 
     get membership_invoice_path(invoice)
 
@@ -50,7 +50,7 @@ RSpec.describe "Membership invoice subscribe action", type: :request do
   it "shows Pay now without Subscribe once autopay is on with a card" do
     add_card
     membership.update!(autopay_on: true)
-    sign_in create(:user, person:)
+    sign_in create(:user, :invited, person:)
 
     get membership_invoice_path(invoice)
 

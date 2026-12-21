@@ -19,19 +19,21 @@ Rails.application.routes.draw do
   devise_for :users,
              controllers: { registrations: "registrations",
                             confirmations: "confirmations",
-                            passwords: "passwords",
                             unlocks: "unlocks" }
   devise_scope :user do
     get "/confirm/:confirmation_token", to: "confirmations#show", as: :confirm
   end
   get "users/change_password", to: "users#change_password", as: "change_password"
   post "users/update_password", to: "users#update_password", as: "update_password"
-  get "welcome/:welcome_instructions_token", to: "welcome#show", as: "user_welcome"
-  patch "welcome/:welcome_instructions_token", to: "welcome#update", as: "user_welcome_update"
+
+  post  "passwordless_tokens", to: "passwordless_tokens#create", as: :passwordless_tokens
+  get   "passwordless_tokens/:identifier", to: "passwordless_tokens#show", as: :passwordless_token
+  patch "passwordless_tokens/:identifier", to: "passwordless_tokens#update", as: :verify_passwordless_token
+  get   "passwordless_tokens/:identifier/:token", to: "passwordless_tokens#show", as: :confirm_passwordless_token
+  patch "passwordless_tokens/:identifier/:token", to: "passwordless_tokens#update", as: :submit_passwordless_token
   resources :users, only: [ :new, :index, :show, :edit, :update, :create, :destroy ] do
     collection do
       get :check_duplicates
-      get :flow_diagram
       get :dedupe_index
       get :dedupe_preview
       post :dedupe_perform
@@ -40,8 +42,8 @@ Rails.application.routes.draw do
       patch :dedupe_update_keep
     end
     member do
-      post :send_reset_password_instructions
-      post :send_welcome_instructions
+      post :send_invite
+      post :revoke_access
       post :toggle_lock_status
       post :confirm_email
       get :confirm_email_change

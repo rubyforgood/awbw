@@ -8,7 +8,7 @@ module StoryIdeaFormVariables
     @organizations = authorized_scope(Organization.all, as: :currently_affiliated).order(:name)
     @windows_types = WindowsType.all
 
-    users = authorized_scope(User.has_access.includes(:person))
+    users = authorized_scope(User.invited.includes(:person))
     users = users.or(User.where(id: @story_idea.created_by_id)) if @story_idea&.created_by_id
     @users = users.distinct.order("people.first_name, people.last_name")
 

@@ -36,7 +36,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || owner? || (profiles_visible_to_users? && record.published?)
+    admin? || own_profile? || (profiles_visible_to_users? && record.published?)
   end
 
   def snapshot? = admin?
@@ -50,8 +50,9 @@ class PersonPolicy < ApplicationPolicy
     admin? || owner?
   end
 
+  # Viewing and editing your own profile share one gate, so they open together.
   def own_profile?
-    owner?
+    profiles_open? && owner? && basic?
   end
 
   def workshop_logs?
@@ -71,18 +72,18 @@ class PersonPolicy < ApplicationPolicy
     admin?
   end
 
-  def manage_payment_methods? = owner?
+  def manage_payment_methods? = owner? && basic?
 
   def edit?
-    admin? || (profiles_open? && owner?)
+    admin? || own_profile?
   end
 
   def update?
-    admin? || (profiles_open? && owner?)
+    admin? || own_profile?
   end
 
   def edit_own_profile?
-    profiles_open? && owner?
+    own_profile?
   end
 
   def destroy?

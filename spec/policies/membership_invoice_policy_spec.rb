@@ -1,11 +1,14 @@
 require "rails_helper"
 
 RSpec.describe MembershipInvoicePolicy, type: :policy do
-  let(:owner) { create(:user, :with_person) }
+  let(:owner) { create(:user, :with_person, :invited) }
+  let(:non_basic_owner) { create(:user, :with_person) }
   let(:admin) { create(:user, :admin) }
   let(:other) { create(:user, :with_person) }
   let(:membership) { create(:membership, person: owner.person) }
   let(:invoice) { create(:membership_invoice, membership: membership) }
+  let(:non_basic_membership) { create(:membership, person: non_basic_owner.person) }
+  let(:non_basic_invoice) { create(:membership_invoice, membership: non_basic_membership) }
 
   def policy_for(user:, record: invoice)
     described_class.new(record, user: user)
@@ -35,6 +38,10 @@ RSpec.describe MembershipInvoicePolicy, type: :policy do
 
       allow(Membership).to receive(:enabled?).and_return(false)
       expect(policy_for(user: owner)).not_to be_allowed_to(:show?)
+    end
+
+    it "denies an owner without basic access" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_invoice)).not_to be_allowed_to(:show?)
     end
   end
 
@@ -110,6 +117,10 @@ RSpec.describe MembershipInvoicePolicy, type: :policy do
       allow(Membership).to receive(:enabled?).and_return(false)
       expect(policy_for(user: owner)).not_to be_allowed_to(:show_public?)
     end
+
+    it "still allows an owner without basic access to use the public link" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_invoice)).to be_allowed_to(:show_public?)
+    end
   end
 
   describe "#reconcile?" do
@@ -133,6 +144,10 @@ RSpec.describe MembershipInvoicePolicy, type: :policy do
       allow(Membership).to receive(:enabled?).and_return(false)
 
       expect(policy_for(user: owner)).not_to be_allowed_to(:pay?)
+    end
+
+    it "denies an owner without basic access" do
+      expect(policy_for(user: non_basic_owner, record: non_basic_invoice)).not_to be_allowed_to(:pay?)
     end
   end
 end

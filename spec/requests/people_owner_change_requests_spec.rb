@@ -5,7 +5,7 @@ require "rails_helper"
 # *request* changes to the admin-only fields (primary email, affiliations), which
 # the policy's params_filter strips from a crafted submission.
 RSpec.describe "Owner change requests on the person edit form", type: :request do
-  let(:owner_user) { create(:user, :with_person, email: "owner@example.com") }
+  let(:owner_user) { create(:user, :invited, :with_person, email: "owner@example.com") }
   let(:person) { owner_user.person }
   let(:organization) { create(:organization, name: "Sunrise Center") }
   let!(:affiliation) do
