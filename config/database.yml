@@ -5,9 +5,11 @@
 # The encoding and collation settings ensure consistent UTF-8 handling across
 # Mac and Linux environments, preventing schema.rb merge conflicts.
 #
-# WORKSPACE_PORT gives each parallel workspace its own database. Under Conductor
-# it falls back to CONDUCTOR_PORT (see config/boot.rb).
-<% workspace_port = ENV["WORKSPACE_PORT"].presence %>
+# WORKSPACE_PORT marks a parallel workspace, which gets its own databases. Under
+# Conductor it falls back to CONDUCTOR_PORT (see config/boot.rb). They're named
+# after the workspace's folder, because Conductor changes and reuses ports. An
+# agent's worktree inside a workspace shares that workspace's databases.
+<% workspace = File.basename(Rails.root.to_s.sub(%r{/\.claude/worktrees/[^/]+\z}, "")) if ENV["WORKSPACE_PORT"].present? %>
 
 base: &base
   adapter: trilogy
@@ -26,7 +28,7 @@ base: &base
 development:
   primary: &primary_development
     <<: *base
-    database: awbw_development<%= "_#{workspace_port}" if workspace_port %>
+    database: awbw_development<%= "_#{workspace}" if workspace %>
 #  queue:
 #    <<: *primary_development
 #    database: awbw_development_queue
@@ -43,7 +45,8 @@ test:
   <<: *base
   # TEST_ENV_NUMBER is set by parallel_tests to give each parallel process its
   # own database (blank for the first process, "2", "3", ... for the rest).
-  database: awbw_test<%= "_#{workspace_port}" if workspace_port %><%= ENV['TEST_ENV_NUMBER'] %>
+  # "__" keeps doha-v1's second database apart from the doha-v12 workspace's.
+  database: awbw_test<%= "_#{workspace}" if workspace %><%= "__" if workspace && ENV["TEST_ENV_NUMBER"].present? %><%= ENV["TEST_ENV_NUMBER"] %>
 
 staging:
   primary: &primary_staging
