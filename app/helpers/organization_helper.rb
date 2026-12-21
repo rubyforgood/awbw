@@ -118,6 +118,17 @@ module OrganizationHelper
     snapshot_link(organization_snapshot_path(organization), name: organization.name, link_class:, data:, compact:)
   end
 
+  # Back to the page the snapshot was opened on, with the snapshot reopened.
+  def organization_snapshot_return_path(organization)
+    origin = SnapshotReturnPath.local_path(params[:return_path])
+    origin ? SnapshotReturnPath.reopening(origin, organization) : organization_snapshot_path(organization)
+  end
+
+  def reopened_organization_snapshot
+    organization = Organization.find_by(id: params[SnapshotReturnPath::PARAM]) if params[SnapshotReturnPath::PARAM].present?
+    OrganizationSnapshot.new(organization) if organization && allowed_to?(:snapshot?, organization)
+  end
+
   def organization_activity_path(organization)
     admin_activities_events_path(organization_id: organization, time_period: "all_time", audience: %w[visitors users staff], hide_account: "1", hide_interactions: "1")
   end

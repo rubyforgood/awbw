@@ -84,6 +84,30 @@ RSpec.describe "Organization snapshots", type: :request do
       end
     end
 
+    it "returns from a count's list to the page it was opened on, with the snapshot reopened" do
+      create(:affiliation, :facilitator, organization:, start_date: 1.year.ago)
+      origin = organizations_path(query: "harbor")
+      stream = { "Accept" => "text/vnd.turbo-stream.html", "Referer" => "http://www.example.com#{origin}" }
+
+      get organization_snapshot_path(organization), headers: stream
+      count_link = Nokogiri::HTML(response.body).at_css("a[aria-label='1 Active']")["href"]
+      get count_link
+      back_link = Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Harbor House snapshot" }["href"]
+
+      expect(back_link).to eq("#{origin}&organization_snapshot=#{organization.id}")
+      get back_link
+      dialog = Nokogiri::HTML(response.body).at_css("#modal_mount dialog[aria-labelledby='organization_snapshot_title']")
+      expect(dialog.text).to include("Harbor House")
+      expect(dialog.at_css("a[aria-label='1 Active']")["href"]).to include(CGI.escape(origin))
+    end
+
+    it "falls back to the snapshot page when the origin is off-site" do
+      get people_path(organization_id: organization.id, return_to: "organization_snapshot", return_path: "//evil.example/x")
+
+      expect(Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Harbor House snapshot" }["href"])
+        .to eq(organization_snapshot_path(organization))
+    end
+
     it "shows how long the organization has facilitated and been connected" do
       organization.update!(connected_on: Date.new(2015, 3, 1))
       create(:affiliation, :facilitator, organization:, start_date: Date.new(2018, 6, 1))
@@ -137,6 +161,12 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization)
 
       expect(response).to redirect_to(root_path)
+    end
+
+    it "doesn't reopen a snapshot from the URL" do
+      get organizations_path(SnapshotReturnPath::PARAM => organization.id)
+
+      expect(Nokogiri::HTML(response.body).at_css("#modal_mount dialog")).to be_nil
     end
 
     it "leaves the trigger off the index cards" do

@@ -1,4 +1,4 @@
-<%# locals: (snapshot:) -%>
+<%# locals: (snapshot:, return_path: nil) -%>
 <% organization = snapshot.organization %>
 <% heading_class = "mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
 <div class="p-6">
@@ -28,7 +28,7 @@
   </header>
 
   <section class="mt-5">
-    <% facilitator_filters = { organization_id: organization.id, facilitator_status: "active", return_to: "organization_snapshot" } %>
+    <% facilitator_filters = { organization_id: organization.id, facilitator_status: "active", return_to: "organization_snapshot", return_path: }.compact %>
     <div class="flex items-baseline justify-between gap-2">
       <h2 class="<%= heading_class %>">Facilitators</h2>
       <% if snapshot.ended_facilitator_count.positive? %>
@@ -46,7 +46,7 @@
 
   <% if Membership.enabled? %>
     <section class="mt-5">
-      <% membership_filters = { organization_ids: [ organization.id ], affiliation: "current", return_to: "organization_snapshot" } %>
+      <% membership_filters = { organization_ids: [ organization.id ], affiliation: "current", return_to: "organization_snapshot", return_path: }.compact %>
       <div class="flex items-baseline justify-between gap-2">
         <h2 class="<%= heading_class %>">Memberships</h2>
         <% if snapshot.ended_membership_count.positive? %>
