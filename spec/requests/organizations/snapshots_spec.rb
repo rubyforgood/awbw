@@ -1,6 +1,10 @@
 require "rails_helper"
 
 RSpec.describe "Organization snapshots", type: :request do
+  around do |example|
+    Time.use_zone("Pacific Time (US & Canada)") { freeze_time { example.run } }
+  end
+
   let(:organization) { create(:organization, name: "Harbor House", organization_type: "501c3/nonprofit") }
 
   def tile_counts(heading)
