@@ -88,11 +88,11 @@
         </div>
         <div class="w-44">
           <%= label_tag :start_date, "Submitted from", class: search_label_class %>
-          <%= date_field_tag :start_date, params[:start_date], class: date_filter_class(search_field_class, params[:start_date]) %>
+          <%= date_field_tag :start_date, params[:start_date], **date_input_bounds, class: date_filter_class(search_field_class, params[:start_date]) %>
         </div>
         <div class="w-44">
           <%= label_tag :end_date, "Submitted to", class: search_label_class %>
-          <%= date_field_tag :end_date, params[:end_date], class: date_filter_class(search_field_class, params[:end_date]) %>
+          <%= date_field_tag :end_date, params[:end_date], **date_input_bounds, class: date_filter_class(search_field_class, params[:end_date]) %>
         </div>
         <div class="w-44">
           <%= label_tag :empty, "Empty answers", class: search_label_class %>

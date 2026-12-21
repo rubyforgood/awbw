@@ -25,7 +25,7 @@ module People
     def create
       authorize! :membership
 
-      start_date = parse_date(params.dig(:membership, :start_date)) || Date.current
+      start_date = PlausibleDate.parse(params.dig(:membership, :start_date)) || Date.current
       cost_cents = MoneyParser.cents(params.dig(:membership, :cost_dollars))
       invoice_cost_cents = MoneyParser.cents(params.dig(:membership, :first_invoice_cost_dollars))
 
@@ -57,14 +57,6 @@ module People
 
     def set_person
       @person = Person.find(params[:person_id])
-    end
-
-    def parse_date(value)
-      return if value.blank?
-
-      Date.parse(value)
-    rescue ArgumentError, TypeError
-      nil
     end
   end
 end

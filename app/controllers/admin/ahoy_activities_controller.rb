@@ -71,14 +71,12 @@ module Admin
       # Time filter
       scope = scope.where(time: time_range) if time_range.present?
 
-      if params[:from].present?
-        from_time = Time.zone.parse(params[:from]).beginning_of_day
-        scope = scope.where("ahoy_events.time >= ?", from_time)
+      if (from_date = PlausibleDate.parse(params[:from]))
+        scope = scope.where("ahoy_events.time >= ?", from_date.beginning_of_day)
       end
 
-      if params[:to].present?
-        to_time = Time.zone.parse(params[:to]).end_of_day
-        scope = scope.where("ahoy_events.time <= ?", to_time)
+      if (to_date = PlausibleDate.parse(params[:to]))
+        scope = scope.where("ahoy_events.time <= ?", to_date.end_of_day)
       end
 
       # Filter by visit
@@ -208,14 +206,12 @@ module Admin
       scope = apply_audience_filter(scope)
 
       # Date filtering
-      if params[:from].present?
-        from_time = Time.zone.parse(params[:from]).beginning_of_day
-        scope = scope.where("ahoy_visits.started_at >= ?", from_time)
+      if (from_date = PlausibleDate.parse(params[:from]))
+        scope = scope.where("ahoy_visits.started_at >= ?", from_date.beginning_of_day)
       end
 
-      if params[:to].present?
-        to_time = Time.zone.parse(params[:to]).end_of_day
-        scope = scope.where("ahoy_visits.started_at <= ?", to_time)
+      if (to_date = PlausibleDate.parse(params[:to]))
+        scope = scope.where("ahoy_visits.started_at <= ?", to_date.end_of_day)
       end
 
       sortable = %w[started_at user events_count duration]

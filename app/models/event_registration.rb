@@ -269,10 +269,10 @@ class EventRegistration < ApplicationRecord
   # so callers can pass params straight through.
   scope :registered_between, ->(start_date, end_date) {
     scope = all
-    if (from = parse_filter_date(start_date))
+    if (from = PlausibleDate.parse(start_date))
       scope = scope.where(created_at: from.beginning_of_day..)
     end
-    if (to = parse_filter_date(end_date))
+    if (to = PlausibleDate.parse(end_date))
       scope = scope.where(created_at: ..to.end_of_day)
     end
     scope
@@ -361,12 +361,6 @@ class EventRegistration < ApplicationRecord
       .select(:allocatable_id)
   end
 
-  def self.parse_filter_date(value)
-    return if value.blank?
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
-  end
   # Funding source of a registrant's scholarship. "awbw" = org-subsidized (no
   # grant, or a grant AWBW funded itself); "external" = grant-funded (drawn from an
   # external funder's grant).

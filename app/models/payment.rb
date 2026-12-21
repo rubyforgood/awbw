@@ -61,15 +61,8 @@ class Payment < ApplicationRecord
     results = results.matching_search(params[:search]) if params[:search].present?
     results = results.where("amount_cents >= ?", (params[:amount_min].to_d * 100).to_i) if params[:amount_min].present?
     results = results.where("amount_cents <= ?", (params[:amount_max].to_d * 100).to_i) if params[:amount_max].present?
-    results = results.created_between(parse_date(params[:start_date]), parse_date(params[:end_date]))
+    results = results.created_between(PlausibleDate.parse(params[:start_date]), PlausibleDate.parse(params[:end_date]))
     results
-  end
-
-  def self.parse_date(value)
-    return if value.blank?
-    Date.parse(value)
-  rescue ArgumentError, TypeError
-    nil
   end
 
   FILEMAKER_CODE_QUERY = /\A[A-Za-z]+\d+\z/
