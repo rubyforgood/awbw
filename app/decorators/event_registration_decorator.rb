@@ -7,11 +7,11 @@ class EventRegistrationDecorator < ApplicationDecorator
   # with both registrations' email histories ([sent_count, emails carrying the link]) so
   # the admin sees who loses what without swapping.
   def ticket_merge_note(history, kept:, kept_history:)
-    lead = "#{registrant_label}'s ticket link stops working after the merge."
-    tail = (" Check those emails, then send the kept registration's ticket." if history.last.any?)
     kept_summary = (kept.decorate.ticket_email_summary(*kept_history, outcome: "Keeps working") if kept.slug.present?)
+    step = kept_history.last.any? ? "After merging, resend the kept ticket if needed." : "After merging, send the kept ticket."
+    next_step = (h.content_tag(:div, step, class: "ml-4 mt-1") if history.last.any?)
 
-    h.safe_join([ lead, tail, ticket_email_summary(*history, outcome: "Stops working"), kept_summary ].compact)
+    h.safe_join([ "One ticket link stops working after the merge:", ticket_email_summary(*history, outcome: "Stops working"), kept_summary, next_step ].compact)
   end
 
   # The merge preview's prompt to pick which of two ticket links survives, from

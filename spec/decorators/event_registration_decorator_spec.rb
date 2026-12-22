@@ -46,6 +46,7 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     end
 
     it "gives the registrant's email total and says none carried the link" do
+      expect(note_for([ 4, [] ])).not_to include("send the kept ticket")
       expect(note_for([ 4, [] ])).to include("Stops working: ", "was sent", "4 emails", "none carried their ticket link (#{registration.slug})")
     end
 
@@ -55,7 +56,7 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       end
       note = note_for([ 5, emails ])
 
-      expect(note).to include("Check those emails", "5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
+      expect(note).to include("After merging, send the kept ticket.", "5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
       expect(note).to include("Your ticket", "Reminder", "/notifications/#{emails.first.id}")
       expect(note).to include("<li>Nov 3, 2026 · <a")
     end
@@ -69,6 +70,12 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       note = note_for([ 2, [] ], kept_history: [ 3, [ email ] ])
 
       expect(note).to include("Keeps working: ", "(##{kept.registrant.id})", "3 emails", "1 email", "(#{kept.slug}):", "Kept ticket")
+    end
+
+    it "says to resend the kept ticket only if needed when it already went out" do
+      sent = [ create(:notification, delivered_at: Time.zone.local(2026, 12, 8)) ]
+
+      expect(note_for([ 2, sent ], kept_history: [ 1, sent ])).to include("resend the kept ticket if needed")
     end
 
     it "leaves out the kept side when the kept registration has no ticket link" do
