@@ -17,10 +17,16 @@ class AddressDeduper
   # Columns whose "unknown" value means never recorded.
   UNKNOWN_AS_BLANK_COLUMNS = %w[address_type locality].freeze
 
+  # A person's personal and mailing copies of one place are one address, kept as mailing.
+  MAILING_TYPES = %w[personal mailing].freeze
+  TYPE_PART = 7
+
   def self.signature(address)
     return unless address
 
-    AddressNormalizer.signature(address)
+    AddressNormalizer.signature(address).tap do |parts|
+      parts[TYPE_PART] = Address::MAILING_CONTACT_TYPE if MAILING_TYPES.include?(parts[TYPE_PART])
+    end
   end
 
   # The signature of the primary address to preserve, read before the merge while
@@ -107,6 +113,7 @@ class AddressDeduper
   def carry_over(loser, survivor)
     filled = CARRIED_COLUMNS.select { |column| self.class.missing?(survivor, column) && !self.class.missing?(loser, column) }
     survivor.assign_attributes(filled.index_with { |column| loser.public_send(column) })
+    survivor.address_type = Address::MAILING_CONTACT_TYPE if loser.address_type == Address::MAILING_CONTACT_TYPE
     survivor.filemaker_code = Address.join_filemaker_codes(survivor.filemaker_code, loser.filemaker_code)
     survivor.save! if survivor.changed?
   end

@@ -1,0 +1,10 @@
+name: "Dedupe addresses merges a personal and a mailing copy of one place"
+area: people
+display_status: admin_facing
+released_on: 2026-12-22
+summary: >-
+  When a person has the same address twice, once as personal and once as
+  mailing, Dedupe addresses now merges them into one mailing address.
+pro_tips:
+  - Only copies that match in every other part merge. A work address at the
+    same street stays separate.
