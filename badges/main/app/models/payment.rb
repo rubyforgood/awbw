@@ -65,13 +65,6 @@ class Payment < ApplicationRecord
     results
   end
 
-  def self.parse_date(value)
-    return if value.blank?
-    Date.parse(value)
-  rescue ArgumentError, TypeError
-    nil
-  end
-
   FILEMAKER_CODE_QUERY = /\A[A-Za-z]+\d+\z/
 
   # Free-text search: partial match on the JSON metadata blob, Stripe charge id, and

@@ -85,7 +85,7 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium text-gray-700" for="continuing_education_registration_license_expires_on">Expires</label>
-          <%= f.date_field :license_expires_on, value: license&.expires_on, id: "continuing_education_registration_license_expires_on",
+          <%= f.date_field :license_expires_on, value: license&.expires_on, min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, id: "continuing_education_registration_license_expires_on",
                 data: { "ce-license-picker-target": "expires" },
                 class: "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-teal-500 focus:ring focus:ring-teal-200 focus:outline-none" %>
         </div>

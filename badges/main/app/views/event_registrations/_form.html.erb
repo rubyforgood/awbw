@@ -274,7 +274,7 @@
                         label: "Completed on",
                         hint: "The date on their certificate. Blank means the sign-up day.",
                         wrapper_html: { class: "mb-0!" },
-                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200" } %>
+                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200", value: f.object.decorate.picker_date(:marked_attended_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
           </div>
         <% end %>
       </div>

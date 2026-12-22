@@ -37,7 +37,7 @@
           <%= f.input_field :email_subject,
                             required: true,
                             class: field_class %>
-          <%= f.datetime_field :created_at, value: (entry.created_at || Time.current).strftime("%Y-%m-%dT%H:%M"), class: field_class %>
+          <%= f.datetime_field :created_at, value: entry.decorate.picker_datetime(:created_at, fallback: Time.current), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: field_class %>
           <%= f.input_field :email_body_text,
                             as: :text,
                             rows: 3,

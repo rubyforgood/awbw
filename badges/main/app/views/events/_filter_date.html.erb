@@ -12,5 +12,5 @@
     stays dark. %>
 <div class="<%= local_assigns.fetch(:wrapper_class, "w-full md:w-48") %>">
   <%= label_tag param, label, class: search_label_class %>
-  <%= date_field_tag param, params[param], class: date_filter_class(field_class, params[param]) %>
+  <%= date_field_tag param, params[param], min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(field_class, params[param]) %>
 </div>

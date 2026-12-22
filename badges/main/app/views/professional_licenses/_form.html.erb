@@ -64,7 +64,7 @@
 
     <div>
       <label for="professional_license_expires_on" class="<%= label_class %>">Expires</label>
-      <%= f.input_field :expires_on, as: :date, html5: true, class: field_class %>
+      <%= f.input_field :expires_on, as: :date, html5: true, value: f.object.decorate.picker_date(:expires_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: field_class %>
     </div>
   </div>
 
