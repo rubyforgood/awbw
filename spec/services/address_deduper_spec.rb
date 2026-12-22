@@ -155,6 +155,25 @@ RSpec.describe AddressDeduper do
     expect(person.addresses.reload.count).to eq(2)
   end
 
+  it "merges a personal and a mailing copy of one place into a mailing address" do
+    address(address_type: "personal", phone: "555-1000")
+    address(address_type: "mailing")
+
+    described_class.new(person).call
+
+    expect(person.addresses.reload.map(&:address_type)).to eq([ "mailing" ])
+  end
+
+  it "keeps a mailing survivor mailing when a personal copy merges into it" do
+    keep = address(address_type: "mailing", phone: "555-1000")
+    address(address_type: "personal")
+
+    described_class.new(person).call
+
+    expect(person.addresses.reload.pluck(:id)).to eq([ keep.id ])
+    expect(keep.reload.address_type).to eq("mailing")
+  end
+
   it "keeps addresses that differ in any detail" do
     address
     address(street_address: "2 Other St")
