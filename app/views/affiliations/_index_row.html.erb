@@ -12,7 +12,7 @@
      data-autosave-id-value="<%= affiliation.id %>"
      data-autosave-stream-value="true">
   <%= render "affiliations/index_accent", affiliation: affiliation %>
-  <div class="<%= AffiliationDecorator::INDEX_GRID %> aff-row items-center rounded-lg border px-3 py-2 <%= decorated.index_row_classes %>">
+  <div class="<%= AffiliationDecorator::INDEX_GRID %> aff-row items-center rounded-lg border px-3 py-2 <%= organization_highlighted?(organization) ? "border-yellow-500 bg-yellow-50 ring-2 ring-inset ring-yellow-500" : decorated.index_row_classes %>">
     <div class="min-w-0">
       <% if organization %>
         <%= organization_profile_button(organization, truncate_at: 25, compact: true,

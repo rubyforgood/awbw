@@ -3,7 +3,9 @@
   <% if grouped.any? %>
     <div class="grid grid-cols-1 gap-2 blur-on-submit sm:grid-cols-2">
       <% grouped.each do |organization, org_affiliations| %>
-        <%= organization_profile_button(organization, subtitle: AffiliationDecorator.titles_subtitle(org_affiliations), data: { turbo_frame: "_top" }) %>
+        <div class="<%= "rounded-xl ring-2 ring-yellow-500 ring-offset-2" if organization_highlighted?(organization) %>">
+          <%= organization_profile_button(organization, subtitle: AffiliationDecorator.titles_subtitle(org_affiliations), data: { turbo_frame: "_top" }) %>
+        </div>
       <% end %>
     </div>
     <div class="mt-6 flex justify-center">

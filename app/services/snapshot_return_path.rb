@@ -1,5 +1,5 @@
 class SnapshotReturnPath
-  HIGHLIGHT = "highlight".freeze
+  HIGHLIGHT = "highlight_organization".freeze
 
   # The path and query of a page on this site, minus any earlier highlight; nil for anything else.
   # A full URL counts only when it names this site's host.
