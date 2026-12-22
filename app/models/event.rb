@@ -96,6 +96,7 @@ class Event < ApplicationRecord
 
   # Validations
   validates_presence_of :title, :start_date, :end_date
+  validate :times_have_dates
   validates_inclusion_of :published, in: [ true, false ]
   validates :template, inclusion: { in: TEMPLATE_KEYS }
   validates_numericality_of :cost_cents, greater_than_or_equal_to: 0, allow_nil: true
@@ -523,6 +524,10 @@ class Event < ApplicationRecord
     registration_ticket_callouts.find_by(builtin_key: "ce_hours")&.title.presence || "CE hours"
   end
 
+  # Datetime columns the form edits as separate date and time inputs.
+  DATE_TIME_FIELDS = %i[start_date end_date registration_close_date
+                        ce_payment_due_deadline ce_timesheet_closes_at payment_due_deadline].freeze
+
   # Virtual attributes for date/time inputs (Firefox datetime-local compat)
   attr_writer :start_date_date, :start_date_time,
               :end_date_date, :end_date_time,
@@ -676,12 +681,18 @@ class Event < ApplicationRecord
   end
 
   def merge_date_time_fields
-    merge_date_time(:start_date)
-    merge_date_time(:end_date)
-    merge_date_time(:registration_close_date)
-    merge_date_time(:ce_payment_due_deadline)
-    merge_date_time(:ce_timesheet_closes_at)
-    merge_date_time(:payment_due_deadline)
+    DATE_TIME_FIELDS.each { |field| merge_date_time(field) }
+  end
+
+  # A time with no date has no day to land on, so it's rejected rather than saved
+  # on a made-up date. A field already flagged blank skips the second message.
+  def times_have_dates
+    DATE_TIME_FIELDS.each do |field|
+      next unless send(:"#{field}_date").blank? && send(:"#{field}_time").present?
+      next if errors.added?(field, :blank)
+
+      errors.add(field, "needs a date for the time entered")
+    end
   end
 
   def event_day_on(date)
@@ -727,9 +738,8 @@ class Event < ApplicationRecord
   end
 
   def build_datetime(date_str, time_str)
-    return nil if date_str.blank? && time_str.blank?
-    return Time.zone.parse(date_str) if date_str.present? && time_str.blank?
-    return Time.zone.parse("2000-01-01 #{time_str}") if date_str.blank? && time_str.present?
+    return nil if date_str.blank?
+    return Time.zone.parse(date_str) if time_str.blank?
     Time.zone.parse("#{date_str} #{time_str}")
   end
 
