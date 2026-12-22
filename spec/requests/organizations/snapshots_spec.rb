@@ -84,7 +84,7 @@ RSpec.describe "Organization snapshots", type: :request do
       end
     end
 
-    it "returns from a count's list to the page it was opened on, with the snapshot reopened" do
+    it "returns from a count's list to the page it was opened on, with the organization's row highlighted" do
       create(:affiliation, :facilitator, organization:, start_date: 1.year.ago)
       origin = organizations_path(query: "harbor")
       stream = { "Accept" => "text/vnd.turbo-stream.html", "Referer" => "http://www.example.com#{origin}" }
@@ -92,13 +92,12 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization), headers: stream
       count_link = Nokogiri::HTML(response.body).at_css("a[aria-label='1 Active']")["href"]
       get count_link
-      back_link = Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Harbor House snapshot" }["href"]
+      back_link = Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Back" }["href"]
 
-      expect(back_link).to eq("#{origin}&organization_snapshot=#{organization.id}")
-      get back_link
-      dialog = Nokogiri::HTML(response.body).at_css("#modal_mount dialog[aria-labelledby='organization_snapshot_title']")
-      expect(dialog.text).to include("Harbor House")
-      expect(dialog.at_css("a[aria-label='1 Active']")["href"]).to include(CGI.escape(origin))
+      expect(back_link).to eq("#{origin}&highlight=#{organization.id}#organization-row-#{organization.id}")
+      get back_link.split("#").first, headers: { "Turbo-Frame" => "organizations_results" }
+      row = Nokogiri::HTML(response.body).at_css("tr#organization-row-#{organization.id}")
+      expect(row["class"].split).to include("bg-yellow-50", "ring-yellow-500")
     end
 
     it "falls back to the snapshot page when the origin is off-site" do
@@ -161,12 +160,6 @@ RSpec.describe "Organization snapshots", type: :request do
       get organization_snapshot_path(organization)
 
       expect(response).to redirect_to(root_path)
-    end
-
-    it "doesn't reopen a snapshot from the URL" do
-      get organizations_path(SnapshotReturnPath::PARAM => organization.id)
-
-      expect(Nokogiri::HTML(response.body).at_css("#modal_mount dialog")).to be_nil
     end
 
     it "leaves the trigger off the index cards" do

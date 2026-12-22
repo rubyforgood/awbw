@@ -7,8 +7,8 @@ RSpec.describe SnapshotReturnPath do
       expect(described_class.local_path("/organizations/5/edit")).to eq("/organizations/5/edit")
     end
 
-    it "drops the reopen marker so it isn't added twice" do
-      expect(described_class.local_path("/organizations?organization_snapshot=5&page=2")).to eq("/organizations?page=2")
+    it "drops an earlier highlight so it isn't added twice" do
+      expect(described_class.local_path("/organizations?highlight=5&page=2")).to eq("/organizations?page=2")
     end
 
     it "refuses anything that could leave the site" do
@@ -18,12 +18,10 @@ RSpec.describe SnapshotReturnPath do
     end
   end
 
-  describe ".reopening" do
-    let(:organization) { build_stubbed(:organization, id: 7) }
-
-    it "adds the marker to a path with or without a query" do
-      expect(described_class.reopening("/organizations", organization)).to eq("/organizations?organization_snapshot=7")
-      expect(described_class.reopening("/organizations?page=2", organization)).to eq("/organizations?page=2&organization_snapshot=7")
+  describe ".highlighting" do
+    it "adds the highlight and anchor to a path with or without a query" do
+      expect(described_class.highlighting("/organizations", 7, anchor: "row-7")).to eq("/organizations?highlight=7#row-7")
+      expect(described_class.highlighting("/organizations?page=2", 7, anchor: "row-7")).to eq("/organizations?page=2&highlight=7#row-7")
     end
   end
 end

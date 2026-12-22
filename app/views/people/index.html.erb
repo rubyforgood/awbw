@@ -15,7 +15,7 @@
            [ "Taggings", taggings_path ]
          when "organization_snapshot"
            organization = Organization.find_by(id: params[:organization_id])
-           [ "#{organization.name} snapshot", organization_snapshot_return_path(organization) ] if organization && allowed_to?(:snapshot?, organization)
+           organization_snapshot_return_link(organization) if organization && allowed_to?(:snapshot?, organization)
          end %>
     <% if back_path %>
       <div class="mb-4">
