@@ -77,7 +77,10 @@
               <% end %>
             </div>
           <% else %>
-            <%= f.input :email, label: "Primary email", input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
+            <% email_login = f.object.persisted? && f.object.decorate.other_person_login(:email) %>
+            <%= f.input :email, label: "Primary email",
+                                hint: (render("users/other_person_login_note", login: email_login) if email_login),
+                                input_html: { value: Person.normalize_value_for(:email, f.object.email) } %>
           <% end %>
 
           <%= f.input :email_type,
@@ -86,7 +89,10 @@
                       collection: Person::EMAIL_TYPES.map { |type| [type.to_s.humanize, type] },
                       include_blank: true %>
 
-          <%= f.input :email_2, label: "Secondary email", input_html: { value: Person.normalize_value_for(:email_2, f.object.email_2) } %>
+          <% email_2_login = f.object.persisted? && f.object.decorate.other_person_login(:email_2) %>
+          <%= f.input :email_2, label: "Secondary email",
+                                hint: (render("users/other_person_login_note", login: email_2_login) if email_2_login),
+                                input_html: { value: Person.normalize_value_for(:email_2, f.object.email_2) } %>
 
           <%= f.input :email_2_type,
                       label: "Secondary email type",
