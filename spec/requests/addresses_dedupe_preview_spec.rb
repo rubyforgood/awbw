@@ -38,6 +38,18 @@ RSpec.describe "Address dedupe preview", type: :request do
       expect(response.body).not_to include("Merge blocked")
     end
 
+    it "keeps a person's personal copy as mailing when the mailing copy merges into it" do
+      person = create(:person)
+      personal = create(:address, addressable: person, **attrs, address_type: "personal")
+      mailing = create(:address, addressable: person, **attrs, address_type: "mailing")
+
+      get dedupe_preview_addresses_path(preview_params(keep_id: personal.id, delete_id: mailing.id))
+      expect(response.body).to include("On merge: Becomes mailing")
+
+      post dedupe_perform_addresses_path, params: preview_params(keep_id: personal.id, delete_id: mailing.id)
+      expect(personal.reload.address_type).to eq("mailing")
+    end
+
     it "blocks a merge across two owners" do
       other = create(:address, addressable: create(:organization), **attrs)
 

@@ -41,15 +41,6 @@ class AddressesController < ApplicationController
     redirect_to dedupe_index_addresses_path, alert: "Error merging addresses: #{e.message}"
   end
 
-  def dedupe_perform_all
-    authorize! Address, to: :dedupe?
-    MergeDuplicateAddressesJob.perform_later(current_user)
-
-    track_event("dedupe.address_all", {})
-    redirect_to dedupe_index_addresses_path,
-      notice: "Merging duplicate addresses in the background. Refresh in a few minutes to see what's left."
-  end
-
   private
 
   def dedupe_config
@@ -67,6 +58,7 @@ class AddressesController < ApplicationController
         moved = { delete: "Moves to the kept address", keep: "Fills in from the deleted copy" }
         fields = AddressDeduper.carried_values(keep, delete).keys.index_with { moved }
         fields["primary"] = { delete: "Moves to the kept address", keep: "Becomes the primary address" } if delete.primary? && !keep.primary?
+        fields["address_type"] = { keep: "Becomes mailing" } if delete.address_type == Address::MAILING_CONTACT_TYPE && keep.address_type != Address::MAILING_CONTACT_TYPE
         { fields: fields }
       },
       merge_keeper: ->(keep, delete) {
