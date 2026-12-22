@@ -681,15 +681,15 @@ class PeopleController < ApplicationController
     return unless delete.user
 
     login = primary_login(keep, delete)
-    return "#{keep.full_name} takes over the other person's login, so its email (#{login.email}) becomes their primary email. The email chosen here moves to their secondary email." unless keep.user
+    email_swap = [ "Primary email becomes #{login.email}.", "The email chosen here moves to Email 2." ]
+    return helpers.merge_note("#{keep.full_name} takes over the other person's login (#{login.email}):", email_swap) unless keep.user
 
     folded = folded_logins(keep, delete).map(&:email)
-    both = "Both people have a login, so the merge folds #{folded.to_sentence} into #{login.email} " \
-      "(#{primary_login_reason(login, keep, delete)}) and #{keep.full_name} keeps one login. " \
-      "#{folded.one? ? "That email no longer signs in" : "Those emails no longer sign in"}; their history moves to #{login.email}."
-    return both if login.email.casecmp?(keep.email.to_s)
-
-    "#{both} Their primary email becomes #{login.email}. The email chosen here moves to their secondary email."
+    helpers.merge_note("Both people have a login. After the merge, only one signs in:", [
+      helpers.merge_note_item("Stops signing in", "#{folded.to_sentence}. Its history moves to the kept login."),
+      helpers.merge_note_item("Keeps signing in", "#{login.email} (#{primary_login_reason(login, keep, delete)})."),
+      *(email_swap unless login.email.casecmp?(keep.email.to_s))
+    ])
   end
 
   # Every login of both people except the primary one: the merge folds them into it,

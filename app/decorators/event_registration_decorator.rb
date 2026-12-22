@@ -8,19 +8,24 @@ class EventRegistrationDecorator < ApplicationDecorator
   # the admin sees who loses what without swapping.
   def ticket_merge_note(history, kept:, kept_history:)
     kept_summary = (kept.decorate.ticket_email_summary(*kept_history, outcome: "Keeps working") if kept.slug.present?)
-    step = kept_history.last.any? ? "After merging, resend the kept ticket if needed." : "After merging, send the kept ticket."
-    next_step = (h.content_tag(:div, step, class: "ml-4 mt-1") if history.last.any?)
+    next_step = (kept.decorate.resend_ticket_step(already_sent: kept_history.last.any?) if history.last.any? && kept.slug.present?)
 
-    h.safe_join([ "One ticket link stops working after the merge:", ticket_email_summary(*history, outcome: "Stops working"), kept_summary, next_step ].compact)
+    h.merge_note("One ticket link stops working after the merge:",
+      [ ticket_email_summary(*history, outcome: "Stops working"), kept_summary, next_step ])
+  end
+
+  # Points the admin at this ticket's "Resend confirmation email" button, which emails the working link.
+  def resend_ticket_step(already_sent:)
+    ticket = h.link_to("kept ticket", h.registration_ticket_path(slug), target: "_blank", rel: "noopener", class: "underline")
+    h.safe_join([ already_sent ? "Next, if needed: open the " : "Next: open the ", ticket,
+      " and click Resend confirmation email so they have the working link." ])
   end
 
   # The merge preview's prompt to pick which of two ticket links survives, from
   # { registration => [emails sent to the registrant, the delivered ones that carried its link] }.
   def self.ticket_choice_note(emails_by_registration)
-    h.safe_join([
-      "Only one ticket link survives the merge — pick it under Ticket link. The other stops working.",
-      *emails_by_registration.map { |registration, (sent_count, emails)| registration.decorate.ticket_email_summary(sent_count, emails) }
-    ])
+    h.merge_note("Only one ticket link survives the merge — pick it under Ticket link. The other stops working.",
+      emails_by_registration.map { |registration, (sent_count, emails)| registration.decorate.ticket_email_summary(sent_count, emails) })
   end
 
   # "Name (#id) was sent N emails — M carried their ticket link (slug):" then one line per carrying email.
@@ -32,25 +37,19 @@ class EventRegistrationDecorator < ApplicationDecorator
     else
       h.safe_join([ " — ", ticket_emails_link(emails.size), " carried their ticket link (#{slug}):", self.class.ticket_email_list(emails) ])
     end
-
-    label = (h.content_tag(:span, "#{outcome}: ", class: "font-semibold") if outcome)
-
-    h.content_tag(:div, h.safe_join([ label, "#{registrant_label} was sent ", total, carried ].compact), class: "ml-4 mt-1")
+    summary = h.safe_join([ "#{registrant_label} was sent ", total, carried ])
+    outcome ? h.merge_note_item(outcome, summary) : summary
   end
 
   # One line per email — delivery date then linked subject — so the admin can see which emails carried which link.
   def self.ticket_email_list(emails)
-    h.content_tag(:ul, class: "ml-4 list-disc") do
-      h.safe_join(emails.map { |email|
-        subject = email.email_subject.presence || email.kind.to_s.humanize
-        h.content_tag(:li) do
-          h.safe_join([
-            "#{email.delivered_at.strftime("%b %-d, %Y")} · ",
-            h.link_to(subject, h.notification_path(email), target: "_blank", rel: "noopener", class: "underline")
-          ])
-        end
-      })
-    end
+    h.merge_note_list(emails.map { |email|
+      subject = email.email_subject.presence || email.kind.to_s.humanize
+      h.safe_join([
+        "#{email.delivered_at.strftime("%b %-d, %Y")} · ",
+        h.link_to(subject, h.notification_path(email), target: "_blank", rel: "noopener", class: "underline")
+      ])
+    }, "list-[square]")
   end
 
   # The registrant's name with their person id, so two same-named people in a merge preview stay distinguishable.

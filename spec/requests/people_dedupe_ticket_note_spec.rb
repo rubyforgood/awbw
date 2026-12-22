@@ -18,7 +18,7 @@ RSpec.describe "People dedupe — shared-event ticket note", type: :request do
 
     get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: duplicate.id)
 
-    expect(response.body).to include("Stops working: ", "(#{delete_reg.slug}):", "Lost ticket email")
-    expect(response.body).to include("Keeps working: ", "(#{keep_reg.slug}):", "Kept ticket email")
+    expect(response.body).to include("Stops working: </span>", "(#{delete_reg.slug}):", "Lost ticket email")
+    expect(response.body).to include("Keeps working: </span>", "(#{keep_reg.slug}):", "Kept ticket email")
   end
 end
