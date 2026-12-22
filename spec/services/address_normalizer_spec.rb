@@ -27,6 +27,24 @@ RSpec.describe AddressNormalizer do
       expect(described_class.street("Post Office Box 12")).to eq(described_class.street("P.O. Box 12"))
     end
 
+    it "matches post office box spellings with odd spacing" do
+      [ "P O Box 998", "P. O. Box 998", "POBox 998", "PO Box998" ].each do |spelling|
+        expect(described_class.street(spelling)).to eq(described_class.street("PO Box 998")), spelling
+      end
+    end
+
+    it "matches a number and letters written with or without a space between them" do
+      expect(described_class.street("1521B Leigh Way")).to eq(described_class.street("1521 B Leigh Way"))
+      expect(described_class.street("543N Fairfax Ave #108")).to eq(described_class.street("543 N Fairfax Ave #108"))
+      expect(described_class.street("1201 W 5th St Ste T700")).to eq(described_class.street("1201 W 5th St Ste T-700"))
+      expect(described_class.street("8721 Sunset Blvd PH7")).to eq(described_class.street("8721 Sunset Blvd PH 7"))
+    end
+
+    it "keeps an ordinal street whole when splitting numbers from letters" do
+      expect(described_class.street("100 27th St")).to eq("100 27 st")
+      expect(described_class.street("100 27th St")).not_to eq(described_class.street("100 28th St"))
+    end
+
     it "keeps different house numbers apart" do
       expect(described_class.street("1 Main St")).not_to eq(described_class.street("2 Main St"))
     end
