@@ -195,7 +195,7 @@ RSpec.describe AddressDeduper do
 
   it "keeps the invoice-address flag when the copy carrying it merges away" do
     keep = address
-    address(invoice_address: true)
+    address(inactive: true, invoice_address: true)
 
     described_class.new(person).call
 
