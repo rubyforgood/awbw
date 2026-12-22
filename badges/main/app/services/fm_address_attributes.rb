@@ -52,12 +52,12 @@ class FmAddressAttributes
     attributes.merge(address_type: "work", invoice_address: attributes[:address_type] == "mailing")
   end
 
-  # The house number has its own field, sometimes already in the first line: at its
-  # front ("1234 Main St", "9KPC Parkway") or as the box number ("PO Box 256").
+  # The house number has its own field, sometimes already repeated at the front of
+  # the first line.
   def street_line(fields)
     number = fields["StreetNo"].to_s.strip
     line = fields["AddrsLine1"].to_s.strip
-    return line if number.blank? || line.match?(/\A#{Regexp.escape(number)}(?!\d)|\bbox\s*#?\s*#{Regexp.escape(number)}\b/i)
+    return line if number.blank? || line[/\A\S+/] == number
 
     "#{number} #{line}".strip
   end

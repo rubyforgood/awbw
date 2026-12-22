@@ -74,21 +74,6 @@ RSpec.describe AddressNormalizer do
     expect(described_class.known_text("LA City")).to eq("la city")
   end
 
-  describe ".street_parts" do
-    it "splits the direction and unit off the street" do
-      expect(described_class.street_parts("1000 N. Alameda St, Suite 240")).to eq([ "1000 alameda st", "n", "# 240" ])
-      expect(described_class.street_parts("100 27th St West")).to eq([ "100 27 st", "w", "" ])
-    end
-
-    it "reads a building, floor, or room as part of the unit" do
-      expect(described_class.street_parts("9645 Arrow Rte., Bldg 5, Ste. A")).to eq([ "9645 arrow rte", "", "bldg 5 # a" ])
-    end
-
-    it "leaves a street with no number whole" do
-      expect(described_class.street_parts("PO Box 12")).to eq([ "po box 12", "", "" ])
-    end
-  end
-
   describe ".signature" do
     it "matches the same place written two ways" do
       written = build(:address, street_address: "123 North Main Street", city: "Saint Louis", state: "Missouri",

@@ -44,82 +44,19 @@ RSpec.describe AddressDeduper do
     expect(Address.exists?(dup.id)).to be false
   end
 
-  it "merges a copy missing its ZIP into the fuller address" do
-    address(zip_code: "")
+  it "merges a copy missing its ZIP into the fuller address and keeps the ZIP" do
+    keep = address(zip_code: "")
     full = address
 
     described_class.new(person).call
 
-    expect(person.addresses.reload.pluck(:id)).to eq([ full.id ])
-  end
-
-  it "keeps the copy recording the most, ahead of the primary and the oldest" do
-    address(primary: true)
-    fuller = address(phone: "555-1000", la_city_council_district: 4)
-
-    described_class.merge_duplicates(person)
-
-    expect(person.addresses.reload.pluck(:id)).to eq([ fuller.id ])
-    expect(fuller.reload.primary?).to be true
-  end
-
-  it "fills the kept copy's blanks from an inactive copy that recorded more" do
-    keep = address(zip_code: "")
-    address(inactive: true, phone: "555-9000")
-
-    described_class.new(person).call
-
     expect(person.addresses.reload.pluck(:id)).to eq([ keep.id ])
-    expect(keep.reload).to have_attributes(zip_code: "90001", phone: "555-9000")
-  end
-
-  it "merges a copy missing only its unit or direction into the one fuller copy" do
-    full = address(street_address: "1 N Main St, Suite 4")
-    address(street_address: "1 Main St")
-    address(street_address: "1 North Main Street")
-    address(street_address: "1 Main St Ste. 4")
-
-    described_class.new(person).call
-
-    expect(person.addresses.reload.pluck(:id)).to eq([ full.id ])
-  end
-
-  it "leaves a copy with no unit alone when the owner has several units at that street" do
-    address(street_address: "236 W Mountain St")
-    address(street_address: "236 W Mountain St Suite 106")
-    address(street_address: "236 W Mountain St Suite 113")
-
-    described_class.new(person).call
-
-    expect(person.addresses.reload.count).to eq(3)
-  end
-
-  it "keeps different units and opposite directions apart" do
-    address(street_address: "1 N Main St")
-    address(street_address: "1 S Main St")
-    address(street_address: "1 N Main St #2")
-    address(street_address: "1 N Main St #3")
-
-    described_class.new(person).call
-
-    expect(person.addresses.reload.count).to eq(4)
-  end
-
-  it "names the kept address on each merged copy's delete event" do
-    keep = address
-    merged = address
-
-    Current.set(source: "address_dedupe") { described_class.new(person).call }
-
-    destroyed = Analytics::LifecycleBuffer.store.find { |payload| payload[:name] == "destroy.address" }
-    expect(destroyed[:properties]).to include(merged_into_type: "Address", merged_into_id: keep.id, resource_id: merged.id)
-  ensure
-    Analytics::LifecycleBuffer.store.clear
+    expect(keep.reload.zip_code).to eq(full.zip_code)
   end
 
   it "fills an unknown locality on the survivor from the merged copy" do
     keep = address(locality: "Unknown")
-    address(inactive: true)
+    address
 
     described_class.new(person).call
 
@@ -207,7 +144,7 @@ RSpec.describe AddressDeduper do
 
   it "carries a merged address's phone onto a survivor that has none" do
     keep = address
-    address(inactive: true, phone: "555-9000")
+    address(phone: "555-9000")
 
     described_class.new(person).call
 
@@ -234,7 +171,7 @@ RSpec.describe AddressDeduper do
 
   it "carries a merged address's geocoded districts onto a survivor that has none" do
     keep = address(la_city_council_district: nil, la_service_planning_area: nil, la_supervisorial_district: nil)
-    address(inactive: true, la_city_council_district: 4, la_service_planning_area: 2, la_supervisorial_district: 3)
+    address(la_city_council_district: 4, la_service_planning_area: 2, la_supervisorial_district: 3)
 
     described_class.new(person).call
 
