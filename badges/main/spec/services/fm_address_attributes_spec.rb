@@ -37,6 +37,20 @@ RSpec.describe FmAddressAttributes do
       .to include(street_address: "", city: "Los Angeles", state: "CA")
   end
 
+  it "leaves the house number off a line that already holds it" do
+    expect(builder.call(row.merge("StreetNo" => "256", "AddrsLine1" => "P.O. Box 256", "AddrsLine2" => "")))
+      .to include(street_address: "P.O. Box 256")
+    expect(builder.call(row.merge("StreetNo" => "9", "AddrsLine1" => "9KPC Parkway", "AddrsLine2" => "")))
+      .to include(street_address: "9KPC Parkway")
+    expect(builder.call(row.merge("StreetNo" => "1234", "AddrsLine1" => "1234 Main St", "AddrsLine2" => "")))
+      .to include(street_address: "1234 Main St")
+  end
+
+  it "keeps the house number on a line that names a different box or number" do
+    expect(builder.call(row.merge("StreetNo" => "12", "AddrsLine1" => "123 Main St", "AddrsLine2" => "")))
+      .to include(street_address: "12 123 Main St")
+  end
+
   it "skips a row with no city or state" do
     expect(builder.call(row.merge("AddrsCity" => " "))).to be_nil
     expect(builder.call(row.merge("AddrsState" => nil))).to be_nil
