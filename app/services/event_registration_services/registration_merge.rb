@@ -18,7 +18,7 @@ module EventRegistrationServices
     # ticket_pickable: the registrations deduper lets the admin keep either ticket link; a people merge keeps the keeper's.
     def notes(ticket_pickable: false)
       return [] if @delete.slug.blank?
-      return [ @delete.decorate.ticket_merge_note(*email_history(@delete)) ] unless ticket_pickable
+      return [ @delete.decorate.ticket_merge_note(email_history(@delete), kept: @keep, kept_history: email_history(@keep)) ] unless ticket_pickable
 
       [ EventRegistrationDecorator.ticket_choice_note([ @keep, @delete ].index_with { |registration| email_history(registration) }) ]
     end

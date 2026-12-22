@@ -3,13 +3,15 @@ class EventRegistrationDecorator < ApplicationDecorator
     [ (h.person_name(registrant) if registrant), event&.decorate&.compact_label ].compact_blank.join(" · ")
   end
 
-  # The merge preview's warning that this registration's ticket link dies with it,
-  # with the registrant's email total and each email that carried the link.
-  def ticket_merge_note(sent_count, emails)
+  # The people merge preview's warning that this registration's ticket link dies with it,
+  # with both registrations' email histories ([sent_count, emails carrying the link]) so
+  # the admin sees who loses what without swapping.
+  def ticket_merge_note(history, kept:, kept_history:)
     lead = "#{registrant_label}'s ticket link stops working after the merge."
-    tail = (" Check those emails, then send the kept registration's ticket." if emails.any?)
+    tail = (" Check those emails, then send the kept registration's ticket." if history.last.any?)
+    kept_summary = (kept.decorate.ticket_email_summary(*kept_history, outcome: "Keeps working") if kept.slug.present?)
 
-    h.safe_join([ lead, tail, ticket_email_summary(sent_count, emails) ].compact)
+    h.safe_join([ lead, tail, ticket_email_summary(*history, outcome: "Stops working"), kept_summary ].compact)
   end
 
   # The merge preview's prompt to pick which of two ticket links survives, from
@@ -22,7 +24,7 @@ class EventRegistrationDecorator < ApplicationDecorator
   end
 
   # "Name (#id) was sent N emails — M carried their ticket link (slug):" then one line per carrying email.
-  def ticket_email_summary(sent_count, emails)
+  def ticket_email_summary(sent_count, emails, outcome: nil)
     total = h.link_to(h.pluralize(sent_count, "email"), h.comments_and_communications_path(person_id: registrant_id),
       target: "_blank", rel: "noopener", class: "font-semibold underline")
     carried = if emails.empty?
@@ -31,7 +33,9 @@ class EventRegistrationDecorator < ApplicationDecorator
       h.safe_join([ " — ", ticket_emails_link(emails.size), " carried their ticket link (#{slug}):", self.class.ticket_email_list(emails) ])
     end
 
-    h.content_tag(:div, h.safe_join([ "#{registrant_label} was sent ", total, carried ]), class: "ml-4 mt-1")
+    label = (h.content_tag(:span, "#{outcome}: ", class: "font-semibold") if outcome)
+
+    h.content_tag(:div, h.safe_join([ label, "#{registrant_label} was sent ", total, carried ].compact), class: "ml-4 mt-1")
   end
 
   # One line per email — linked subject and delivery date — so the admin can see which emails carried which link.
