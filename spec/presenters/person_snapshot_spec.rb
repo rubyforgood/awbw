@@ -64,6 +64,13 @@ RSpec.describe PersonSnapshot do
       expect(described_class.new(person).membership).to eq(active)
     end
 
+    it "finds an active membership that is ending" do
+      create(:membership, person:, start_date: 2.years.ago, end_date: 1.year.ago)
+      ending = create(:membership, :renewal_off, person:)
+
+      expect(described_class.new(person).membership).to eq(ending)
+    end
+
     it "is nil without memberships" do
       expect(described_class.new(person).membership).to be_nil
     end

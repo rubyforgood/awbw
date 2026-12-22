@@ -15,6 +15,10 @@
           <%= link_to onboarding_event_row_path(params[:event_id], params[:highlight]), class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
             <i class="fa-solid fa-arrow-left text-xs"></i> Onboarding
           <% end %>
+        <% elsif returning_to_change_request? %>
+          <%= link_to change_request_return_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
+            <i class="fa-solid fa-arrow-left text-xs"></i> Changes requested
+          <% end %>
         <% end %>
         <!-- Navigation links -->
         <div class="flex flex-wrap justify-end gap-2">

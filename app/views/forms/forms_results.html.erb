@@ -1,6 +1,57 @@
 <%= turbo_frame_tag :forms_results do %>
-  <% sort_link = sort_header_link(frame: "forms_results", path: ->(p) { forms_path(p) }, base: { name: params[:name].presence, role: @role }.compact) %>
-  <div class="border-primary/10 rounded-2xl border bg-white shadow-sm">
+  <% sort_base = { name: params[:name].presence, role: @role }.compact %>
+  <% sort_link = sort_header_link(frame: "forms_results", path: ->(p) { forms_path(p) }, base: sort_base) %>
+  <!-- Small screens: one card per form -->
+  <div class="border-primary/10 rounded-2xl border bg-white shadow-sm lg:hidden"
+       data-controller="expandable-cards" data-expandable-cards-expanded-value="false">
+    <div class="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl border-b border-gray-200 bg-gray-100 px-3 py-2">
+      <%= render "shared/sort_strip", options: { "Name" => "name", "Role" => "role", "Fields" => "fields", "Submissions" => "submissions" },
+                 selected: @sort, domain: :forms, link_data: { turbo_frame: "forms_results" },
+                 href: ->(column) { forms_path(sort_base.merge(sort: column, direction: (@sort == column && @sort_direction == "desc") ? "asc" : "desc")) },
+                 active_icon: (@sort_direction == "asc" ? "fa-arrow-up" : "fa-arrow-down"), compact: true %>
+      <button type="button" data-action="expandable-cards#toggleAll"
+              class="ml-auto inline-flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-gray-800">
+        <span data-expandable-cards-target="label">Expand all</span>
+        <i class="fa-solid fa-chevron-down text-xs transition-transform" data-expandable-cards-target="icon"></i>
+      </button>
+    </div>
+    <ul class="divide-y divide-gray-200">
+      <% @forms.each do |form| %>
+        <li id="form_card_<%= form.id %>" class="px-4 py-3 text-sm"
+            data-controller="expandable-card" data-expandable-card-expanded-value="false"
+            data-action="expandable-cards:expandAll@window->expandable-card#expand expandable-cards:collapseAll@window->expandable-card#collapse">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0 wrap-anywhere"><%= render "forms/name_link", form: form %></div>
+            <div class="flex shrink-0 items-center">
+              <%= render "forms/actions_menu", form: form, menu_id: "form-card-actions-menu-#{form.id}" %>
+              <button type="button" data-action="expandable-card#toggle"
+                      class="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                      aria-label="Show form details">
+                <i class="fa-solid fa-chevron-down text-xs transition-transform" data-expandable-card-target="icon"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mt-2 hidden space-y-2" data-expandable-card-target="body">
+            <div class="text-gray-600"><%= render "forms/role_cell", form: form, survey_default: @survey_default_ids.include?(form.id) %></div>
+            <div class="text-gray-600"><%= render "forms/availability_cell", form: form %></div>
+            <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-600">
+              <div class="flex items-center gap-2">
+                <dt class="text-gray-500">Fields</dt>
+                <dd><%= form.form_fields.size %></dd>
+              </div>
+              <div class="flex items-center gap-2">
+                <dt class="text-gray-500">Submissions</dt>
+                <dd><%= render "forms/submissions_link", form: form %></dd>
+              </div>
+            </dl>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+
+  <!-- Large screens: table -->
+  <div class="border-primary/10 hidden rounded-2xl border bg-white shadow-sm lg:block">
     <table class="w-full border-separate border-spacing-0 [&_tbody_td]:border-t [&_tbody_td]:border-gray-200">
       <thead>
         <tr>
@@ -15,79 +66,12 @@
       <tbody>
         <% @forms.each do |form| %>
           <tr id="form_<%= form.id %>" class="scroll-mt-24 hover:bg-gray-50">
-            <td class="px-4 py-2 text-sm">
-              <%= link_to form.display_name, edit_form_path(form),
-                          class: "font-medium text-gray-900 #{DomainTheme.text_class_for(:forms, intensity: 700, hover: true)} hover:underline",
-                          data: { turbo_frame: "_top" } %>
-            </td>
-            <td class="px-4 py-2 text-sm text-gray-600">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <%= form_role_label(form) %>
-                <% if @survey_default_ids.include?(form.id) %>
-                  <span class="inline-flex items-center gap-1.5 rounded-md <%= DomainTheme.bg_class_for(:forms) %> px-2 py-0.5 text-xs font-medium <%= DomainTheme.text_class_for(:forms, intensity: 700) %>"
-                        title="New events' callouts send this form for its survey">
-                    <i class="fa-solid fa-star"></i>Default for new events
-                  </span>
-                <% end %>
-              </div>
-            </td>
-            <%# A public link and an event form are mutually exclusive — an
-                event-connected form is never offered publicly — so at most one
-                chip applies. %>
-            <td class="px-4 py-2 text-sm text-gray-600">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <% if form.publicly_fillable? %>
-                  <%= link_to public_form_path(form.slug), target: "_blank", rel: "noopener",
-                              class: "inline-flex items-center gap-1.5 rounded-md bg-green-50 px-2 py-0.5 text-green-700 font-medium hover:bg-green-100" do %>
-                    <i class="fa-solid fa-link text-xs"></i>/f/<%= form.slug %>
-                  <% end %>
-                <% end %>
-                <% if form.events.size.positive? %>
-                  <span class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2 py-0.5 text-xs text-gray-500">
-                    <i class="fa-solid fa-calendar-day"></i>Event form
-                  </span>
-                  <%= link_to pluralize(form.events.size, "event"), events_path(form_id: form.id), data: { turbo_frame: "_top" }, class: "inline-flex items-center rounded-md #{DomainTheme.bg_class_for(:forms)} px-2 py-0.5 #{DomainTheme.text_class_for(:forms, intensity: 700)} font-medium #{DomainTheme.bg_class_for(:forms, hover: true)}" %>
-                <% end %>
-                <% unless form.publicly_fillable? || form.events.size.positive? %>
-                  <span class="inline-flex items-center rounded-md border border-gray-200 px-2 py-0.5 text-xs text-gray-500">Not published</span>
-                <% end %>
-              </div>
-            </td>
+            <td class="px-4 py-2 text-sm"><%= render "forms/name_link", form: form %></td>
+            <td class="px-4 py-2 text-sm text-gray-600"><%= render "forms/role_cell", form: form, survey_default: @survey_default_ids.include?(form.id) %></td>
+            <td class="px-4 py-2 text-sm text-gray-600"><%= render "forms/availability_cell", form: form %></td>
             <td class="px-4 py-2 text-sm text-gray-600"><%= form.form_fields.size %></td>
-            <td class="px-4 py-2 text-sm text-gray-600">
-              <% submissions_count = form.form_submissions.size %>
-              <% if submissions_count.positive? %>
-                <%= link_to submissions_count, form_submissions_path(form_id: form.id, return_to: "forms"),
-                            data: { turbo_frame: "_top" },
-                            class: "inline-flex items-center rounded-md #{DomainTheme.bg_class_for(:forms)} px-2 py-0.5 #{DomainTheme.text_class_for(:forms, intensity: 700)} font-medium #{DomainTheme.bg_class_for(:forms, hover: true)}" %>
-              <% else %>
-                0
-              <% end %>
-            </td>
-            <td class="px-4 py-2 text-right text-sm">
-              <% dropdown_id = "form-actions-menu-#{form.id}" %>
-              <% item_class = "block whitespace-nowrap px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" %>
-              <div data-controller="dropdown" class="relative inline-block text-left">
-                <button type="button"
-                        data-action="dropdown#toggle"
-                        data-dropdown-payload-param='[{"<%= dropdown_id %>":"hidden"}]'
-                        class="rounded p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-                        aria-label="Form actions">
-                  <i class="fa-solid fa-ellipsis-vertical"></i>
-                </button>
-                <div id="<%= dropdown_id %>"
-                     data-dropdown-target="content"
-                     class="absolute right-0 z-10 mt-1 hidden min-w-[160px] rounded-md border border-gray-200 bg-white py-1 shadow-lg">
-                  <%= link_to "Results", results_form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
-                  <%= link_to "View", form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
-                  <%= link_to "Edit", edit_form_path(form), class: item_class, data: { turbo_frame: "_top" } %>
-                  <% if allowed_to?(:copy?, form) %>
-                    <%= link_to "Duplicate form", copy_form_path(form), class: item_class,
-                                data: { turbo_frame: "_top", turbo_method: :post, turbo_confirm: "Make a full duplicate of \"#{form.display_name}\"?" } %>
-                  <% end %>
-                </div>
-              </div>
-            </td>
+            <td class="px-4 py-2 text-sm text-gray-600"><%= render "forms/submissions_link", form: form %></td>
+            <td class="px-4 py-2 text-right text-sm"><%= render "forms/actions_menu", form: form, menu_id: "form-actions-menu-#{form.id}" %></td>
           </tr>
         <% end %>
       </tbody>

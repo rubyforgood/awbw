@@ -37,10 +37,10 @@ RSpec.describe EventScholarshipFigures do
     expect(figures.attended_count).to eq(2)
   end
 
-  # An incomplete attendance keeps its scholarship — the money stayed with the
+  # A partial attendance keeps its scholarship — the money stayed with the
   # event — but doesn't count as someone who completed the training. The two are
   # reported side by side rather than one folded into the other.
-  it "counts an incomplete attendance separately, keeping its scholarship money" do
+  it "counts a partial attendance separately, keeping its scholarship money" do
     partial = create(:person)
     reg = create(:event_registration, event: event, registrant: partial, status: "incomplete_attendance")
     award = create(:scholarship, recipient: partial, amount_cents: 3_000, grant: nil)
@@ -50,6 +50,14 @@ RSpec.describe EventScholarshipFigures do
     expect(figures.incomplete_count).to eq(1)
     expect(figures.unfunded_cents).to eq(5_000)
     expect(figures.scholarship_count).to eq(3)
+  end
+
+  it "counts a partial attendance that transferred out as incomplete, matching the dashboard" do
+    create(:event_registration, event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+
+    expect(figures.attended_count).to eq(2)
+    expect(figures.incomplete_count).to eq(1)
+    expect(figures.incomplete_count).to eq(EventDashboard.new(event).attendance_count_for("incomplete_attendance"))
   end
 
   it "counts an AWBW self-donated grant as unfunded, matching the dashboard" do

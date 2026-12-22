@@ -6,6 +6,12 @@
         <i class="fa-solid fa-arrow-left text-xs"></i> Onboarding
       <% end %>
     </div>
+  <% elsif returning_to_change_request? %>
+    <div class="mb-2">
+      <%= link_to change_request_return_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
+        <i class="fa-solid fa-arrow-left text-xs"></i> Changes requested
+      <% end %>
+    </div>
   <% elsif params[:return_to] == "person_edit" && params[:person_id].present? %>
     <div class="mb-2">
       <%= link_to edit_person_path(params[:person_id], anchor: "addresses"), class: "text-sm #{eyebrow_link_class} px-2 py-1" do %>
@@ -27,7 +33,8 @@
 <% end %>
 <%= render layout: "shared/form_page",
            locals: { domain: :organizations, icon: "fas fa-building", eyebrow: "Edit organization",
-                     title: truncate(@organization.name, length: 50),
+                     title: safe_join([ truncate(@organization.name, length: 50),
+                                       organization_snapshot_link(@organization, link_class: "ms-1 align-middle") ].compact, " "),
                      back: back, actions: actions, width: "max-w-7xl",
                      sticky_header: true, card: false } do %>
   <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">

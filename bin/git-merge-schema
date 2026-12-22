@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#/ Usage: bin/git-merge-schema %O %A %B   (git merge driver; see .gitattributes)
+#/
+#/ Two branches that each add a migration always conflict on db/schema.rb's
+#/ version line. This sets that line to the newer version on all three inputs,
+#/ then runs a normal merge, so real schema conflicts still stop for a person.
+#/
+#/ bin/setup registers it with git; without that, git merges the file as usual.
+set -uo pipefail
+
+base="$1"
+ours="$2" # git reads the merged result from this file
+theirs="$3"
+
+# Versions are fixed-width timestamps (2026_12_15_021626), so text order is date order.
+newest=$(grep -hoE 'define\(version: [0-9_]+\)' "$ours" "$theirs" | grep -oE '[0-9_]+' | sort | tail -1)
+
+if [ -n "$newest" ]; then
+  for file in "$base" "$ours" "$theirs"; do
+    sed -i.bak -E "s/define\(version: [0-9_]+\)/define(version: ${newest})/" "$file" && rm -f "$file.bak"
+  done
+fi
+
+git merge-file -L ours -L base -L theirs "$ours" "$base" "$theirs"

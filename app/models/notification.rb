@@ -333,12 +333,6 @@ class Notification < ApplicationRecord
     end
   }
 
-  def self.parse_date(value)
-    Date.iso8601(value.to_s)
-  rescue ArgumentError
-    nil
-  end
-
   def self.email_topic_phrase(label)
     EMAIL_TOPICS.assoc(label)&.last
   end

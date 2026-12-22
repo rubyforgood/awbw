@@ -1,0 +1,15 @@
+name: "See FileMaker counts beside portal counts"
+area: reporting
+display_status: admin_facing
+released_on: 2026-12-17
+action_path: /facilitator_counts
+pr_number: 3229
+summary: >-
+  Turn on the FileMaker switch on the facilitator and program counts page to
+  see FileMaker's yearly count under each portal number: active facilitators,
+  active programs, and New, Ongoing and Reinstated programs.
+pro_tips:
+  - FileMaker never recorded end dates, so its counts use the same end-date
+    evidence the import used.
+  - Where the two disagree, click the portal number to check the affiliations
+    behind it.

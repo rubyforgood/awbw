@@ -44,6 +44,17 @@ RSpec.describe "Organization profile events-attended section", type: :request do
     expect(response.body).to include("Upcoming Workshop", "1 registered", "1 no show", "admin-only")
   end
 
+  it "counts each member once when they transferred out, never as attended" do
+    event = create(:event, :published, title: "Two Day Workshop")
+    register(event: event, status: "incomplete_attendance").update!(status: "transferred_out")
+    register(event: event, status: "registered").update!(status: "transferred_out")
+
+    get_events_section
+
+    expect(response.body).to include("1 partial", "1 registered")
+    expect(response.body).not_to include("1 attended", "transferred out")
+  end
+
   describe "attendance counts on an event members attended" do
     let(:event) { create(:event, :published, title: "Mixed Workshop") }
 

@@ -28,11 +28,11 @@
     <% reach = report.demographics(year: period.year, attendance_status: @attendance_status) %>
     <% attendees_link = ->(status, extra) { attendees_events_path({ attendance_status: status, event_type: EventRegistration::FILTER_ALL, event_year: period.year, event_id: params[:event_id].presence, return_to: "reports" }.merge(extra)) } %>
     <div class="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2"><%= period.label %></div>
-    <%# Registrations always counts active registrations, with the inactive alongside;
+    <%# Active registrations always counts every active one, with the inactive alongside;
         the people tile is named for, and counts, the Attendance filter's outcome. %>
     <div class="grid grid-cols-2 gap-3 mb-4">
-      <% [ [ "Registrations", everyone.registrations, everyone, EventRegistration::FILTER_ALL, "border-gray-200 bg-gray-50", "text-gray-900" ],
-           [ attendance_outcome_title(@attendance_status), outcome.people, outcome, @attendance_status, "border-blue-200 bg-blue-50", "text-blue-700" ] ].each do |title, counts, source, status, tile_class, number_class| %>
+      <% [ [ "Active registrations", everyone.registrations, everyone, EventRegistration::FILTER_ALL, "border-gray-200 bg-gray-50", "text-gray-900" ],
+           [ attendance_outcome_title(@attendance_status), outcome.people, outcome, @attendance_status, *(@attendance_status == "attended" ? [ "border-green-200 bg-green-50", "text-green-700" ] : [ "border-blue-200 bg-blue-50", "text-blue-700" ]) ] ].each do |title, counts, source, status, tile_class, number_class| %>
         <div class="rounded-lg border p-3 <%= tile_class %>">
           <div class="text-xs font-semibold uppercase tracking-wide text-gray-500"><%= title %></div>
           <div class="mt-1 tabular-nums">
@@ -60,10 +60,8 @@
       <% end %>
     </div>
     <div class="mt-auto">
-      <%# One colour per status, in STATUS_LABELS order: attended, registered,
-          transferred in, cancelled, partial, no-show, transferred out. %>
       <%= column_chart report.chart_series, stacked: true, thousands: ",",
-            colors: [ "#2563eb", "#93c5fd", "#14b8a6", "#d1d5db", "#d97706", "#dc2626", "#9ca3af" ],
+            colors: EventParticipationReport::OUTCOME_COLORS.values,
             height: "160px", legend: false, library: { borderRadius: 3 } %>
     </div>
   <% else %>

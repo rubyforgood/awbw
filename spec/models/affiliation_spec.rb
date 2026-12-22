@@ -35,6 +35,27 @@ RSpec.describe Affiliation, type: :model do
     end
     it { should validate_presence_of(:organization_id) }
     # it { should validate_presence_of(:person_id) } # we needed to not have this to support nested attrs
+
+    it "rejects a typo year in the start date" do
+      subject.start_date = "20205-06-01"
+
+      expect(subject).not_to be_valid
+      expect(subject.errors[:start_date]).to include("must have a year between 1900 and 2100")
+    end
+
+    it "rejects a typo year in the end date" do
+      subject.end_date = "0202-06-01"
+
+      expect(subject).not_to be_valid
+      expect(subject.errors[:end_date]).to include("must have a year between 1900 and 2100")
+    end
+
+    it "keeps an existing out-of-range date valid when it isn't edited" do
+      affiliation = create(:affiliation)
+      affiliation.update_column(:start_date, Date.new(1850, 1, 1))
+
+      expect(affiliation.reload).to be_valid
+    end
   end
 
   describe '#organization_address' do

@@ -9,8 +9,7 @@
       <%= render "shared/visibility_filter",
                  model_class: Faq,
                  admin: allowed_to?(:manage?, Faq),
-                 authenticated: user_signed_in?,
-                 button_text: "All" %>
+                 authenticated: user_signed_in? %>
     </div>
 
     <!-- Clear filters -->

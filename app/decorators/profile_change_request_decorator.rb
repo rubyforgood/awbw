@@ -115,7 +115,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
   end
 
   def resolve_confirm
-    with_email_notice("Mark this request as resolved?")
+    with_email_notice("Mark this request as done?")
   end
 
   def decline_confirm
@@ -181,13 +181,13 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     when "primary_email"
       "Approve this login email change?"
     when "secondary_email"
-      "Approve and change the secondary email to #{requested_value}?"
+      "Change the secondary email to #{requested_value}?"
     when "organization_name"
       org_rename_confirm(target_organization, requested_value)
     when "affiliation"
       affiliation_approve_confirm
     else
-      "Approve and apply this change now?"
+      "Apply this change now?"
     end
   end
 
@@ -200,7 +200,7 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     when ProfileChangeRequest::AFFILIATION_CHANGE_ADD
       add_affiliation_confirm
     else
-      "Approve and apply this change now?"
+      "Apply this change now?"
     end
   end
 
@@ -222,20 +222,25 @@ class ProfileChangeRequestDecorator < ApplicationDecorator
     "#{prompt} This emails #{requested_by.full_name} (#{email}), including your note."
   end
 
-  # Where "Update manually" sends an admin to make the edit by hand.
-  def manual_edit_path
+  # [label, path] for the button that opens the record an admin edits to make the change by hand.
+  def manual_edit_link
     case field
     when "primary_email"
-      person.user ? h.user_path(person.user) : h.edit_person_path(person)
-    when "secondary_email", ProfileChangeRequest::OTHER_FIELD
-      h.edit_person_path(person)
+      person.user ? [ "Edit login", h.edit_user_path(person.user, **return_params) ] : edit_person_link
+    when "secondary_email", ProfileChangeRequest::OTHER_FIELD, ProfileChangeRequest::NAME_FIELD
+      edit_person_link
     when ProfileChangeRequest::LICENSE_FIELD
-      professional_license ? h.edit_professional_license_path(professional_license, return_to: "person") : h.edit_person_path(person, anchor: "professional-licenses")
+      professional_license ? [ "Edit license", h.edit_professional_license_path(professional_license, **return_params) ] : edit_person_link(anchor: "professional-licenses")
     when "organization_name"
-      person.primary_organization ? h.edit_organization_path(person.primary_organization) : h.edit_person_path(person, anchor: "affiliations")
+      target_organization ? [ "Edit organization", h.edit_organization_path(target_organization, **return_params) ] : edit_person_link(anchor: "affiliations")
     else
-      anchor = affiliation ? h.dom_id(affiliation) : "affiliations"
-      h.edit_person_path(person, anchor: anchor)
+      edit_person_link(anchor: affiliation ? h.dom_id(affiliation) : "affiliations")
     end
   end
+
+  def edit_person_link(anchor: nil)
+    [ "Edit person", h.edit_person_path(person, anchor: anchor, **return_params) ]
+  end
+
+  def return_params = h.change_request_return_params(object)
 end

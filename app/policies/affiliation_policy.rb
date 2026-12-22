@@ -13,6 +13,8 @@ class AffiliationPolicy < ApplicationPolicy
     edit?
   end
 
+  def counts? = admin?
+
   # Scoping
   # See https://actionpolicy.evilmartians.io/#/scoping
 

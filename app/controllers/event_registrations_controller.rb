@@ -6,7 +6,7 @@ class EventRegistrationsController < ApplicationController
   SORTABLE_COLUMNS = %w[registrant event created_at].freeze
 
   # show redirects to slug URL; kept for backwards compatibility
-  before_action :set_event_registration, only: [ :show, :edit, :update, :destroy, :update_onboarding, :toggle_certificate_issued, :toggle_ce_certificate_issued, :update_attendance, :toggle_post_survey, :transfer, :process_transfer, :revert_transfer ]
+  before_action :set_event_registration, only: [ :show, :edit, :update, :destroy, :update_onboarding, :toggle_certificate_issued, :toggle_ce_certificate_issued, :update_attendance, :toggle_post_survey, :transfer, :process_transfer, :revert_transfer, :update_status_before_transfer ]
   # A transferred-out reg is locked (issue #1944): its inline write endpoints are
   # blocked with a warning rather than silently ignored. The full-form `update` is
   # handled separately (it keeps comments/communications editable).
@@ -237,6 +237,11 @@ class EventRegistrationsController < ApplicationController
     authorize! @event_registration, to: :transfer?
     @return_to = params[:return_to]
     @events = transfer_destination_events
+    @preselected_event_id = @event_registration.transferred_to_registration&.event_id || params[:destination_event_id].presence&.to_i
+    return if @preselected_event_id.nil? || @event_registration.transferred_to_registration
+
+    @existing_destination = EventRegistration.includes(:event)
+      .find_by(registrant_id: @event_registration.registrant_id, event_id: @preselected_event_id)
   end
 
   def process_transfer
@@ -276,8 +281,11 @@ class EventRegistrationsController < ApplicationController
     # payment method, buddy-pay, and the recipients-page feature/shout-out flag. (#1944)
     # Days attended carry per-day, compressing when the source had more days than
     # the destination so no completion is lost off the end.
+    # An existing destination keeps the days it already has.
+    carried_days = @event_registration.day_completion_carried_to(destination_event.day_count)
+      .to_h { |field, completed| [ field, completed || destination[field] ] }
     destination.assign_attributes(
-      @event_registration.day_completion_carried_to(destination_event.day_count).merge(
+      carried_days.merge(
         expected_payment_method: @event_registration.expected_payment_method,
         someone_else_will_pay: @event_registration.someone_else_will_pay,
         shoutout: @event_registration.shoutout
@@ -296,6 +304,7 @@ class EventRegistrationsController < ApplicationController
         previous.detach_from_transfer!
       end
       next false unless destination.save
+      @event_registration.update!(status: "transferred_out") unless @event_registration.transferred_out?
       # Carry the transferring reg's org links onto the destination so the new reg
       # shares the same linked organizations — copied, not moved, so the source
       # keeps its own. (#1944)
@@ -325,6 +334,7 @@ class EventRegistrationsController < ApplicationController
     else
       @return_to = params[:return_to]
       @events = transfer_destination_events
+      @preselected_event_id = destination_event.id
       flash.now[:alert] = destination.errors.full_messages.to_sentence
       render :transfer, status: :unprocessable_content
     end
@@ -351,6 +361,19 @@ class EventRegistrationsController < ApplicationController
     redirect_to edit_event_registration_path(@event_registration, return_to: params[:return_to].presence),
       notice: "Transfer undone — #{@event_registration.registrant.full_name} is back to #{@event_registration.attendance_status_label.downcase} on #{@event_registration.event.title}.",
       status: :see_other
+  end
+
+  # Corrects the status held before a transfer out, leaving the transfer and its money alone.
+  def update_status_before_transfer
+    authorize! @event_registration, to: :transfer?
+    return redirect_to_transfer(alert: "This registration isn't transferred out.") unless @event_registration.transferred_out?
+
+    label = EventRegistration::STATUS_BEFORE_TRANSFER_LABELS[params[:status_before_transfer]]
+    return redirect_to_transfer(alert: "Select a status.") unless label
+
+    @event_registration.update!(status_before_transfer: params[:status_before_transfer])
+    redirect_to transfer_event_registration_path(@event_registration, return_to: params[:return_to].presence),
+      notice: "Status before transfer saved as #{label.downcase}.", status: :see_other
   end
 
   # Admin toggle for the post-event survey — independent of the certificate toggle; clears/sets only its own timestamp.
@@ -594,7 +617,7 @@ class EventRegistrationsController < ApplicationController
           fields["slug"] = { delete: { text: "stops working unless picked", loss: true }, keep: "the link not picked stops working" }
         end
         if (status = EventRegistrationServices::RegistrationMerge.new(keep, delete).status_after_merge)
-          fields["status"] = { keep: "becomes #{status.humanize(capitalize: false)} from the days filled in" }
+          fields["status"] = { keep: "becomes #{EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status).downcase} from the days filled in" }
           fields["status"][:delete] = "kept: the days carry it" if status == delete.status
         end
         { fields: fields }
@@ -618,7 +641,7 @@ class EventRegistrationsController < ApplicationController
       },
       after_merge: ->(_keep) { @registration_merge.reconcile! },
       record_extras: ->(registration) {
-        [ registration.registrant&.preferred_email.presence, registration.status&.humanize ].compact.join(" · ").presence
+        [ registration.registrant&.preferred_email.presence, registration.attendance_status_label ].compact.join(" · ").presence
       }
     }
   end

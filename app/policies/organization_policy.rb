@@ -9,6 +9,8 @@ class OrganizationPolicy < ApplicationPolicy
     admin? || (profiles_visible_to_users? && record.published?)
   end
 
+  def snapshot? = admin?
+
   def show_submitted_content?
     admin? || affiliated_with?
   end

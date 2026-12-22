@@ -1,0 +1,12 @@
+name: "Correct someone's status from before they transferred"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-19
+action_path: "/transfer_guide"
+summary: >-
+  The "Manage transfer" page now lets admins record whether someone was
+  registered, partial, a no-show or cancelled at the training they left, without
+  undoing the transfer.
+pro_tips:
+  - Saving it doesn't change the transfer or move any payments.
+  - Partial, no-show and cancelled appear beside "Transferred out" on rosters and exports.

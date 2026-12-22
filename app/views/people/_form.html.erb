@@ -19,6 +19,8 @@
   <% elsif params[:return_to] == CommentsHelper::FEED_RETURN_TO %>
     <%= hidden_field_tag :return_to, CommentsHelper::FEED_RETURN_TO %>
     <%= hidden_field_tag :feed_person_id, params[:feed_person_id] if params[:feed_person_id].present? %>
+  <% elsif returning_to_change_request? %>
+    <%= change_request_return_fields %>
   <% elsif params[:return_to] == "registration_link" && params[:event_registration_id].present? %>
     <%= hidden_field_tag :return_to, "registration_link" %>
     <%= hidden_field_tag :event_registration_id, params[:event_registration_id] %>
@@ -485,7 +487,7 @@
       <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <%= f.input :deceased, label: "Mark as deceased", wrapper_html: { class: "sm:pt-9" } %>
         <%= f.input :deceased_on, as: :date, html5: true, label: "Date of death", hint: "Optional",
-                                  input_html: { class: "bg-white!" } %>
+                                  input_html: { class: "bg-white!", value: f.object.decorate.picker_date(:deceased_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
       </div>
     </div>
   <% end %>

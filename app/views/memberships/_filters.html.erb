@@ -9,10 +9,11 @@
     <%= render "shared/filter_select",
           param: :status,
           label: "Coverage",
-          options: Membership::DIRECTORY_STATUSES.map { |status| [ status.capitalize, status ] },
+          options: Membership::DIRECTORY_STATUS_LABELS.invert.to_a,
           selected: @directory.status,
           blank: nil,
           clear_to: "all",
+          tooltip: "Active covers both renewing and ending.",
           field_class: select_class,
           wrapper_class: "w-full md:w-44" %>
 

@@ -266,6 +266,39 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("self-sent@example.com", "staff-filed@example.com")
     end
 
+    it "filters the queue by type" do
+      affiliation = create(:affiliation, person: person, organization: create(:organization, name: "Riverside Center"))
+      create(:profile_change_request, :secondary_email, person: person, requested_by: owner_user, requested_value: "typed@example.com")
+      create(:profile_change_request, person: person, requested_by: owner_user, affiliation: affiliation, details: nil,
+                                      requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_WORK_ADDRESS,
+                                      proposed_street_address: "12 Elm St", proposed_city: "Reno", proposed_state: "NV")
+      create(:profile_change_request, person: person, requested_by: owner_user, details: nil,
+                                      affiliation: create(:affiliation, person: person, organization: create(:organization)),
+                                      requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_TITLE, proposed_title: "Lead counselor")
+      create(:profile_change_request, person: person, requested_by: owner_user, field: ProfileChangeRequest::NAME_FIELD,
+                                      requested_value: nil, details: "Last name: Smith → Doe", status: "resolved")
+      frame = { "Turbo-Frame" => "profile_change_requests_results" }
+      shown = ->(type, status = "pending") {
+        get profile_change_requests_path(status: status, type: type), headers: frame
+        [ "typed@example.com", "12 Elm St", "Lead counselor", "Smith → Doe" ].select { |text| response.body.include?(text) }
+      }
+
+      expect(shown.call("email")).to eq([ "typed@example.com" ])
+      expect(shown.call("address")).to eq([ "12 Elm St" ])
+      expect(shown.call("affiliation")).to eq([ "Lead counselor" ])
+      expect(shown.call("name", "resolved")).to eq([ "Smith → Doe" ])
+      expect(shown.call(nil)).to eq([ "typed@example.com", "12 Elm St", "Lead counselor" ])
+      expect(shown.call(nil, "all")).to eq([ "typed@example.com", "12 Elm St", "Lead counselor", "Smith → Doe" ])
+      expect(response.body).to include("All <span class=\"text-gray-400\">4</span>")
+
+      get profile_change_requests_path(status: "pending", submitted_by: "person"), headers: frame
+      tab_counts = ->(group) { Nokogiri::HTML(response.body).css("nav[aria-label='#{group}'] a").map { |tab| tab.text.squish } }
+      expect(tab_counts.call("Status")).to eq([ "All 4", "Pending 3", "Resolved 1", "Declined 0" ])
+      expect(tab_counts.call("Submitter")).to eq([ "All 3", "Self 3", "Staff 0" ])
+      expect(tab_counts.call("Type")).to eq([ "All 3", "Name 0", "Email 1", "Address 1", "Affiliation 1", "License 0", "Other 0" ])
+      expect(response.body).to include(ERB::Util.html_escape(profile_change_requests_path(status: "pending", submitted_by: "person", type: "name")))
+    end
+
     it "sends an admin on the options page back to the profile" do
       create(:affiliation, person: person, organization: create(:organization))
       create(:affiliation, person: person, organization: create(:organization))
@@ -285,13 +318,60 @@ RSpec.describe "Profile change requests", type: :request do
       expect(response.body).to include("mine@example.com")
       expect(response.body).not_to include("someone-else@example.com")
       expect(response.body).to include("person_id=#{person.id}")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("nav[aria-label='Profile']", text: person.full_name)
+      expect(page).to have_css("nav[aria-label='Profile'] a[href='#{profile_change_requests_path(status: "pending")}']", text: "All")
+    end
+
+    it "filters the queue to requests about one organization" do
+      org = create(:organization, name: "Hillside Shelter")
+      create(:profile_change_request, :primary_email, person: person, requested_value: "unrelated@example.com")
+      create(:profile_change_request, :organization_name, person: person, organization: org, requested_value: "Renamed Shelter")
+      affiliation = create(:affiliation, organization: org)
+      create(:profile_change_request, person: affiliation.person, affiliation: affiliation, details: "Fix my end date")
+      create(:profile_change_request, requested_value: ProfileChangeRequest::AFFILIATION_CHANGE_ADD, organization: org,
+                                      proposed_title: "Counselor", details: nil)
+
+      get profile_change_requests_path(status: "pending", organization_id: org.id), headers: { "Turbo-Frame" => "profile_change_requests_results" }
+
+      expect(response.body).to include("Renamed Shelter", "Fix my end date", "Counselor")
+      expect(response.body).not_to include("unrelated@example.com")
+      expect(response.body).to include("organization_id=#{org.id}")
+      page = Capybara.string(response.body)
+      expect(page).to have_css("nav[aria-label='Organization']", text: "Hillside Shelter")
+      expect(page).to have_css("nav[aria-label='Organization'] a[href='#{profile_change_requests_path(status: "pending")}']", text: "All")
+    end
+
+    it "counts every tab group within the organization and combines it with the other filters" do
+      org = create(:organization, name: "Hillside Shelter")
+      create(:profile_change_request, :organization_name, person: person, organization: org, requested_by: owner_user, requested_value: "Renamed Shelter")
+      create(:profile_change_request, :primary_email, person: person, requested_by: owner_user, requested_value: "unrelated@example.com")
+
+      get profile_change_requests_path(status: "all", organization_id: org.id, submitted_by: "person", type: "affiliation"),
+          headers: { "Turbo-Frame" => "profile_change_requests_results" }
+
+      tab_counts = ->(group) { Nokogiri::HTML(response.body).css("nav[aria-label='#{group}'] a").map { |tab| tab.text.squish } }
+      expect(response.body).to include("Renamed Shelter")
+      expect(tab_counts.call("Status")).to eq([ "All 1", "Pending 1", "Resolved 0", "Declined 0" ])
+      expect(tab_counts.call("Type")).to include("All 1", "Email 0", "Affiliation 1")
+      expect(tab_counts.call("Organization")).to eq([ "All 1", "Hillside Shelter 1" ])
+
+      get profile_change_requests_path(status: "all", organization_id: org.id), headers: { "Turbo-Frame" => "profile_change_requests_results" }
+      expect(tab_counts.call("Organization")).to eq([ "All 2", "Hillside Shelter 1" ])
+    end
+
+    it "links back to the organization on its filtered queue" do
+      org = create(:organization, name: "Hillside Shelter")
+
+      get profile_change_requests_path(organization_id: org.id)
+
+      expect(response.body).to include(edit_organization_path(org))
     end
 
     it "links back to the person on a filtered queue" do
       get profile_change_requests_path(person_id: person.id)
 
       expect(response.body).to include(edit_person_path(person))
-      expect(response.body).to include("Show everyone")
     end
 
     it "offers no Approve for an organization that isn't in the portal yet" do
@@ -301,7 +381,7 @@ RSpec.describe "Profile change requests", type: :request do
       get profile_change_requests_path(status: "pending"), headers: { "Turbo-Frame" => "profile_change_requests_results" }
 
       expect(response.body).to include("Hillside Shelter (not in the portal yet)")
-      expect(response.body).not_to include(">Approve<")
+      expect(response.body).not_to include(">Apply now<")
     end
 
     it "approves an organization name request by renaming the org" do
@@ -335,7 +415,7 @@ RSpec.describe "Profile change requests", type: :request do
                        proposed_organization_address: address, details: nil)
 
       get profile_change_requests_path(status: "pending"), headers: { "Turbo-Frame" => "profile_change_requests_results" }
-      expect(response.body).to include(ERB::Util.html_escape(address.name), ">Approve<")
+      expect(response.body).to include(ERB::Util.html_escape(address.name), ">Apply now<")
 
       post approve_profile_change_request_path(request)
 

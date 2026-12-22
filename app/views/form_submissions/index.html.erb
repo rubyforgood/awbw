@@ -129,13 +129,13 @@
         <div>
           <%= label_tag :start_date, "Submitted from", class: search_label_class %>
           <%= date_field_tag :start_date, params[:start_date],
-                class: date_filter_class(search_field_class, params[:start_date]) %>
+                min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(search_field_class, params[:start_date]) %>
         </div>
 
         <div>
           <%= label_tag :end_date, "Submitted to", class: search_label_class %>
           <%= date_field_tag :end_date, params[:end_date],
-                class: date_filter_class(search_field_class, params[:end_date]) %>
+                min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: date_filter_class(search_field_class, params[:end_date]) %>
         </div>
 
         <% if form_submission_filters_active?(params) %>

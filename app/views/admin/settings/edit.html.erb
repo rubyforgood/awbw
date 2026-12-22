@@ -100,6 +100,8 @@
                    hint: "e.g. \"AWBW Participant\". Credited on content by an unnamed person, with no profile link" %>
         <%= render "person_picker", f: f, association: :external_payer_person, label: "External payer",
                    hint: "e.g. \"External Payer\". Stripe payments the portal can't match to a person land here. Blank uses the person by that name, unlocked" %>
+        <%= render "person_picker", f: f, association: :on_demand_contact_person, label: "On-demand contact",
+                   hint: "Named in the on-demand training confirmation email, which they also sign. Blank uses the Trainings email" %>
       </div>
     </section>
 
