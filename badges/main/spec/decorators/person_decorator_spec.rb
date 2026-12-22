@@ -167,6 +167,24 @@ RSpec.describe PersonDecorator do
     end
   end
 
+  describe "#other_person_login" do
+    it "is the login using the address when it's linked to someone else" do
+      login = create(:user, person: create(:person, :without_user), email: "shared@example.com")
+
+      expect(create(:person, :without_user, email: "Shared@example.com").decorate.other_person_login(:email)).to eq(login)
+    end
+
+    it "is nil for the person's own login" do
+      person = create(:person)
+
+      expect(person.decorate.other_person_login(:email)).to be_nil
+    end
+
+    it "is nil when no login uses the address" do
+      expect(create(:person, :without_user, email_2: "nobody@example.com").decorate.other_person_login(:email_2)).to be_nil
+    end
+  end
+
   describe "#profile_email_login?" do
     it "is true when the profile email is the login email" do
       expect(create(:person).decorate.profile_email_login?).to be(true)

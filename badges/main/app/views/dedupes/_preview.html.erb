@@ -254,6 +254,9 @@
         </div>
         <% if delete_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: delete_logins[col.name] %></div>
+          <% if delete_logins[col.name].person_id != record_to_delete.id %>
+            <div class="mt-1"><%= render "users/other_person_login_note", login: delete_logins[col.name] %></div>
+          <% end %>
           <%= render "dedupes/login_email_change", login: delete_logins[col.name], outcomes: pending_email_outcomes %>
         <% end %>
         <% if delete_outcome && !delete_outcome.is_a?(Symbol) %>
@@ -307,6 +310,9 @@
         <% end %>
         <% if keep_logins[col.name] %>
           <div class="mt-1"><%= render "users/login_chip", user: keep_logins[col.name] %></div>
+          <% if keep_logins[col.name].person_id != record_to_keep.id %>
+            <div class="mt-1"><%= render "users/other_person_login_note", login: keep_logins[col.name] %></div>
+          <% end %>
           <%= render "dedupes/login_email_change", login: keep_logins[col.name], outcomes: pending_email_outcomes %>
         <% end %>
         <% if field_outcomes.dig(col.name, :keep) %>

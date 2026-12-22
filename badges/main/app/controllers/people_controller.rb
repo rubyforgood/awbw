@@ -609,7 +609,8 @@ class PeopleController < ApplicationController
   end
 
   def logins_by_email_field(person)
-    logins = User.where(person_id: person.id).index_by { |user| user.email.downcase }
+    emails = [ person.email, person.email_2 ].compact_blank
+    logins = User.where(person_id: person.id).or(User.where(email: emails)).index_by { |user| user.email.downcase }
     %w[email email_2].each_with_object({}) do |column, by_field|
       login = logins[person.public_send(column).to_s.downcase]
       by_field[column] = login if login
