@@ -120,6 +120,10 @@ module OrganizationHelper
 
   def organization_row_id(organization) = "organization-row-#{organization.id}"
 
+  def organization_highlighted?(organization)
+    organization.present? && params[SnapshotReturnPath::HIGHLIGHT].to_s == organization.id.to_s
+  end
+
   # The eyebrow label and path back to the page the snapshot was opened on, with the organization's row highlighted.
   def organization_snapshot_return_link(organization)
     origin = SnapshotReturnPath.local_path(params[:return_path])
