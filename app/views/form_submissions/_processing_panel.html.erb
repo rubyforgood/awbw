@@ -104,9 +104,8 @@
   <div class="mt-4 rounded-xl border border-gray-200 bg-white p-4">
     <div class="flex flex-wrap items-center gap-3">
       <h3 class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Portal account</h3>
-      <% login_account = person.decorate.login_account %>
-      <% if login_account %>
-        <%= render "users/confirmed_status", user: login_account,
+      <% if person.user %>
+        <%= render "users/confirmed_status", user: person.user,
                     invite_params: { return_to: "form_submission", form_submission_id: submission.id },
                     return_params: { return_to: "form_submission", form_submission_id: submission.id } %>
       <% else %>
@@ -114,7 +113,7 @@
         <%= link_to "Create user", new_user_path(person_id: person.id), class: button_classes(:secondary_outline, extra: "whitespace-nowrap") %>
       <% end %>
     </div>
-    <% blocks = login_account&.decorate&.sign_in_blocks.to_a %>
+    <% blocks = person.user&.decorate&.sign_in_blocks.to_a %>
     <% if blocks.any? %>
       <p class="mt-2 text-sm text-red-700">
         <i class="fa-solid fa-lock text-xs"></i>

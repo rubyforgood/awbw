@@ -1,0 +1,7 @@
+<%# A login that signs in with this person's email but is linked to someone else. Locals: login. %>
+<% owner = login.person %>
+<span class="text-xs text-gray-500" data-other-person-login>
+  <i class="fa-solid fa-key text-gray-400"></i>
+  Not this person's <%= link_to "login", user_path(login), target: "_blank", class: "underline" %> — it's linked to
+  <%= owner ? link_to(owner.full_name, person_path(owner), target: "_blank", class: "underline") : "no one" %>
+</span>

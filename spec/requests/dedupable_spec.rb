@@ -1338,6 +1338,27 @@ RSpec.describe "Dedupable concern", type: :request do
           expect(email_row.text.squish).to include("Matches keeper")
         end
 
+        it "flags the duplicate's email as another person's login" do
+          owner = create(:person, first_name: "Other", last_name: "Owner", user: nil)
+          create(:user, person: owner, email: "dropped@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          email_row = Nokogiri::HTML(response.body).at_xpath("//div[contains(@class, 'mb-1') and normalize-space(text())='Email']/..")
+          expect(email_row.text.squish).to include("Login ·", "Not this person's login — it's linked to Other Owner")
+          expect(email_row.at_css("a[href='#{person_path(owner)}']")).to be_present
+        end
+
+        it "flags the keeper's email as a login linked to no one" do
+          create(:user, email: "keeper@example.com")
+
+          get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
+
+          note = Nokogiri::HTML(response.body).at_css("[data-other-person-login]")
+          expect(note.text.squish).to eq("Not this person's login — it's linked to no one")
+          expect(Nokogiri::HTML(response.body).at_css("input[name$='person_to_keep][email]']")).to be_present
+        end
+
         it "applies what the preview chips say when the form posts the keeper's fields as shown" do
           keep.update!(email_type: nil, display_name_preference: "full_name", profile_show_bio: false,
                        author_credit_reconciled_at: nil)

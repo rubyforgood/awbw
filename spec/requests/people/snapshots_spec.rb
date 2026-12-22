@@ -83,17 +83,6 @@ RSpec.describe "Person snapshots", type: :request do
       expect(response.body).to include("Can't log in until an account is created")
     end
 
-    it "shows the account that owns the person's email when none is linked to them" do
-      account = create(:user, email: "unlinked.login@example.com")
-      unlinked = create(:person, :without_user, email: "unlinked.login@example.com")
-
-      get person_snapshot_path(unlinked)
-
-      expect(response.body).to include('title="Open user account"', user_path(account))
-      expect(response.body).to include("Not linked to this person")
-      expect(response.body).not_to include("No account")
-    end
-
     it "shows only the no-account row when there is nothing else to snapshot" do
       empty_person = create(:person, :without_user, first_name: "Empty", last_name: "Snapshot")
 

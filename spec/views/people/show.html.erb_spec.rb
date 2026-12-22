@@ -42,18 +42,6 @@ RSpec.describe "people/show", type: :view do
         expect(rendered).not_to have_link("User account")
       end
     end
-    context "when an unlinked user account owns the person's email" do
-      let(:account) { create(:user, email: "unlinked.login@example.com") }
-      let(:person) { create(:person, user: nil, email: account.email) }
-
-      it "links to that account instead of offering to create one" do
-        allow(view).to receive(:allowed_to?).with(:show?, account).and_return(true)
-        allow(view).to receive(:allowed_to?).with(:create?, User).and_return(true)
-        render
-        expect(rendered).to have_link("User account", href: user_path(account))
-        expect(rendered).not_to include("No user!")
-      end
-    end
   end
 
   describe "pending email-change chip" do
