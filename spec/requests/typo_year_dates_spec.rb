@@ -27,7 +27,7 @@ RSpec.describe "Dates with a typo year", type: :request do
   end
 
   it "re-renders the event form with the saved start date instead of crashing" do
-    event = create(:event)
+    event = create(:event, start_date: 12.days.from_now.noon)
     saved = event.start_date.strftime("%Y-%m-%d")
 
     patch event_path(event), params: { event: { title: "Edited", start_date_date: typo } }
