@@ -3,7 +3,8 @@
 <div class="mx-auto max-w-6xl">
   <% if params[:return_to] == "organization_snapshot" && (organization = @selected_organizations.first) %>
     <div class="mb-4">
-      <%= link_to "← #{organization.name} snapshot", organization_snapshot_return_path(organization), class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <% back_label, back_path = organization_snapshot_return_link(organization) %>
+      <%= link_to "← #{back_label}", back_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
     </div>
   <% end %>
   <div class="mb-6 flex items-center justify-between">

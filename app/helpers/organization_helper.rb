@@ -118,15 +118,14 @@ module OrganizationHelper
     snapshot_link(organization_snapshot_path(organization), name: organization.name, link_class:, data:, compact:)
   end
 
-  # Back to the page the snapshot was opened on, with the snapshot reopened.
-  def organization_snapshot_return_path(organization)
-    origin = SnapshotReturnPath.local_path(params[:return_path])
-    origin ? SnapshotReturnPath.reopening(origin, organization) : organization_snapshot_path(organization)
-  end
+  def organization_row_id(organization) = "organization-row-#{organization.id}"
 
-  def reopened_organization_snapshot
-    organization = Organization.find_by(id: params[SnapshotReturnPath::PARAM]) if params[SnapshotReturnPath::PARAM].present?
-    OrganizationSnapshot.new(organization) if organization && allowed_to?(:snapshot?, organization)
+  # The eyebrow label and path back to the page the snapshot was opened on, with the organization's row highlighted.
+  def organization_snapshot_return_link(organization)
+    origin = SnapshotReturnPath.local_path(params[:return_path])
+    return [ "#{organization.name} snapshot", organization_snapshot_path(organization) ] unless origin
+
+    [ "Back", SnapshotReturnPath.highlighting(origin, organization.id, anchor: organization_row_id(organization)) ]
   end
 
   def organization_activity_path(organization)
