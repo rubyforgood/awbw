@@ -1137,6 +1137,30 @@ RSpec.describe Person, type: :model do
     end
   end
 
+  describe ".full_name_matches_first" do
+    let!(:bede) { create(:person, first_name: "Bede", last_name: "Young", email: "bede@school.edu") }
+    let!(:ed) { create(:person, first_name: "Ed", last_name: "Young", email: "ey@example.com") }
+
+    it "lists an exact full-name match ahead of people who only contain the words" do
+      results = Person.search_name_email("Ed Young").order(:first_name).full_name_matches_first("Ed Young")
+      expect(results.to_a).to eq([ ed, bede ])
+    end
+
+    it "matches the legal first name and the middle name too" do
+      ed.update!(legal_first_name: "Edward", middle_name: "James")
+      expect(Person.order(:first_name).full_name_matches_first("Edward Young").first).to eq(ed)
+      expect(Person.order(:first_name).full_name_matches_first("Ed James Young").first).to eq(ed)
+    end
+
+    it "lists an exact single-name match first" do
+      expect(Person.order(:first_name).full_name_matches_first("ed").first).to eq(ed)
+    end
+
+    it "leads the person picker with the exact match" do
+      expect(Person.remote_search("Ed Young").to_a).to eq([ ed, bede ])
+    end
+  end
+
   describe ".published" do
     let!(:searchable_with_active) do
       person = create(:person, profile_is_searchable: true)

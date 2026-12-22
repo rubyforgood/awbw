@@ -36,7 +36,7 @@ class PeopleController < ApplicationController
       filtered = filtered.search_contact(contact_info)
       filtered = filtered.distinct if contact_info.present?
       filtered = located_by_work_location(filtered, work_location) if work_location.present?
-      filtered = filtered.order(:first_name, :last_name)
+      filtered = filtered.order(:first_name, :last_name).full_name_matches_first(name_email)
 
       total = filtered.count
       @count_display = count_display(total)
