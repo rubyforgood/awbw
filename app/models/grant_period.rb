@@ -131,6 +131,7 @@ class GrantPeriod < ApplicationRecord
 
   def ends_after_start
     return unless starts_on && ends_on && ends_on < starts_on
+    return if implausible_edited_dates.any?
 
     errors.add(:ends_on, "must be on or after the start date")
   end

@@ -309,7 +309,7 @@ module EventsHelper
   # "no show", "all outcomes").
   def attendance_outcome_label(status)
     return "all outcomes" if status == EventRegistration::FILTER_ALL
-    EventRegistration::ATTENDANCE_FILTER_OPTIONS.rassoc(status)&.first.to_s.sub(/\s*\(.*\)\z/, "").downcase
+    EventRegistration::ATTENDANCE_FILTER_OPTIONS.rassoc(status)&.first.to_s.downcase
   end
 
   # A people tile's title for the Attendance filter's choice ("Attended", "No shows",

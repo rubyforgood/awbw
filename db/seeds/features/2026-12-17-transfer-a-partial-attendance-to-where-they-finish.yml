@@ -1,0 +1,15 @@
+name: "Transfer a partial attendance to the training where they finish"
+area: registration
+display_status: admin_facing
+released_on: 2026-12-17
+action_path: /event_registrations
+summary: >-
+  When someone attends part of a training and finishes at a later one, the
+  registration page offers to transfer the partial one there, so they count as
+  one training instead of two.
+pro_tips:
+  - On a partial registration, "Transfer them there" opens the transfer page.
+  - On the later registration, "Transfer it here" opens the transfer page with
+    this training already picked.
+  - The earlier registration shows "Partial → Transferred out", and the days
+    they attended carry over to the later one.

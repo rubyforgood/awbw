@@ -173,6 +173,27 @@
                 <%= link_to "Manage transfer", transfer_event_registration_path(f.object.transferred_from_registration, return_to: params[:return_to].presence), class: "font-medium underline", data: { turbo_frame: "_top" } %>
               </p>
             <% end %>
+
+            <%# A partial finished at another training counts twice until it's transferred. %>
+            <% if f.object.persisted? && allowed_to?(:transfer?, f.object) %>
+              <% if f.object.status == "incomplete_attendance" && !f.object.transferred_in? %>
+                <p class="mt-1.5 text-xs text-amber-700">
+                  <i class="fa-solid fa-circle-half-stroke"></i>
+                  Finishing at a later training?
+                  <%= link_to "Transfer them there", transfer_event_registration_path(f.object, return_to: params[:return_to].presence), class: "font-medium underline", data: { turbo_frame: "_top" } %>
+                  so they count once.
+                </p>
+              <% end %>
+              <% f.object.partial_attendances_elsewhere.each do |partial| %>
+                <p class="mt-1.5 text-xs text-amber-700">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  Partial at <%= partial.event.decorate.title_with_month_year %>.
+                  Finishing it here?
+                  <%= link_to "Transfer it here", transfer_event_registration_path(partial, destination_event_id: f.object.event_id, return_to: params[:return_to].presence), class: "font-medium underline", data: { turbo_frame: "_top" } %>
+                  so they count once.
+                </p>
+              <% end %>
+            <% end %>
           </div>
         </div>
 
@@ -256,7 +277,7 @@
                         label: "Completed on",
                         hint: "The date on their certificate. Blank means the sign-up day.",
                         wrapper_html: { class: "mb-0!" },
-                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200" } %>
+                        input_html: { class: "rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-200", value: f.object.decorate.picker_date(:marked_attended_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
           </div>
         <% end %>
       </div>

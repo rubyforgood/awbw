@@ -105,7 +105,7 @@ group :development, :test, :staging do
   gem "faker"
 end
 
-gem "rack-mini-profiler", "~> 4.0"
+gem "rack-mini-profiler", "~> 5.0", ">= 5.0.2"
 
 gem "solid_queue", "~> 1.7"
 

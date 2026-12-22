@@ -1,5 +1,6 @@
 <% request = request.decorate unless request.respond_to?(:status_badge) %>
 <% highlighted = params[:highlight].to_s == request.object.id.to_s %>
+<% mark_done_first = (highlighted && params[:edited].present?) || !request.auto_appliable? %>
 <div class="scroll-mt-24 rounded-lg border p-4 shadow-sm transition-colors duration-150 <%= highlighted ? "border-yellow-500 bg-yellow-50 ring-2 ring-inset ring-yellow-500" : "border-gray-200 bg-white" %>"
      id="<%= dom_id(request.object) %>">
   <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -93,13 +94,14 @@
         <% if request.auto_appliable? %>
           <button type="submit"
                   formaction="<%= approve_profile_change_request_path(request.object) %>"
-                  class="<%= button_classes(:primary, size: :sm) %>"
-                  data-turbo-confirm="<%= request.approve_confirm %>">Approve</button>
+                  class="<%= button_classes(mark_done_first ? :secondary_outline : :primary, size: :sm) %>"
+                  data-turbo-confirm="<%= request.approve_confirm %>">Apply now</button>
         <% end %>
-        <%= link_to "Update manually", request.manual_edit_path,
+        <% edit_label, edit_path = request.manual_edit_link %>
+        <%= link_to edit_label, edit_path,
                     class: button_classes(:secondary_outline, size: :sm),
                     data: { turbo_frame: "_top" } %>
-        <%= form.submit "Mark as resolved", class: button_classes(:secondary_outline, size: :sm),
+        <%= form.submit "Mark as done", class: button_classes(mark_done_first ? :primary : :secondary_outline, size: :sm),
                         data: { turbo_confirm: request.resolve_confirm } %>
         <button type="submit"
                 formaction="<%= decline_profile_change_request_path(request.object) %>"

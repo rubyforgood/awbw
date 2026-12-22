@@ -35,6 +35,14 @@ RSpec.describe MembershipDecorator, type: :decorator do
       expect(membership.decorate.status_label).to eq("Upcoming")
       expect(membership.decorate.status_classes).to include("blue")
     end
+
+    it "says whether an active membership is renewing or ending" do
+      dates = { start_date: Date.current - 1.month, end_date: Date.current + 1.month }
+      end_label = dates[:end_date].strftime("%b %-d, %Y")
+
+      expect(build_stubbed(:membership, **dates).decorate.status_label).to eq("Active, renewing")
+      expect(build_stubbed(:membership, :renewal_off, **dates).decorate.status_label).to eq("Active, ending #{end_label}")
+    end
   end
 
   describe "#coverage_label and #coverage_date" do

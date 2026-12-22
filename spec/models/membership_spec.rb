@@ -48,6 +48,17 @@ RSpec.describe Membership, type: :model do
 
       expect(described_class.renewal_on).to contain_exactly(open_membership)
     end
+
+    it "splits active memberships into renewing and ending" do
+      renewing = create(:membership)
+      ending = create(:membership, :renewal_off)
+      create(:membership, start_date: 2.years.ago.to_date)
+      create(:membership, :renewal_off, start_date: 1.month.from_now.to_date)
+
+      expect(described_class.active).to contain_exactly(renewing, ending)
+      expect(described_class.renewing).to contain_exactly(renewing)
+      expect(described_class.ending).to contain_exactly(ending)
+    end
   end
 
   describe "#active?" do

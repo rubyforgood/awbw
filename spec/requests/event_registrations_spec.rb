@@ -163,15 +163,15 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(response.body).not_to include(existing_registration.registrant.name)
       end
 
-      it "filters registrations to 'other' outcomes (not attended/partial/no-show)" do
-        cancelled = create(:event_registration, status: "cancelled")
-        attended = create(:event_registration, status: "attended")
+      it "filters registered to include people who transferred out while still registered" do
+        moved = create(:event_registration).tap { |reg| reg.update!(status: "transferred_out") }
+        moved_no_show = create(:event_registration, status: "no_show").tap { |reg| reg.update!(status: "transferred_out") }
 
-        get event_registrations_path(attendance_status: "other")
+        get event_registrations_path(attendance_status: "registered")
         expect(response).to have_http_status(:success)
-        expect(response.body).to include(cancelled.registrant.name)
-        expect(response.body).to include(existing_registration.registrant.name) # registered
-        expect(response.body).not_to include(attended.registrant.name)
+        expect(response.body).to include(moved.registrant.name)
+        expect(response.body).to include(existing_registration.registrant.name)
+        expect(response.body).not_to include(moved_no_show.registrant.name)
       end
 
       it "filters registrations by event year" do
@@ -744,6 +744,27 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(link).to be_present
         expect(link["data-turbo"]).to eq("true")
         expect(link["data-turbo-stream"]).to eq("true")
+      end
+
+      it "offers to transfer a partial attendance at another training here so they count once" do
+        march = create(:event_registration, registrant: existing_registration.registrant,
+          event: create(:event, title: "March Training"), status: "incomplete_attendance")
+
+        get edit_event_registration_path(existing_registration)
+
+        link = Nokogiri::HTML(response.body)
+          .at_css("a[href='#{transfer_event_registration_path(march, destination_event_id: existing_registration.event_id)}']")
+        expect(link).to be_present
+        expect(response.body).to include("Partial at March Training")
+      end
+
+      it "suggests a transfer on a partial attendance finishing at a later training" do
+        existing_registration.update!(status: "incomplete_attendance")
+
+        get edit_event_registration_path(existing_registration)
+
+        expect(response.body).to include("Finishing at a later training?")
+        expect(Nokogiri::HTML(response.body).at_css("a[href='#{transfer_event_registration_path(existing_registration)}']")).to be_present
       end
 
       it "stops offering another scholarship once the awards cover the cost" do
@@ -1501,6 +1522,28 @@ RSpec.describe "EventRegistrations", type: :request do
           expect(response.body).to include("Picking First Event undoes that transfer")
         end
 
+        it "preselects the destination it's sent and offers no undo before the registration is transferred out" do
+          source.update_columns(status: "incomplete_attendance")
+          later = create(:event, title: "Later Training")
+
+          get transfer_event_registration_path(source, destination_event_id: later.id)
+
+          expect(Nokogiri::HTML(response.body).at_css("option[value='#{later.id}']")["selected"]).to be_present
+          expect(response.body).not_to include(revert_transfer_event_registration_path(source))
+        end
+
+        it "describes linking the registration they already have at the preselected training" do
+          source.update_columns(status: "incomplete_attendance")
+          later = create(:event, title: "Later Training")
+          create(:event_registration, registrant: source.registrant, event: later)
+
+          get transfer_event_registration_path(source, destination_event_id: later.id)
+
+          expect(response.body).to include("Transferring out of")
+          expect(response.body).to include("Linked to their existing registration — keeps its status and days")
+          expect(response.body).not_to include("Created fresh")
+        end
+
         it "shows a sent-back registration as sent back, not as a missing destination" do
           origin = create(:event_registration, registrant: source.registrant,
             event: create(:event, title: "First Event", published: true))
@@ -1615,6 +1658,27 @@ RSpec.describe "EventRegistrations", type: :request do
             completed_day_1: true, expected_payment_method: "Check",
             someone_else_will_pay: true, shoutout: true
           )
+        end
+
+        it "marks a still-partial registration transferred out, keeping Partial as its earlier outcome" do
+          source.update_columns(status: "incomplete_attendance")
+
+          post process_transfer_event_registration_path(source),
+               params: { destination_event_id: destination_event.id }
+
+          expect(source.reload).to have_attributes(status: "transferred_out", status_before_transfer: "incomplete_attendance")
+          expect(source.pre_transfer_outcome_label).to eq("Partial")
+        end
+
+        it "keeps the days an existing destination registration already has" do
+          two_day = create(:event, start_date: 3.months.from_now, end_date: 3.months.from_now + 1.day)
+          source.update_columns(completed_day_1: true)
+          existing = create(:event_registration, registrant: source.registrant, event: two_day,
+            status: "attended", completed_day_2: true)
+
+          post process_transfer_event_registration_path(source), params: { destination_event_id: two_day.id }
+
+          expect(existing.reload).to have_attributes(completed_day_1: true, completed_day_2: true, status: "attended")
         end
 
         it "moves a pending scholarship request to the new registration" do
@@ -1906,6 +1970,72 @@ RSpec.describe "EventRegistrations", type: :request do
 
           expect(response.body).to include("Change the destination event")
           expect(response.body).to include("Undo transfer")
+        end
+      end
+
+      describe "PATCH /event_registrations/:id/update_status_before_transfer" do
+        it "saves the status and leaves the transfer and its money alone" do
+          source.update_columns(status_before_transfer: nil)
+          destination = create(:event_registration, registrant: source.registrant, event: create(:event, cost_cents: 10_000),
+            status: "attended", transferred_from_registration: source)
+          source.event.update!(cost_cents: 10_000)
+          allocation = create(:allocation, source: create(:payment, amount_cents: 10_000, amount_cents_remaining: 10_000),
+            allocatable: destination.reload, amount: 10_000)
+
+          patch update_status_before_transfer_event_registration_path(source),
+                params: { status_before_transfer: "incomplete_attendance", return_to: "registrants" }
+
+          expect(response).to redirect_to(transfer_event_registration_path(source, return_to: "registrants"))
+          expect(source.reload).to have_attributes(status: "transferred_out", status_before_transfer: "incomplete_attendance")
+          expect(source.pre_transfer_outcome_label).to eq("Partial")
+          expect(destination.reload).to have_attributes(status: "attended", transferred_from_registration_id: source.id)
+          expect(allocation.reload.allocatable).to eq(destination)
+        end
+
+        it "saves cancelled without sending a cancellation email" do
+          expect {
+            patch update_status_before_transfer_event_registration_path(source), params: { status_before_transfer: "cancelled" }
+          }.not_to change(Notification, :count)
+          expect(source.reload).to have_attributes(status: "transferred_out", status_before_transfer: "cancelled")
+        end
+
+        it "rejects a status that isn't one of the choices" do
+          expect {
+            patch update_status_before_transfer_event_registration_path(source), params: { status_before_transfer: "attended" }
+          }.not_to change { source.reload.status_before_transfer }
+          expect(flash[:alert]).to eq("Select a status.")
+        end
+
+        it "rejects a registration that isn't transferred out" do
+          registered = create(:event_registration, event: event)
+
+          patch update_status_before_transfer_event_registration_path(registered), params: { status_before_transfer: "no_show" }
+
+          expect(registered.reload).to have_attributes(status: "registered", status_before_transfer: nil)
+        end
+
+        it "shows the saved status on the transfer page, treating a blank as registered" do
+          source.update_columns(status_before_transfer: "no_show")
+          get transfer_event_registration_path(source)
+          expect(Capybara.string(response.body)).to have_select("Status", selected: "No show", options: [ "Registered", "Partial", "No show", "Cancelled" ])
+
+          source.update_columns(status_before_transfer: nil)
+          get transfer_event_registration_path(source)
+          expect(Capybara.string(response.body)).to have_select("Status", selected: "Registered")
+        end
+
+        it "shows a saved status outside the choices without offering it" do
+          source.update_columns(status_before_transfer: "attended")
+          get transfer_event_registration_path(source)
+
+          select = Capybara.string(response.body).find_field("Status")
+          expect(select).to have_css("option[selected][disabled]", text: "Attended")
+        end
+
+        it "leaves the field off until the registration is transferred out" do
+          registered = create(:event_registration, event: event)
+          get transfer_event_registration_path(registered)
+          expect(Capybara.string(response.body)).to have_no_field("Status")
         end
       end
 
@@ -3274,6 +3404,15 @@ RSpec.describe "EventRegistrations", type: :request do
       it "redirects to root (admin only)" do
         get transfer_event_registration_path(existing_registration)
         expect(response).to redirect_to(root_path)
+      end
+    end
+
+    describe "PATCH /event_registrations/:id/update_status_before_transfer" do
+      it "redirects to root (admin only)" do
+        existing_registration.update_columns(status: "transferred_out")
+        patch update_status_before_transfer_event_registration_path(existing_registration), params: { status_before_transfer: "no_show" }
+        expect(response).to redirect_to(root_path)
+        expect(existing_registration.reload.status_before_transfer).to be_nil
       end
     end
 

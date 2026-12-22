@@ -79,11 +79,6 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       expect(reg.attendance_status_icon).to eq("fa-circle-check")
     end
 
-    it "shortens only incomplete attendance in the compact label" do
-      expect(build(:event_registration, status: "incomplete_attendance").decorate.compact_attendance_status_label).to eq("Incomplete")
-      expect(build(:event_registration, status: "no_show").decorate.compact_attendance_status_label).to eq("No show")
-    end
-
     it "falls back to neutral styling for an unmapped status" do
       reg = create(:event_registration, status: "registered").decorate
       allow(reg).to receive(:status).and_return("mystery")
@@ -97,6 +92,12 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       expected = { label: "No show", classes: "text-red-600" }
       expect(reg.decorate.pre_transfer_outcome).to eq(expected)
       expect(reg.decorate.attendance_status_badge).to include(label: "Transferred out", outcome: expected)
+    end
+
+    it "leads a transferred-out cancellation's badge with the cancelled outcome" do
+      reg = create(:event_registration, status: "cancelled")
+      reg.update!(status: "transferred_out")
+      expect(reg.decorate.pre_transfer_outcome).to eq({ label: "Cancelled", classes: "text-gray-500" })
     end
 
     it "adds no outcome when there's no prior outcome to note" do
@@ -172,14 +173,14 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
     it "explains recorded attendance, enumerating the outcomes that count" do
       reg = create(:event_registration, status: "attended")
       expect(reg.decorate.deletion_blocked_reason).to eq(
-        "Can't be deleted — this registration has an attendance outcome on record (attended, incomplete, or no-show)."
+        "Can't be deleted — this registration has an attendance outcome on record (attended, partial, or no-show)."
       )
     end
 
     it "treats a no-show as a recorded attendance outcome" do
       reg = create(:event_registration, status: "no_show")
       expect(reg.decorate.deletion_blocked_reason).to eq(
-        "Can't be deleted — this registration has an attendance outcome on record (attended, incomplete, or no-show)."
+        "Can't be deleted — this registration has an attendance outcome on record (attended, partial, or no-show)."
       )
     end
 

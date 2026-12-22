@@ -1,4 +1,6 @@
 class EventMailer < ApplicationMailer
+  HOLIDAY_CLOSURE_LAST_DAY = Date.new(2027, 1, 3)
+
   # `duplicate:` marks a resubmission merged into an existing registration; its
   # `changes_message` lists what that resubmission changed (see ResubmissionChanges).
   def event_registration_confirmation(event_registration, duplicate: false, changes_message: nil)
@@ -11,9 +13,10 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration confirmation"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @organization_name = Setting.app_organization_name
     @organization_website = Setting.organization_website.presence || root_url
+    set_on_demand_details if @event.on_demand_facilitator_training?
 
     mail(
       to: @person.preferred_email,
@@ -75,7 +78,7 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration reminder"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @organization_name = Setting.app_organization_name
     @organization_website = Setting.organization_website.presence || root_url
 
@@ -106,7 +109,7 @@ class EventMailer < ApplicationMailer
     # Mirror what registrants received: note the ticket link only when it was sent.
     @hide_ticket_button = hide_ticket_button
     @notification_type = "Event registration reminder"
-    @time_zone = Time.zone.name
+    @time_zone = FALLBACK_TIME_ZONE
     @organization_name = Setting.app_organization_name
 
     count = @recipient_labels.size
@@ -125,7 +128,7 @@ class EventMailer < ApplicationMailer
 
     @notification_type = "Event registration cancellation"
 
-    @time_zone = @person.user&.time_zone || Time.zone.name
+    @time_zone = recipient_time_zone(@person)
     @event_url = event_url(@event, reg: @event_registration.slug)
     @organization_name = Setting.app_organization_name
 
@@ -138,6 +141,14 @@ class EventMailer < ApplicationMailer
   end
 
   private
+
+  def set_on_demand_details
+    @on_demand_training = true
+    @show_holiday_closure = Event.program_today <= HOLIDAY_CLOSURE_LAST_DAY
+    contact = Setting.on_demand_contact
+    @contact_name = contact&.first_name
+    @contact_email = contact&.preferred_email || Setting.trainings_email
+  end
 
   # [label, url] for the reminder's callout button, or nil when there isn't one.
   # The url is the per-registrant redirect (Events::CalloutsController#go), which

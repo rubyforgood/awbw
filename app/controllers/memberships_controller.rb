@@ -52,8 +52,8 @@ class MembershipsController < ApplicationController
     authorize! @membership
 
     attrs = params[:membership] || {}
-    start_date = parse_date(attrs[:start_date])
-    end_date = parse_date(attrs[:end_date])
+    start_date = Membership.parse_date(attrs[:start_date])
+    end_date = Membership.parse_date(attrs[:end_date])
     unless start_date && end_date
       return redirect_to edit_membership_path(@membership),
         alert: "Enter both a start and an end date.", status: :see_other
@@ -99,13 +99,5 @@ class MembershipsController < ApplicationController
   def set_membership
     @membership = Membership.find(params[:id])
     @person = @membership.person
-  end
-
-  def parse_date(value)
-    return if value.blank?
-
-    Date.parse(value)
-  rescue ArgumentError, TypeError
-    nil
   end
 end

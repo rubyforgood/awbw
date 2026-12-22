@@ -26,12 +26,11 @@ class EventDashboard
     @unlinked_registration_count ||= active_registrations.where.not(id: linked_registration_ids).count
   end
 
-  # Registrations still "registered" after the event ended — attendance never
-  # recorded. Before it ends, "registered" is expected, so no flag.
-  def unreconciled_registration_count
+  # Registrations whose attendance still needs recording once the event has ended (.to_fix).
+  def to_fix_count
     return 0 unless event.ended?
 
-    attendance_count_for("registered")
+    @to_fix_count ||= event.event_registrations.to_fix.count
   end
 
   # Registrant (Person) ids behind the inactive (cancelled / no-show)
@@ -58,9 +57,15 @@ class EventDashboard
     @registration_status_counts ||= EventRegistration.status_counts_by_event([ event.id ]).fetch(event.id, {})
   end
 
-  # Count of registrations in a single status.
-  def attendance_count_for(status)
-    registration_status_counts.fetch(status.to_s, 0)
+  # Count of registrations with one outcome (EventRegistration::OUTCOME_LABELS); each
+  # registration counts under exactly one.
+  def attendance_count_for(outcome)
+    registrant_ids_by_outcome.fetch(outcome.to_s, []).size
+  end
+
+  # Partial attendances still on this event's roster.
+  def active_partial_count
+    registration_status_counts.fetch("incomplete_attendance", 0)
   end
 
   def attended_count
@@ -81,8 +86,9 @@ class EventDashboard
     )
   end
 
-  def no_show_count
-    attendance_count_for("no_show")
+  # No-shows who haven't transferred to another event.
+  def untransferred_no_show_count
+    registration_status_counts.fetch("no_show", 0)
   end
 
   # Registrations transferred in from another event. FK-backed (an incoming reg
@@ -114,17 +120,26 @@ class EventDashboard
     people_sorted(transferred_in_registrant_ids)
   end
 
-  # Registrations with an attendance outcome on record (attended / incomplete /
-  # no-show).
+  # Everyone who transferred out, whatever their outcome here.
+  def transferred_out_count
+    registration_status_counts.fetch("transferred_out", 0)
+  end
+
+  def transferred_out_registrants
+    people_sorted(event.event_registrations.where(status: "transferred_out").pluck(:registrant_id))
+  end
+
+  # Everyone expected (#expected_attendee_count) with an attendance outcome on
+  # record (attended / partial / no-show).
   def attendance_outcome_count
-    attended_count + attendance_count_for("incomplete_attendance") + no_show_count
+    attended_count + active_partial_count + untransferred_no_show_count
   end
 
   # Everyone expected at the event: active registrants (see #registrant_count)
   # plus recorded no-shows. Cancellations and transfers out withdrew, so they're
   # excluded. This is the denominator for the attendance rate.
   def expected_attendee_count
-    registrant_count + no_show_count
+    registrant_count + untransferred_no_show_count
   end
 
   # True once any attendance outcome has been recorded.
@@ -143,9 +158,9 @@ class EventDashboard
   end
 
   # Registrants (Person records, name-sorted) with the given attendance
-  # status(es), for drilling into an attendance row's list.
-  def attendance_registrants(*statuses)
-    ids = statuses.flat_map { |status| registrant_ids_by_status.fetch(status, []) }
+  # outcome(s), for drilling into an attendance row's list.
+  def attendance_registrants(*outcomes)
+    ids = outcomes.flat_map { |outcome| registrant_ids_by_outcome.fetch(outcome, []) }
     people_sorted(ids)
   end
 
@@ -1095,14 +1110,13 @@ class EventDashboard
     @registrant_ids ||= active_registrations.pluck(:registrant_id)
   end
 
-  # Registrant (Person) ids grouped by registration status, for the attendance
-  # breakdown drill-downs.
-  def registrant_ids_by_status
-    @registrant_ids_by_status ||= event.event_registrations
-      .pluck(:status, :registrant_id)
-      .each_with_object(Hash.new { |hash, key| hash[key] = [] }) do |(status, registrant_id), map|
-        map[status] << registrant_id
-      end
+  # Registrant (Person) ids grouped by outcome, for the attendance breakdown's
+  # counts and drill-downs.
+  def registrant_ids_by_outcome
+    @registrant_ids_by_outcome ||= event.event_registrations
+      .pluck(:status, :status_before_transfer, :registrant_id)
+      .group_by { |status, status_before_transfer, _id| EventRegistration.outcome_for(status, status_before_transfer) }
+      .transform_values { |rows| rows.map(&:last) }
   end
 
   # Registrant (Person) ids for registrations transferred in from another event.

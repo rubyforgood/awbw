@@ -137,7 +137,8 @@ class UsersController < ApplicationController
       # Session identity check, so it stays out of policies: re-signing in keeps you logged in after editing your own login.
       bypass_sign_in(@user) if @user == current_user
 
-      redirect_to @user, notice: "User was successfully updated."
+      redirect_to (helpers.returning_to_change_request? ? helpers.change_request_return_path : @user),
+                  notice: "User was successfully updated."
     else
       flash[:alert] = "Unable to update user."
       set_form_variables
@@ -364,4 +365,5 @@ class UsersController < ApplicationController
       affiliations_attributes: [ :id, :organization_id, :title, :inactive, :inactive_supplied, :primary_contact, :start_date, :end_date, :_destroy ],
     )
   end
+
 end

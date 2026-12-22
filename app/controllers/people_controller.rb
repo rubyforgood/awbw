@@ -975,6 +975,8 @@ class PeopleController < ApplicationController
       dedupe_index_people_path(anchor: "dedupe-record-#{@person.id}")
     elsif params[:return_to] == CommentsHelper::FEED_RETURN_TO
       helpers.feed_return_path
+    elsif helpers.returning_to_change_request?
+      helpers.change_request_return_path
     elsif params[:return_to] == "registration_link" && params[:event_registration_id].present?
       link_organization_event_registration_path(params[:event_registration_id], return_to: params[:link_org_return_to].presence)
     else
@@ -994,7 +996,10 @@ class PeopleController < ApplicationController
 
   def save_person_and_login_email(login_email)
     Person.transaction do
-      raise ActiveRecord::Rollback unless @person.save && (login_email.nil? || change_login_email(login_email))
+      raise ActiveRecord::Rollback unless @person.save
+
+      ProfileChangeRequests::LogNameChange.call(person: @person, user: current_user) if allowed_to?(:own_profile?, @person)
+      raise ActiveRecord::Rollback unless login_email.nil? || change_login_email(login_email)
 
       true
     end

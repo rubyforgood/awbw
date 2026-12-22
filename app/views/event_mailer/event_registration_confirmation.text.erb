@@ -8,8 +8,9 @@ We received another registration from you for this event. Your new answers were 
 <%= render "shared/resubmission_changes", notes: @change_notes %>
 <% end %>
 
-This message confirms your registration for the following event:
-
+<% if @on_demand_training %>Thank you for registering for the AWBW On-Demand Windows Facilitator Training! We’re excited to have you participate in the training and take this next step toward becoming an AWBW facilitator.
+<% else %>This message confirms your registration for the following event:
+<% end %>
 <% if @event.respond_to?(:pre_title) && @event.pre_title.present? %><%= @event.pre_title %>
 <% end %><%= @event.title %>
 <% Time.use_zone(@time_zone) { %><%= @event.times(display_day: true, display_date: true) %><% } %>
@@ -40,7 +41,7 @@ View your ticket:
   <% text_tz_abbr = @event.start_date.in_time_zone(@time_zone).strftime("%Z") %>
   <%= @event.registration_close_date.in_time_zone(@time_zone).strftime("%A, %B %-d, %Y at %-l:%M %p") %> <%= text_tz_abbr %>
 <% end %>
-
+<%= render "on_demand_next_steps" if @on_demand_training %>
 --
 This is an automated confirmation from <%= @organization_name %>.
 If you did not expect this message, you may ignore it.

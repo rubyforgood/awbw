@@ -40,6 +40,7 @@
       </div>
     <% end %>
 
+    <% counts_links = @filter_event.nil? && allowed_to?(:counts?, Affiliation) %>
     <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       <%= render "events/participation_summary", report: @participation_report, period: @participation_report.period_scope(@period) %>
       <%= render "events/scholarship_summary", report: @scholarship_report, period: @scholarship_report.period_scope(@period) %>
@@ -48,6 +49,7 @@
       <%= render "events/status_summary_card", report: @attendee_history_report, period: @attendee_history_report.period_scope(@period),
                  title: "New vs returning attendees", noun: "person", unit: "event", tiles: "events/attendee_history_tiles",
                  tile_options: { training_split: training_split },
+                 extra_links: counts_links ? [ [ "Yearly counts →", facilitator_counts_path(show: "facilitators", return_to: "event_reports") ] ] : [],
                  chart_id: "attendee-history-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 ],
                  empty_text: "No events match these filters.",
                  footnote: training_split ? "* Returnee / returning trainee: attended an AWBW event / training before. A facilitator affiliation counts as a past training." : "* Returnee: attended an AWBW event before, any year. A facilitator affiliation counts as a past training." %>
@@ -55,7 +57,8 @@
                  title: "Program status", noun: "organization", unit: "training", tiles: "events/program_status_tiles",
                  chart_id: "program-status-hub-chart", chart_colors: %w[ #6366f1 #3b82f6 #a855f7 ],
                  footnote: "Organizations, judged by their FAs (facilitator affiliations) as of each training's start date.",
-                 details_path: program_statuses_events_path(hub_to_report_params.merge(attendance_status: params[:attendance_status].presence).compact) %>
+                 details_path: program_statuses_events_path(hub_to_report_params.merge(attendance_status: params[:attendance_status].presence).compact),
+                 extra_links: counts_links ? [ [ "Yearly counts →", facilitator_counts_path(show: "programs", return_to: "event_reports") ] ] : [] %>
     </div>
   </div>
 </div>

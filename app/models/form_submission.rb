@@ -251,13 +251,6 @@ class FormSubmission < ApplicationRecord
     results.submitted_between(parse_date(params[:start_date]), parse_date(params[:end_date]))
   end
 
-  def self.parse_date(value)
-    return if value.blank?
-    Date.parse(value)
-  rescue ArgumentError, TypeError
-    nil
-  end
-
   def self.generate_unique_slug
     loop do
       slug = SecureRandom.urlsafe_base64(16)

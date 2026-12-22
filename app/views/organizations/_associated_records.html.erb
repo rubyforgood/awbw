@@ -4,10 +4,11 @@
 <%# Mirrors the person's associated records: administrative system records, then
     content linked to the org or credited to its people. Members see this card too,
     so each button shows only to viewers its index page lets in. %>
-<%# Each entry is [records, index params, label]; grants filter by funder, not org. %>
+<%# Each entry is [records, index params, label, path]; grants filter by funder, not org. %>
 <% administrative = [
      [organization.event_registrations, org_filter],
      [organization.grants, { funder_id: organization.id, funder_type: "Organization" }, "Grants (as funder)"],
+     ([ProfileChangeRequest.about_organization(organization), nil, "Profile data requests", organization_change_requests_path(organization)] if allowed_to?(:index?, ProfileChangeRequest)),
      [organization.workshop_logs, org_filter],
      ([workshop_monthly_reports, org_filter] if workshop_monthly_reports.exists?)
    ].compact %>
@@ -28,14 +29,13 @@
 
 <div class="mb-5">
   <h3 class="mb-2 text-xs font-semibold tracking-wide text-gray-500 uppercase">Administrative</h3>
-  <%# One row on md+, cards sized to their labels so none truncate. %>
-  <ul class="grid gap-y-2 md:flex md:gap-x-3">
-    <% administrative.each do |records, filter, label| %>
+  <ul class="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 md:grid-cols-3">
+    <% administrative.each do |records, filter, label, path| %>
       <% next unless allowed_to?(:index?, records.klass) %>
-      <li class="md:min-w-0 md:flex-auto"><%= index_button records, params: filter, label: label %></li>
+      <li><%= index_button records, params: filter, label: label, path: path %></li>
     <% end %>
     <% if allowed_to?(:index?, with: Admin::AhoyActivityPolicy) %>
-      <li class="md:min-w-0 md:flex-auto">
+      <li>
         <%= link_to organization_activity_path(organization),
                     data: { turbo_prefetch: false },
                     class: "group flex items-center gap-3 w-full px-3 py-2 rounded-lg admin-only bg-blue-50 hover:bg-blue-100 border border-gray-200 transition-colors duration-200 shadow-sm" do %>

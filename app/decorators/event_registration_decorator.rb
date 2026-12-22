@@ -215,11 +215,8 @@ class EventRegistrationDecorator < ApplicationDecorator
     ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question")
   end
 
-  def compact_attendance_status_label
-    status == "incomplete_attendance" ? "Incomplete" : attendance_status_label
-  end
-
-  # Pill for how many of an organization's registrations for one event hold a status.
+  # Pill for how many of an organization's registrations for one event have an
+  # outcome.
   def self.status_count_badge(status, count)
     label = EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(status, status.humanize)
     { label: "#{count} #{label.downcase}", icon: ATTENDANCE_STATUS_ICONS.fetch(status, "fa-question"),
@@ -233,7 +230,18 @@ class EventRegistrationDecorator < ApplicationDecorator
       outcome: pre_transfer_outcome }
   end
 
+  # Select options for correcting the status held before a transfer out. A saved status
+  # outside the usual choices (e.g. attended) is listed, disabled, so the field shows it.
+  def status_before_transfer_options
+    labels = EventRegistration::STATUS_BEFORE_TRANSFER_LABELS
+    selected = status_before_transfer.presence || "registered"
+    options = labels.invert.to_a
+    options.unshift([ EventRegistration::ATTENDANCE_STATUS_LABELS.fetch(selected, selected.humanize), selected ]) unless labels.key?(selected)
+    h.options_for_select(options, selected: selected, disabled: labels.key?(selected) ? nil : selected)
+  end
+
   PRE_TRANSFER_OUTCOME_CLASSES = {
+    "cancelled" => "text-gray-500",
     "no_show" => "text-red-600",
     "incomplete_attendance" => "text-amber-600"
   }.freeze
@@ -280,7 +288,7 @@ class EventRegistrationDecorator < ApplicationDecorator
     reasons = []
     reasons << "financial records — payments, scholarships, discounts, or refunds (reverted payments still count)" if allocations.exists?
     reasons << "a CE registration with payment records" if ce_allocations?
-    reasons << "an attendance outcome on record (attended, incomplete, or no-show)" if attendance_recorded?
+    reasons << "an attendance outcome on record (attended, partial, or no-show)" if attendance_recorded?
     reasons << "a transfer to another event" if transferred_out?
     "Can't be deleted — this registration has #{reasons.to_sentence}."
   end

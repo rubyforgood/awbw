@@ -137,6 +137,73 @@ RSpec.describe EventMailer, type: :mailer do
         expect(mail.body.encoded).not_to include("Request CE credit by")
       end
     end
+
+    context "for an on-demand facilitator training" do
+      let(:event) { create(:event, on_demand: true, facilitator_training: true) }
+      let(:event_registration) { create(:event_registration, event: event) }
+      let(:bodies) { [ mail.html_part, mail.text_part ].map { |part| part.body.decoded.force_encoding("UTF-8").squish } }
+
+      it "explains when the login arrives and how long the training window is" do
+        expect(bodies).to all(include("Thank you for registering for the AWBW On-Demand Windows Facilitator Training!"))
+        expect(bodies).to all(include("Within 3 business days of submitting your registration"))
+        expect(bodies).to all(include("You’ll have three weeks to complete the training"))
+        expect(bodies.join).not_to include("This message confirms your registration")
+      end
+
+      it "shows the holiday closure through January 3 Pacific" do
+        travel_to Time.utc(2027, 1, 4, 7, 59) do
+          expect(bodies).to all(include("Except over the holidays:"))
+        end
+      end
+
+      it "drops the holiday closure once the office reopens" do
+        travel_to Time.utc(2027, 1, 4, 8, 0) do
+          expect(bodies.join).not_to include("Except over the holidays:")
+          expect(bodies).to all(include("Within 3 business days of submitting your registration"))
+        end
+      end
+
+      it "names the contact chosen in App settings and signs off as them" do
+        Setting.create!(on_demand_contact_person: create(:person, first_name: "Umberto", email: "on-demand@example.test"))
+
+        expect(bodies.first).to include("please contact Umberto at <a href=\"mailto:on-demand@example.test\">")
+        expect(bodies.last).to include("please contact Umberto at on-demand@example.test.", "All the best, Umberto")
+      end
+
+      it "falls back to the trainings mailbox when no contact is chosen" do
+        expect(bodies.last).to include("please contact us at #{Setting.trainings_email}.", "All the best, The AWBW team")
+      end
+    end
+
+    it "leaves the on-demand details out for live trainings and other on-demand events" do
+      [ { on_demand: false, facilitator_training: true }, { on_demand: true, facilitator_training: false } ].each do |kind|
+        registration = create(:event_registration, event: create(:event, **kind))
+        body = described_class.event_registration_confirmation(registration).body.encoded
+
+        expect(body).to include("This message confirms your registration")
+        expect(body).not_to include("What happens next?")
+        expect(body).not_to include("Except over the holidays:")
+      end
+    end
+  end
+
+  describe "event times for a registrant with no login" do
+    let(:event) do
+      create(:event, start_date: Time.utc(2027, 7, 10, 17), end_date: Time.utc(2027, 7, 10, 19),
+                     registration_close_date: Time.utc(2027, 7, 9, 17))
+    end
+    let(:event_registration) { create(:event_registration, event: event, registrant: create(:person_without_user)) }
+
+    it "shows Pacific time in the confirmation, reminder, and cancellation" do
+      mails = [ described_class.event_registration_confirmation(event_registration),
+                described_class.event_registration_reminder(event_registration),
+                described_class.event_registration_cancelled(event_registration) ]
+
+      mails.flat_map { |mail| [ mail.html_part, mail.text_part ] }.each do |part|
+        expect(part.body.decoded).to include("10 am - 12 pm PDT")
+        expect(part.body.decoded).not_to include("UTC")
+      end
+    end
   end
 
   describe "#bulk_payment_confirmation" do

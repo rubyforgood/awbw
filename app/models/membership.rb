@@ -14,7 +14,15 @@ class Membership < ApplicationRecord
   def self.renewal_window_days = Setting.membership_renewal_window_days
   def self.autopay_window_days = Setting.membership_autopay_window_days
 
-  DIRECTORY_STATUSES = %w[all active ending upcoming ended].freeze
+  DIRECTORY_STATUS_LABELS = {
+    "all" => "All",
+    "active" => "Active",
+    "renewing" => "Active, renewing",
+    "ending" => "Active, ending",
+    "upcoming" => "Upcoming",
+    "ended" => "Ended"
+  }.freeze
+  DIRECTORY_STATUSES = DIRECTORY_STATUS_LABELS.keys.freeze
 
   has_paper_trail
 
@@ -31,16 +39,17 @@ class Membership < ApplicationRecord
   scope :renewal_on, -> { where(renewal_off_at: nil) }
   scope :unlocked, -> { where(locked_at: nil) }
 
-  scope :active, ->(as_of = Date.current) {
-    where(renewal_off_at: nil)
-      .where(start_date: ..as_of, end_date: as_of..)
-  }
-  scope :ending, ->(as_of = Date.current) {
-    where.not(renewal_off_at: nil)
-      .where(start_date: ..as_of, end_date: as_of..)
-  }
+  scope :active, ->(as_of = Date.current) { where(start_date: ..as_of, end_date: as_of..) }
+  scope :renewing, ->(as_of = Date.current) { active(as_of).where(renewal_off_at: nil) }
+  scope :ending, ->(as_of = Date.current) { active(as_of).where.not(renewal_off_at: nil) }
   scope :upcoming, ->(as_of = Date.current) { where("start_date > ?", as_of) }
   scope :ended, ->(as_of = Date.current) { where(end_date: ...as_of) }
+  # The last membership of each person who has no current or upcoming one.
+  scope :lapsed, ->(as_of = Date.current) {
+    ended(as_of).where("NOT EXISTS (SELECT 1 FROM memberships later_memberships " \
+                       "WHERE later_memberships.person_id = memberships.person_id " \
+                       "AND later_memberships.end_date > memberships.end_date)")
+  }
 
   attr_accessor :skip_deletion_guard, :first_invoice_cost_dollars
 
@@ -154,13 +163,14 @@ class Membership < ApplicationRecord
   end
 
   def end_date_after_start_date
-    return if start_date.blank? || end_date.blank?
+    return if start_date.blank? || end_date.blank? || implausible_edited_dates.any?
 
     errors.add(:end_date, "must be after the start date") if end_date < start_date
   end
 
   def no_overlapping_membership_dates
     return if start_date.blank? || end_date.blank? || person_id.blank?
+    return if implausible_edited_dates.any?
 
     overlapping = Membership.where(person_id: person_id)
       .where.not(id: id)
