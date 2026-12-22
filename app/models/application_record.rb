@@ -11,6 +11,7 @@ class ApplicationRecord < ActiveRecord::Base
   def self.parse_date(value)
     date = Date.parse(value.to_s)
     date if DATE_RANGE.cover?(date)
+  # Past 128 characters Date.parse raises a plain ArgumentError, the parent of Date::Error.
   rescue ArgumentError
     nil
   end
