@@ -50,6 +50,7 @@ module AddressNormalizer
 
   def street(value)
     tokens = words(value.to_s.gsub("#", " # ").gsub(/post\s+office\s+box/i, "po box"))
+    tokens = split_glued(tokens).join(" ").gsub(/\bp ?o ?box\b/, "po box").split
     tokens = tokens.each_with_index.map do |token, index|
       next "#" if UNIT_WORDS.include?(token) && index.positive?
 
@@ -70,6 +71,12 @@ module AddressNormalizer
     direction = [ 1, -1 ].filter_map { |index| tokens[index] if DIRECTIONS.include?(tokens[index]) }.first
     tokens.delete_at(tokens[1] == direction ? 1 : -1) if direction
     [ tokens.join(" "), direction.to_s, unit ]
+  end
+
+  # "1521B", "T700" and "Box1464" split into number and letters, so they match their
+  # spaced spellings; an ordinal ("27th") stays whole.
+  def split_glued(tokens)
+    tokens.flat_map { |token| token.match?(/\A\d+(?:st|nd|rd|th)\z/) ? token : token.scan(/\d+|\D+/) }
   end
 
   def city(value)
