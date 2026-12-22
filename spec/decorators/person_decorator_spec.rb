@@ -167,6 +167,25 @@ RSpec.describe PersonDecorator do
     end
   end
 
+  describe "#login_account" do
+    it "is the person's own user account" do
+      person = create(:person)
+
+      expect(person.decorate.login_account).to eq(person.user)
+    end
+
+    it "falls back to the user account that owns the person's email" do
+      account = create(:user, email: "shared@example.com")
+      person = create(:person, :without_user, email: "Shared@example.com")
+
+      expect(person.decorate.login_account).to eq(account)
+    end
+
+    it "is nil when no user account has the person's email" do
+      expect(create(:person, :without_user, email: "nobody@example.com").decorate.login_account).to be_nil
+    end
+  end
+
   describe "#profile_email_login?" do
     it "is true when the profile email is the login email" do
       expect(create(:person).decorate.profile_email_login?).to be(true)
@@ -174,6 +193,12 @@ RSpec.describe PersonDecorator do
 
     it "is false without a user account" do
       expect(create(:person, user: nil, email: "record@example.com").decorate.profile_email_login?).to be(false)
+    end
+
+    it "is true when an unlinked user account owns the profile email" do
+      create(:user, email: "record@example.com")
+
+      expect(create(:person, user: nil, email: "record@example.com").decorate.profile_email_login?).to be(true)
     end
 
     it "is false when the profile email isn't the login email" do

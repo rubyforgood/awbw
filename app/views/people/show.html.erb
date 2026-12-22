@@ -37,7 +37,8 @@
             <i class="fa-solid fa-arrow-left text-xs"></i> Bulk payments
           <% end %>
         <% end %>
-        <% if @person.user.nil? && allowed_to?(:create?, User) %>
+        <% login_account = @person.login_account %>
+        <% if login_account.nil? && allowed_to?(:create?, User) %>
           <div class="admin-only text-2xs inline-flex items-center gap-2 rounded-full border border-black/5 bg-white py-1 pr-1 pl-3 font-semibold tracking-wide text-gray-700 uppercase">
             No user!
             <%= link_to "Create user",
@@ -49,8 +50,8 @@
         <% if allowed_to?(:index?, Person) %>
           <%= link_to "People", people_path, class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
         <% end %>
-        <% if @person.user && allowed_to?(:show?, @person.user) %>
-          <%= link_to "User account", user_path(@person.user), class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
+        <% if login_account && allowed_to?(:show?, login_account) %>
+          <%= link_to "User account", user_path(login_account), class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
         <% end %>
         <%= render "people/change_requests_link", person: @person, link_class: "admin-only text-sm text-gray-600 hover:text-primary px-2 py-1" %>
         <% if allowed_to?(:edit?, @person) && !own_profile %>

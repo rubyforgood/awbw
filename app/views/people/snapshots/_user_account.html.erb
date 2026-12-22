@@ -1,9 +1,12 @@
-<% account = snapshot.person.user&.decorate %>
+<% account = snapshot.person.login_account&.decorate %>
 <% heading_class = "col-span-full mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-gray-500 uppercase" %>
 <% if account %>
   <%= link_to user_path(account), title: "Open user account", data: { turbo_frame: "_top" },
               class: "col-span-full mt-5 grid grid-cols-subgrid rounded-sm transition-colors hover:bg-gray-50 hover:outline-8 hover:outline-gray-50" do %>
     <h2 class="<%= heading_class %>">User account</h2>
+    <% if snapshot.person.login_account_unlinked? %>
+      <p class="col-span-full -mt-1 mb-2 text-xs text-gray-500">Not linked to this person — owns their email</p>
+    <% end %>
     <% account.account_states.each_with_index do |state, index| %>
       <span class="<%= "mt-2" unless index.zero? %>"><%= account.account_state_badge(state) %></span>
       <p class="<%= "mt-2" unless index.zero? %> min-w-0 pt-0.5 text-xs text-gray-500"><%= account.account_state_detail(state) %></p>

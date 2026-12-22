@@ -105,10 +105,21 @@ class PersonDecorator < ApplicationDecorator
     object.email_on_file
   end
 
-  def profile_email_login?
-    return false if user&.email.blank?
+  # Their linked login, or the login that owns their email when none is linked to them.
+  def login_account
+    return @login_account if defined?(@login_account)
 
-    profile_email.to_s.casecmp?(user.email)
+    @login_account = user || (profile_email && User.find_by(email: profile_email))
+  end
+
+  def login_account_unlinked?
+    login_account.present? && login_account.person_id != id
+  end
+
+  def profile_email_login?
+    return false if login_account&.email.blank?
+
+    profile_email.to_s.casecmp?(login_account.email)
   end
 
   def record_email_differs_from_login?
