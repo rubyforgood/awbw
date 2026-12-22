@@ -12,6 +12,10 @@ RSpec.describe ApplicationRecord do
       expect(described_class.parse_date("")).to be_nil
       expect(described_class.parse_date(nil)).to be_nil
     end
+
+    it "is nil for a param too long for Date.parse" do
+      expect(described_class.parse_date("2026-06-01#{" " * 130}")).to be_nil
+    end
   end
 
   describe "#implausible_edited_dates" do
@@ -28,6 +32,13 @@ RSpec.describe ApplicationRecord do
       feature.update_column(:released_on, Date.new(1850, 1, 1))
 
       expect(feature.reload.implausible_edited_dates).to be_empty
+    end
+
+    it "skips date columns a partial select didn't load" do
+      feature = Feature.select(:id, :name).find(create(:feature).id)
+      feature.name = "Renamed"
+
+      expect(feature.implausible_edited_dates).to be_empty
     end
   end
 

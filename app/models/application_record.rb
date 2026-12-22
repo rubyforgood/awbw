@@ -11,7 +11,7 @@ class ApplicationRecord < ActiveRecord::Base
   def self.parse_date(value)
     date = Date.parse(value.to_s)
     date if DATE_RANGE.cover?(date)
-  rescue Date::Error
+  rescue ArgumentError
     nil
   end
 
@@ -50,8 +50,10 @@ class ApplicationRecord < ActiveRecord::Base
   def implausible_edited_dates
     self.class.columns.filter_map do |column|
       attr = column.name.to_sym
+      next unless column.type.in?(%i[date datetime]) && will_save_change_to_attribute?(attr)
+
       value = self[attr]
-      attr if column.type.in?(%i[date datetime]) && value && will_save_change_to_attribute?(attr) && !DATE_RANGE.cover?(value.to_date)
+      attr if value && !DATE_RANGE.cover?(value.to_date)
     end
   end
 
