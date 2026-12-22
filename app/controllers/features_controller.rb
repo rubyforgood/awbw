@@ -90,8 +90,10 @@ class FeaturesController < ApplicationController
       scope = scope.where("features.name LIKE :q OR features.summary LIKE :q OR features.pro_tips LIKE :q", q: q)
     end
 
-    scope = scope.where(released_on: params[:released_from]..) if params[:released_from].present?
-    scope = scope.where(released_on: ..params[:released_to]) if params[:released_to].present?
+    released_from = Feature.parse_date(params[:released_from])
+    released_to = Feature.parse_date(params[:released_to])
+    scope = scope.where(released_on: released_from..) if released_from
+    scope = scope.where(released_on: ..released_to) if released_to
 
     scope = scope.order(feature_order)
     return scope if params[:direction] == "asc" || sorted_by_logged?

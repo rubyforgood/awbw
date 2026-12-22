@@ -255,7 +255,7 @@ class MembershipInvoice < ApplicationRecord
   end
 
   def end_date_not_before_start_date
-    return if start_date.blank? || end_date.blank?
+    return if start_date.blank? || end_date.blank? || implausible_edited_dates.any?
     return if end_date >= start_date
 
     errors.add(:end_date, "can't be before the start date")
@@ -263,6 +263,7 @@ class MembershipInvoice < ApplicationRecord
 
   def no_overlapping_invoice_for_membership
     return if start_date.blank? || end_date.blank? || membership.blank?
+    return if implausible_edited_dates.any?
 
     overlapping = membership.membership_invoices
       .where(start_date: ..end_date, end_date: start_date..)

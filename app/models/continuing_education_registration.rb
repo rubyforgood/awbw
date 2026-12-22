@@ -91,10 +91,10 @@ class ContinuingEducationRegistration < ApplicationRecord
     results = results.denied if params[:approval] == "denied"
     results = results.certificate_issued if params[:certificate] == "issued"
     results = results.certificate_pending if params[:certificate] == "pending"
-    if (from = parse_iso_date(params[:issued_from]))
+    if (from = parse_date(params[:issued_from]))
       results = results.issued_on_or_after(from)
     end
-    if (to = parse_iso_date(params[:issued_to]))
+    if (to = parse_date(params[:issued_to]))
       results = results.issued_on_or_before(to)
     end
     results
@@ -119,12 +119,6 @@ class ContinuingEducationRegistration < ApplicationRecord
       license.update!(attributes) if attributes.any?
       event_registration.continuing_education_registrations.create!(professional_license: license)
     end
-  end
-
-  def self.parse_iso_date(value)
-    return if value.blank?
-    parts = Date._parse(value.to_s)
-    Date.new(parts[:year], parts[:mon], parts[:mday]) if parts[:year] && parts[:mon] && parts[:mday]
   end
 
   # Payment interface (allocations_sum / paid_in_full? / remaining_cost / …) comes from

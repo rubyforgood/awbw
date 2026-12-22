@@ -121,6 +121,7 @@
              value="<%= value %>"
              class="<%= input_classes %>"
              <%= "required" if required %>
+             <% if field.date? %>min="<%= ApplicationRecord::DATE_RANGE.min %>" max="<%= ApplicationRecord::DATE_RANGE.max %>"<% end %>
              <%= raw(extra_attrs.join(" ")) %>>
     <% end %>
 
