@@ -17,6 +17,14 @@ RSpec.describe EventRegistrationServices::RevertTransfer do
       expect(reg.status_before_transfer).to be_nil
     end
 
+    it "restores a cancelled registration without emailing a cancellation" do
+      reg = create(:event_registration, status: "cancelled")
+      reg.update!(status: "transferred_out")
+
+      expect { described_class.call(registration: reg) }.not_to change(Notification, :count)
+      expect(reg.reload.status).to eq("cancelled")
+    end
+
     it "falls back to registered when no prior status was captured" do
       reg = create(:event_registration, status: "transferred_out")
       reg.update_column(:status_before_transfer, nil)

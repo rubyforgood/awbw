@@ -211,17 +211,17 @@ RSpec.describe EventRegistrationReadiness do
       expect(readiness.completed?).to be(false)
     end
 
-    it "treats incomplete attendance as not satisfying the post-event criteria" do
+    it "treats partial attendance as not satisfying the post-event criteria" do
       registration.update!(status: "incomplete_attendance")
 
-      expect(readiness.completion_issues).to include("Attendance incomplete")
+      expect(readiness.completion_issues).to include("Partial attendance")
     end
 
     it "does not flag attendance once the registrant has attended" do
       registration.update!(status: "attended")
 
       expect(readiness.completion_issues).not_to include("Did not attend")
-      expect(readiness.completion_issues).not_to include("Attendance incomplete")
+      expect(readiness.completion_issues).not_to include("Partial attendance")
     end
 
     it "flags an awarded scholarship whose tasks are incomplete" do

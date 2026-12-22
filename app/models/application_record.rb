@@ -3,6 +3,18 @@ class ApplicationRecord < ActiveRecord::Base
   include AhoyTrackable
   include UserStampable
 
+  DATE_RANGE = Date.new(1900, 1, 1)..Date.new(2100, 12, 31)
+
+  validate :edited_dates_have_plausible_years
+
+  # A date param, or nil when it's blank, junk, or outside DATE_RANGE (a typo year can't be queried).
+  def self.parse_date(value)
+    date = Date.parse(value.to_s)
+    date if DATE_RANGE.cover?(date)
+  rescue Date::Error
+    nil
+  end
+
   # Records a search box's text names outright: the exact portal id, or (on
   # FileMaker-coded models) one whole FileMaker code.
   def self.matching_identifier(query)
@@ -34,11 +46,28 @@ class ApplicationRecord < ActiveRecord::Base
     reorder(Arel.sql(rank), *all.order_values)
   end
 
+  # Only edited dates are checked, so legacy out-of-range dates don't block unrelated saves.
+  def implausible_edited_dates
+    self.class.columns.filter_map do |column|
+      attr = column.name.to_sym
+      value = self[attr]
+      attr if column.type.in?(%i[date datetime]) && value && will_save_change_to_attribute?(attr) && !DATE_RANGE.cover?(value.to_date)
+    end
+  end
+
   def bookmarks_count
     if self.respond_to?(:bookmarks)
       self.bookmarks.length
     else
       0
+    end
+  end
+
+  private
+
+  def edited_dates_have_plausible_years
+    implausible_edited_dates.each do |attr|
+      errors.add(attr, "must have a year between #{DATE_RANGE.min.year} and #{DATE_RANGE.max.year}")
     end
   end
 end

@@ -30,7 +30,7 @@ class EventsController < ApplicationController
       @events = events
       @archived_events = []
     end
-    @unreconciled_counts = EventRegistration.unreconciled_counts_by_event(@events + @archived_events)
+    @to_fix_counts = EventRegistration.to_fix_counts_by_event(@events + @archived_events)
   end
 
   def show

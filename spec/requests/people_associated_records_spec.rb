@@ -45,6 +45,31 @@ RSpec.describe "Person edit associated records", type: :request do
       expect(response.body).to include("Communications (universal)")
     end
 
+    it "links to the person's pending profile data requests, counting only theirs" do
+      person = create(:person)
+      create(:profile_change_request, person: person)
+      create(:profile_change_request, :resolved, person: person)
+      create(:profile_change_request)
+
+      get edit_person_path(person)
+
+      expect(Capybara.string(response.body)).to have_link(
+        href: profile_change_requests_path(person_id: person.id, status: "pending"), text: /Profile data requests\s*2/
+      )
+    end
+
+    it "opens the profile data requests on the latest status when none are pending" do
+      person = create(:person)
+      create(:profile_change_request, :resolved, person: person, created_at: 2.days.ago)
+      create(:profile_change_request, :declined, person: person, created_at: 1.day.ago)
+
+      get edit_person_path(person)
+
+      expect(Capybara.string(response.body)).to have_link(
+        "Profile data requests", href: profile_change_requests_path(person_id: person.id, status: "declined")
+      )
+    end
+
     it "scopes the idea cards to the person, not their user account" do
       person = create(:person)
       create(:story_idea, created_by: person.user)

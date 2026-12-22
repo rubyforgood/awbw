@@ -107,10 +107,4 @@ class Comment < ApplicationRecord
   def self.create_as_system!(**attributes)
     Current.set(user: nil) { create!(**attributes) }
   end
-
-  def self.parse_date(value)
-    Date.iso8601(value.to_s)
-  rescue ArgumentError
-    nil
-  end
 end

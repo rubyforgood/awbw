@@ -260,12 +260,14 @@ org's program status and is hard to find again.
   - **End date of an Inactive row, first that fits** (any candidate before its start or after
     yesterday is passed over):
     1. **their own notes** (decided 2026-11-17): the latest dated entry in the Personnel row's
-       `Notes` saying they stopped ("no longer", "inactive", "removed", "not active"). Notes
+       `Notes` saying they stopped ("no longer", "inactive", "deactivated", "removed", "not active"). Notes
        read as dated entries ("1/5/2012: No longer at agency.", "no longer at program
        01/2011"); each date owns the text after it, or the text before it when nothing follows.
        A full date is used as is; a month and year means the 1st of that month, the earliest
        day we know they were gone. Entries about starting ("Now children's leader. Activated")
-       are ignored, and a year alone isn't read. Notes saying the **program never started** end
+       are ignored, and a year alone isn't read. A two-digit year is the latest one already
+       reached ("6/24/19" is 2019). Losing a TalentLMS login or the liaison role isn't stopping
+       (all three decided 2026-12-20). Notes saying the **program never started** end
        it on its start date, so the FA is zero-length and program status skips it (ADR-0001
        D8a): no program ran;
     2. the project's `CloseDate`, else its `EndDate`;

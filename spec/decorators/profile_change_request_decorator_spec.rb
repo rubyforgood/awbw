@@ -51,12 +51,25 @@ RSpec.describe ProfileChangeRequestDecorator do
     end
   end
 
-  describe "#manual_edit_path" do
-    it "sends a primary email change to the user's show page" do
+  describe "#manual_edit_link" do
+    it "sends a primary email change to the login's edit page" do
       person = create(:person)
       request = build_stubbed(:profile_change_request, :primary_email, person: person).decorate
 
-      expect(request.manual_edit_path).to eq("/users/#{person.user.id}")
+      expect(request.manual_edit_link).to eq([ "Edit login", "/users/#{person.user.id}/edit?change_request_id=#{request.id}&return_to=change_request" ])
+    end
+
+    it "sends a free-text request to the person's edit page" do
+      request = build_stubbed(:profile_change_request, :other).decorate
+
+      expect(request.manual_edit_link).to eq([ "Edit person", "/people/#{request.person.to_param}/edit?change_request_id=#{request.id}&return_to=change_request" ])
+    end
+
+    it "sends an organization name change to the organization's edit page" do
+      organization = create(:affiliation).organization
+      request = build_stubbed(:profile_change_request, :organization_name, person: organization.affiliations.first.person, organization: organization).decorate
+
+      expect(request.manual_edit_link).to eq([ "Edit organization", "/organizations/#{organization.to_param}/edit?change_request_id=#{request.id}&return_to=change_request" ])
     end
   end
 
@@ -65,11 +78,11 @@ RSpec.describe ProfileChangeRequestDecorator do
     let(:request) { build_stubbed(:profile_change_request, :other, requested_by: requester).decorate }
 
     it "tells the admin approving that the requester gets an email with the note" do
-      expect(request.approve_confirm).to eq("Approve and apply this change now? This emails #{requester.full_name} (requester@example.com), including your note.")
+      expect(request.approve_confirm).to eq("Apply this change now? This emails #{requester.full_name} (requester@example.com), including your note.")
     end
 
     it "tells the admin resolving that the requester gets an email with the note" do
-      expect(request.resolve_confirm).to eq("Mark this request as resolved? This emails #{requester.full_name} (requester@example.com), including your note.")
+      expect(request.resolve_confirm).to eq("Mark this request as done? This emails #{requester.full_name} (requester@example.com), including your note.")
     end
 
     it "tells the admin declining that the requester gets an email with the note" do

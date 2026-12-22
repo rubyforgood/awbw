@@ -419,6 +419,11 @@ class Person < ApplicationRecord
              "AND prior_terms.end_date < affiliations.start_date")
       .select(:person_id)
     where(id: returnees) }
+  # Served a facilitator term there that ended, with none active or upcoming there now.
+  scope :facilitators_formerly_active_at, ->(organization_id) {
+    terms = Affiliation.facilitators.where(organization_id:)
+    where(id: terms.with_duration.where(end_date: ...Date.current).select(:person_id))
+      .where.not(id: terms.active_or_pending.select(:person_id)) }
   scope :by_facilitator_status, ->(status) {
     case status
     when "active" then facilitators_active

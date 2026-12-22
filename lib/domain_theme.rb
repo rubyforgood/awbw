@@ -40,6 +40,7 @@ module DomainTheme
     topic_subscriptions:      :stone,
     topic_subscription_types: :stone,
     memberships:              :orange,
+    profile_change_requests:  :indigo,
 
     # Event dashboard cards
     payments:                 :green,

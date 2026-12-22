@@ -1,0 +1,8 @@
+<% submissions_count = form.form_submissions.size %>
+<% if submissions_count.positive? %>
+  <%= link_to submissions_count, form_submissions_path(form_id: form.id, return_to: "forms"),
+              data: { turbo_frame: "_top" },
+              class: "inline-flex items-center rounded-md #{DomainTheme.bg_class_for(:forms)} px-2 py-0.5 #{DomainTheme.text_class_for(:forms, intensity: 700)} font-medium #{DomainTheme.bg_class_for(:forms, hover: true)}" %>
+<% else %>
+  0
+<% end %>

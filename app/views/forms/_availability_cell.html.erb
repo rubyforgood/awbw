@@ -1,0 +1,20 @@
+<%# A public link and an event form are mutually exclusive — an
+    event-connected form is never offered publicly — so at most one
+    chip applies. %>
+<div class="flex flex-wrap items-center gap-1.5">
+  <% if form.publicly_fillable? %>
+    <%= link_to public_form_path(form.slug), target: "_blank", rel: "noopener",
+                class: "inline-flex items-center gap-1.5 rounded-md bg-green-50 px-2 py-0.5 text-green-700 font-medium hover:bg-green-100" do %>
+      <i class="fa-solid fa-link text-xs"></i>/f/<%= form.slug %>
+    <% end %>
+  <% end %>
+  <% if form.events.size.positive? %>
+    <span class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-2 py-0.5 text-xs text-gray-500">
+      <i class="fa-solid fa-calendar-day"></i>Event form
+    </span>
+    <%= link_to pluralize(form.events.size, "event"), events_path(form_id: form.id), data: { turbo_frame: "_top" }, class: "inline-flex items-center rounded-md #{DomainTheme.bg_class_for(:forms)} px-2 py-0.5 #{DomainTheme.text_class_for(:forms, intensity: 700)} font-medium #{DomainTheme.bg_class_for(:forms, hover: true)}" %>
+  <% end %>
+  <% unless form.publicly_fillable? || form.events.size.positive? %>
+    <span class="inline-flex items-center rounded-md border border-gray-200 px-2 py-0.5 text-xs text-gray-500">Not published</span>
+  <% end %>
+</div>

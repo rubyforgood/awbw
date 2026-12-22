@@ -92,8 +92,8 @@ class GrantPeriodsController < ApplicationController
   def filter_grant_periods(scope)
     scope = scope.where(grant_id: params[:grant_id]) if params[:grant_id].present?
     scope = scope.where(grant_id: Grant.where(funder: @filter_funder).select(:id)) if @filter_funder
-    from = parse_date(params[:from])
-    to = parse_date(params[:to])
+    from = GrantPeriod.parse_date(params[:from])
+    to = GrantPeriod.parse_date(params[:to])
     scope = scope.overlapping(from, to) if from || to
 
     case params[:funds]
@@ -101,12 +101,6 @@ class GrantPeriodsController < ApplicationController
     when "none" then scope.fully_issued
     else scope
     end
-  end
-
-  def parse_date(value)
-    Date.iso8601(value) if value.present?
-  rescue Date::Error
-    nil
   end
 
   # The grant picker on a period added from the list, which has no grant yet.

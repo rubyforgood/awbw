@@ -14,12 +14,13 @@
       href      - optional ->(value) { path } (link mode)
       link_data - optional data attributes for each link (e.g. turbo_frame)
       active_icon - optional Font Awesome class shown after the active link (e.g. a direction arrow)
-      default   - optional radio value that submits blank %>
+      default   - optional radio value that submits blank
+      compact   - optional; tighter segment padding so a long strip fits a phone on one line %>
 <%
   href = local_assigns[:href]
   active_icon = local_assigns[:active_icon]
   active_bg = DomainTheme.bg_class_for(domain, intensity: 700)
-  segment = "inline-flex items-center gap-1 rounded-md px-3 py-1 font-medium"
+  segment = "inline-flex items-center gap-1 rounded-md py-1 font-medium #{local_assigns[:compact] ? "px-2" : "px-3"}"
 %>
 <div class="flex flex-wrap items-center gap-2 text-sm">
   <span class="whitespace-nowrap text-gray-600">Sort by</span>

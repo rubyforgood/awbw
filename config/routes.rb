@@ -177,6 +177,7 @@ Rails.application.routes.draw do
       get :transfer
       post :process_transfer
       patch :revert_transfer
+      patch :update_status_before_transfer
       get :link_organization
       post :select_organization
       post :create_organization
@@ -391,6 +392,7 @@ Rails.application.routes.draw do
     end
     resources :comments, only: [ :create, :update ]
     resources :workshop_monthly_reports, only: :index
+    resource :snapshot, only: [ :show ], controller: "organizations/snapshots"
   end
   resources :payments, only: [ :new, :create, :show, :index, :edit, :update ] do
     collection do
@@ -440,6 +442,7 @@ Rails.application.routes.draw do
 
   resources :refunds, only: [ :new, :create, :show ]
   resources :organization_statuses
+  resources :facilitator_counts, only: :index
   resources :affiliations, only: [ :index, :edit, :update, :destroy ] do
     get :dedupe_index, on: :collection
     post :dedupe_perform, on: :collection

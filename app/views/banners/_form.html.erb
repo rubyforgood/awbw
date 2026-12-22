@@ -35,13 +35,13 @@
                   as: :datetime,
                   html5: true,
                   label: "Show from",
-                  input_html: { class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" },
+                  input_html: { value: f.object.decorate.picker_datetime(:started_at), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" },
                   hint: "Leave blank to show as soon as it is published." %>
       <%= f.input :ended_at,
                   as: :datetime,
                   html5: true,
                   label: "Show until",
-                  input_html: { class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" },
+                  input_html: { value: f.object.decorate.picker_datetime(:ended_at), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max, class: "w-full rounded-md border border-gray-300 px-3 py-2 text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" },
                   hint: "Leave blank to show until unpublished." %>
     </div>
 

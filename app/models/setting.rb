@@ -29,7 +29,7 @@ class Setting < ApplicationRecord
   }.freeze
   LOCKED_PERSON_FIELDS = (
     %i[ce_administrator_id participant_credit_person_id external_payer_person_id
-       facilitator_person_id staff_person_id] +
+       facilitator_person_id staff_person_id on_demand_contact_person_id] +
     MAILBOX_PEOPLE.values.map { |association| :"#{association}_id" }
   ).freeze
 
@@ -46,6 +46,7 @@ class Setting < ApplicationRecord
   belongs_to :trainings_person, class_name: "Person", optional: true
   belongs_to :facilitator_person, class_name: "Person", optional: true
   belongs_to :staff_person, class_name: "Person", optional: true
+  belongs_to :on_demand_contact_person, class_name: "Person", optional: true
   belongs_to :import_user, class_name: "User", optional: true
   belongs_to :story_share_hero_story, class_name: "Story", optional: true
 
@@ -204,6 +205,13 @@ class Setting < ApplicationRecord
   # The person unmatched Stripe payments are recorded against.
   def self.external_payer_person_id
     stored(:external_payer_person_id)
+  end
+
+  # Who on-demand registrants are told to contact. Nil when nobody is chosen or
+  # the person has no address to write to.
+  def self.on_demand_contact
+    person = stored_association(:on_demand_contact_person)
+    person if person&.preferred_email.present?
   end
 
   # The designated people, who can't be renamed, deleted, or merged while chosen.

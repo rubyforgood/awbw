@@ -3,14 +3,18 @@
     PeriodScope), `title`, `noun` ("organization" or "person"), `tiles` (the partial
     rendering the headline tiles from `metrics`, passed any `tile_options`), `unit`
     ("training" or "event"), `chart_id`, `chart_colors`, and optional `details_path`,
-    `footnote` and `empty_text`. Figures count once per training; the footnote gives the
+    `extra_links` ([label, path] pairs listed under Details), `footnote` and `empty_text`. Figures count once per training; the footnote gives the
     distinct figure. %>
 <div class="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-  <div class="mb-4 flex items-start justify-between">
+  <div class="mb-4 flex items-start justify-between gap-3">
     <h3 class="text-base font-semibold text-gray-900"><%= title %></h3>
-    <% if local_assigns[:details_path] %>
-      <%= link_to "Details →", details_path,
-            class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
+    <% links = [ ([ "Details →", details_path ] if local_assigns[:details_path]), *local_assigns.fetch(:extra_links, []) ].compact %>
+    <% if links.any? %>
+      <div class="flex flex-col items-end gap-1">
+        <% links.each do |label, path| %>
+          <%= link_to label, path, class: "text-xs font-medium #{DomainTheme.text_class_for(:events, intensity: 700)} hover:underline" %>
+        <% end %>
+      </div>
     <% end %>
   </div>
 

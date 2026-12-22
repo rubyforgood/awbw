@@ -52,7 +52,7 @@
                     html5: true,
                     wrapper: false,
                     label: "Expires",
-                    input_html: { class: "rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500" } %>
+                    input_html: { class: "rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500", value: f.object.decorate.picker_date(:expires_on), min: ApplicationRecord::DATE_RANGE.min, max: ApplicationRecord::DATE_RANGE.max } %>
       </div>
 
       <div class="flex items-center justify-end gap-3 text-right md:pt-8">
