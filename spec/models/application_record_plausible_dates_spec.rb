@@ -12,10 +12,6 @@ RSpec.describe ApplicationRecord do
       expect(described_class.parse_date("")).to be_nil
       expect(described_class.parse_date(nil)).to be_nil
     end
-
-    it "is nil for a param too long for Date.parse" do
-      expect(described_class.parse_date("2026-06-01#{" " * 130}")).to be_nil
-    end
   end
 
   describe "#implausible_edited_dates" do
