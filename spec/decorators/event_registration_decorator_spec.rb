@@ -56,7 +56,8 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
       note = note_for([ 5, emails ])
 
       expect(note).to include("Check those emails", "5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
-      expect(note).to include("Your ticket", "Reminder", "Nov 3, 2026", "/notifications/#{emails.first.id}")
+      expect(note).to include("Your ticket", "Reminder", "/notifications/#{emails.first.id}")
+      expect(note).to include("<li>Nov 3, 2026 · <a")
     end
 
     it "names the registrant with their person id" do

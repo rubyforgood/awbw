@@ -38,15 +38,15 @@ class EventRegistrationDecorator < ApplicationDecorator
     h.content_tag(:div, h.safe_join([ label, "#{registrant_label} was sent ", total, carried ].compact), class: "ml-4 mt-1")
   end
 
-  # One line per email — linked subject and delivery date — so the admin can see which emails carried which link.
+  # One line per email — delivery date then linked subject — so the admin can see which emails carried which link.
   def self.ticket_email_list(emails)
     h.content_tag(:ul, class: "ml-4 list-disc") do
       h.safe_join(emails.map { |email|
         subject = email.email_subject.presence || email.kind.to_s.humanize
         h.content_tag(:li) do
           h.safe_join([
-            h.link_to(subject, h.notification_path(email), target: "_blank", rel: "noopener", class: "underline"),
-            " · #{email.delivered_at.strftime("%b %-d, %Y")}"
+            "#{email.delivered_at.strftime("%b %-d, %Y")} · ",
+            h.link_to(subject, h.notification_path(email), target: "_blank", rel: "noopener", class: "underline")
           ])
         end
       })
