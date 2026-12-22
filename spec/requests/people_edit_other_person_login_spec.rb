@@ -15,7 +15,7 @@ RSpec.describe "Person edit: an email that signs in to someone else's login", ty
 
     get edit_person_path(person)
 
-    expect(note_for(:email).text.squish).to eq("Not this person's login — it's linked to Other Owner")
+    expect(note_for(:email).text.squish).to eq("Not this person's user account — it's linked to Other Owner")
     expect(note_for(:email).at_css("a[href='#{person_path(owner)}']")).to be_present
     expect(note_for(:email).at_css("a[href='#{user_path(login)}']")).to be_present
     expect(note_for(:email_2)).to be_nil
@@ -26,7 +26,7 @@ RSpec.describe "Person edit: an email that signs in to someone else's login", ty
 
     get edit_person_path(person)
 
-    expect(note_for(:email_2).text.squish).to eq("Not this person's login — it's linked to no one")
+    expect(note_for(:email_2).text.squish).to eq("Not this person's user account — it's linked to no one")
     expect(note_for(:email)).to be_nil
   end
 end
