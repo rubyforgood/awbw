@@ -375,5 +375,4 @@ class UsersController < ApplicationController
       affiliations_attributes: [ :id, :organization_id, :title, :inactive, :inactive_supplied, :primary_contact, :start_date, :end_date, :_destroy ],
     )
   end
-
 end
