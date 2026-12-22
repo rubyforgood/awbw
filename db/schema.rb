@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_091653) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -1221,7 +1221,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
   create_table "forms", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.datetime "created_at", precision: nil, null: false
     t.integer "created_by_id"
-    t.integer "form_builder_id"
     t.text "header"
     t.string "name"
     t.integer "owner_id"
@@ -1234,7 +1233,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
     t.integer "updated_by_id"
     t.boolean "anonymous", default: false, null: false
     t.index ["created_by_id"], name: "index_forms_on_created_by_id"
-    t.index ["form_builder_id"], name: "index_forms_on_form_builder_id"
     t.index ["slug"], name: "index_forms_on_slug", unique: true
     t.index ["updated_by_id"], name: "index_forms_on_updated_by_id"
   end
@@ -2851,7 +2849,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
   add_foreign_key "form_submissions", "people"
   add_foreign_key "form_submissions", "users", column: "created_by_id"
   add_foreign_key "form_submissions", "users", column: "updated_by_id"
-  add_foreign_key "forms", "form_builders"
   add_foreign_key "forms", "users", column: "created_by_id"
   add_foreign_key "forms", "users", column: "updated_by_id"
   add_foreign_key "grant_periods", "grants"
