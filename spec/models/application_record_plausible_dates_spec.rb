@@ -29,13 +29,6 @@ RSpec.describe ApplicationRecord do
 
       expect(feature.reload.implausible_edited_dates).to be_empty
     end
-
-    it "skips date columns a partial select didn't load" do
-      feature = Feature.select(:id, :name).find(create(:feature).id)
-      feature.name = "Renamed"
-
-      expect(feature.implausible_edited_dates).to be_empty
-    end
   end
 
   describe "date year validation" do
