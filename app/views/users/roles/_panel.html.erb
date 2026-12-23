@@ -35,6 +35,14 @@
   <% if current_role.in?([ "member", "super_admin" ]) %>
     <p class="mt-2 text-xs text-gray-500">Set role to Basic first to revoke access.</p>
   <% end %>
+  <% if user.paid_member? %>
+    <div class="mt-3">
+      <%= render "shared/badge",
+            label: "Paid member",
+            classes: "bg-green-50 text-green-700 border-green-200",
+            icon: "fa-solid fa-id-card" %>
+    </div>
+  <% end %>
   <% if user.person %>
     <div class="mt-4 border-t border-gray-100 pt-3">
       <%= render "sign_in_instructions/button",

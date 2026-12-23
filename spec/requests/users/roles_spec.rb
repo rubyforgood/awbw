@@ -160,5 +160,15 @@ RSpec.describe "User roles", type: :request do
       expect(response.body).to include("Unlock or reactivate this account before sending a sign-in link.")
       expect(response.body).not_to include("Grants Basic access if needed")
     end
+
+    it "shows a separate paid member indicator for paid members" do
+      target = create(:user)
+      membership = create(:membership, person: target.person)
+      create(:membership_invoice, :comped, membership: membership)
+
+      get user_path(target)
+
+      expect(response.body).to include("Paid member")
+    end
   end
 end
