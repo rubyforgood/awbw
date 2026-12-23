@@ -25,11 +25,11 @@
               <dl class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Access</dt>
-                  <dd><%= render "users/confirmed_status", user: user, return_params: link_params %></dd>
+                  <dd><%= render "users/role_access_status", user: user, return_params: link_params %></dd>
                 </div>
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Confirmed</dt>
-                  <dd><%= render "users/access_status", user: user, link_params: link_params %></dd>
+                  <dd><%= render "users/confirmation_status", user: user, link_params: link_params %></dd>
                 </div>
                 <div class="flex items-center gap-2">
                   <dt class="text-gray-500">Admin</dt>
@@ -63,8 +63,8 @@
                 <%= tag.attributes(data: { controller: "reveal-section", reveal_section_anchor_value: user_row_id(user) }) if highlighted %>>
               <td class="px-4 py-2 text-sm font-semibold wrap-anywhere text-gray-800"><%= render "users/email", user: user, link_params: link_params %></td>
               <td class="px-4 py-2 text-left"><%= render "users/person_cell", user: user %></td>
-              <td class="px-4 py-2 text-center"><%= render "users/confirmed_status", user: user, return_params: link_params %></td>
-              <td class="px-4 py-2 text-center"><%= render "users/access_status", user: user, link_params: link_params %></td>
+              <td class="px-4 py-2 text-center"><%= render "users/role_access_status", user: user, return_params: link_params %></td>
+              <td class="px-4 py-2 text-center"><%= render "users/confirmation_status", user: user, link_params: link_params %></td>
               <td class="px-4 py-2 text-center"><%= render "users/admin_status", user: user, link_params: link_params %></td>
             </tr>
           <% end %>

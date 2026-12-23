@@ -1,0 +1,7 @@
+<%= link_to user_path(user, **local_assigns.fetch(:link_params, {})), data: { turbo_frame: "_top" }, class: "inline-flex items-center gap-1 rounded px-1 hover:bg-gray-100" do %>
+  <% if user.confirmed_at.present? %>
+    <span class="fa fa-check-circle text-gray-300" title="Confirmed <%= l(user.confirmed_at, format: :long) %>"></span>
+  <% else %>
+    <i class="fa-solid fa-clock text-amber-500" title="Unconfirmed — login email not confirmed"></i>
+  <% end %>
+<% end %>

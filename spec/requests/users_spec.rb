@@ -80,6 +80,19 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
+      it "shows confirmation separately from inactive and locked flags" do
+        inactive_confirmed = create(:user, inactive: true, email: "inactive-confirmed@example.com")
+
+        get users_url(confirmed: "true", search: "inactive-confirmed@"), headers: { "Turbo-Frame" => "users_results" }
+
+        row = Nokogiri::HTML(response.body).at_css("#user_row_#{inactive_confirmed.id}")
+        access_cell, confirmed_cell = row.css("td")[2, 2]
+
+        expect(access_cell.at_css(".fa-ban")["title"]).to include("Inactive")
+        expect(confirmed_cell.at_css(".fa-check-circle")["title"]).to include("Confirmed")
+        expect(confirmed_cell.css(".fa-ban")).to be_empty
+      end
+
       it "shows access without invite actions, and a check once invited" do
         uninvited_admin = create(:user, :admin, :no_basic, email: "admin-uninvited@example.com")
         invited_admin = create(:user, :admin, email: "admin-invited@example.com")

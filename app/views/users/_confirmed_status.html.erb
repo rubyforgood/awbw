@@ -1,9 +1,0 @@
-<% return_params = local_assigns.fetch(:return_params, {}) %>
-<% if user.basic_access? %>
-  <% granted = user.roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }.map(&:granted_at).compact.min %>
-  <%= link_to edit_user_path(user, **return_params), title: "Access granted#{granted ? " #{l(granted, format: :long)}" : ""} — edit user", class: "text-gray-300 hover:text-gray-500", data: { turbo_frame: "_top" } do %>
-    <i class="fa fa-check-circle"></i>
-  <% end %>
-<% elsif user.basic_revoked_at.present? %>
-  <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
-<% end %>
