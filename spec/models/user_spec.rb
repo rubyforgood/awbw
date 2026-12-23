@@ -465,39 +465,17 @@ RSpec.describe User do
       expect(results).not_to include(unconfirmed_user)
     end
 
-    it 'filters by legacy inactive accounts' do
-      results = User.search_by_params(inactive: 'true')
-      expect(results).to include(inactive_user)
-      expect(results).not_to include(admin_user, regular_user, locked_user)
-    end
-
-    it 'filters by accounts that are not legacy inactive' do
-      results = User.search_by_params(inactive: 'false')
-      expect(results).to include(admin_user, regular_user, locked_user)
-      expect(results).not_to include(inactive_user)
-    end
-
-    it 'filters by locked accounts' do
-      results = User.search_by_params(locked: 'true')
-      expect(results).to include(locked_user)
-      expect(results).not_to include(admin_user, regular_user, inactive_user)
-    end
-
-    it 'filters by unlocked accounts' do
-      results = User.search_by_params(locked: 'false')
-      expect(results).to include(admin_user, regular_user, inactive_user)
-      expect(results).not_to include(locked_user)
-    end
-
     context 'with and without basic access' do
       let!(:basic_user) { create(:user, :no_basic, confirmed_at: nil) }
       let!(:revoked_user) { create(:user, :no_basic) }
       let!(:no_access_user) { create(:user, :no_basic, confirmed_at: nil) }
+      let!(:locked_basic) { create(:user, :no_basic, locked_at: Time.current) }
 
       before do
         AccountRoles.grant!(basic_user, :basic)
         AccountRoles.grant!(revoked_user, :basic)
         AccountRoles.end!(revoked_user, :basic, reason: "revoked")
+        AccountRoles.grant!(locked_basic, :basic)
       end
 
       it 'filters by confirmed false to every unconfirmed user' do
@@ -506,21 +484,53 @@ RSpec.describe User do
         expect(results).not_to include(admin_user, regular_user)
       end
 
-      it 'filters to invited users' do
-        results = User.search_by_params(access: 'invited')
+      it 'filters to users who can sign in' do
+        results = User.search_by_params(login: 'can_sign_in')
         expect(results).to include(basic_user)
-        expect(results).not_to include(revoked_user, admin_user, no_access_user, regular_user, inactive_user, locked_user)
+        expect(results).not_to include(revoked_user, locked_basic, admin_user, no_access_user, regular_user, inactive_user, locked_user)
+      end
+
+      it 'filters to locked users with basic access' do
+        results = User.search_by_params(login: 'locked')
+        expect(results).to contain_exactly(locked_basic)
       end
 
       it 'filters to revoked users' do
-        results = User.search_by_params(access: 'revoked')
+        results = User.search_by_params(login: 'revoked')
         expect(results).to contain_exactly(revoked_user)
       end
 
-      it 'filters to users who were never invited' do
-        results = User.search_by_params(access: 'never_invited')
+      it 'filters to users who were never granted basic' do
+        results = User.search_by_params(login: 'never_granted')
         expect(results).to include(admin_user, no_access_user, regular_user, inactive_user, locked_user)
-        expect(results).not_to include(basic_user, revoked_user)
+        expect(results).not_to include(basic_user, revoked_user, locked_basic)
+      end
+    end
+
+    context 'by role' do
+      let!(:member_user) do
+        create(:user, :no_basic).tap { |user| AccountRoles.grant!(user, :member) }
+      end
+      let!(:paid_member) do
+        create(:user, :no_basic, :with_person).tap do |user|
+          membership = create(:membership, person: user.person)
+          create(:membership_invoice, :comped, membership: membership)
+        end
+      end
+      let!(:super_admin) do
+        create(:user, :no_basic).tap { |user| AccountRoles.grant!(user, :super_admin) }
+      end
+
+      it 'filters to members including paid members' do
+        results = User.search_by_params(role: 'member')
+        expect(results).to include(member_user, paid_member)
+        expect(results).not_to include(super_admin, regular_user)
+      end
+
+      it 'filters to super admins' do
+        results = User.search_by_params(role: 'super_admin')
+        expect(results).to include(super_admin)
+        expect(results).not_to include(member_user, paid_member)
       end
     end
 

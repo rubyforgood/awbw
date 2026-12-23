@@ -179,26 +179,31 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include("confirmed=false")
       end
 
-      it "filters by legacy inactive accounts" do
-        create(:user, email: "dormant@example.com", inactive: true)
-        create(:user, email: "running@example.com")
+      it "filters by login status" do
+        can_sign_in = create(:user, email: "can-sign-in@example.com")
+        locked = create(:user, :locked, email: "locked-out@example.com")
+        revoked = create(:user, :no_basic, email: "revoked-login@example.com")
+        AccountRoles.grant!(revoked, :basic)
+        AccountRoles.end!(revoked, :basic, reason: "revoked")
 
-        get users_url(inactive: "true"), headers: { "Turbo-Frame" => "users_results" }
+        get users_url(login: "can_sign_in"), headers: { "Turbo-Frame" => "users_results" }
 
         text = Nokogiri::HTML(response.body).text
-        expect(text).to include("dormant@example.com")
-        expect(text).not_to include("running@example.com")
+        expect(text).to include(can_sign_in.email)
+        expect(text).not_to include(locked.email, revoked.email)
       end
 
-      it "filters by locked accounts" do
-        create(:user, email: "sealed@example.com", locked_at: Time.current)
-        create(:user, email: "open@example.com")
+      it "filters by role" do
+        member = create(:user, :no_basic, email: "member-filter@example.com")
+        AccountRoles.grant!(member, :member)
+        super_admin = create(:user, :no_basic, email: "super-admin-filter@example.com")
+        AccountRoles.grant!(super_admin, :super_admin)
 
-        get users_url(locked: "true"), headers: { "Turbo-Frame" => "users_results" }
+        get users_url(role: "super_admin"), headers: { "Turbo-Frame" => "users_results" }
 
         text = Nokogiri::HTML(response.body).text
-        expect(text).to include("sealed@example.com")
-        expect(text).not_to include("open@example.com")
+        expect(text).to include(super_admin.email)
+        expect(text).not_to include(member.email)
       end
     end
 

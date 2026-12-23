@@ -153,7 +153,7 @@ RSpec.describe "User roles", type: :request do
     end
 
     it "shows only the sign-in block message for a locked user" do
-      target = create(:user, :locked)
+      target = create(:user, :locked, :with_person)
 
       get user_path(target)
 
@@ -162,13 +162,21 @@ RSpec.describe "User roles", type: :request do
     end
 
     it "shows a separate paid member indicator for paid members" do
-      target = create(:user)
+      target = create(:user, :with_person)
       membership = create(:membership, person: target.person)
       create(:membership_invoice, :comped, membership: membership)
 
       get user_path(target)
 
       expect(response.body).to include("Paid member")
+    end
+
+    it "does not show a paid member indicator for non-paid users" do
+      target = create(:user, :with_person)
+
+      get user_path(target)
+
+      expect(response.body).not_to include("Paid member")
     end
   end
 end

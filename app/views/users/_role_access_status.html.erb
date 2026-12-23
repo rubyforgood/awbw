@@ -1,23 +1,25 @@
 <% return_params = local_assigns.fetch(:return_params, {}) %>
-<%= link_to edit_user_path(user, **return_params), data: { turbo_frame: "_top" }, class: "inline-flex items-center gap-1 rounded px-1 text-gray-300 hover:bg-gray-100 hover:text-gray-500" do %>
-  <% if user.inactive? %>
-    <span class="fa fa-ban text-red-500" title="Inactive account"></span>
-  <% end %>
-  <% if user.locked_at.present? %>
-    <%
-      lock_info = "Locked #{l(user.locked_at, format: :long)}"
-      if user.failed_attempts >= Devise.maximum_attempts
-        lock_info += " (too many failed login attempts)"
-      elsif user.updated_by.present?
-        lock_info += " by #{person_name(user.updated_by)}"
-      end
-    %>
-    <i class="fa-solid fa-lock text-red-500" title="<%= lock_info %>"></i>
-  <% end %>
-  <% if user.basic_access? %>
-    <% granted = user.roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }.map(&:granted_at).compact.min %>
-    <i class="fa fa-check-circle" title="Access granted<%= " #{l(granted, format: :long)}" if granted %> — edit user"></i>
-  <% elsif user.basic_revoked_at.present? %>
-    <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
+<% if user.inactive? || user.locked_at.present? || user.basic_access? || user.basic_revoked_at.present? %>
+  <%= link_to edit_user_path(user, **return_params), data: { turbo_frame: "_top" }, class: "inline-flex items-center gap-1 rounded px-1 text-gray-300 hover:bg-gray-100 hover:text-gray-500" do %>
+    <% if user.inactive? %>
+      <span class="fa fa-ban text-red-500" title="Inactive account"></span>
+    <% end %>
+    <% if user.locked_at.present? %>
+      <%
+        lock_info = "Locked #{l(user.locked_at, format: :long)}"
+        if user.failed_attempts >= Devise.maximum_attempts
+          lock_info += " (too many failed login attempts)"
+        elsif user.updated_by.present?
+          lock_info += " by #{person_name(user.updated_by)}"
+        end
+      %>
+      <i class="fa-solid fa-lock text-red-500" title="<%= lock_info %>"></i>
+    <% end %>
+    <% if user.basic_access? %>
+      <% granted = user.roles.select { |role| role.ended_at.nil? && %w[basic member super_admin].include?(role.role) }.map(&:granted_at).compact.min %>
+      <i class="fa fa-check-circle" title="Access granted<%= " #{l(granted, format: :long)}" if granted %> — edit user"></i>
+    <% elsif user.basic_revoked_at.present? %>
+      <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
+    <% end %>
   <% end %>
 <% end %>

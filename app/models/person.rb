@@ -331,6 +331,11 @@ class Person < ApplicationRecord
   scope :published, -> { searchable.with_active_facilitator_affiliations }
   scope :searchable, -> { where(profile_is_searchable: true, deceased: false) }
   scope :deceased, -> { where(deceased: true) }
+  scope :paid_members, -> {
+    where(id: Membership.unlocked.active.where.not(
+      id: MembershipInvoice.not_paid_in_full.where(start_date: ..Date.current).select(:membership_id)
+    ).select(:person_id))
+  }
   # The public people directory is a directory of *active facilitators*, so only
   # a currently-active Facilitator affiliation makes a person publicly visible —
   # a non-facilitator role (Counselor, Board Member) or a lapsed/upcoming
@@ -679,15 +684,7 @@ class Person < ApplicationRecord
   end
 
   def paid_member?
-    memberships
-      .where(locked_at: nil, start_date: ..Date.current, end_date: Date.current..)
-      .where.not(
-        id: MembershipInvoice
-              .not_paid_in_full
-              .where(start_date: ..Date.current)
-              .select(:membership_id)
-      )
-      .exists?
+    self.class.paid_members.exists?(id: id)
   end
 
   def current_membership
