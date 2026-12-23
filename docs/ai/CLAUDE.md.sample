@@ -413,6 +413,9 @@ Rules from past PR reviews:
   frame); keep `turbo: false` for downloads, new tabs, and pages that truly need a
   full load. Turbo already disables a form's submitter while it submits, so a Turbo
   form needs no double-submit guard (`submit_once` is for forms that stay non-Turbo).
+  - **A redirect with an `#anchor` loses it under Turbo** (fetch strips the fragment).
+    Opt the action in with `after_action :keep_redirect_anchor_for_turbo, only: …`,
+    which answers a Turbo submission with a `visit` stream to the anchored URL.
 
 ## Features & tips page (`/features`)
 

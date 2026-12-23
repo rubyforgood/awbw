@@ -77,6 +77,20 @@ class ApplicationController < ActionController::Base
     ahoy.authenticate(current_user) if user_signed_in?
   end
 
+  # fetch strips the #fragment from a redirect it follows, so a Turbo form would land
+  # at the top of the page; hand Turbo the full URL to visit instead. Opt in per action
+  # with `after_action :keep_redirect_anchor_for_turbo, only: ...`.
+  def keep_redirect_anchor_for_turbo
+    return unless response.redirect? && request.accepts.include?(Mime[:turbo_stream]) && !turbo_frame_request?
+    location = response.location
+    return unless location&.include?("#")
+
+    response.status = :ok
+    response.delete_header("Location")
+    response.content_type = Mime[:turbo_stream]
+    self.response_body = helpers.turbo_stream_action_tag(:visit, location: location)
+  end
+
   def flush_lifecycle_events
     Analytics::LifecycleBuffer.flush(self) # needed for Ahoy tracking in models
   end
