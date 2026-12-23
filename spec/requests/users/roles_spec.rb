@@ -151,5 +151,14 @@ RSpec.describe "User roles", type: :request do
       expect(option["disabled"]).to be_present
       expect(option["selected"]).to be_present
     end
+
+    it "shows only the sign-in block message for a locked user" do
+      target = create(:user, :locked)
+
+      get user_path(target)
+
+      expect(response.body).to include("Unlock or reactivate this account before sending a sign-in link.")
+      expect(response.body).not_to include("Grants Basic access if needed")
+    end
   end
 end
