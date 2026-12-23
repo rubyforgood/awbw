@@ -1,19 +1,40 @@
+<% current_role = if user.has_role?(:super_admin)
+     "super_admin"
+   elsif user.has_role?(:member)
+     "member"
+   elsif user.basic_access?
+     "basic"
+   else
+     "none"
+   end %>
 <div id="user_roles_panel">
   <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Role access</h4>
-  <div class="space-y-3">
-    <%= render "users/roles/toggle",
-               user: user,
-               role: "basic",
-               label: "Basic",
-               checked: user.basic_access?,
-               disabled: user.higher_access?,
-               hint: ("Included with higher access" if user.higher_access?) %>
-    <%= render "users/roles/toggle",
-               user: user,
-               role: "super_admin",
-               label: "Super admin",
-               checked: user.super_user? || user.has_role?(:super_admin) %>
+  <div class="flex flex-wrap items-end gap-3">
+    <%= form_with url: update_user_roles_path(user), method: :patch, class: "flex items-center gap-2" do %>
+      <%= label_tag :role, "Role", class: "text-sm font-medium text-gray-700" %>
+      <%= select_tag :role,
+                     options_for_select(
+                       [ [ "No access", "none", { disabled: true } ],
+                         [ "Basic", "basic" ],
+                         [ "Member", "member" ],
+                         [ "Super admin", "super_admin" ] ],
+                       current_role
+                     ),
+                     onchange: "this.form.requestSubmit()",
+                     class: "rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 focus:outline-none" %>
+    <% end %>
+    <% if current_role == "basic" %>
+      <%= button_to "Revoke basic access",
+                    user_role_path(user, role: "basic"),
+                    method: :delete,
+                    form_class: "inline",
+                    data: { turbo_confirm: "Revoke basic access for #{user.email}?" },
+                    class: button_classes(:danger_outline, size: :sm) %>
+    <% end %>
   </div>
+  <% if current_role.in?([ "member", "super_admin" ]) %>
+    <p class="mt-2 text-xs text-gray-500">Set role to Basic first to revoke access.</p>
+  <% end %>
   <% if user.person %>
     <div class="mt-4 border-t border-gray-100 pt-3">
       <p class="mb-2 text-xs text-gray-500">Grants Basic access if needed and emails a 30-minute sign-in link.</p>

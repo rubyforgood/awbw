@@ -4,62 +4,6 @@ RSpec.describe "User roles", type: :request do
   let(:admin) { create(:user, :admin) }
   let(:turbo_headers) { { "Accept" => "text/vnd.turbo-stream.html" } }
 
-  describe "POST /users/:user_id/roles" do
-    context "as an admin" do
-      before { sign_in admin }
-
-      it "grants basic access" do
-        target = create(:user, :no_basic)
-
-        post user_roles_path(target, role: "basic")
-
-        expect(response).to redirect_to(user_path(target))
-        expect(target.reload).to be_basic_access
-      end
-
-      it "grants super admin and ensures basic access" do
-        target = create(:user, :no_basic)
-
-        post user_roles_path(target, role: "super_admin")
-
-        target.reload
-        expect(target).to be_super_user
-        expect(target.has_role?(:super_admin)).to be(true)
-        expect(target).to be_basic_access
-      end
-
-      it "rejects an unmanaged role" do
-        target = create(:user)
-
-        post user_roles_path(target, role: "manager")
-
-        expect(response).to have_http_status(:not_found)
-      end
-
-      it "updates the role-related sections with a turbo stream" do
-        target = create(:user, :no_basic)
-
-        post user_roles_path(target, role: "basic"), headers: turbo_headers
-
-        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-        expect(response.body).to include('target="user_header_badges"', 'target="user_account_progress"', 'target="user_roles_panel"')
-        expect(response.body).not_to include('target="user_identity_section"')
-      end
-    end
-
-    context "as a regular user" do
-      it "does not grant access" do
-        sign_in create(:user)
-        target = create(:user, :no_basic)
-
-        post user_roles_path(target, role: "basic")
-
-        expect(response).to redirect_to(root_path)
-        expect(target.reload).not_to be_basic_access
-      end
-    end
-  end
-
   describe "DELETE /users/:user_id/roles/:role" do
     context "as an admin" do
       before { sign_in admin }
@@ -114,6 +58,98 @@ RSpec.describe "User roles", type: :request do
         expect(response).to redirect_to(root_path)
         expect(target.reload).to be_basic_access
       end
+    end
+  end
+
+  describe "PATCH /users/:user_id/roles" do
+    before { sign_in admin }
+
+    it "grants basic access from none" do
+      target = create(:user, :no_basic)
+
+      patch update_user_roles_path(target), params: { role: "basic" }
+
+      expect(response).to redirect_to(user_path(target))
+      expect(target.reload).to be_basic_access
+    end
+
+    it "grants member access and basic access" do
+      target = create(:user, :no_basic)
+
+      patch update_user_roles_path(target), params: { role: "member" }
+
+      target.reload
+      expect(target.has_role?(:member)).to be(true)
+      expect(target).to be_basic_access
+    end
+
+    it "downgrades member to basic" do
+      target = create(:user)
+      AccountRoles.grant!(target, :member)
+
+      patch update_user_roles_path(target), params: { role: "basic" }
+
+      target.reload
+      expect(target.has_role?(:member)).to be(false)
+      expect(target).to be_basic_access
+    end
+
+    it "grants super admin and ensures basic access without changing super_user" do
+      target = create(:user, :no_basic)
+
+      patch update_user_roles_path(target), params: { role: "super_admin" }
+
+      target.reload
+      expect(target.has_role?(:super_admin)).to be(true)
+      expect(target).to be_basic_access
+      expect(target).not_to be_super_user
+    end
+
+    it "downgrades super admin to basic" do
+      target = create(:user, :no_basic)
+      AccountRoles.grant!(target, :super_admin)
+
+      patch update_user_roles_path(target), params: { role: "basic" }
+
+      target.reload
+      expect(target.has_role?(:super_admin)).to be(false)
+      expect(target).to be_basic_access
+    end
+
+    it "rejects an unmanaged role" do
+      target = create(:user)
+
+      patch update_user_roles_path(target), params: { role: "manager" }
+
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it "updates the role-related sections with a turbo stream" do
+      target = create(:user, :no_basic)
+
+      patch update_user_roles_path(target), params: { role: "super_admin" }, headers: turbo_headers
+
+      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
+      expect(response.body).to include('target="user_header_badges"', 'target="user_account_progress"', 'target="user_roles_panel"')
+    end
+
+    it "shows the role selector and revoke button for basic users" do
+      target = create(:user)
+
+      get user_path(target)
+
+      expect(response.body).to include("Role access", "Revoke basic access")
+      expect(response.body).to include(user_role_path(target, role: "basic"))
+    end
+
+    it "shows a disabled no-access placeholder for users without access" do
+      target = create(:user, :no_basic)
+
+      get user_path(target)
+
+      option = Nokogiri::HTML(response.body).at_css('select#role option[value="none"]')
+      expect(option["disabled"]).to be_present
+      expect(option["selected"]).to be_present
     end
   end
 end

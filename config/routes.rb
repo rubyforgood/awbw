@@ -39,8 +39,9 @@ Rails.application.routes.draw do
       post :confirm_email
     end
     resources :comments, only: [ :create, :update ]
-    resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
+    resources :roles, only: [ :destroy ], controller: "users/roles", param: :role
   end
+  patch "users/:user_id/roles", to: "users/roles#update", as: :update_user_roles
 
   get "contact_us", to: "contact_us#index"
   post "contact_us", to: "contact_us#create"
