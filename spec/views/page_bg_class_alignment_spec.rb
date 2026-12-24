@@ -28,6 +28,8 @@ RSpec.describe "page_bg_class alignment with policies" do
   #                                                     suite — a bg-* utility may ride
   #                                                     along; the marker is the policy)
   #   "admin-only bg-blue-100"                        → admin?
+  #   "admin-only"                                    → admin?, on a page with its own branded
+  #                                                     layout (the all-funders page)
 
   EXPECTED_MAPPINGS = {
     "app/views/admin/settings/edit.html.erb"           => "admin-only bg-blue-100",
@@ -196,6 +198,10 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/people/memberships/new.html.erb"   => "admin-only bg-blue-100",
     "app/views/memberships/edit.html.erb"       => "admin-only bg-blue-100",
     "app/views/grants/index.html.erb"                  => "admin-only bg-blue-100",
+    "app/views/funders/index.html.erb"                 => "admin-only",
+    "app/views/funder_pages/show.html.erb"             => "public",
+    "app/views/funder_pages/grant.html.erb"            => "public",
+    "app/views/funder_pages/person.html.erb"           => "public",
     "app/views/scholarships/index.html.erb"            => "admin-only bg-blue-100",
     "app/views/topic_subscriptions/index.html.erb"     => "admin-only bg-blue-100",
     "app/views/topic_subscriptions/email_addresses.html.erb" => "admin-only bg-blue-100",

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+
+<html>
+  <head>
+    <title><%= content_for(:title).presence || "Funder impact - AWBW" %></title>
+    <%= csrf_meta_tags %>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="shortcut icon" type="image/png" href="<%= asset_path(favicon_file) %>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+
+    <%= vite_stylesheet_tag "application.css" %>
+    <%= vite_client_tag %>
+    <%= vite_javascript_tag "application" %>
+
+    <style>
+      body { font-family: 'Lato', sans-serif; }
+    </style>
+  </head>
+
+  <body class="bg-brand-cream text-brand-green-950 flex min-h-screen flex-col overflow-x-hidden antialiased">
+    <header class="bg-brand-cream/80 sticky top-0 z-50 backdrop-blur-md print:hidden">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <%= link_to (@funder_link ? funder_page_path(@funder_link.slug) : funders_path), class: "flex items-center gap-3" do %>
+          <%= image_tag "logo-with-tagline-436x80.jpg", alt: app_organization_name, class: "block h-8 w-auto mix-blend-multiply" %>
+          <span class="bg-brand-green-900/10 hidden h-6 w-px sm:block"></span>
+          <span class="text-brand-green-800 hidden text-xs font-bold tracking-[0.2em] uppercase sm:block">Funder impact</span>
+        <% end %>
+        <%= link_to marketing_site_url("/ways-to-give/"), target: "_blank", rel: "noopener noreferrer",
+                    class: "bg-brand-green-900 hover:bg-brand-green-800 inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white transition-colors" do %>
+          Give again <i class="fa-solid fa-heart text-brand-yellow-400 text-xs" aria-hidden="true"></i>
+        <% end %>
+      </div>
+      <%= render "shared/brand_accent_strip" %>
+    </header>
+
+    <main class="w-full min-w-0 flex-grow <%= yield(:page_bg_class) %>">
+      <%= render "shared/flash_messages" %>
+      <%= yield %>
+    </main>
+
+    <%= render "story_shares/portal_footer" %>
+  </body>
+</html>

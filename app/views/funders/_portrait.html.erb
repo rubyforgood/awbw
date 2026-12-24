@@ -1,0 +1,11 @@
+<%# A photo, or initials on a brand gradient. Locals: record, name, image (optional), box_class, text_class. %>
+<% image = local_assigns[:image] %>
+<div class="relative shrink-0 overflow-hidden <%= box_class %>">
+  <% if image %>
+    <%= image_tag image, alt: name, class: "h-full w-full object-cover" %>
+  <% else %>
+    <div class="flex h-full w-full items-center justify-center bg-gradient-to-br <%= monogram_gradient(record) %>">
+      <span class="font-display font-semibold text-white/95 <%= text_class %>"><%= monogram(name) %></span>
+    </div>
+  <% end %>
+</div>
