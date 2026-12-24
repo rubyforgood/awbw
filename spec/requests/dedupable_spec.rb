@@ -1634,7 +1634,8 @@ RSpec.describe "Dedupable concern", type: :request do
           person_to_delete_id: delete_rec.id
         )
 
-        expect(response.body).to include("Both people have a login, so the merge folds #{delete_rec.user.email} into #{keep.user.email}")
+        expect(response.body).to include("Both people have a login. After the merge, only one signs in:",
+          "Stops signing in: </span>#{delete_rec.user.email}.", "Keeps signing in: </span>#{keep.user.email}")
         expect(response.body).to include("On merge: folds into #{keep.user.email}")
         expect(response.body).not_to include("Merge blocked")
       end
@@ -1702,7 +1703,7 @@ RSpec.describe "Dedupable concern", type: :request do
         create(:affiliation, person: delete_rec)
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
-        expect(response.body).to include("into #{keep_login_email} (the kept person&#39;s login)", "primary email becomes #{keep_login_email}")
+        expect(response.body).to include("Keeps signing in: </span>#{keep_login_email} (the kept person&#39;s login)", "Primary email becomes #{keep_login_email}")
 
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
 
@@ -1728,7 +1729,7 @@ RSpec.describe "Dedupable concern", type: :request do
         delete_rec.user.update_columns(email: "recent.login@example.com", last_sign_in_at: 1.day.ago)
 
         get dedupe_preview_people_path(person_to_keep_id: keep.id, person_to_delete_id: delete_rec.id)
-        expect(response.body).to include("into recent.login@example.com (the login used most recently)", "primary email becomes recent.login@example.com")
+        expect(response.body).to include("Keeps signing in: </span>recent.login@example.com (the login used most recently)", "Primary email becomes recent.login@example.com")
 
         post dedupe_perform_people_path, params: { person_to_delete_id: delete_rec.id, person_to_keep_id: keep.id }
 
