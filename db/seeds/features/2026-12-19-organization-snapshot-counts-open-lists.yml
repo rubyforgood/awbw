@@ -7,5 +7,3 @@ action_path: "/organizations"
 summary: >-
   Click any facilitator or membership count on an organization's snapshot to see exactly
   who it includes, as a filtered list of people or memberships.
-pro_tips:
-  - "The link at the top of the list takes you back to the snapshot."

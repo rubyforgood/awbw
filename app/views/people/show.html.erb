@@ -193,7 +193,7 @@
         <% if @person.profile_show_affiliations? %>
           <div id="affiliations" class="scroll-mt-4 md:col-span-3">
             <h2 class="mb-3 font-display text-2xl text-gray-900">Affiliations</h2>
-            <%= turbo_frame_tag "person_affiliations_section", src: person_path(@person, section: "affiliations", SnapshotReturnPath::HIGHLIGHT => params[SnapshotReturnPath::HIGHLIGHT].presence), loading: :lazy do %>
+            <%= turbo_frame_tag "person_affiliations_section", src: person_path(@person, section: "affiliations"), loading: :lazy do %>
               <p class="text-gray-500 italic">Loading affiliations...</p>
             <% end %>
           </div>

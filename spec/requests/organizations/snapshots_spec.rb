@@ -78,52 +78,7 @@ RSpec.describe "Organization snapshots", type: :request do
         get href, headers: { "Turbo-Frame" => people ? "people_results" : "memberships_results" }
         listed = people ? response.body[/People \((\d+)/, 1] : response.body[/(\d+) memberships?\b/, 1]
         expect(listed.to_i).to eq(count), "#{label} listed #{listed.inspect}"
-
-        get href
-        expect(Nokogiri::HTML(response.body).at_css("a[href='#{organization_snapshot_path(organization)}']").text).to eq("← Harbor House snapshot")
       end
-    end
-
-    it "returns from a count's list to the page it was opened on, with the organization's row highlighted" do
-      create(:affiliation, :facilitator, organization:, start_date: 1.year.ago)
-      origin = organizations_path(query: "harbor")
-      stream = { "Accept" => "text/vnd.turbo-stream.html", "Referer" => "http://www.example.com#{origin}" }
-
-      get organization_snapshot_path(organization), headers: stream
-      count_link = Nokogiri::HTML(response.body).at_css("a[aria-label='1 Active']")["href"]
-      get count_link
-      back_link = Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Back" }["href"]
-
-      expect(back_link).to eq("#{origin}&highlight_organization=#{organization.id}#organization-row-#{organization.id}")
-      get back_link.split("#").first, headers: { "Turbo-Frame" => "organizations_results" }
-      row = Nokogiri::HTML(response.body).at_css("tr#organization-row-#{organization.id}")
-      expect(row["class"].split).to include("bg-yellow-50", "ring-yellow-500")
-    end
-
-    it "highlights the organization on the affiliations list and a person's profile and edit page" do
-      person = create(:person)
-      create(:affiliation, :facilitator, person:, organization:, start_date: 1.year.ago)
-      create(:affiliation, :facilitator, person:, organization: create(:organization), start_date: 1.year.ago)
-      highlight = { highlight_organization: organization.id }
-      ringed = ->(nodes) { nodes.select { |node| node["class"].to_s.split.include?("ring-yellow-500") } }
-
-      get affiliations_path(highlight), headers: { "Turbo-Frame" => "affiliations_results" }
-      expect(ringed.(Nokogiri::HTML(response.body).css(".aff-row")).map(&:text).join).to include("Harbor House")
-
-      get person_path(person, highlight)
-      expect(response.body).to include(CGI.escapeHTML(person_path(person, section: "affiliations", **highlight)))
-      get person_path(person, section: "affiliations", **highlight), headers: { "Turbo-Frame" => "person_affiliations_section" }
-      expect(ringed.(Nokogiri::HTML(response.body).css("div")).map(&:text)).to contain_exactly(a_string_including("Harbor House"))
-
-      get edit_person_path(person, highlight)
-      expect(ringed.(Nokogiri::HTML(response.body).css(".nested-fields")).map(&:text)).to contain_exactly(a_string_including("Harbor House"))
-    end
-
-    it "falls back to the snapshot page when the origin is off-site" do
-      get people_path(organization_id: organization.id, return_to: "organization_snapshot", return_path: "//evil.example/x")
-
-      expect(Nokogiri::HTML(response.body).css("a").find { |link| link.text == "← Harbor House snapshot" }["href"])
-        .to eq(organization_snapshot_path(organization))
     end
 
     it "shows how long the organization has facilitated and been connected" do
