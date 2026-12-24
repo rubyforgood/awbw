@@ -5,8 +5,8 @@ class PrimaryAssetPolicy < ApplicationPolicy
   #
   # TODO check the policy of the record that owns this asset
   def show?    = admin?
-  def create?  = authenticated?
+  def create?  = admin? || member?
   def edit?    = admin?
-  def update?  = authenticated?
+  def update?  = admin? || member?
   def destroy? = record.persisted? && admin?
 end

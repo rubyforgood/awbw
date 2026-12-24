@@ -24,7 +24,7 @@ RSpec.describe "Snapshot link beside the person's name", type: :request do
   end
 
   context "as the person themself" do
-    let(:user) { create(:user, :invited, :with_person) }
+    let(:user) { create(:user, :with_person) }
     let(:person) { user.person }
 
     before { sign_in user }

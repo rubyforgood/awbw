@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Event show page", type: :system do
-  let(:user)  { create(:user, :with_person, time_zone: "Pacific Time (US & Canada)") }
+  let(:user)  { create(:user, :member, :with_person, time_zone: "Pacific Time (US & Canada)") }
   let(:admin) { create(:user, :with_person, :admin, time_zone: "Pacific Time (US & Canada)") }
 
   let(:event) do

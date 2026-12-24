@@ -8,14 +8,7 @@ class UserPolicy < ApplicationPolicy
   def edit? = admin?
   def update? = admin?
   def destroy? = record.persisted? && admin? && record.person_id.blank? && !has_ahoy_records?
-  def toggle_lock_status? = admin?
   def confirm_email? = admin?
-  def confirm_email_change? = admin?
-  def process_email_change? = admin?
-  def confirm_email_manual? = admin?
-  def process_email_manual? = admin?
-  def send_invite? = admin?
-  def revoke_access? = admin? && record.basic_access? && !record.higher_access?
   def search? = admin?
   def change_password? = basic?
   def update_password? = basic?

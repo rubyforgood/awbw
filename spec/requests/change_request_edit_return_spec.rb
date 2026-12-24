@@ -39,20 +39,16 @@ RSpec.describe "Returning to a change request after editing by hand", type: :req
     expect(response).to redirect_to(queue_path)
   end
 
-  it "returns from the login edit page through the email confirm step" do
+  it "returns from the login edit page after changing the email" do
     user = create(:user, person: person, email: "old@example.com")
 
     get edit_user_path(user, return_params)
     expect(response.body).to include("Changes requested", ERB::Util.html_escape(queue_path))
 
     patch user_path(user), params: { user: { email: "new@example.com" }, **return_params }
-    expect(response).to redirect_to(confirm_email_change_user_path(user, return_params))
 
-    get confirm_email_change_user_path(user, return_params)
-    expect(response.body).to include('name="change_request_id"')
-
-    post process_email_change_user_path(user), params: { send_confirmation: "0", **return_params }
     expect(response).to redirect_to(queue_path)
+    expect(user.reload.email).to eq("new@example.com")
   end
 
   it "returns from a login save that needs no confirm step" do

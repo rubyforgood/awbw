@@ -7,6 +7,16 @@ module PersonHelper
     allowed_to?(:full_name?, person) ? person.full_name_noting_deceased : person.name
   end
 
+  def person_email_account_conflict(person)
+    return if person.nil? || person.user.present?
+
+    email = person.preferred_email.to_s.strip.downcase
+    return if email.blank?
+
+    user = User.find_by(email: email)
+    user if user && user.person_id != person.id
+  end
+
   def person_profile_button(person, truncate_at: nil, subtitle: nil, display_name: nil, data: {}, inactive: false, tint: nil, path_params: {}, width_class: "w-full", compact: false)
     # Compact mode shrinks the whole control (padding, avatar, type) for dense
     # tables like the registrants roster where horizontal space is at a premium.

@@ -19,6 +19,7 @@ class Notification < ApplicationRecord
     contact_us_fyi
 
     welcome_instructions
+    sign_in_instructions
     account_confirmation
     account_confirmation_fyi
     account_email_change_requested
@@ -83,11 +84,12 @@ class Notification < ApplicationRecord
 
   # Devise-originated kinds that require security tokens and cannot be resent
   # through the notification system. Admins should use Devise's own resend
-  # mechanisms (e.g. ProcessEmailManualConfirm) for these.
+  # mechanisms for these.
   DEVISE_KINDS = %w[
     account_confirmation
     reset_password
     welcome_instructions
+    sign_in_instructions
   ].freeze
 
   NOTICEABLE_TYPES = %w[
@@ -145,7 +147,9 @@ class Notification < ApplicationRecord
     [ "User: confirm new email", "Confirm your new email address" ],
     [ "User: password reset", "Password reset request" ],
     [ "User: unlock instructions", "Unlock instructions" ],
-    [ "User: welcome instructions", "Welcome instructions" ]
+    [ "User: welcome instructions", "Welcome instructions" ],
+    [ "User: account active", "Your AWBW Portal account is active" ],
+    [ "User: sign-in code", "Your AWBW Portal sign-in code" ]
   ].freeze
 
   RECIPIENT_ROLES = %w[

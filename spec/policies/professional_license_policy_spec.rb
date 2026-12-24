@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe ProfessionalLicensePolicy, type: :policy do
-  let(:owner) { create(:user, :with_person) }
+  let(:owner) { persisted_basic_user(:with_person) }
   let(:admin) { create(:user, :admin) }
   let(:other) { create(:user, :with_person) }
 

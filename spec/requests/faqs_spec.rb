@@ -18,7 +18,7 @@ RSpec.describe "/faqs", type: :request do
   end
 
   let(:admin)            { create(:user, :admin) }
-  let(:regular_user)     { create(:user) }
+  let(:regular_user)     { create(:user, :member) }
   let!(:published_faq)   { create(:faq, :published, question: "Published FAQ", answer: "Published FAQ Body") }
   let!(:unpublished_faq) { create(:faq, question: "Unpublished FAQ", answer: "Unpublished FAQ Body") }
   let!(:public_faq) { create(:faq, :published, question: "Public FAQ", answer: "Public FAQ Body", publicly_visible: true) }

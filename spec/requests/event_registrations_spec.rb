@@ -544,6 +544,30 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(response).to redirect_to(confirm_event_registration_path(registration, return_to: "registrants"))
       end
 
+      it "gives the registrant a user account with basic access" do
+        person = create(:person, :without_user, email: "admin-created@example.com")
+
+        post event_registrations_path,
+             params: { event_registration: { event_id: event.id, registrant_id: person.id } }
+
+        expect(person.reload.user).to be_present
+        expect(person.user.basic_access?).to be(true)
+      end
+
+      it "registers a person whose portal access was revoked without granting access" do
+        person = create(:person, :without_access)
+        AccountRoles.grant!(person.user, :basic)
+        AccountRoles.end!(person.user, :basic, reason: "revoked")
+
+        expect {
+          post event_registrations_path,
+               params: { return_to: "registrants", event_registration: { event_id: event.id, registrant_id: person.id } }
+        }.to change(EventRegistration, :count).by(1)
+
+        expect(response).to redirect_to(confirm_event_registration_path(EventRegistration.last, return_to: "registrants"))
+        expect(person.reload.user.basic_access?).to be(false)
+      end
+
       it "handles a concurrent duplicate insert without raising" do
         # Simulate the race where two requests both pass the uniqueness
         # validation before either inserts, so the DB unique index rejects the
@@ -566,6 +590,16 @@ RSpec.describe "EventRegistrations", type: :request do
       it "renders the confirm page" do
         get confirm_event_registration_path(existing_registration, return_to: "registrants")
         expect(response).to have_http_status(:success)
+      end
+
+      it "warns when the registrant's portal access is revoked" do
+        user = existing_registration.registrant.user
+        AccountRoles.grant!(user, :basic)
+        AccountRoles.end!(user, :basic, reason: "revoked")
+
+        get confirm_event_registration_path(existing_registration, return_to: "registrants")
+
+        expect(response.body).to include("Portal access is revoked")
       end
     end
 
@@ -615,37 +649,73 @@ RSpec.describe "EventRegistrations", type: :request do
         expect(flash[:notice]).to include("Admin notification email sent")
       end
 
-      it "creates user account when selected" do
-        person = existing_registration.registrant
-        person.user.destroy!
-        person.update!(email: "newuser@example.com")
-        person.reload
-
-        post process_confirm_event_registration_path(existing_registration),
-             params: { return_to: "registrants", create_user: "1" }
-
-        expect(flash[:notice]).to include("User account created")
-        expect(person.reload.user).to be_present
-      end
-
-      it "creates user and sends invite when both selected" do
-        person = existing_registration.registrant
-        person.user.destroy!
-        person.update!(email: "invited@example.com")
-        person.reload
-
-        post process_confirm_event_registration_path(existing_registration),
-             params: { return_to: "registrants", create_user: "1", send_invite: "1" }
-
-        expect(flash[:notice]).to include("User account created")
-        expect(flash[:notice]).to include("System invite sent")
-      end
-
       it "skips with no actions when nothing selected" do
         post process_confirm_event_registration_path(existing_registration),
              params: { return_to: "registrants" }
 
         expect(flash[:notice]).to eq("Registration created.")
+      end
+    end
+
+    describe "account actions from the registrants page" do
+      let(:student) { create(:person, :without_user, email: "student@example.com") }
+      let!(:registration) { create(:event_registration, event: event, registrant: student) }
+
+      it "creates the user and grants basic without sending an email" do
+        expect {
+          post event_registration_account_path(registration)
+        }.to change { student.reload.user }.from(nil)
+          .and change(PasswordlessToken, :count).by(0)
+
+        expect(student.user.basic_access?).to be(true)
+        expect(flash[:notice]).to include("Portal access granted")
+      end
+
+      it "regrants basic access to a revoked account" do
+        person = create(:person, :without_access, email: "revoked@example.com")
+        AccountRoles.grant!(person.user, :basic)
+        AccountRoles.end!(person.user, :basic, reason: "revoked")
+        revoked_registration = create(:event_registration, event: event, registrant: person)
+
+        patch event_registration_account_path(revoked_registration)
+
+        expect(person.reload.user.basic_access?).to be(true)
+        expect(flash[:notice]).to include("restored")
+      end
+
+      context "on a facilitator training" do
+        let(:event) { create(:event, facilitator_training: true) }
+
+        it "sends the welcome and comps the first year of membership" do
+          expect {
+            post event_registration_welcome_path(registration)
+          }.to have_enqueued_mail(WelcomeMailer, :training)
+            .and change { student.reload.memberships.count }.by(1)
+
+          expect(flash[:notice]).to include("Welcome email sent")
+        end
+
+        it "refuses a revoked account" do
+          person = create(:person, :without_access, email: "revoked-student@example.com")
+          AccountRoles.grant!(person.user, :basic)
+          AccountRoles.end!(person.user, :basic, reason: "revoked")
+          revoked_registration = create(:event_registration, event: event, registrant: person)
+
+          expect {
+            post event_registration_welcome_path(revoked_registration)
+          }.not_to have_enqueued_mail(WelcomeMailer, :training)
+
+          expect(flash[:alert]).to include("revoked")
+        end
+      end
+
+      it "is admin-only" do
+        sign_in regular_user
+
+        post event_registration_account_path(registration)
+
+        expect(response).to redirect_to(root_path)
+        expect(student.reload.user).to be_nil
       end
     end
 

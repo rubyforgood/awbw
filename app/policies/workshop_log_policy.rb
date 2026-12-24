@@ -2,15 +2,15 @@ class WorkshopLogPolicy < ApplicationPolicy
   # See https://actionpolicy.evilmartians.io/#/writing_policies
 
   def index?
-    authenticated?
+    admin? || member?
   end
 
   def new?
-    authenticated?
+    admin? || member?
   end
 
   def create?
-    authenticated?
+    admin? || member?
   end
 
   def edit?
@@ -45,7 +45,7 @@ class WorkshopLogPolicy < ApplicationPolicy
   private
 
   def affiliated_with?
-    return false unless authenticated?
+    return false unless basic?
     return false unless record.organization
     record.organization.affiliations.exists?(person_id: user.person_id)
   end

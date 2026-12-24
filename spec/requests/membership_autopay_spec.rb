@@ -15,7 +15,7 @@ RSpec.describe "Membership autopay", type: :request do
 
   it "lets the owner subscribe with a card on file" do
     add_card
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     expect { post membership_autopayments_path(membership) }
       .to have_enqueued_job(MembershipAutopayJob).with(membership.id)
@@ -27,7 +27,7 @@ RSpec.describe "Membership autopay", type: :request do
   it "starts a card setup when there is no card and no issued invoice" do
     allow_any_instance_of(Pay::Stripe::Customer).to receive(:checkout)
       .and_return(double(url: "https://stripe.test/setup"))
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     post membership_autopayments_path(membership)
 
@@ -44,7 +44,7 @@ RSpec.describe "Membership autopay", type: :request do
       checkout_args.merge!(args)
       double(url: "https://stripe.test/setup")
     end
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     post membership_autopayments_path(membership)
 
@@ -62,7 +62,7 @@ RSpec.describe "Membership autopay", type: :request do
     invoice.update_column(:checkout_session_id, "cs_open")
     allow_any_instance_of(Pay::Stripe::Customer).to receive(:checkout)
       .and_return(double(url: "https://stripe.test/setup"))
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     post membership_autopayments_path(membership)
 
@@ -89,7 +89,7 @@ RSpec.describe "Membership autopay", type: :request do
   end
 
   it "denies autopay actions while memberships are disabled" do
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
     allow(Membership).to receive(:enabled?).and_return(false)
 
     delete membership_autopayments_path(membership)
@@ -101,7 +101,7 @@ RSpec.describe "Membership autopay", type: :request do
   it "turns autopay on after a successful card setup" do
     allow_any_instance_of(Pay::Stripe::Customer).to receive(:checkout)
       .and_return(double(url: "https://stripe.test/setup"))
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     post membership_autopayments_path(membership)
     Pay::Stripe::PaymentMethod.create!(customer: person.payment_processor,
@@ -118,7 +118,7 @@ RSpec.describe "Membership autopay", type: :request do
   it "does not display the saved card number but keeps the Stripe portal when a card exists" do
     membership
     add_card
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     get person_path(person)
 
@@ -128,7 +128,7 @@ RSpec.describe "Membership autopay", type: :request do
   end
 
   it "does not let the owner open the membership admin page" do
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
 
     get membership_path(membership)
 

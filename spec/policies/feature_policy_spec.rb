@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe FeaturePolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, :admin }
-  let(:regular_user) { build_stubbed :user }
+  let(:regular_user) { member_user }
 
   let(:published_user_facing) { build_stubbed :feature, published: true, display_status: "user_facing" }
   let(:published_admin_facing) { build_stubbed :feature, published: true, display_status: "admin_facing" }

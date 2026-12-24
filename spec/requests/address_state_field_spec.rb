@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "State field on address forms", type: :request do
-  let(:owner_user) { create(:user, :invited, :with_person) }
+  let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
 
   def state_input

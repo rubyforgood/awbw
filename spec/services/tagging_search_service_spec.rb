@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe TaggingSearchService do
-  let!(:user) { create(:user) }
+  let!(:user) { create(:user, :member) }
   let!(:sector) { create(:sector, :published, name: "Youth") }
   let!(:category_type) { create(:category_type, name: "Theme") }
   let!(:category) { create(:category, :published, name: "Healing", category_type: category_type) }
