@@ -118,20 +118,6 @@ module OrganizationHelper
     snapshot_link(organization_snapshot_path(organization), name: organization.name, link_class:, data:, compact:)
   end
 
-  def organization_row_id(organization) = "organization-row-#{organization.id}"
-
-  def organization_highlighted?(organization)
-    organization.present? && params[SnapshotReturnPath::HIGHLIGHT].to_s == organization.id.to_s
-  end
-
-  # The eyebrow label and path back to the page the snapshot was opened on, with the organization's row highlighted.
-  def organization_snapshot_return_link(organization)
-    origin = SnapshotReturnPath.local_path(params[:return_path])
-    return [ "#{organization.name} snapshot", organization_snapshot_path(organization) ] unless origin
-
-    [ "Back", SnapshotReturnPath.highlighting(origin, organization.id, anchor: organization_row_id(organization)) ]
-  end
-
   def organization_activity_path(organization)
     admin_activities_events_path(organization_id: organization, time_period: "all_time", audience: %w[visitors users staff], hide_account: "1", hide_interactions: "1")
   end
