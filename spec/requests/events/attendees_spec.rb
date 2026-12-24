@@ -339,6 +339,14 @@ RSpec.describe "Events attendees", type: :request do
           expect(response.body).not_to include("Katherine Johnson")
         end
 
+        it "lists an exact full-name match first" do
+          create(:event_registration, event: recent_training, registrant: create(:person, first_name: "Bede", last_name: "Young", email: "bede@school.edu"), status: "attended")
+          create(:event_registration, event: recent_training, registrant: create(:person, first_name: "Ed", last_name: "Young"), status: "attended")
+
+          get attendees_events_url(name_email: "Ed Young"), headers: frame_headers
+          expect(response.body.index("Ed Young")).to be < response.body.index("Bede Young")
+        end
+
         # The same prefixed box as the people index, over the person's own contact
         # record — so "city: boise" here means where Ada lives, not where she works.
         it "filters by the prefixed contact search" do

@@ -32,6 +32,14 @@ RSpec.describe "People search", type: :request do
       expect(response.body).to include("Bob")
     end
 
+    it "lists an exact full-name match first" do
+      create(:person, first_name: "Bede", last_name: "Young", email: "bede@school.edu")
+      create(:person, first_name: "Ed", last_name: "Young")
+
+      get people_path, params: { name_email: "Ed Young" }, headers: turbo_headers
+      expect(response.body.index("Ed Young")).to be < response.body.index("Bede Young")
+    end
+
     it "filters by name_email" do
       get people_path, params: { name_email: "Alice" }, headers: turbo_headers
       expect(response).to have_http_status(:ok)
