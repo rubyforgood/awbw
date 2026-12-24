@@ -1,0 +1,11 @@
+name: "See when staff change someone's name"
+area: people
+display_status: admin_facing
+released_on: 2026-12-21
+action_path: "/profile_change_requests?status=resolved"
+summary: >-
+  When staff change someone's name on their profile, it's now logged with that person's change requests
+  as already resolved, showing the old and new name and who made the change.
+pro_tips:
+  - "Covers first, middle, last, and other first names. No one is emailed."
+  - "Shows with the Staff tag, so you can tell it apart from people renaming themselves."
