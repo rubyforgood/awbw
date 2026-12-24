@@ -28,8 +28,8 @@ class ApplicationRecord < ActiveRecord::Base
   # A search box's text search, widened to the record its text names by identifier. The
   # identifier ids come first in their own small query, so the usual text-only search
   # runs unchanged when nothing matches by identifier.
-  def self.matching_text_or_identifier(text_scope, query)
-    text_matches = public_send(text_scope, query)
+  def self.matching_text_or_identifier(text_scope, query, **options)
+    text_matches = public_send(text_scope, query, **options)
     identifier_ids = unscoped.matching_identifier(query).pluck(:id)
     identifier_ids.empty? ? text_matches : where(id: text_matches.select(:id)).or(where(id: identifier_ids))
   end

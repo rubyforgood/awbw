@@ -1,0 +1,14 @@
+name: "Find people by a name or email they asked to change"
+area: people
+display_status: admin_facing
+released_on: 2026-12-20
+action_path: "/people"
+pr_number: 3245
+summary: >-
+  Searching for a person now also checks their profile change requests, so a new
+  name or email finds them even before it's on their profile, and an old name still finds them after
+  they change it.
+pro_tips:
+  - Works on every admin search by a person's name, from people and users to registrants, payments and memberships.
+  - It covers pending, resolved and declined requests.
+  - Only admins get these extra matches.

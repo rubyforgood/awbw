@@ -29,7 +29,7 @@ class AffiliationsController < ApplicationController
     @sort = SORTS.key?(params[:sort]) ? params[:sort] : "organization"
     @sort_direction = params[:direction] == "desc" ? "desc" : "asc"
     order = format(SORTS[@sort], dir: @sort_direction)
-    @affiliations = Affiliation.search_by_params(params)
+    @affiliations = Affiliation.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
       .left_joins(:person, :organization, :event_registration)
       .includes(:person, :organization_address, :comments, organization: :addresses, event_registration: :event)
       .reorder(Arel.sql("#{order}, affiliations.id ASC"))
@@ -146,7 +146,7 @@ class AffiliationsController < ApplicationController
     query = params[:query].to_s.strip
     return Affiliation.all if query.blank?
 
-    Affiliation.where(person_id: Affiliation.matching_text_or_identifier(:matching_name, query).select(:person_id))
+    Affiliation.where(person_id: Affiliation.matching_text_or_identifier(:matching_name, query, with_requests: allowed_to?(:search?, ProfileChangeRequest)).select(:person_id))
   end
 
   def merge_affiliations(person)

@@ -312,10 +312,39 @@ class Person < ApplicationRecord
   # Same term syntax as SearchCop: a quoted phrase is one term, otherwise split on whitespace.
   SEARCH_TERM_PATTERN = /"([^"]*)"|'([^']*)'|(\S+)/
 
+  def self.search_terms(query)
+    query.to_s.scan(SEARCH_TERM_PATTERN).map { |groups| groups.compact.first }.compact_blank
+  end
+
+  ON_FILE_OR_REQUESTED_SQL = <<~SQL.squish
+    people.first_name LIKE :pattern OR people.legal_first_name LIKE :pattern OR people.last_name LIKE :pattern
+    OR people.email LIKE :pattern OR people.email_2 LIKE :pattern
+    OR people.id IN (:requesters)
+  SQL
+
+  # The one place change requests join a name search: every term must match the name or email
+  # on file, or one from a change request. Callers pass with_requests from ProfileChangeRequestPolicy#search?.
+  scope :on_file_or_requested_name_email, ->(query) {
+    terms = search_terms(query)
+    next none if terms.empty?
+
+    terms.reduce(all) do |relation, term|
+      relation.where(ON_FILE_OR_REQUESTED_SQL,
+                     pattern: "%#{sanitize_sql_like(term)}%",
+                     requesters: ProfileChangeRequest.asking_for_name_or_email(term).select(:person_id))
+    end
+  }
+
+  def self.matching_name_email(query, with_requests: false)
+    return search_name_email(query) unless with_requests
+
+    where(id: unscoped.search_name_email(query).select(:id))
+      .or(where(id: unscoped.on_file_or_requested_name_email(query).select(:id)))
+  end
+
   # Contact-info search for non-admins: every term must match something the person's profile shows.
   def self.shared_contact_search(query)
-    terms = query.scan(SEARCH_TERM_PATTERN).map { |groups| groups.compact.first }.compact_blank
-    terms.reduce(all) do |relation, term|
+    search_terms(query).reduce(all) do |relation, term|
       matches = unscoped.left_joins(:user).where(
         SHARED_CONTACT_MATCH_SQL,
         pattern: "%#{sanitize_sql_like(term)}%",
@@ -796,6 +825,15 @@ class Person < ApplicationRecord
   end
 
   remote_searchable_by :first_name, :last_name, :email, :legal_first_name, :email_2
+
+  def self.remote_search(query, with_requests: false)
+    return super(query) unless with_requests
+
+    where(id: unscoped.remote_search(query).reorder(nil).select(:id))
+      .or(where(id: unscoped.on_file_or_requested_name_email(query).select(:id)))
+      .order(remote_search_columns.index_with { :asc })
+      .matches_first(remote_search_columns.first, query)
+  end
 
   def remote_search_label
     {

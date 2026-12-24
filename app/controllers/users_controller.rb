@@ -32,7 +32,7 @@ class UsersController < ApplicationController
                                                   person: { avatar_attachment: :blob }))
       @sort = params[:sort].presence_in(User::SORTS)
       @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
-      filtered = base_scope.search_by_params(params).sorted_by(@sort, @sort_direction)
+      filtered = base_scope.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest)).sorted_by(@sort, @sort_direction)
       @users_count = filtered.count
       @users = filtered.paginate(page: params[:page], per_page: per_page)
 

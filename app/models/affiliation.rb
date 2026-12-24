@@ -118,9 +118,9 @@ class Affiliation < ApplicationRecord
 
   # Name/email text, a person's or organization's FileMaker code, or the affiliation's own
   # portal id. Person/org portal ids are left out because a person and an organization can share one.
-  scope :matching_name, ->(query) {
+  scope :matching_name, ->(query, with_requests: false) {
     query = query.to_s.strip
-    matches = where(person_id: Person.search_name_email(query).select(:id))
+    matches = where(person_id: Person.matching_name_email(query, with_requests:).select(:id))
       .or(where(organization_id: Organization.search(query).select(:id)))
     matches = matches.or(where(id: query)) if query.match?(/\A\d+\z/)
     next matches unless FilemakerCoded.code_shaped?(query)
@@ -249,7 +249,7 @@ class Affiliation < ApplicationRecord
     where(column => first..first.end_of_year)
   }
 
-  def self.search_by_params(params)
+  def self.search_by_params(params, with_requests: false)
     yes = ->(key) { params[key] == "yes" }
     results = all
     results = results.where(person_id: params[:person_id]) if params[:person_id].present?
@@ -261,7 +261,7 @@ class Affiliation < ApplicationRecord
     results = results.active_in_year(params[:active_year]) if params[:active_year].to_s.match?(/\A\d{4}\z/)
     results = results.in_region(params[:region]) if params[:region].present?
     results = results.first_facilitator_in_year(params[:first_year]) if params[:first_year].to_s.match?(/\A\d{4}\z/)
-    results = results.matching_name(params[:query]) if params[:query].present?
+    results = results.matching_name(params[:query], with_requests:) if params[:query].present?
     results = results.matching_comments(params[:comment_text]) if params[:comment_text].present?
     results = results.with_filemaker_code(params[:filemaker_code]) if params[:filemaker_code].present?
     results = results.with_comments(yes.call(:comments)) if params[:comments].present?
