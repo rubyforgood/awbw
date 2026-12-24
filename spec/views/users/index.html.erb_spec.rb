@@ -15,6 +15,8 @@ RSpec.describe "users/index", type: :view do
   it "renders the search form" do
     expect(rendered).to have_field("search")
     expect(rendered).to have_select("access")
+    expect(rendered).to have_select("inactive")
+    expect(rendered).to have_select("locked")
     expect(rendered).to have_select("super_user")
   end
 
@@ -25,8 +27,8 @@ RSpec.describe "users/index", type: :view do
   it "renders skeleton loader table with correct columns" do
     expect(rendered).to have_selector("table thead tr th", text: "Email")
     expect(rendered).to have_selector("table thead tr th", text: "Person")
-    expect(rendered).to have_selector("table thead tr th", text: "Confirmed")
     expect(rendered).to have_selector("table thead tr th", text: "Access")
+    expect(rendered).to have_selector("table thead tr th", text: "Status")
     expect(rendered).to have_selector("table thead tr th", text: "Admin")
   end
 

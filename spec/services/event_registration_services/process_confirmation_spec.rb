@@ -75,7 +75,7 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
       let(:person) { create(:person) }
       let(:registration) { create(:event_registration, event: event, registrant: person) }
 
-      it "sends welcome instructions to existing user" do
+      it "sends a sign-in invite to existing user" do
         user = person.user
 
         expect {
@@ -88,13 +88,30 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
             send_admin_fyi: false,
             current_user: admin
           )
-        }.to change { user.reload.welcome_instructions_sent_at }
+        }.to have_enqueued_mail(PasswordlessMailer, :sign_in)
 
-        expect(user.reload.welcome_instructions_token).to be_present
+        expect(user.reload.has_role?(:basic)).to be(true)
+        expect(user.passwordless_tokens.available.count).to eq(1)
       end
 
       it "records the current user as the sender" do
         user = person.user
+        expect(AccountInviter).to receive(:call).with(user, sender: admin)
+
+        described_class.call(
+          event_registration: registration,
+          person: person,
+          create_user: false,
+          send_invite: true,
+          send_confirmation_email: false,
+          send_admin_fyi: false,
+          current_user: admin
+        )
+      end
+
+      it "invites a super user who has no basic access" do
+        user = person.user
+        user.update!(super_user: true)
 
         described_class.call(
           event_registration: registration,
@@ -106,9 +123,7 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
           current_user: admin
         )
 
-        user.reload
-        expect(user.welcome_instructions_sent_by).to eq(admin)
-        expect(user.updated_by).to eq(admin)
+        expect(user.reload.has_role?(:basic)).to be(true)
       end
 
       it "does nothing when person has no user" do
@@ -219,7 +234,8 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
         expect(result.actions_taken).to include("User account created")
         expect(result.actions_taken).to include("System invite sent")
         expect(person.reload.user).to be_present
-        expect(person.user.welcome_instructions_token).to be_present
+        expect(person.user.has_role?(:basic)).to be(true)
+        expect(person.user.passwordless_tokens.available.count).to eq(1)
       end
     end
 
@@ -249,7 +265,8 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
           "Admin notification email sent"
         )
         expect(person.reload.user).to be_present
-        expect(person.user.welcome_instructions_token).to be_present
+        expect(person.user.has_role?(:basic)).to be(true)
+        expect(person.user.passwordless_tokens.available.count).to eq(1)
       end
     end
 
@@ -318,7 +335,8 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
         )
 
         expect(result.actions_taken).to eq([ "System invite sent" ])
-        expect(person.user.reload.welcome_instructions_token).to be_present
+        expect(person.user.reload.has_role?(:basic)).to be(true)
+        expect(person.user.passwordless_tokens.available.count).to eq(1)
       end
     end
 
@@ -343,7 +361,8 @@ RSpec.describe EventRegistrationServices::ProcessConfirmation do
         expect(result.actions_taken).to eq([ "User account created" ])
         new_user = person.reload.user
         expect(new_user).to be_present
-        expect(new_user.welcome_instructions_token).to be_nil
+        expect(new_user.has_role?(:basic)).to be(false)
+        expect(new_user.passwordless_tokens.count).to eq(0)
       end
     end
 

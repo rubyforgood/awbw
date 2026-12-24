@@ -2,9 +2,9 @@ require "rails_helper"
 
 RSpec.describe "Person profile workshop monthly reports section", type: :request do
   let(:admin) { create(:user, :admin) }
-  let(:owner_user) { create(:user, :with_person) }
+  let(:owner_user) { create(:user, :invited, :with_person) }
   let(:person) { owner_user.person }
-  let(:outsider) { create(:user) }
+  let(:outsider) { create(:user, :invited) }
 
   def get_workshop_monthly_reports_section
     get person_path(person, section: "workshop_monthly_reports"),

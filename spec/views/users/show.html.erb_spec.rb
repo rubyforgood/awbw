@@ -73,10 +73,12 @@ RSpec.describe "users/show", type: :view do
     end
   end
 
-  context "when user is confirmed" do
+  context "when user has portal access" do
     let(:admin) { create(:user, :admin) }
 
     before do
+      AccountRoles.grant!(user, :basic)
+      assign(:user, user)
       allow(view).to receive(:current_user).and_return(admin)
       allow(view).to receive(:allowed_to?).and_return(true)
       render
@@ -84,6 +86,21 @@ RSpec.describe "users/show", type: :view do
 
     it "does not show invite button" do
       expect(rendered).not_to have_button("Send email invite")
+    end
+  end
+
+  context "when user is confirmed without access" do
+    let(:admin) { create(:user, :admin) }
+
+    before do
+      assign(:user, user)
+      allow(view).to receive(:current_user).and_return(admin)
+      allow(view).to receive(:allowed_to?).and_return(true)
+      render
+    end
+
+    it "shows the invite button" do
+      expect(rendered).to have_button("Send email invite")
     end
   end
 

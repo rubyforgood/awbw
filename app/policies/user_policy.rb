@@ -14,11 +14,11 @@ class UserPolicy < ApplicationPolicy
   def process_email_change? = admin?
   def confirm_email_manual? = admin?
   def process_email_manual? = admin?
-  def send_welcome_instructions? = admin?
-  def flow_diagram? = admin?
+  def send_invite? = admin?
+  def revoke_access? = admin? && record.basic_access? && !record.higher_access?
   def search? = admin?
-  def change_password? = authenticated?
-  def update_password? = authenticated?
+  def change_password? = basic?
+  def update_password? = basic?
   def own_account? = user == record
 
   relation_scope do |relation|
@@ -27,7 +27,7 @@ class UserPolicy < ApplicationPolicy
   end
 
   relation_scope(:colleagues) do |relation|
-    next relation.has_access if admin?
+    next relation.invited if admin?
 
     colleague_person_ids = Affiliation.where(
       organization_id: user.organization_ids

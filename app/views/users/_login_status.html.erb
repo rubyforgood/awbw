@@ -7,8 +7,8 @@
   <% if user.access_statuses.any? %>
     <i class="fa-solid fa-lock text-red-500" title="Can't log in: <%= user.access_statuses.join(", ") %>"></i>
   <% end %>
-  <% if user.invited_label %>
-    <i class="fa-solid fa-envelope-circle-check text-gray-400" title="<%= user.invited_label %>"></i>
+  <% if user.access_label %>
+    <i class="fa-solid fa-circle-check text-gray-400" title="<%= user.access_label %>"></i>
   <% end %>
   <span><%= user.last_login_label %></span>
 </span>
