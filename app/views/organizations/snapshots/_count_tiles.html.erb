@@ -6,9 +6,11 @@
 <dl class="grid grid-cols-2 gap-2 sm:grid-cols-[5rem_repeat(3,1fr)]">
   <% tiles.each do |tile| %>
     <% tile_classes, label_class = tones.fetch(tile.fetch(:tone, :breakdown)) %>
-    <div class="flex flex-col-reverse justify-end rounded-lg border px-3 py-2 <%= tile_classes %>">
+    <div class="relative flex flex-col-reverse justify-end rounded-lg border px-3 py-2 transition-shadow duration-200 focus-within:ring-2 focus-within:ring-blue-500 hover:shadow-md <%= tile_classes %>">
       <dt class="text-xs <%= label_class %>"><%= tile[:label] %></dt>
-      <dd class="text-xl font-semibold text-gray-900"><%= tile[:count] %></dd>
+      <dd class="text-xl font-semibold text-gray-900"><%= link_to tile[:count], tile[:path],
+            class: "after:absolute after:inset-0 focus:outline-none",
+            aria: { label: "#{tile[:count]} #{tile[:label]}" } %></dd>
     </div>
   <% end %>
 </dl>
