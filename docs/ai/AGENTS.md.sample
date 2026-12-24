@@ -545,7 +545,7 @@ end
 - `carousel` — Swiper-based carousels (opt-in `Autoplay` via the options value; `setAutoplay` lets `background_video` stop it)
 - `ce_license_picker` — Fill the CE license type/number/state/country/expiry fields from the picked license (or clear them for a new one), opening the "Not on list?" box for a license issued abroad
 - `cocoon` — Nested form handling (cocoon gem)
-- `collection` — Filter form auto-submit with debounce
+- `collection` — Filter form auto-submit with debounce; `summary` targets (render `shared/_checked_summary_label`) name a dropdown's checked boxes: one label, or a count badge
 - `column_toggle` — Toggle table column visibility (render `shared/_column_toggle_switch`; see `docs/design/house-style.md`)
 - `panel_toggle` — Independent show/hide toggles pairing each button to the panel at its index (e.g. the training-attendees table/charts panels; revealing a hidden panel loads its lazy Turbo frame)
 - `chart_tooltip_footer` — Appends footer lines to a chartkick stacked tooltip (a summed Total and/or per-x pre-formatted lines), configuring the Chart.js callback that can't be passed through the ERB helper
