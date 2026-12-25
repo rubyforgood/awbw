@@ -91,6 +91,18 @@ RSpec.describe AccountRoles do
       described_class.end!(user, :basic, reason: "revoked")
     end
 
+    it "logs role grant and revoke events for non-basic roles" do
+      described_class.grant!(user, :basic)
+
+      expect(Analytics::LifecycleBuffer).to receive(:push)
+        .with(hash_including(name: "auth.role_granted", properties: hash_including(role: "super_admin"))).once
+      expect(Analytics::LifecycleBuffer).to receive(:push)
+        .with(hash_including(name: "auth.role_revoked", properties: hash_including(role: "super_admin"))).once
+
+      described_class.grant!(user, :super_admin)
+      described_class.end!(user, :super_admin, reason: "Role changed")
+    end
+
     it "does not end basic while a higher role is active" do
       described_class.grant!(user, :member)
       described_class.end!(user, :basic, reason: "revoked")

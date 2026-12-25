@@ -18,6 +18,7 @@ class AccountRoles
     user = nil
     role = nil
     access_granted = false
+    role_granted = false
 
     User.transaction do
       user = User.lock.find(@user_id)
@@ -26,9 +27,11 @@ class AccountRoles
       role ||= user.roles.create!(role: @role, roleable: @on, granted_at: Time.current, created_by: @by, updated_by: @by)
 
       access_granted = @role == "basic" ? newly_granted : ensure_basic!(user)
+      role_granted = newly_granted && @role != "basic"
     end
 
     user.track_auth_event("auth.access_granted") if access_granted
+    user.track_auth_event("auth.role_granted", role: @role) if role_granted
     role
   end
 
@@ -45,6 +48,7 @@ class AccountRoles
     end
 
     user.track_auth_event("auth.access_revoked") if role && @role == "basic"
+    user.track_auth_event("auth.role_revoked", role: @role) if role && @role != "basic"
     role
   end
 
