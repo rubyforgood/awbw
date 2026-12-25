@@ -279,11 +279,15 @@ class User < ApplicationRecord
   end
 
   def basic_revoked_at
-    roles.detect { |role| role.role == "basic" }&.ended_at
+    return if basic_access?
+
+    roles.select { |role| role.role == "basic" }.max_by(&:ended_at)&.ended_at
   end
 
   def basic_revoked_by
-    roles.detect { |role| role.role == "basic" }&.ended_by
+    return if basic_access?
+
+    roles.select { |role| role.role == "basic" }.max_by(&:ended_at)&.ended_by
   end
 
   def can_receive_sign_in_link?

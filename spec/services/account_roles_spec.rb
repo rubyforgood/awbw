@@ -46,19 +46,26 @@ RSpec.describe AccountRoles do
       expect(user.roles.where(role: "basic").count).to eq(1)
     end
 
-    it "reactivates an ended role and resets granted_at" do
-      role = described_class.grant!(user, :basic, by: admin)
-      role.update!(ended_at: 1.day.ago, ended_reason: "revoked", ended_by: admin)
+    it "creates a new role row when regranting and preserves the ended row" do
+      ended_role = described_class.grant!(user, :basic, by: admin)
+      described_class.end!(user, :basic, reason: "revoked", by: admin)
+      ended_at = ended_role.reload.ended_at
 
-      described_class.grant!(user, :basic, by: admin)
+      new_role = described_class.grant!(user, :basic, by: admin)
 
-      expect(role.reload).to have_attributes(
+      expect(new_role).not_to eq(ended_role)
+      expect(new_role).to have_attributes(
+        role: "basic",
         ended_at: nil,
-        ended_reason: nil,
-        ended_by: nil,
-        created_by: admin
+        created_by: admin,
+        updated_by: admin
       )
-      expect(role.granted_at).to be_within(1.second).of(Time.current)
+      expect(new_role.granted_at).to be_within(1.second).of(Time.current)
+      expect(ended_role.reload).to have_attributes(
+        ended_at: ended_at,
+        ended_reason: "revoked",
+        ended_by: admin
+      )
     end
   end
 

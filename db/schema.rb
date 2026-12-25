@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_034553) do
   create_table "action_text_mentions", charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.bigint "action_text_rich_text_id", null: false
     t.datetime "created_at", null: false
@@ -2003,7 +2003,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_181648) do
     t.index ["ended_by_id"], name: "index_roles_on_ended_by_id"
     t.index ["roleable_type", "roleable_id"], name: "index_roles_on_roleable"
     t.index ["updated_by_id"], name: "index_roles_on_updated_by_id"
-    t.index ["user_id", "role", "roleable_type", "roleable_id"], name: "index_roles_on_user_role_and_roleable", unique: true
+    t.index ["user_id", "role", "roleable_type", "roleable_id"], name: "index_roles_on_user_role_and_roleable"
     t.index ["user_id"], name: "index_roles_on_user_id"
   end
 
