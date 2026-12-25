@@ -1,0 +1,190 @@
+<% content_for(:page_bg_class, "admin-only bg-blue-100") %>
+
+<div class="<%= DomainTheme.bg_class_for(:admin_only) %> border-primary/10 rounded-2xl border p-6 shadow-sm">
+  <div class="mb-4 flex items-center justify-between">
+    <h1 class="text-primary font-display text-2xl font-semibold">Account management flows</h1>
+    <div class="flex items-center gap-1">
+      <%= link_to "Home", root_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+      <%= link_to "Users", users_path, class: "text-sm #{eyebrow_link_class} px-2 py-1" %>
+    </div>
+  </div>
+  <p class="mb-4 text-sm text-gray-500">How passwordless sign-in, sign-in links, role access, and blocked accounts work from an admin's perspective</p>
+
+  <div class="border-primary/10 mb-6 rounded-2xl border bg-white p-6 shadow-sm">
+    <h2 class="mb-3 text-base font-semibold text-gray-900">Admin triage cheat sheet</h2>
+    <p class="mb-4 rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900">
+      <strong>Start here:</strong> find the user on the
+      <a href="<%= users_path %>" target="_blank" class="underline">Users index</a>
+      using the Login and Confirmation filters, open <strong>User show</strong> to diagnose, and use
+      <strong>Edit</strong> only to change flags, email, or password.
+    </p>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="rounded-lg bg-gray-50 p-4 text-sm">
+        <h3 class="font-semibold text-gray-800">"I never got the sign-in link / code"</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-600">
+          <li>No access or Revoked: click <strong>Send sign-in link</strong> on User show to create or restore Basic access and email a link</li>
+          <li>Inactive, Locked, or missing email: clear the blocker first</li>
+          <li>Links and codes expire after 30 minutes; wait 60 seconds before resending</li>
+        </ul>
+        <a href="#flow-1" class="mt-2 inline-block text-xs text-blue-500 hover:underline">flow 1 &darr;</a>
+        <a href="#flow-2" class="mt-2 ml-2 inline-block text-xs text-blue-500 hover:underline">flow 2 &darr;</a>
+      </div>
+
+      <div class="rounded-lg bg-gray-50 p-4 text-sm">
+        <h3 class="font-semibold text-gray-800">"My link or code doesn't work"</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-600">
+          <li>Expired, replaced, already used, or too many wrong tries</li>
+          <li>Ask the user to request a new code, or click <strong>Send sign-in link</strong> on User show</li>
+          <li>If Locked or Inactive, clear that on Edit first</li>
+        </ul>
+        <a href="#flow-1" class="mt-2 inline-block text-xs text-blue-500 hover:underline">flow 1 &darr;</a>
+        <a href="#flow-4" class="mt-2 ml-2 inline-block text-xs text-blue-500 hover:underline">flow 4 &darr;</a>
+      </div>
+
+      <div class="rounded-lg bg-gray-50 p-4 text-sm">
+        <h3 class="font-semibold text-gray-800">"I'm locked out / forgot my password"</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-600">
+          <li>Password reset emails no longer exist &mdash; use the email sign-in code</li>
+          <li>Locked: open Edit and uncheck <strong>Lock</strong>; Inactive: reactivate on Edit</li>
+          <li>Signed-in users can set or change a password with <strong>Change password</strong></li>
+        </ul>
+        <a href="#flow-1" class="mt-2 inline-block text-xs text-blue-500 hover:underline">flow 1 &darr;</a>
+        <a href="#flow-4" class="mt-2 ml-2 inline-block text-xs text-blue-500 hover:underline">flow 4 &darr;</a>
+      </div>
+
+      <div class="rounded-lg bg-gray-50 p-4 text-sm">
+        <h3 class="font-semibold text-gray-800">"Email changed or still unconfirmed"</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-4 text-xs text-gray-600">
+          <li>Changing the login email clears confirmation</li>
+          <li>User signs in with the new email link, or admin clicks <strong>Confirm email</strong> on Edit</li>
+          <li>The person email is separate; keep it in sync with the login email</li>
+        </ul>
+        <a href="#flow-4" class="mt-2 inline-block text-xs text-blue-500 hover:underline">flow 4 &darr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="flow-1" class="mb-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-semibold text-gray-900">1. Passwordless sign-in</h2>
+    <p class="mb-4 text-xs text-gray-500">User enters email &bull; Sign-in link and 6-digit code expire after 30 minutes</p>
+    <pre class="mermaid flex justify-center">
+flowchart TD
+    A["User enters email on sign-in page"]:::user
+    B{"Has Basic access and<br/>not inactive or locked?"}:::decision
+    C["'Check your email' page<br/>No link sent"]:::error
+    D["Sign-in link and 6-digit code sent"]:::system
+    E["Open email link<br/>or enter 6-digit code"]:::user
+    F{"Link or code valid?"}:::decision
+    G["Expired, used, or too many wrong tries<br/>Request a new code"]:::error
+    H{"Email unconfirmed?"}:::decision
+    I["Confirm email"]:::system
+    J["Signed in"]:::success
+
+    A --> B
+    B -- "No" --> C
+    B -- "Yes" --> D --> E --> F
+    F -- "No" --> G
+    F -- "Yes" --> H
+    H -- "Yes" --> I --> J
+    H -- "No" --> J
+
+    classDef system fill:#dcfce7,stroke:#86efac,color:#14532d
+    classDef user fill:#fef9c3,stroke:#fde047,color:#713f12
+    classDef decision fill:#f3e8ff,stroke:#c4b5fd,color:#4c1d95
+    classDef error fill:#fee2e2,stroke:#fca5a5,color:#7f1d1d
+    classDef success fill:#d1fae5,stroke:#6ee7b7,color:#065f46
+    </pre>
+  </div>
+
+  <div id="flow-2" class="mb-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-semibold text-gray-900">2. Send sign-in link</h2>
+    <p class="mb-4 text-xs text-gray-500">Admin-initiated from User show or a person &bull; Creates the login if needed &bull; Restores Basic if revoked</p>
+    <pre class="mermaid flex justify-center">
+flowchart TD
+    A["Admin clicks 'Send sign-in link'<br/>on User show or person"]:::admin
+    B{"Usable email and account<br/>not inactive or locked?"}:::decision
+    C["Show alert: missing email,<br/>inactive, or locked"]:::error
+    D["Create login if needed<br/>Restore Basic if revoked"]:::system
+    E["Sign-in link and 6-digit code sent"]:::system
+    F["User signs in (see flow 1)"]:::user
+
+    A --> B
+    B -- "No" --> C
+    B -- "Yes" --> D --> E --> F
+
+    classDef admin fill:#dbeafe,stroke:#93c5fd,color:#1e3a5f
+    classDef system fill:#dcfce7,stroke:#86efac,color:#14532d
+    classDef user fill:#fef9c3,stroke:#fde047,color:#713f12
+    classDef decision fill:#f3e8ff,stroke:#c4b5fd,color:#4c1d95
+    classDef error fill:#fee2e2,stroke:#fca5a5,color:#7f1d1d
+    </pre>
+  </div>
+
+  <div id="flow-3" class="mb-6 scroll-mt-20 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-semibold text-gray-900">3. Role access</h2>
+    <p class="mb-4 text-xs text-gray-500">Role panel manages Basic, Member, and Super admin &bull; Higher roles must be set to Basic before revoking access</p>
+    <pre class="mermaid flex justify-center">
+flowchart TD
+    A["Admin opens Role access on User show"]:::admin
+    B["Select Basic, Member, or Super admin"]:::admin
+    C["Grant selected role<br/>Member and Super admin include Basic<br/>Other non-basic roles end"]:::system
+    D{"Current role is Basic?"}:::decision
+    E["Use 'Revoke basic access'"]:::admin
+    F["Set role to Basic first<br/>before revoking"]:::error
+    G["Paid member badge is read-only<br/>not a role choice"]:::system
+    H["Legacy Admin checkbox<br/>stays separate from Role access"]:::system
+
+    A --> B --> C
+    A --> D
+    D -- "Yes" --> E
+    D -- "No" --> F
+    A --> G
+    A --> H
+
+    classDef admin fill:#dbeafe,stroke:#93c5fd,color:#1e3a5f
+    classDef system fill:#dcfce7,stroke:#86efac,color:#14532d
+    classDef decision fill:#f3e8ff,stroke:#c4b5fd,color:#4c1d95
+    classDef error fill:#fee2e2,stroke:#fca5a5,color:#7f1d1d
+    </pre>
+  </div>
+
+  <div id="flow-4" class="scroll-mt-20 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <h2 class="text-base font-semibold text-gray-900">4. Fix a blocked account</h2>
+    <p class="mb-4 text-xs text-gray-500">Open User show to check badges and the account timeline &bull; Use Edit to clear flags or confirm email</p>
+    <pre class="mermaid flex justify-center">
+flowchart TD
+    A["Admin opens User show<br/>check badges and timeline"]:::admin
+    B{"What is blocking?"}:::decision
+    C["Locked: Edit -> uncheck Lock<br/>failed attempts reset"]:::system
+    D["Inactive: Edit -> reactivate"]:::system
+    E["Unconfirmed: user signs in<br/>with email link, or Edit -> Confirm email"]:::system
+    F["Email changed: confirmation cleared"]:::system
+    G["Account can receive a sign-in link"]:::success
+
+    A --> B
+    B -- "Locked" --> C --> G
+    B -- "Inactive" --> D --> G
+    B -- "Unconfirmed" --> E --> G
+    B -- "Email changed" --> F --> E
+
+    classDef admin fill:#dbeafe,stroke:#93c5fd,color:#1e3a5f
+    classDef system fill:#dcfce7,stroke:#86efac,color:#14532d
+    classDef decision fill:#f3e8ff,stroke:#c4b5fd,color:#4c1d95
+    classDef success fill:#d1fae5,stroke:#6ee7b7,color:#065f46
+    </pre>
+  </div>
+</div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    flowchart: {
+      useMaxWidth: true,
+      htmlLabels: true,
+      curve: "basis"
+    }
+  });
+  await mermaid.run();
+</script>

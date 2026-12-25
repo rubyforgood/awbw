@@ -175,6 +175,7 @@ RSpec.describe "page_bg_class alignment with policies" do
     "app/views/sectors/index.html.erb"                 => "admin-only bg-blue-100",
     "app/views/story_ideas/index.html.erb"             => "admin-only bg-blue-100",
     "app/views/users/index.html.erb"                   => "admin-only bg-blue-100",
+    "app/views/users/flow_diagram.html.erb"            => "admin-only bg-blue-100",
     "app/views/windows_types/index.html.erb"           => "admin-only bg-blue-100",
     "app/views/workshop_ideas/index.html.erb"          => "admin-only bg-blue-100",
     "app/views/workshop_variation_ideas/index.html.erb" => "admin-only bg-blue-100",

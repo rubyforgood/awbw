@@ -206,6 +206,10 @@ class UsersController < ApplicationController
     end
   end
 
+  def flow_diagram
+    authorize!
+  end
+
   # =========================================================
   # PRIVATE
   # =========================================================

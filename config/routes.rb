@@ -28,6 +28,7 @@ Rails.application.routes.draw do
   resources :users, only: [ :new, :index, :show, :edit, :update, :create, :destroy ] do
     collection do
       get :check_duplicates
+      get :flow_diagram
       get :dedupe_index
       get :dedupe_preview
       post :dedupe_perform
