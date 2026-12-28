@@ -20,7 +20,6 @@ require "active_storage_validations/matchers"
 
 if ENV["COVERAGE"]
   require "simplecov"
-  require "simplecov_json_formatter"
   SimpleCov.formatter =
     if ENV["GITHUB_ACTIONS"] == "true"
       SimpleCov::Formatter::JSONFormatter
@@ -36,8 +35,8 @@ if ENV["COVERAGE"]
   end
   SimpleCov.start "rails" do
     enable_coverage :branch
-    add_filter %w[/spec/ /vendor/ /config/ /bin/]
-    track_files "{app,lib}/**/*.rb"
+    skip %w[/spec/ /vendor/ /config/ /bin/]
+    cover "{app,lib}/**/*.rb"
     minimum_coverage 20  # tune as you like
   end
 end
