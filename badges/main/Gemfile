@@ -92,7 +92,6 @@ group :development, :test do
   gem "rspec-rails"
   gem "parallel_tests"
   gem "simplecov", require: false
-  gem "simplecov_json_formatter", require: false
   gem "selenium-webdriver"
   gem "shoulda-matchers", require: false
   gem "debug", "~> 1.11"
