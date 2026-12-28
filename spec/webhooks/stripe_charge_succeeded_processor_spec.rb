@@ -77,6 +77,60 @@ RSpec.describe StripeChargeSucceededProcessor do
       expect(ExternalProcessorPayment.last.person).to eq(person)
     end
 
+    it "resolves person from Fundraise Up Supporter Email metadata" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      allow(stripe_charge).to receive(:metadata).and_return({ "Supporter Email" => person.email })
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person).to eq(person)
+    end
+
+    it "resolves person from Supporter Email matching email_2" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      person.update!(email: nil, email_2: "secondary@example.com")
+      allow(stripe_charge).to receive(:metadata).and_return({ "Supporter Email" => "Secondary@Example.com" })
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person).to eq(person)
+    end
+
+    it "does not match when Supporter Email belongs to multiple people" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      create(:person, :without_user, email: "shared@example.com")
+      create(:person, :without_user, email: "shared@example.com")
+      allow(stripe_charge).to receive(:metadata).and_return({ "Supporter Email" => "shared@example.com" })
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person.first_name).to eq("External")
+    end
+
+    it "does not match when billing_details.email belongs to multiple people" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      create(:person, :without_user, email: "shared@example.com")
+      create(:person, :without_user, email: "shared@example.com")
+      allow(stripe_charge).to receive(:billing_details)
+        .and_return(double(email: "shared@example.com"))
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person.first_name).to eq("External")
+    end
+
+    it "does not match an unknown Supporter Email" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      allow(stripe_charge).to receive(:metadata).and_return({ "Supporter Email" => "nobody@example.com" })
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person.first_name).to eq("External")
+    end
+
+    it "ignores a blank Supporter Email" do
+      allow(stripe_charge).to receive(:id).and_return("ch_no_pc")
+      allow(stripe_charge).to receive(:metadata).and_return({ "Supporter Email" => "  " })
+
+      expect { processor.call(event) }.to change(ExternalProcessorPayment, :count).by(1)
+      expect(ExternalProcessorPayment.last.person.first_name).to eq("External")
+    end
+
     it "resolves person via Stripe::Customer.retrieve fallback" do
       other_id = "ch_no_pc"
       allow(stripe_charge).to receive(:id).and_return(other_id)
