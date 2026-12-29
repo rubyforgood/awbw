@@ -400,6 +400,19 @@ Rules from past PR reviews:
   frame); keep `turbo: false` for downloads, new tabs, and pages that truly need a
   full load. Turbo already disables a form's submitter while it submits, so a Turbo
   form needs no double-submit guard (`submit_once` is for forms that stay non-Turbo).
+- **Move forms onto Turbo one place at a time.** One form or page per PR — no
+  app-wide sweeps, and no global `after_action` hooks or shared shims that change
+  how many pages behave at once.
+- **Fix the page's structure, not the symptom.** A form that only works with
+  `turbo: false`, a `_top` escape, or an anchored redirect usually means the page is
+  shaped wrong (e.g. one big frame wrapping everything). Reshape it the idiomatic way
+  — a frame per section that re-renders itself, or a redirect back to the same URL
+  with `turbo_refreshes_with method: :morph, scroll: :preserve` — rather than layering
+  a workaround on top. When the reshape spans a whole page, agree on it before coding.
+- **`data-turbo-submits-with` goes on the submit button** — Turbo reads it from the
+  submitter only; on the `<form>` it does nothing.
+- **Try Turbo changes in the running dev app, not just specs.** Click through the
+  flow before asking for review, and say in the PR how it was verified.
 
 ## Features & tips page (`/features`)
 
