@@ -206,6 +206,16 @@ RSpec.describe BuiltinCallouts do
       expect(faq.callout_type).to eq("reference")
     end
 
+    it "quotes the current annual membership fee in the FAQ" do
+      Setting.current.update!(annual_membership_cents: 4500)
+      event = create(:event)
+
+      described_class.seed(event)
+
+      faq = event.registration_ticket_callouts.find_by(builtin_key: "faq")
+      expect(faq.description).to include("annual membership fee of $45")
+    end
+
     it "links the handout worksheet resources in display order" do
       first = create(:resource, role: "training_handouts")
       second = create(:resource, role: "training_workshop_worksheets")
