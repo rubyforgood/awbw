@@ -793,6 +793,28 @@ RSpec.describe Event, type: :model do
       event = create(:event, ce_payment_due_deadline_date: "", ce_payment_due_deadline_time: "")
       expect(event.reload.ce_payment_due_deadline).to be_nil
     end
+
+    it "rejects a time entered without a date instead of saving a made-up date" do
+      event = build(:event, ce_payment_due_deadline_date: "", ce_payment_due_deadline_time: "09:00")
+
+      expect(event).not_to be_valid
+      expect(event.errors[:ce_payment_due_deadline]).to eq([ "needs a date for the time entered" ])
+      expect(event.ce_payment_due_deadline).to be_nil
+    end
+
+    it "keeps the typed time for the re-rendered form" do
+      event = build(:event, ce_payment_due_deadline_date: "", ce_payment_due_deadline_time: "09:00")
+      event.valid?
+
+      expect(event.ce_payment_due_deadline_time).to eq("09:00")
+    end
+
+    it "reports a dateless start time once, as blank" do
+      event = build(:event, start_date_date: "", start_date_time: "09:00")
+
+      expect(event).not_to be_valid
+      expect(event.errors[:start_date]).to eq([ "can't be blank" ])
+    end
   end
 
   describe "#scholarship_eligible?" do

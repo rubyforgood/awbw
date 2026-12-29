@@ -224,21 +224,6 @@ class Workshop < ApplicationRecord
     title
   end
 
-  def workshop_log_fields
-    if form_builder
-      form_builder.forms[0].form_fields.where("position is not null and status = 1")
-        .order(position: :asc).all
-    else
-      []
-    end
-  end
-
-  def form_builder
-    FormBuilder
-      .workshop_logs
-      .find_by(windows_type: windows_type)
-  end
-
   def windows_type_name
     windows_type.name if windows_type
   end

@@ -27,6 +27,24 @@ RSpec.describe AddressNormalizer do
       expect(described_class.street("Post Office Box 12")).to eq(described_class.street("P.O. Box 12"))
     end
 
+    it "matches post office box spellings with odd spacing" do
+      [ "P O Box 998", "P. O. Box 998", "POBox 998", "PO Box998" ].each do |spelling|
+        expect(described_class.street(spelling)).to eq(described_class.street("PO Box 998")), spelling
+      end
+    end
+
+    it "matches a number and letters written with or without a space between them" do
+      expect(described_class.street("1521B Leigh Way")).to eq(described_class.street("1521 B Leigh Way"))
+      expect(described_class.street("543N Fairfax Ave #108")).to eq(described_class.street("543 N Fairfax Ave #108"))
+      expect(described_class.street("1201 W 5th St Ste T700")).to eq(described_class.street("1201 W 5th St Ste T-700"))
+      expect(described_class.street("8721 Sunset Blvd PH7")).to eq(described_class.street("8721 Sunset Blvd PH 7"))
+    end
+
+    it "keeps an ordinal street whole when splitting numbers from letters" do
+      expect(described_class.street("100 27th St")).to eq("100 27 st")
+      expect(described_class.street("100 27th St")).not_to eq(described_class.street("100 28th St"))
+    end
+
     it "keeps different house numbers apart" do
       expect(described_class.street("1 Main St")).not_to eq(described_class.street("2 Main St"))
     end
@@ -72,6 +90,21 @@ RSpec.describe AddressNormalizer do
   it "treats an unknown type or locality as blank" do
     expect(described_class.known_text("Unknown")).to eq("")
     expect(described_class.known_text("LA City")).to eq("la city")
+  end
+
+  describe ".street_parts" do
+    it "splits the direction and unit off the street" do
+      expect(described_class.street_parts("1000 N. Alameda St, Suite 240")).to eq([ "1000 alameda st", "n", "# 240" ])
+      expect(described_class.street_parts("100 27th St West")).to eq([ "100 27 st", "w", "" ])
+    end
+
+    it "reads a building, floor, or room as part of the unit" do
+      expect(described_class.street_parts("9645 Arrow Rte., Bldg 5, Ste. A")).to eq([ "9645 arrow rte", "", "bldg 5 # a" ])
+    end
+
+    it "leaves a street with no number whole" do
+      expect(described_class.street_parts("PO Box 12")).to eq([ "po box 12", "", "" ])
+    end
   end
 
   describe ".signature" do

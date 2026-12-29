@@ -87,6 +87,15 @@ RSpec.describe "Invoices", type: :request do
       expect(invoice.hide_invoicee).to be(true)
       expect(invoice.hide_address).to be(false)
     end
+
+    it "re-fills a rejected typo-year date with the saved one" do
+      invoice.update!(date: Date.new(2026, 6, 1))
+
+      patch invoice_path(invoice), params: { invoice: { date: "20205-06-01" } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(Capybara.string(response.body).find("input[name='invoice[date]']")[:value]).to eq("2026-06-01")
+    end
   end
 
   describe "authorization" do
