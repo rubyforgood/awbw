@@ -1002,7 +1002,7 @@ class PeopleController < ApplicationController
     Person.transaction do
       raise ActiveRecord::Rollback unless @person.save
 
-      ProfileChangeRequests::LogNameChange.call(person: @person, user: current_user) if allowed_to?(:own_profile?, @person)
+      ProfileChangeRequests::LogNameChange.call(person: @person, user: current_user)
       raise ActiveRecord::Rollback unless login_email.nil? || change_login_email(login_email)
 
       true

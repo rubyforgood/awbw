@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Changing your own name", type: :request do
+RSpec.describe "Logging name changes", type: :request do
   let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
 
@@ -59,11 +59,15 @@ RSpec.describe "Changing your own name", type: :request do
       expect(person.profile_change_requests.sole).to have_attributes(status: "resolved", requested_by: owner_user)
     end
 
-    it "logs nothing when renaming someone else" do
+    it "logs renaming someone else as a staff-filed request" do
       other = create(:person, last_name: "Rivera")
 
-      expect { patch person_path(other), params: { person: { last_name: "Doe" } } }.not_to change(ProfileChangeRequest, :count)
+      patch person_path(other), params: { person: { last_name: "Doe" } }
+
       expect(other.reload.last_name).to eq("Doe")
+      expect(other.profile_change_requests.sole).to have_attributes(
+        status: "resolved", requested_by: owner_user, details: "Last name: Rivera → Doe"
+      ).and be_staff_filed
     end
 
     it "shows the change in the resolved queue" do

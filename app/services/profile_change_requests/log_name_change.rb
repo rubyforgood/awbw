@@ -1,5 +1,5 @@
 module ProfileChangeRequests
-  # Records a name change someone just saved on their own profile as an already-resolved request from them.
+  # Records a name change just saved on a profile as an already-resolved request from whoever saved it.
   # Call right after saving the person.
   class LogNameChange
     NAME_FIELDS = {
