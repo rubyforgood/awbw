@@ -47,6 +47,11 @@ RSpec.describe "Affiliations index", type: :request do
       expect(ids_in(results)).to eq([ facilitator_row.id, job_row.id ])
     end
 
+    it "streams the filtered count into the page header" do
+      expect(results).to include("Affiliations (2)")
+      expect(results(kind: "facilitator")).to include("Affiliations (1)")
+    end
+
     it "sorts by a column header, descending" do
       expect(ids_in(results(sort: "start_date", direction: "desc"))).to eq([ job_row.id, facilitator_row.id ])
     end

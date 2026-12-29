@@ -105,6 +105,15 @@ class PersonDecorator < ApplicationDecorator
     object.email_on_file
   end
 
+  # The login that signs in with this email column's address when it isn't linked to this person.
+  def other_person_login(column)
+    address = object.public_send(column).presence
+    return if address.blank? || PlaceholderEmail.match?(address)
+
+    login = User.find_by(email: address)
+    login unless login&.person_id == id
+  end
+
   def profile_email_login?
     return false if user&.email.blank?
 

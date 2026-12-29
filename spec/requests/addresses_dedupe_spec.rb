@@ -19,7 +19,9 @@ RSpec.describe "Address dedupe", type: :request do
   end
 
   context "as an admin" do
-    before { sign_in create(:user, :admin) }
+    let(:admin) { create(:user, :admin) }
+
+    before { sign_in admin }
 
     it "lists owners with duplicate addresses" do
       get dedupe_index_addresses_path
@@ -27,13 +29,13 @@ RSpec.describe "Address dedupe", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Duplicate Org", person.full_name, "Merge 1 duplicate", "Merge 2 duplicates")
       expect(response.body.scan(">Keep<").size).to eq(2)
-      expect(response.body.scan(">Merge<").size).to eq(3)
+      expect(response.body.scan("Preview merge").size).to eq(3)
     end
 
     it "merges one owner's duplicates" do
       contact_method = create(:contact_method, contactable: org, address: org_addresses.last)
 
-      post dedupe_perform_addresses_path, params: { addressable_sgid: sgid(org) }
+      post dedupe_perform_owner_addresses_path, params: { addressable_sgid: sgid(org) }
 
       expect(response).to redirect_to(dedupe_index_addresses_path)
       expect(flash[:notice]).to include("1 duplicate address")
@@ -43,7 +45,7 @@ RSpec.describe "Address dedupe", type: :request do
     end
 
     it "merges nothing without a record" do
-      post dedupe_perform_addresses_path
+      post dedupe_perform_owner_addresses_path
 
       expect(flash[:alert]).to include("Error merging addresses")
       expect(org.addresses.count).to eq(2)
@@ -58,8 +60,14 @@ RSpec.describe "Address dedupe", type: :request do
       expect(response.body).not_to include("Merge 1 duplicate")
       expect(response.body).to include("Marked as not duplicates (1)")
 
-      post dedupe_perform_addresses_path, params: { addressable_sgid: sgid(org) }
+      post dedupe_perform_owner_addresses_path, params: { addressable_sgid: sgid(org) }
       expect(org.addresses.count).to eq(2)
+    end
+
+    it "returns to the address page when the Not duplicates button submits through Turbo" do
+      post dedupe_dismiss_addresses_path, params: { record_ids: org_addresses.map(&:id) }, as: :turbo_stream
+
+      expect(response).to redirect_to(dedupe_index_addresses_path)
     end
 
     it "lists marked addresses with their owner and undoes a mark" do
@@ -74,7 +82,7 @@ RSpec.describe "Address dedupe", type: :request do
     end
 
     it "rejects a signed id minted for another purpose" do
-      post dedupe_perform_addresses_path, params: { addressable_sgid: org.to_sgid.to_s }
+      post dedupe_perform_owner_addresses_path, params: { addressable_sgid: org.to_sgid.to_s }
 
       expect(flash[:alert]).to include("Error merging addresses")
       expect(org.addresses.count).to eq(2)
@@ -88,7 +96,7 @@ RSpec.describe "Address dedupe", type: :request do
       get dedupe_index_addresses_path
       expect(response).to redirect_to(root_path)
 
-      post dedupe_perform_addresses_path
+      post dedupe_perform_owner_addresses_path
       expect(response).to redirect_to(root_path)
       expect(org.addresses.count).to eq(2)
 

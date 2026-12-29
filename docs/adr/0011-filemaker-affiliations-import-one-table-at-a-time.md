@@ -87,6 +87,19 @@ report. Each one is mostly code round one already has, split out.
   older portal made a job and an FA from the same Personnel row, so both halves carry its `PS…`
   code. Rolodex, agency and org codes stay off affiliations — the person and org carry them — and
   no `P…` project code is added; the Personnel row names its project.
+- **After the layers, three one-off fixes ran on production** (2026-12-21, console scripts, an
+  event per changed row):
+  - **A Dec 31 stand-in end gives way to portal evidence.** It becomes the day before the
+    person's next affiliation of the same kind at that org starts, or their last workshop log or
+    monthly report there, with a comment naming the new source.
+  - **A stand-in FA and the same person's next FA at that org, starting within 90 days, fold as
+    one stretch** through the deduper (layer 5's window). The survivor takes the first row's
+    start, the second row's end and both codes.
+  - **An FA FileMaker opened at registration and closed within a month is deleted when its notes
+    say the person never attended or completed the training.** It records no facilitation, so
+    ADR-0012 D7 doesn't keep it. Its comments move to the person, with a note naming its `PS…` code.
+  - **A rerun of layer 1 would bring the deleted FAs back:** their codes are on no affiliation.
+    The folded rows' codes are on the survivor, so it skips those.
 - **Audit:** each layer logs one summary event and saves its report, not an event per row
   ([bulk data fixes](0012-importing-event-attendance.md) — kinds of change only).
 - **Undo:** layers 1 and 3 and layer 4's titles tag their runs, the way `fm:import_people`

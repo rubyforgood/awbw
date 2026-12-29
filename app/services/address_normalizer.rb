@@ -21,6 +21,9 @@ module AddressNormalizer
   # Every unit designator collapses to "#", so "Suite 4", "Ste. 4", "Apt 4" and "#4" match.
   UNIT_WORDS = %w[suite ste apartment apt unit #].freeze
 
+  DIRECTIONS = %w[n s e w ne nw se sw].to_set.freeze
+  UNIT_MARKERS = %w[# bldg fl rm].to_set.freeze
+
   CITY_WORDS = { "saint" => "st", "sainte" => "ste", "mount" => "mt", "fort" => "ft" }.freeze
 
   STATE_NAMES = {
@@ -47,12 +50,33 @@ module AddressNormalizer
 
   def street(value)
     tokens = words(value.to_s.gsub("#", " # ").gsub(/post\s+office\s+box/i, "po box"))
+    tokens = split_glued(tokens).join(" ").gsub(/\bp ?o ?box\b/, "po box").split
     tokens = tokens.each_with_index.map do |token, index|
       next "#" if UNIT_WORDS.include?(token) && index.positive?
 
       STREET_WORDS.fetch(token, token).sub(/\A(\d+)(?:st|nd|rd|th)\z/, "\\1")
     end
     tokens.chunk_while { |a, b| a == "#" && b == "#" }.map(&:first).join(" ")
+  end
+
+  # The street split into [street, direction, unit], so a copy that leaves off its
+  # direction ("1344 Edgecomb St") or unit ("236 Mountain St") can match a fuller one.
+  # A direction is read right after the house number or at the end.
+  def street_parts(value)
+    tokens = street(value).split
+    unit_at = tokens.each_index.find { |index| index.positive? && UNIT_MARKERS.include?(tokens[index]) }
+    unit = unit_at ? tokens.slice!(unit_at..).join(" ") : ""
+    return [ tokens.join(" "), "", unit ] unless tokens.first&.match?(/\A\d/) && tokens.size > 2
+
+    direction = [ 1, -1 ].filter_map { |index| tokens[index] if DIRECTIONS.include?(tokens[index]) }.first
+    tokens.delete_at(tokens[1] == direction ? 1 : -1) if direction
+    [ tokens.join(" "), direction.to_s, unit ]
+  end
+
+  # "1521B", "T700" and "Box1464" split into number and letters, so they match their
+  # spaced spellings; an ordinal ("27th") stays whole.
+  def split_glued(tokens)
+    tokens.flat_map { |token| token.match?(/\A\d+(?:st|nd|rd|th)\z/) ? token : token.scan(/\d+|\D+/) }
   end
 
   def city(value)
@@ -100,8 +124,9 @@ module AddressNormalizer
   # The whole-address key AddressDeduper merges on: two addresses with one
   # signature are the same place recorded twice.
   def signature(address)
+    base, direction, unit = street_parts(address.street_address)
     [
-      street(address.street_address),
+      base,
       city(address.city),
       state(address.state),
       zip(address.zip_code),
@@ -109,7 +134,9 @@ module AddressNormalizer
       county(address.county),
       text(address.district),
       known_text(address.address_type),
-      known_text(address.locality)
+      known_text(address.locality),
+      direction,
+      unit
     ]
   end
 
