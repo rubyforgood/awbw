@@ -20,7 +20,8 @@ class Membership < ApplicationRecord
     "renewing" => "Active, renewing",
     "ending" => "Active, ending",
     "upcoming" => "Upcoming",
-    "ended" => "Ended"
+    "ended" => "Ended",
+    "lapsed" => "Lapsed"
   }.freeze
   DIRECTORY_STATUSES = DIRECTORY_STATUS_LABELS.keys.freeze
 
