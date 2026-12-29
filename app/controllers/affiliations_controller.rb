@@ -34,6 +34,7 @@ class AffiliationsController < ApplicationController
       .includes(:person, :organization_address, :comments, organization: :addresses, event_registration: :event)
       .reorder(Arel.sql("#{order}, affiliations.id ASC"))
       .paginate(page: params[:page], per_page: params[:number_of_items_per_page].presence || 50)
+    @count_display = count_display(@affiliations.total_entries)
     @registration_choices = registration_choices_for(@affiliations)
     render :affiliations_results
   end
