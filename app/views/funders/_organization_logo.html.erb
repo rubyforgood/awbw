@@ -1,0 +1,6 @@
+<%# An organization's logo on a white tile, or nothing when it has none. Locals: organization, box_class. %>
+<% if (logo = organization_logo(organization)) %>
+  <span class="ring-brand-green-900/10 flex shrink-0 items-center justify-center overflow-hidden bg-white ring-1 <%= box_class %>">
+    <%= image_tag logo, alt: "#{organization.name} logo", class: "h-full w-full object-contain p-1" %>
+  </span>
+<% end %>

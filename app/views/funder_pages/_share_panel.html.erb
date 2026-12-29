@@ -1,0 +1,21 @@
+<%# Admin-only: the private link and access code to send the funder. Locals: funder_link. %>
+<div class="bg-brand-navy-50 ring-brand-navy-200 mb-16 rounded-[1.75rem] p-6 ring-1 sm:p-8">
+  <p class="text-brand-navy-800 flex items-center gap-2 text-sm font-bold">
+    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send this to the funder
+  </p>
+  <p class="text-brand-navy-900/70 mt-1 text-sm">
+    Only admins see this box. The link opens these pages; the code opens each person's application and stories.
+  </p>
+  <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
+    <label class="block">
+      <span class="text-brand-navy-800 block text-xs font-bold tracking-wide uppercase">Private link</span>
+      <input type="text" readonly value="<%= funder_page_url(funder_link.slug) %>"
+             class="text-brand-navy-950 ring-brand-navy-200 mt-1.5 h-11 w-full rounded-xl border-0 bg-white px-4 font-mono text-sm ring-1 select-all">
+    </label>
+    <label class="block">
+      <span class="text-brand-navy-800 block text-xs font-bold tracking-wide uppercase">Access code</span>
+      <input type="text" readonly value="<%= funder_link.access_code %>"
+             class="text-brand-navy-950 ring-brand-navy-200 mt-1.5 h-11 w-full rounded-xl border-0 bg-white px-4 font-mono text-base tracking-[0.3em] ring-1 select-all sm:w-48">
+    </label>
+  </div>
+</div>
