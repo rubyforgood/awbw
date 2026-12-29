@@ -138,6 +138,7 @@ class EventsController < ApplicationController
     @sort = params[:sort].presence_in(AttendeesSort::SORTS)
     @sort_direction = params[:direction] == "asc" ? "asc" : "desc"
     people = AttendeesSort.new(people, registrations: attendee_registrations).apply(@sort, @sort_direction)
+    people = people.full_name_matches_first(params[:name_email]) unless @sort
     @people = people.paginate(page: params[:page], per_page: per_page)
     @roster = AttendeesRoster.new(@people, events: attendee_events, registrations: attendee_registrations)
     render :attendees_results

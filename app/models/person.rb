@@ -256,6 +256,24 @@ class Person < ApplicationRecord
     options :all, type: :text, default: true, default_operator: :or
   end
 
+  EXACT_NAME_MATCH_COLUMNS = [
+    "CONCAT_WS(' ', people.first_name, people.last_name)",
+    "CONCAT_WS(' ', people.legal_first_name, people.last_name)",
+    "CONCAT_WS(' ', people.first_name, people.middle_name, people.last_name)",
+    "people.first_name", "people.legal_first_name", "people.last_name", "people.email", "people.email_2"
+  ].freeze
+
+  # Leads a name search with people whose full name, or one name or email, is the query
+  # exactly — a short first name otherwise sits among everyone it appears inside.
+  def self.full_name_matches_first(query)
+    query = query.to_s.squish
+    return all if query.blank?
+
+    exact = EXACT_NAME_MATCH_COLUMNS.map { |column| "#{column} = :query" }.join(" OR ")
+    rank = sanitize_sql_array([ "CASE WHEN #{exact} THEN 0 ELSE 1 END", { query: } ])
+    reorder(Arel.sql(rank), *all.order_values)
+  end
+
   search_scope :search_contact do
     scope { left_joins(:contact_methods, :addresses) }
     attributes phone:   "contact_methods.value"
@@ -796,6 +814,10 @@ class Person < ApplicationRecord
   end
 
   remote_searchable_by :first_name, :last_name, :email, :legal_first_name, :email_2
+
+  def self.remote_search(query)
+    super.full_name_matches_first(query)
+  end
 
   def remote_search_label
     {
