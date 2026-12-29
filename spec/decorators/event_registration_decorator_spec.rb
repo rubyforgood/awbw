@@ -39,25 +39,49 @@ RSpec.describe EventRegistrationDecorator, type: :decorator do
 
   describe "#ticket_merge_note" do
     let(:registration) { create(:event_registration) }
+    let(:kept) { create(:event_registration, event: registration.event) }
+
+    def note_for(history, kept_history: [ 0, [] ])
+      registration.decorate.ticket_merge_note(history, kept: kept, kept_history: kept_history)
+    end
 
     it "gives the registrant's email total and says none carried the link" do
-      note = registration.decorate.ticket_merge_note(4, [])
-
-      expect(note).to include("was sent", "4 emails", "none carried their ticket link (#{registration.slug})")
+      expect(note_for([ 4, [] ])).not_to include("Next:")
+      expect(note_for([ 4, [] ])).to include("Stops working: </span>", "was sent", "4 emails", "none carried their ticket link (#{registration.slug})")
     end
 
     it "lists each email that carried the link" do
       emails = [ "Your ticket", "Reminder" ].map do |subject|
         create(:notification, email_subject: subject, delivered_at: Time.zone.local(2026, 11, 3))
       end
-      note = registration.decorate.ticket_merge_note(5, emails)
+      note = note_for([ 5, emails ])
 
-      expect(note).to include("5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
-      expect(note).to include("Your ticket", "Reminder", "Nov 3, 2026", "/notifications/#{emails.first.id}")
+      expect(note).to include("Next: open the", "/registration/#{kept.slug}", "Resend confirmation email", "5 emails", "2 emails", "query=#{CGI.escape(registration.slug)}")
+      expect(note).to include("Your ticket", "Reminder", "/notifications/#{emails.first.id}")
+      expect(note).to include(">Nov 3, 2026 · <a")
     end
 
     it "names the registrant with their person id" do
-      expect(registration.decorate.ticket_merge_note(0, [])).to include("(##{registration.registrant.id})")
+      expect(note_for([ 0, [] ])).to include("(##{registration.registrant.id})")
+    end
+
+    it "shows the kept registration's emails as the link that keeps working" do
+      email = create(:notification, email_subject: "Kept ticket", delivered_at: Time.zone.local(2026, 12, 8))
+      note = note_for([ 2, [] ], kept_history: [ 3, [ email ] ])
+
+      expect(note).to include("Keeps working: </span>", "(##{kept.registrant.id})", "3 emails", "1 email", "(#{kept.slug}):", "Kept ticket")
+    end
+
+    it "says to resend the kept ticket only if needed when it already went out" do
+      sent = [ create(:notification, delivered_at: Time.zone.local(2026, 12, 8)) ]
+
+      expect(note_for([ 2, sent ], kept_history: [ 1, sent ])).to include("Next, if needed: open the")
+    end
+
+    it "leaves out the kept side when the kept registration has no ticket link" do
+      kept.update_column(:slug, nil)
+
+      expect(note_for([ 2, [] ])).not_to include("Keeps working")
     end
   end
 

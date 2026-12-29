@@ -1,0 +1,13 @@
+name: "People merge shows which ticket link stops working and which keeps working"
+area: people
+display_status: admin_facing
+released_on: 2026-12-22
+action_path: "/people/dedupe_index"
+summary: >-
+  When both people are registered for the same event, the merge preview's
+  "Before you merge" box now lists the emails for both ticket links — the one
+  that stops working and the one that keeps working — so you don't have to swap
+  to compare.
+pro_tips:
+  - "The kept person's ticket link always survives. To keep the other one, swap which person you keep."
+  - "If the kept ticket was never emailed, send it after the merge so the person has a working link."
