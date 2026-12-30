@@ -55,4 +55,10 @@ class MembershipInvoicePresenter
   def issuer_email = issuer.email
   def payable_to_note = issuer.payable_to_note
   def remittance_address_lines = issuer.remittance_address_lines
+
+  def terms_and_notes
+    "Payment is due by the due date indicated above. If payment isn't received by then, " \
+      "Facilitator Portal access will be paused until the balance is paid and restored once " \
+      "payment is received. Contact us at #{Setting.programs_email} for support."
+  end
 end

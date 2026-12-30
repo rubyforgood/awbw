@@ -28,6 +28,7 @@ class InvoicePresenter
   def issuer_email = issuer.email
   def payable_to_note = issuer.payable_to_note
   def remittance_address_lines = issuer.remittance_address_lines
+  def terms_and_notes = nil
 
   def amount_applied_cents = 0
   def balance_due_cents = total_cents

@@ -32,6 +32,7 @@ RSpec.describe "Memberships::PublicInvoices", type: :request do
       expect(response.body).to include("INVOICE", "M-#{invoice.id}", "AWBW annual membership", "$25")
       expect(response.body).to include("Due Date", (invoice.start_date - 1.day).strftime("%B %-d, %Y"))
       expect(response.body).to include(invoice.created_at.to_date.strftime("%B %-d, %Y"))
+      expect(response.body).to include("Terms and Notes:", "Facilitator Portal access will be paused", Setting.programs_email)
       expect(response.body).to include("Pay now")
       expect(response.body).to include('data-turbo="false"')
     end

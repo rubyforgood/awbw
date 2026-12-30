@@ -80,6 +80,13 @@
     </tfoot>
   </table>
 
+  <% if invoice.terms_and_notes.present? %>
+    <div class="mt-8 text-sm leading-relaxed">
+      <p class="font-bold">Terms and Notes:</p>
+      <p><%= invoice.terms_and_notes %></p>
+    </div>
+  <% end %>
+
   <footer class="mt-12 text-sm">
     <p><%= invoice.payable_to_note %></p>
     <p class="mt-1">
