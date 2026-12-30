@@ -414,6 +414,44 @@ RSpec.describe Event, type: :model do
     end
   end
 
+  describe "invite link" do
+    it "gets a token when it becomes invite-only" do
+      event = create(:event)
+      expect(event.invite_token).to be_nil
+
+      event.update!(invite_only: true)
+
+      expect(event.invite_token).to be_present
+    end
+
+    it "keeps its token across saves" do
+      event = create(:event, :invite_only)
+
+      expect { event.update!(title: "Renamed") }.not_to change(event, :invite_token)
+    end
+
+    it "matches only its current token" do
+      event = create(:event, :invite_only)
+      old_token = event.invite_token
+
+      event.reset_invite_link!
+
+      expect(event.invite_token_matches?(old_token)).to be(false)
+      expect(event.invite_token_matches?(event.invite_token)).to be(true)
+      expect(event.invite_token_matches?(nil)).to be(false)
+    end
+  end
+
+  describe ".featured and .publicly_featured" do
+    it "leave out invite-only events" do
+      listed = create(:event, :published, :featured, :publicly_visible, :publicly_featured)
+      create(:event, :published, :featured, :publicly_visible, :publicly_featured, :invite_only)
+
+      expect(Event.featured).to contain_exactly(listed)
+      expect(Event.publicly_featured).to contain_exactly(listed)
+    end
+  end
+
   describe "#registerable?" do
     it "returns true when registration_close_date is in the future" do
       event = build(:event, published: true, registration_close_date: 5.days.from_now)

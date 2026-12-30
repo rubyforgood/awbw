@@ -51,6 +51,11 @@ module VisibilityFlagsHelper
       hint: "Public can register, no account",
       description: "Lets the public register for this event without a user account. (Requires Published and Publicly visible to take effect.)"
     },
+    invite_only: {
+      label: "Invite only",
+      hint: "Only people with the invite link",
+      description: "Hides this event from the events list, homepage, and search. Only people with the invite link (and current registrants) can view it and register. Published and Publicly visible still decide whether invitees must sign in."
+    },
     # Category types repurpose `published` to gate their child categories rather
     # than portal visibility, so they use this definition via definition_key.
     category_type_published: {

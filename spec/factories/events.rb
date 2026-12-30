@@ -29,6 +29,10 @@ FactoryBot.define do
       publicly_featured { true }
     end
 
+    trait :invite_only do
+      invite_only { true }
+    end
+
     trait :ended do
       start_date { 14.days.ago }
       end_date { 12.days.ago }

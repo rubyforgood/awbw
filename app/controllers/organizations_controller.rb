@@ -50,9 +50,9 @@ class OrganizationsController < ApplicationController
     if turbo_frame_request? && params[:section] == "events"
       # Hidden from the profile means admins only, crafted ?section= requests included.
       authorize! @organization, to: :manage? unless @organization.profile_show_events_registered?
-      # Everyone else sees only events a member attended; admins also see the rest.
+      # Everyone else sees only listed events a member attended; admins also see the rest.
       registrations = @organization.event_registrations
-      listed = allowed_to?(:manage?, @organization) ? registrations : registrations.attended
+      listed = allowed_to?(:manage?, @organization) ? registrations : registrations.attended.joins(:event).merge(Event.listed)
       events = Event.where(id: listed.select(:event_id)).includes(:primary_asset).order(start_date: :desc)
       events = events.published unless allowed_to?(:manage?, Event)
       events = events.paginate(page: params[:page], per_page: 9)

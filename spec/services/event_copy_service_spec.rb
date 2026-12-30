@@ -32,6 +32,16 @@ RSpec.describe EventCopyService do
       expect(copy.rhino_description.to_plain_text).to eq("Join us")
     end
 
+    it "gives an invite-only copy its own invite link" do
+      event.update!(invite_only: true)
+
+      copy = described_class.copy(event, start_on: new_start_on)
+
+      expect(copy).to be_invite_only
+      expect(copy.invite_token).to be_present
+      expect(copy.invite_token).not_to eq(event.invite_token)
+    end
+
     it "keeps every date the same number of days from the start, at the same local time" do
       copy = described_class.copy(event, start_on: new_start_on)
 

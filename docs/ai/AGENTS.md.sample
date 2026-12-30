@@ -213,6 +213,7 @@ comparison — add a rule if none fits (e.g. `PersonPolicy#own_profile?`). Conve
 - `AhoyTracking` — Event tracking integration
 - `Dedupable` — Data deduplication helpers
 - `NotDuplicateMarking` — The dedupe pages' **Not duplicates** button (whole group), each row's **Not a duplicate** link in groups of three or more (`odd_one_out_id`), and their Undo (`dedupe_dismiss` / `dedupe_restore`); included by `Dedupable` and `AddressesController`
+- `EventInvitable` — Remembers an invite-only event's invite link (`?invite=`) or ticket slug (`?reg=`) in the session; feeds `EventPolicy#access?` (included in ApplicationController)
 - `ExternallyRedirectable` — External URL redirection
 - `MentionableScopable` — Narrows a record's mention groups to what the user may see (`authorized_scope_mentions`; Workshops, Resources)
 - `SearchEngineHideable` — `noindex!` sends `X-Robots-Tag: noindex, nofollow` on slug/ticket-gated public pages

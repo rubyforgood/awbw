@@ -5,6 +5,7 @@ module Events
     before_action :noindex!, only: [ :show, :invoice, :receipt ]
     before_action :authenticate_user!, only: [ :create ]
     before_action :set_event, only: [ :create ]
+    before_action :authorize_invite, only: [ :create ]
     before_action :set_registrant, only: [ :create ]
     before_action :ensure_registerable, only: [ :create ]
     before_action :set_event_registration, only: [ :show, :invoice, :receipt, :resend_confirmation, :cancel, :reactivate, :pay ]
@@ -161,6 +162,10 @@ module Events
 
     def set_event
       @event = Event.find(params[:event_id])
+    end
+
+    def authorize_invite
+      authorize! @event, to: :access?
     end
 
     def ensure_registerable
