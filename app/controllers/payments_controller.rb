@@ -8,7 +8,7 @@ class PaymentsController < ApplicationController
     per_page = params[:number_of_items_per_page].presence || 10
     return unless turbo_frame_request?
 
-    filtered = Payment.search_by_params(params)
+    filtered = Payment.search_by_params(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
     # Totals across every filtered payment, not just this page; the count doubles
     # as the paginator's total so it isn't counted twice.
     @totals = filtered.pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(payments.amount_cents), 0)"), Arel.sql("COALESCE(SUM(payments.amount_cents_remaining), 0)"))

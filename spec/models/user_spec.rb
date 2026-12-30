@@ -376,25 +376,25 @@ RSpec.describe User do
     end
 
     it 'filters by search term matching email' do
-      results = User.search_by_params(search: 'alice@example')
+      results = User.search_by_params({ search: 'alice@example' })
       expect(results).to include(admin_user)
       expect(results).not_to include(regular_user)
     end
 
     it 'filters by search term matching another email' do
-      results = User.search_by_params(search: 'bob@example')
+      results = User.search_by_params({ search: 'bob@example' })
       expect(results).to include(regular_user)
       expect(results).not_to include(admin_user)
     end
 
     it 'filters by super_user' do
-      results = User.search_by_params(super_user: 'true')
+      results = User.search_by_params({ super_user: 'true' })
       expect(results).to include(admin_user)
       expect(results).not_to include(regular_user)
     end
 
     it 'filters by super_user false' do
-      results = User.search_by_params(super_user: 'false')
+      results = User.search_by_params({ super_user: 'false' })
       expect(results).to include(regular_user, inactive_user)
       expect(results).not_to include(admin_user)
     end
@@ -402,7 +402,7 @@ RSpec.describe User do
     it 'filters by confirmed true' do
       unconfirmed_user = create(:user, confirmed_at: nil)
 
-      results = User.search_by_params(confirmed: 'true')
+      results = User.search_by_params({ confirmed: 'true' })
       expect(results).to include(admin_user, regular_user)
       expect(results).not_to include(unconfirmed_user)
     end
@@ -412,7 +412,7 @@ RSpec.describe User do
       let!(:uninvited_user) { create(:user, confirmed_at: nil, welcome_instructions_sent_at: nil) }
 
       it 'filters by confirmed false to every unconfirmed user' do
-        results = User.search_by_params(confirmed: 'false')
+        results = User.search_by_params({ confirmed: 'false' })
         expect(results).to include(invited_user, uninvited_user)
         expect(results).not_to include(admin_user, regular_user)
       end
@@ -420,32 +420,32 @@ RSpec.describe User do
       it 'filters to unconfirmed users who were invited' do
         regular_user.update_columns(welcome_instructions_sent_at: 2.days.ago)
 
-        results = User.search_by_params(confirmed: 'invited')
+        results = User.search_by_params({ confirmed: 'invited' })
         expect(results).to include(invited_user)
         expect(results).not_to include(uninvited_user, regular_user)
       end
 
       it 'filters to unconfirmed users who were never invited' do
-        results = User.search_by_params(confirmed: 'not_invited')
+        results = User.search_by_params({ confirmed: 'not_invited' })
         expect(results).to include(uninvited_user)
         expect(results).not_to include(invited_user, admin_user, regular_user)
       end
     end
 
     it 'filters by access true (has access)' do
-      results = User.search_by_params(access: 'true')
+      results = User.search_by_params({ access: 'true' })
       expect(results).to include(admin_user, regular_user)
       expect(results).not_to include(inactive_user, locked_user)
     end
 
     it 'filters by access false (no access)' do
-      results = User.search_by_params(access: 'false')
+      results = User.search_by_params({ access: 'false' })
       expect(results).to include(inactive_user, locked_user)
       expect(results).not_to include(admin_user, regular_user)
     end
 
     it 'chains search and super_user filters' do
-      results = User.search_by_params(search: 'alice', super_user: 'true')
+      results = User.search_by_params({ search: 'alice', super_user: 'true' })
       expect(results).to include(admin_user)
       expect(results).not_to include(regular_user, inactive_user)
     end

@@ -23,6 +23,11 @@ class ProfileChangeRequestPolicy < ApplicationPolicy
     (admin? || owner?) && record.pending?
   end
 
+  # Whether name and email searches also match what people asked to change them to.
+  def search?
+    admin?
+  end
+
   def approve?
     admin?
   end

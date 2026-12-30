@@ -212,7 +212,7 @@ class EventRegistration < ApplicationRecord
 
   # Scopes
   def self.person_name_join = :registrant
-  scope :registrant_name, ->(query) { by_person_name(query) }
+  scope :registrant_name, ->(query, with_requests: false) { by_person_name(query, with_requests:) }
   # Events whose abbreviation or title contains the term — the reports' Event
   # search, carried into the registrations index by their drill-in links.
   scope :event_search, ->(term) {
@@ -570,11 +570,12 @@ class EventRegistration < ApplicationRecord
     OR LOWER(addresses.phone) LIKE :term
     OR LOWER(organizations.name) LIKE :term
   SQL
+  KEYWORD_OR_REQUESTED_SQL = "#{KEYWORD_MATCH_SQL} OR people.id IN (:requesters)".freeze
   # The grammar every search box in the app shares (ContactSearchable): the words
   # inside an alternative all have to match, and "amy--aisha" keeps either. Each
   # word asks the whole OR block above, so "jones amy" finds Amy Jones the same as
   # "amy jones" — the CONCAT rows are what used to carry that, for one word order.
-  scope :keyword, ->(term) {
+  scope :keyword, ->(term, with_requests: false) {
     alternatives = ContactSearchable.alternatives(term).map { |value| value.split(/\s+/) }
     next none if alternatives.empty?
 
@@ -582,11 +583,18 @@ class EventRegistration < ApplicationRecord
       .left_joins(registrant: { affiliations: { organization: :addresses } })
     alternatives
       .map { |words|
-        words.reduce(joined) { |scope, word| scope.where(KEYWORD_MATCH_SQL, term: "%#{sanitize_sql_like(word.downcase)}%") }
+        words.reduce(joined) { |scope, word| scope.where(*keyword_condition(word, with_requests:)) }
       }
       .reduce(:or)
       .distinct
   }
+
+  def self.keyword_condition(word, with_requests:)
+    term = "%#{sanitize_sql_like(word.downcase)}%"
+    return [ KEYWORD_MATCH_SQL, { term: } ] unless with_requests
+
+    [ KEYWORD_OR_REQUESTED_SQL, { term:, requesters: ProfileChangeRequest.asking_for_name_or_email(word).select(:person_id) } ]
+  end
 
   # { event_id => { status => count } } from a single grouped query, so callers
   # never round-trip per event. The single-event dashboard reads its own event's
@@ -627,12 +635,12 @@ class EventRegistration < ApplicationRecord
     where(event_id: ended_ids).to_fix.group(:event_id).count
   end
 
-  def self.search_by_params(params)
+  def self.search_by_params(params, with_requests: false)
     registrations = is_a?(ActiveRecord::Relation) ? self : all
     if params[:registrant_id].present?
       registrations = registrations.where(registrant_id: params[:registrant_id])
     elsif params[:registrant_name].present?
-      registrations = registrations.registrant_name(params[:registrant_name].downcase.strip)
+      registrations = registrations.registrant_name(params[:registrant_name].downcase.strip, with_requests:)
     end
     if params[:event_id].present?
       registrations = registrations.where(event_id: params[:event_id])

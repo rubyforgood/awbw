@@ -2401,19 +2401,19 @@ RSpec.describe EventRegistration, type: :model do
     end
 
     it 'filters by registrant_id' do
-      results = EventRegistration.search_by_params(registrant_id: person_alice.id)
+      results = EventRegistration.search_by_params({ registrant_id: person_alice.id })
       expect(results).to include(reg_alice_art)
       expect(results).not_to include(reg_bob_music)
     end
 
     it 'filters by event_id' do
-      results = EventRegistration.search_by_params(event_id: event_music.id)
+      results = EventRegistration.search_by_params({ event_id: event_music.id })
       expect(results).to include(reg_bob_music)
       expect(results).not_to include(reg_alice_art)
     end
 
     it 'chains registrant_id and event_id filters' do
-      results = EventRegistration.search_by_params(registrant_id: person_alice.id, event_id: event_art.id)
+      results = EventRegistration.search_by_params({ registrant_id: person_alice.id, event_id: event_art.id })
       expect(results).to include(reg_alice_art)
       expect(results).not_to include(reg_bob_music)
     end
@@ -2422,7 +2422,7 @@ RSpec.describe EventRegistration, type: :model do
       organization = create(:organization)
       create(:event_registration_organization, event_registration: reg_alice_art, organization: organization)
 
-      results = EventRegistration.search_by_params(organization_id: organization.id)
+      results = EventRegistration.search_by_params({ organization_id: organization.id })
       expect(results).to include(reg_alice_art)
       expect(results).not_to include(reg_bob_music)
     end

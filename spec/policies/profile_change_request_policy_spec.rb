@@ -25,6 +25,14 @@ RSpec.describe ProfileChangeRequestPolicy, type: :policy do
     end
   end
 
+  describe "#search?" do
+    it "lets only admins find people by their change requests" do
+      expect(policy_for(record: ProfileChangeRequest, user: admin)).to be_allowed_to(:search?)
+      expect(policy_for(record: ProfileChangeRequest, user: owner_user)).not_to be_allowed_to(:search?)
+      expect(policy_for(record: ProfileChangeRequest, user: nil)).not_to be_allowed_to(:search?)
+    end
+  end
+
   describe "review actions" do
     it "allows admins to index/approve/decline/resolve" do
       policy = policy_for(record: request, user: admin)

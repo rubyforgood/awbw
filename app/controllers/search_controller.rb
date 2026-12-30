@@ -27,7 +27,7 @@ class SearchController < ApplicationController
     return render json: [] if query.blank?
 
     records = authorized_scope(
-      model_class.remote_search(query),
+      text_matches_for(model_class, query),
      **scope_options_for(model_class)
     )
 
@@ -56,7 +56,7 @@ class SearchController < ApplicationController
     return [] if query.blank?
 
     organizations = authorized_scope(Organization.remote_search(query)).limit(25).to_a
-    people = authorized_scope(Person.remote_search(query)).limit(25).to_a
+    people = authorized_scope(text_matches_for(Person, query)).limit(25).to_a
     published_ids = {
       Organization => Organization.published.where(id: organizations).ids,
       Person => Person.published.where(id: people).ids
@@ -73,7 +73,7 @@ class SearchController < ApplicationController
     query = params[:q].to_s.strip
     return [] if query.blank?
 
-    records = authorized_scope(User.activity_search(query))
+    records = authorized_scope(User.activity_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)))
     records = records.where.not(id: params[:exclude].split(",").map(&:to_i)) if params[:exclude].present?
     records.includes(:person).limit(25).map { |user| user.decorate.search_label_with_status }
   end
@@ -92,13 +92,19 @@ class SearchController < ApplicationController
     query = params[:q].to_s.strip
     return render json: [] if query.blank?
 
-    text_matches = any_status_user ? User.activity_search(query).includes(:person) : model_class.remote_search(query)
+    text_matches = any_status_user ? User.activity_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)).includes(:person) : text_matches_for(model_class, query)
     identifier_matches = model_class.matching_identifier(query).limit(25).to_a
     records = (text_matches.limit(25 - identifier_matches.size).to_a + identifier_matches).uniq
     render json: records.map { |record|
       row = any_status_user ? record.decorate.search_label_with_status : record.remote_search_label
       row[:label].include?("##{record.id}") ? row : row.merge(label: "#{row[:label]} · ##{record.id}")
     }
+  end
+
+  def text_matches_for(model_class, query)
+    return Person.remote_search(query, with_requests: allowed_to?(:search?, ProfileChangeRequest)) if model_class == Person
+
+    model_class.remote_search(query)
   end
 
   def allowed_model(model_param)

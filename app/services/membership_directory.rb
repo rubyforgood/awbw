@@ -3,8 +3,9 @@ class MembershipDirectory
 
   LARGE_SET_THRESHOLD = 200
 
-  def initialize(params)
+  def initialize(params, with_requests: false)
     @params = params
+    @with_requests = with_requests
   end
 
   def status
@@ -33,7 +34,7 @@ class MembershipDirectory
     @scope ||= begin
       relation = Membership.all
       relation = relation.public_send(status) unless status == "all"
-      relation = relation.by_person_name(person_name) if person_name.present?
+      relation = relation.by_person_name(person_name, with_requests: @with_requests) if person_name.present?
       if organization_ids.any?
         relation = relation.where(person_id: Person.organization_ids(organization_ids).select(:id))
       end

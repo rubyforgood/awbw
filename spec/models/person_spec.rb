@@ -702,6 +702,55 @@ RSpec.describe Person, type: :model do
       expect(Person.search_name_email('alice@example')).to include(person_alice)
     end
 
+    describe 'names and emails from change requests' do
+      before do
+        create(:profile_change_request, :primary_email, person: person_alice, requested_value: 'fresh@newmail.org')
+        create(:profile_change_request, :other, person: person_alice, details: 'Please start using (Winterbourne) as my last name.')
+      end
+
+      %i[matching_name_email remote_search].each do |search|
+        it "#{search} finds a requested email or name, alone or with a name on file" do
+          [ 'fresh@newmail', 'winterbourne', 'Alice Winterbourne', '"Alice" fresh@newmail.org' ].each do |query|
+            expect(Person.public_send(search, query, with_requests: true)).to contain_exactly(person_alice)
+          end
+        end
+
+        it "#{search} still matches what is on file, and needs every word to match" do
+          expect(Person.public_send(search, 'bob@example', with_requests: true)).to contain_exactly(person_bob)
+          expect(Person.public_send(search, 'Bob Winterbourne', with_requests: true)).to be_empty
+        end
+
+        it "#{search} keeps the filters it is chained onto" do
+          expect(Person.where(id: person_bob.id).public_send(search, 'winterbourne', with_requests: true)).to be_empty
+        end
+
+        it "#{search} finds resolved and declined requests" do
+          ProfileChangeRequest.find_by(field: 'primary_email').update_columns(status: 'declined')
+          expect(Person.public_send(search, 'fresh@newmail', with_requests: true)).to include(person_alice)
+        end
+
+        it "#{search} finds the old and new names in a logged name change, but not its labels" do
+          create(:profile_change_request, :resolved, person: person_bob, field: 'name', requested_value: nil,
+                 details: "First name: (blank) → Mary Jo\nMiddle name: Quentin → (blank)\nLast name: Smith-Oakes → Thistlewood")
+
+          [ 'Quentin', 'thistle', 'Oakes', 'mary jo', 'Bob Thistlewood' ].each { |query| expect(Person.public_send(search, query, with_requests: true)).to include(person_bob), query }
+          [ 'Middle', 'Las', 'nam', 'blan', 'histlewood' ].each { |query| expect(Person.public_send(search, query, with_requests: true)).not_to include(person_bob), query }
+        end
+
+        it "#{search} skips mid-word prose, affiliation requests and regex characters" do
+          create(:profile_change_request, person: person_bob, details: 'Zebulon is my new supervisor')
+
+          [ 'tart', 'Zebulon', '.*', '(' ].each { |query| expect(Person.public_send(search, query, with_requests: true)).to be_empty }
+        end
+      end
+
+      it 'leaves change requests out unless the caller asks for them' do
+        expect(Person.matching_name_email('winterbourne')).to be_empty
+        expect(Person.remote_search('fresh@newmail')).to be_empty
+        expect(Person.search_by_params(shared_contact_info: 'fresh@newmail')).to be_empty
+      end
+    end
+
     it 'filters by shared_contact_info matching a full name' do
       results = Person.search_by_params(shared_contact_info: 'Alice Smith')
       expect(results).to include(person_alice)

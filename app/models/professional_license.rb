@@ -47,10 +47,10 @@ class ProfessionalLicense < ApplicationRecord
   # Drives the admin index filters (registrant, kind, location, expiry status). The
   # registrant filter is a free-text search over the holder's name (incl. legal
   # first name) and email, reusing Person's remote-search columns.
-  def self.search_by_params(params)
+  def self.search_by_params(params, with_requests: false)
     results = all
     if params[:person_query].present?
-      results = results.where(person: Person.remote_search(params[:person_query]).reorder(nil))
+      results = results.where(person: Person.remote_search(params[:person_query], with_requests:).reorder(nil))
     end
     results = results.of_kind(params[:kind]) if params[:kind].present?
     results = results.located_in(params[:location]) if params[:location].present?

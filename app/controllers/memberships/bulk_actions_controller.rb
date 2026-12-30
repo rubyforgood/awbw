@@ -45,7 +45,7 @@ module Memberships
     end
 
     def set_directory
-      @directory = MembershipDirectory.new(params)
+      @directory = MembershipDirectory.new(params, with_requests: allowed_to?(:search?, ProfileChangeRequest))
     end
 
     def fee_action?
