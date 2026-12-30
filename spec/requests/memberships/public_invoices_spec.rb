@@ -29,7 +29,8 @@ RSpec.describe "Memberships::PublicInvoices", type: :request do
       get memberships_public_invoice_path(token)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("INVOICE", "M-#{invoice.id}", "AWBW annual membership", "$25")
+      period = "#{invoice.start_date.strftime('%B %-d, %Y')} – #{invoice.end_date.strftime('%B %-d, %Y')}"
+      expect(response.body).to include("INVOICE", "M-#{invoice.id}", "AWBW Membership", period, "$25")
       expect(response.body).to include("Due Date", (invoice.start_date - 1.day).strftime("%B %-d, %Y"))
       expect(response.body).to include(invoice.created_at.to_date.strftime("%B %-d, %Y"))
       expect(response.body).to include("Terms and Notes:", "Facilitator Portal access will be paused", Setting.programs_email)
