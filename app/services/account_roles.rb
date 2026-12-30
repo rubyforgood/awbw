@@ -18,22 +18,20 @@ class AccountRoles
     user = nil
     role = nil
     access_granted = false
+    role_granted = false
 
     User.transaction do
       user = User.lock.find(@user_id)
-      role = user.roles.find_by(role: @role, roleable: @on)
-      newly_granted = role.nil? || role.ended_at?
-
-      if role.nil?
-        role = user.roles.create!(role: @role, roleable: @on, granted_at: Time.current, created_by: @by, updated_by: @by)
-      elsif role.ended_at?
-        role.update!(granted_at: Time.current, ended_at: nil, ended_reason: nil, ended_by: nil, updated_by: @by)
-      end
+      role = user.roles.active.find_by(role: @role, roleable: @on)
+      newly_granted = role.nil?
+      role ||= user.roles.create!(role: @role, roleable: @on, granted_at: Time.current, created_by: @by, updated_by: @by)
 
       access_granted = @role == "basic" ? newly_granted : ensure_basic!(user)
+      role_granted = newly_granted && @role != "basic"
     end
 
     user.track_auth_event("auth.access_granted") if access_granted
+    user.track_auth_event("auth.role_granted", role: @role) if role_granted
     role
   end
 
@@ -50,22 +48,16 @@ class AccountRoles
     end
 
     user.track_auth_event("auth.access_revoked") if role && @role == "basic"
+    user.track_auth_event("auth.role_revoked", role: @role) if role && @role != "basic"
     role
   end
 
   private
 
   def ensure_basic!(user)
-    basic = user.roles.find_by(role: "basic", roleable: nil)
+    return false if user.roles.active.exists?(role: "basic", roleable: nil)
 
-    if basic.nil?
-      user.roles.create!(role: "basic", granted_at: Time.current, created_by: @by, updated_by: @by)
-      true
-    elsif basic.ended_at?
-      basic.update!(granted_at: Time.current, ended_at: nil, ended_reason: nil, ended_by: nil, updated_by: @by)
-      true
-    else
-      false
-    end
+    user.roles.create!(role: "basic", granted_at: Time.current, created_by: @by, updated_by: @by)
+    true
   end
 end

@@ -31,12 +31,6 @@ module PersonHelper
     full_name = display_name || person_name(person) || person.to_s
     hover_title = [ full_name, subtitle ].compact_blank.join(" — ")
 
-    # Only touch person.user when the viewer is actually allowed to see a pending
-    # email change — this keeps the button from firing an N+1 :user lookup per row
-    # for anonymous/public viewers on people-heavy pages (e.g. organizations#show).
-    unconfirmed_email = person.user&.unconfirmed_email if allowed_to?(:show_email_change?, person)
-    show_email_change = unconfirmed_email.present?
-
     snapshot_link = person_snapshot_link(person, link_class: "absolute top-1 right-1 z-10")
 
     card = link_to person_path(person, **path_params),
@@ -76,21 +70,7 @@ module PersonHelper
         class: "flex flex-col leading-tight text-left min-w-0"
       )
 
-      stack_warning = snapshot_link && !compact
-      warning_position = stack_warning ? "absolute right-1 bottom-1 w-7 text-center text-sm" : "flex-shrink-0 ml-auto"
-
-      warning_tag = if show_email_change
-        content_tag(:span,
-                    tag.i(class: "fa-solid fa-triangle-exclamation"),
-                    class: "text-yellow-500 #{warning_position}",
-                    data: { testid: "pending-email-warning" },
-                    title: "Email change to #{unconfirmed_email} awaiting confirmation. " \
-                           "Only the person and admins can see this; it is hidden from other profile visitors.")
-      else
-        "".html_safe
-      end
-
-      avatar + text_block + warning_tag
+      avatar + text_block
     end
 
     content_tag(:div, safe_join([ card, snapshot_link ].compact),

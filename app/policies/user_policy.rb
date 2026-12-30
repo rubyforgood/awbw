@@ -9,6 +9,7 @@ class UserPolicy < ApplicationPolicy
   def update? = admin?
   def destroy? = record.persisted? && admin? && record.person_id.blank? && !has_ahoy_records?
   def confirm_email? = admin?
+  def flow_diagram? = admin?
   def search? = admin?
   def change_password? = basic?
   def update_password? = basic?

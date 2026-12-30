@@ -75,7 +75,7 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       patch person_path(person), params: { person: { email: "new@example.com" } }
 
       expect(response).to redirect_to(person_path(person))
-      expect(user.reload).to have_attributes(email: "new@example.com", confirmed_at: nil, unconfirmed_email: nil)
+      expect(user.reload).to have_attributes(email: "new@example.com", confirmed_at: nil)
       expect(person.reload.email).to eq("new@example.com")
     end
 
@@ -87,7 +87,7 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.body).to include("couldn&#39;t change the login email")
       expect(person.reload).to have_attributes(email: "login@example.com", pronouns: nil)
-      expect(user.reload.unconfirmed_email).to be_nil
+      expect(user.reload.email).to eq("login@example.com")
     end
 
     it "fixes a drifted record email to the login without touching the login" do
@@ -96,7 +96,7 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       patch person_path(person), params: { person: { email: "login@example.com" } }
 
       expect(person.reload.email).to eq("login@example.com")
-      expect(user.reload.unconfirmed_email).to be_nil
+      expect(user.reload.email).to eq("login@example.com")
     end
 
     it "leaves the login alone when the record email isn't edited" do
@@ -105,7 +105,7 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       patch person_path(person), params: { person: { email: "stale@example.com", pronouns: "they/them" } }
 
       expect(person.reload).to have_attributes(email: "stale@example.com", pronouns: "they/them")
-      expect(user.reload.unconfirmed_email).to be_nil
+      expect(user.reload.email).to eq("login@example.com")
     end
   end
 end

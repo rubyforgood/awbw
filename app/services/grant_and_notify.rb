@@ -3,7 +3,7 @@ class GrantAndNotify
     def sent? = status.in?(%i[sent created restored])
 
     def message
-      email = user&.unconfirmed_email.presence || user&.email
+      email = user&.email
 
       case status
       when :created then "Account created and sign-in link sent to #{email}."
@@ -12,7 +12,6 @@ class GrantAndNotify
       when :inactive then "#{email} is inactive — reactivate it before sending a sign-in link."
       when :locked then "#{email} is locked — unlock it before sending a sign-in link."
       when :no_email then "Add an email address before sending a sign-in link."
-      when :email_taken then "That email belongs to another account."
       else "A sign-in link could not be sent."
       end
     end
@@ -38,14 +37,10 @@ class GrantAndNotify
     user = resolve_user(person)
     return Result.new(status: :no_user, user: nil, notification: nil) unless user
 
-    recipient = user.unconfirmed_email.presence || user.email
+    recipient = user.email
     return Result.new(status: :no_email, user:, notification: nil) if email_missing?(recipient)
     return Result.new(status: :inactive, user:, notification: nil) if user.inactive?
     return Result.new(status: :locked, user:, notification: nil) if user.locked_at.present?
-
-    if user.unconfirmed_email.present? && User.where(email: recipient).where.not(id: user.id).exists?
-      return Result.new(status: :email_taken, user:, notification: nil)
-    end
 
     restored = user.basic_revoked_at.present?
     AccountRoles.grant!(user, :basic, by: @sender)

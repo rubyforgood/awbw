@@ -93,12 +93,16 @@ class User < ApplicationRecord
     [ "Not confirmed", "false" ],
     [ "Confirmed", "true" ]
   ].freeze
-  ACCESS_FILTER_OPTIONS = [
-    [ "Has access", "invited" ],
-    [ "Never had access", "never_invited" ],
-    [ "Revoked", "revoked" ]
+  LOGIN_FILTER_OPTIONS = [
+    [ "Can sign in", "can_sign_in" ],
+    [ "Locked", "locked" ],
+    [ "Revoked", "revoked" ],
+    [ "Never granted", "never_granted" ]
   ].freeze
-
+  ROLE_FILTER_OPTIONS = [
+    [ "Member", "member" ],
+    [ "Super admin", "super_admin" ]
+  ].freeze
 
   # The three states of the invite ledger: active, ended, or never granted.
   scope :invited, -> { where(id: Role.active.where(role: "basic").select(:user_id)) }
@@ -106,29 +110,32 @@ class User < ApplicationRecord
     where(id: Role.where(role: "basic").where.not(ended_at: nil).select(:user_id))
       .where.not(id: Role.active.where(role: "basic").select(:user_id))
   }
-  scope :never_invited, -> { where.not(id: Role.where(role: "basic").select(:user_id)) }
+  scope :never_granted, -> { where.not(id: Role.where(role: "basic").select(:user_id)) }
+  scope :can_sign_in, -> { invited.where(locked_at: nil, inactive: [ false, nil ]) }
+  scope :paid_members, -> { where(person_id: Person.paid_members.select(:id)) }
+  scope :members, -> {
+    where(id: Role.active.where(role: "member").select(:user_id)).or(paid_members)
+  }
+  scope :super_admins, -> { where(id: Role.active.where(role: "super_admin").select(:user_id)) }
   scope :unconfirmed, -> { where(confirmed_at: nil) }
 
   def self.search_by_params(params)
     results = is_a?(ActiveRecord::Relation) ? self : all
     results = results.search(params[:search]) if params[:search].present?
     results = results.where(super_user: params[:super_user] == "true") if params[:super_user].present?
-    case params[:access]
-    when "invited" then results = results.invited
+    case params[:login]
+    when "can_sign_in" then results = results.can_sign_in
+    when "locked" then results = results.invited.where.not(locked_at: nil)
     when "revoked" then results = results.revoked
-    when "never_invited" then results = results.never_invited
+    when "never_granted" then results = results.never_granted
+    end
+    case params[:role]
+    when "member" then results = results.members
+    when "super_admin" then results = results.super_admins
     end
     case params[:confirmed]
     when "true" then results = results.where.not(confirmed_at: nil)
     when "false" then results = results.unconfirmed
-    end
-    case params[:inactive]
-    when "true" then results = results.where(inactive: true)
-    when "false" then results = results.where(inactive: [ false, nil ])
-    end
-    case params[:locked]
-    when "true" then results = results.where.not(locked_at: nil)
-    when "false" then results = results.where(locked_at: nil)
     end
     results = results.where("users.sign_in_count > 0") if params[:authenticated] == "true"
     results
@@ -272,11 +279,15 @@ class User < ApplicationRecord
   end
 
   def basic_revoked_at
-    roles.detect { |role| role.role == "basic" }&.ended_at
+    return if basic_access?
+
+    roles.select { |role| role.role == "basic" }.max_by(&:ended_at)&.ended_at
   end
 
   def basic_revoked_by
-    roles.detect { |role| role.role == "basic" }&.ended_by
+    return if basic_access?
+
+    roles.select { |role| role.role == "basic" }.max_by(&:ended_at)&.ended_by
   end
 
   def can_receive_sign_in_link?
@@ -321,6 +332,9 @@ class User < ApplicationRecord
     errors.add(:person_id, "cannot be removed once set")
   end
 
+  # Overrides Devise's confirmable callback; confirmation happens via passwordless sign-in or staff.
+  def send_on_create_confirmation_instructions
+  end
 
   def after_confirmation
     super
@@ -345,8 +359,6 @@ class User < ApplicationRecord
     if saved_change_to_email?
       from, to = saved_change_to_email
       track_auth_event("auth.email_changed", { changes: { email: { before: from, after: to } } })
-    elsif saved_change_to_unconfirmed_email? && unconfirmed_email.present?
-      track_auth_event("auth.email_update_requested", { changes: { email: { before: email, after: unconfirmed_email } } })
     end
   end
 

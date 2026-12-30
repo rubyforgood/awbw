@@ -1,2 +1,5 @@
-<%= turbo_stream.replace "user_identity_section", partial: "users/identity_header", locals: { user: @user.decorate } %>
+<% user = @user.decorate %>
+<%= turbo_stream.replace "user_header_badges", partial: "users/header_badges", locals: { user: user } %>
+<%= turbo_stream.replace "user_account_progress", partial: "users/account_progress", locals: { user: user } %>
+<%= turbo_stream.replace "user_roles_panel", partial: "users/roles/panel", locals: { user: user } %>
 <%= turbo_stream.replace "flash_now", partial: "shared/flash_messages" %>

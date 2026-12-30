@@ -14,7 +14,7 @@ RSpec.describe "Changing a linked person's email", type: :system do
     dismiss_confirm(/login email changes too/) { click_button "Save" }
 
     expect(page).to have_field("Person record email", with: "new@example.com")
-    expect(user.reload).to have_attributes(email: "login@example.com", unconfirmed_email: nil)
+    expect(user.reload.email).to eq("login@example.com")
   end
 
   it "changes the login email immediately once accepted" do
@@ -24,7 +24,7 @@ RSpec.describe "Changing a linked person's email", type: :system do
     accept_confirm { click_button "Save" }
 
     expect(page).to have_content("Person was successfully updated.")
-    expect(user.reload).to have_attributes(email: "new@example.com", unconfirmed_email: nil, confirmed_at: nil)
+    expect(user.reload).to have_attributes(email: "new@example.com", confirmed_at: nil)
     expect(person.reload.email).to eq("new@example.com")
   end
 

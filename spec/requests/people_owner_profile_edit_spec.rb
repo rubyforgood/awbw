@@ -68,6 +68,12 @@ RSpec.describe "People with profiles enabled", type: :request do
       expect(owner_user.reload.time_zone).to eq("Hawaii")
     end
 
+    it "does not link to the user account" do
+      get edit_person_path(person)
+
+      expect(response.body).not_to include(%(href="#{user_path(owner_user)}"))
+    end
+
     it "shows both emails read-only with their types, leaving the time zone editable" do
       person.update!(email_2: "second@example.com", email_2_type: "personal")
 
@@ -156,6 +162,13 @@ RSpec.describe "People with profiles enabled", type: :request do
       expect(response.body).to include("Mailing addresses")
       expect(response.body).not_to include("Sectors you work in")
       expect(response.body).not_to include("Portal communications")
+    end
+
+    it "links to the user account for an admin" do
+      sign_in create(:user, :admin)
+      get edit_person_path(person)
+
+      expect(response.body).to include(%(href="#{user_path(owner_user)}"))
     end
   end
 end

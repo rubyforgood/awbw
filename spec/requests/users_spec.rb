@@ -80,6 +80,19 @@ RSpec.describe "/users", type: :request do
         expect(rows["user_row_#{locked.id}"].css(".fa-lock")).not_to be_empty
       end
 
+      it "shows confirmation separately from inactive and locked flags" do
+        inactive_confirmed = create(:user, inactive: true, email: "inactive-confirmed@example.com")
+
+        get users_url(confirmed: "true", search: "inactive-confirmed@"), headers: { "Turbo-Frame" => "users_results" }
+
+        row = Nokogiri::HTML(response.body).at_css("#user_row_#{inactive_confirmed.id}")
+        access_cell, confirmed_cell = row.css("td")[2, 2]
+
+        expect(access_cell.at_css(".fa-ban")["title"]).to include("Inactive")
+        expect(confirmed_cell.at_css(".fa-check-circle")["title"]).to include("Confirmed")
+        expect(confirmed_cell.css(".fa-ban")).to be_empty
+      end
+
       it "shows access without invite actions, and a check once invited" do
         uninvited_admin = create(:user, :admin, :no_basic, email: "admin-uninvited@example.com")
         invited_admin = create(:user, :admin, email: "admin-invited@example.com")
@@ -166,26 +179,31 @@ RSpec.describe "/users", type: :request do
         expect(response.body).to include("confirmed=false")
       end
 
-      it "filters by legacy inactive accounts" do
-        create(:user, email: "dormant@example.com", inactive: true)
-        create(:user, email: "running@example.com")
+      it "filters by login status" do
+        can_sign_in = create(:user, email: "can-sign-in@example.com")
+        locked = create(:user, :locked, email: "locked-out@example.com")
+        revoked = create(:user, :no_basic, email: "revoked-login@example.com")
+        AccountRoles.grant!(revoked, :basic)
+        AccountRoles.end!(revoked, :basic, reason: "revoked")
 
-        get users_url(inactive: "true"), headers: { "Turbo-Frame" => "users_results" }
+        get users_url(login: "can_sign_in"), headers: { "Turbo-Frame" => "users_results" }
 
         text = Nokogiri::HTML(response.body).text
-        expect(text).to include("dormant@example.com")
-        expect(text).not_to include("running@example.com")
+        expect(text).to include(can_sign_in.email)
+        expect(text).not_to include(locked.email, revoked.email)
       end
 
-      it "filters by locked accounts" do
-        create(:user, email: "sealed@example.com", locked_at: Time.current)
-        create(:user, email: "open@example.com")
+      it "filters by role" do
+        member = create(:user, :no_basic, email: "member-filter@example.com")
+        AccountRoles.grant!(member, :member)
+        super_admin = create(:user, :no_basic, email: "super-admin-filter@example.com")
+        AccountRoles.grant!(super_admin, :super_admin)
 
-        get users_url(locked: "true"), headers: { "Turbo-Frame" => "users_results" }
+        get users_url(role: "super_admin"), headers: { "Turbo-Frame" => "users_results" }
 
         text = Nokogiri::HTML(response.body).text
-        expect(text).to include("sealed@example.com")
-        expect(text).not_to include("open@example.com")
+        expect(text).to include(super_admin.email)
+        expect(text).not_to include(member.email)
       end
     end
 
@@ -459,7 +477,6 @@ RSpec.describe "/users", type: :request do
           patch user_url(user), params: { user: new_attributes }
           user.reload
           expect(user.email).to eq(new_attributes[:email])
-          expect(user.unconfirmed_email).to be_nil
           expect(user.confirmed_at).to be_nil
         end
 
@@ -586,17 +603,6 @@ RSpec.describe "/users", type: :request do
         expect(user.confirmed_at).not_to be_nil
         expect(flash[:notice]).to eq("Email confirmed.")
         expect(response).to redirect_to(user_path(user))
-      end
-
-      it "confirms a pending email change" do
-        user.update_columns(confirmed_at: Time.current, unconfirmed_email: "new@example.com")
-
-        post confirm_email_user_url(user)
-
-        user.reload
-        expect(user.email).to eq("new@example.com")
-        expect(user.unconfirmed_email).to be_nil
-        expect(flash[:notice]).to eq("Email changed to new@example.com.")
       end
 
       it "records the admin who confirmed the email as updated_by" do

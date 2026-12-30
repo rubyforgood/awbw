@@ -10,5 +10,8 @@
 <% elsif decorated_user&.sign_in_blocks&.any? %>
   <span class="text-xs text-gray-500">Unlock or reactivate this account before sending a sign-in link.</span>
 <% else %>
+  <% if local_assigns[:description].present? %>
+    <p class="mb-2 text-xs text-gray-500"><%= description %></p>
+  <% end %>
   <%= button_to label, person_sign_in_instructions_path(person), html_options %>
 <% end %>

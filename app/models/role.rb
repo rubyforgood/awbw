@@ -16,8 +16,9 @@ class Role < ApplicationRecord
   validates :ended_reason, presence: true, if: :ended_at?
   validates :user_id, uniqueness: {
     scope: %i[role roleable_type roleable_id],
+    conditions: -> { where(ended_at: nil) },
     message: "already has this role for this roleable"
-  }
+  }, if: -> { ended_at.nil? }
   validate :role_scope_matches
 
   private

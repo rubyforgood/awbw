@@ -24,7 +24,7 @@ RSpec.describe "Own profile banner", type: :request do
 
       get person_path(person)
 
-      expect(response.body).to include("AWBW staff are reviewing your update", "New primary email: new@example.com", "View or edit", "Sent ", "We'll confirm within 2–3 business days.")
+      expect(response.body).to include("AWBW staff are reviewing your update", "New login email: new@example.com", "View or edit", "Sent ", "We'll confirm within 2–3 business days.")
       expect(response.body).to include(edit_profile_change_request_path(request))
     end
 
@@ -41,7 +41,7 @@ RSpec.describe "Own profile banner", type: :request do
       create(:profile_change_request, :primary_email, person: person, requested_by: owner_user)
 
       get person_path(person)
-      expect(response.body).to include("Your current email stays active until we confirm the change.")
+      expect(response.body).to include("Your current email stays active until we approve the change. After that, sign in with the new address.")
 
       person.profile_change_requests.destroy_all
       create(:profile_change_request, :other, person: person, requested_by: owner_user)

@@ -64,48 +64,14 @@ RSpec.describe PersonHelper, type: :helper do
   end
 
   describe "#person_profile_button" do
-    let(:person) { create(:person, user: create(:user, unconfirmed_email: unconfirmed)) }
+    let(:person) { create(:person, user: create(:user)) }
 
     before do
       allow(helper).to receive(:allowed_to?).with(:full_name?, person).and_return(false)
-      allow(helper).to receive(:allowed_to?).with(:show_email_change?, person).and_return(authorized)
       allow(helper).to receive(:allowed_to?).with(:snapshot?, person).and_return(false)
     end
 
-    context "when an email change is pending and the viewer may see it" do
-      let(:unconfirmed) { "new@example.com" }
-      let(:authorized) { true }
-
-      it "renders the pending email-change warning with the new address" do
-        html = helper.person_profile_button(person)
-
-        expect(html).to include("fa-triangle-exclamation")
-        expect(html).to include("new@example.com")
-      end
-    end
-
-    context "when the viewer may not see the change" do
-      let(:unconfirmed) { "new@example.com" }
-      let(:authorized) { false }
-
-      it "omits the warning" do
-        expect(helper.person_profile_button(person)).not_to include("fa-triangle-exclamation")
-      end
-    end
-
-    context "when no email change is pending" do
-      let(:unconfirmed) { nil }
-      let(:authorized) { true }
-
-      it "omits the warning" do
-        expect(helper.person_profile_button(person)).not_to include("fa-triangle-exclamation")
-      end
-    end
-
     context "when an admin sees a deceased person" do
-      let(:unconfirmed) { nil }
-      let(:authorized) { true }
-
       it "wraps the name so (deceased) stays visible" do
         person.update!(deceased: true)
         allow(helper).to receive(:allowed_to?).with(:full_name?, person).and_return(true)
@@ -118,9 +84,6 @@ RSpec.describe PersonHelper, type: :helper do
     end
 
     context "frame breakout" do
-      let(:unconfirmed) { nil }
-      let(:authorized) { true }
-
       it "forwards a caller's data-turbo-frame onto the link so call sites can break out of a frame" do
         link = Nokogiri::HTML(
           helper.person_profile_button(person, data: { turbo_frame: "_top" })
@@ -128,10 +91,8 @@ RSpec.describe PersonHelper, type: :helper do
         expect(link["data-turbo-frame"]).to eq("_top")
       end
     end
-    context "when the viewer may open a snapshot" do
-      let(:unconfirmed) { nil }
-      let(:authorized) { true }
 
+    context "when the viewer may open a snapshot" do
       before do
         allow(helper).to receive(:allowed_to?).with(:snapshot?, person).and_return(true)
       end
@@ -143,22 +104,6 @@ RSpec.describe PersonHelper, type: :helper do
 
         expect(snapshot_link).to be_present
         expect(profile_link.at_css("a")).to be_nil
-      end
-
-      context "when an email change is pending" do
-        let(:unconfirmed) { "new@example.com" }
-
-        it "places the warning below the snapshot trigger" do
-          html = Nokogiri::HTML(helper.person_profile_button(person))
-
-          expect(html.at_css("[data-testid='pending-email-warning']")[:class].split).to include("absolute", "bottom-1")
-        end
-
-        it "keeps the warning inline on a compact card" do
-          html = Nokogiri::HTML(helper.person_profile_button(person, compact: true))
-
-          expect(html.at_css("[data-testid='pending-email-warning']")[:class].split).to include("ml-auto")
-        end
       end
     end
   end

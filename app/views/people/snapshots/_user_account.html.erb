@@ -8,11 +8,6 @@
       <span class="<%= "mt-2" unless index.zero? %>"><%= account.account_state_badge(state) %></span>
       <p class="<%= "mt-2" unless index.zero? %> min-w-0 pt-0.5 text-xs text-gray-500"><%= account.account_state_detail(state) %></p>
     <% end %>
-    <% if account.unconfirmed_email.present? %>
-      <div class="col-start-2 mt-0.5 min-w-0 space-y-0.5 text-xs text-gray-500">
-        <p><%= account.email_change_note %></p>
-      </div>
-    <% end %>
     <% if account.super_user? %>
       <span class="mt-2"><%= account.admin_badge %></span>
       <p class="mt-2 min-w-0 pt-0.5 text-xs text-gray-500"><%= account.admin_detail %></p>

@@ -19,12 +19,7 @@ Rails.application.routes.draw do
   authenticate :user, ->(user) { user.super_user? } do
     mount Blazer::Engine, at: "blazer"
   end
-  devise_for :users,
-             controllers: { registrations: "registrations",
-                            confirmations: "confirmations" }
-  devise_scope :user do
-    get "/confirm/:confirmation_token", to: "confirmations#show", as: :confirm
-  end
+  devise_for :users, skip: :confirmations
   get "users/change_password", to: "users#change_password", as: "change_password"
   post "users/update_password", to: "users#update_password", as: "update_password"
 
@@ -36,6 +31,7 @@ Rails.application.routes.draw do
   resources :users, only: [ :new, :index, :show, :edit, :update, :create, :destroy ] do
     collection do
       get :check_duplicates
+      get :flow_diagram
       get :dedupe_index
       get :dedupe_preview
       post :dedupe_perform
@@ -47,8 +43,9 @@ Rails.application.routes.draw do
       post :confirm_email
     end
     resources :comments, only: [ :create, :update ]
-    resources :roles, only: [ :create, :destroy ], controller: "users/roles", param: :role
+    resources :roles, only: [ :destroy ], controller: "users/roles", param: :role
   end
+  patch "users/:user_id/roles", to: "users/roles#update", as: :update_user_roles
 
   get "contact_us", to: "contact_us#index"
   post "contact_us", to: "contact_us#create"
