@@ -10,10 +10,5 @@ RSpec.describe "Logout redirect", type: :request do
       delete destroy_user_session_path
       expect(response).to redirect_to(root_path)
     end
-
-    it "redirects to forgot password page when reset_password param is present" do
-      delete destroy_user_session_path(reset_password: true)
-      expect(response).to redirect_to(new_user_password_path)
-    end
   end
 end

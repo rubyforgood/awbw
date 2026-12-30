@@ -20,7 +20,7 @@ class Membership::BulkAction::EmailMembers < Membership::BulkAction
         email: user&.email.presence || person.preferred_email,
         detail: nil,
         flags: flags_for(membership, user),
-        actionable: user.present? && user.has_access? && !membership.locked? && membership.cost_cents != 0
+        actionable: portal_user?(user) && !membership.locked? && membership.cost_cents != 0
       )
     end
   end
@@ -34,7 +34,7 @@ class Membership::BulkAction::EmailMembers < Membership::BulkAction
       person = membership.person
       user = person.user
 
-      if membership.locked? || membership.cost_cents == 0 || user.nil? || !user.has_access? || user.email.blank?
+      if membership.locked? || membership.cost_cents == 0 || !portal_user?(user) || user.email.blank?
         skipped += 1
         next
       end
@@ -70,9 +70,15 @@ class Membership::BulkAction::EmailMembers < Membership::BulkAction
 
   private
 
+  def portal_user?(user)
+    user.present? && user.basic_access? && !user.inactive? && user.locked_at.nil?
+  end
+
   def flags_for(membership, user)
     flags = []
-    flags << "No portal access" unless user&.has_access?
+    flags << "No portal access" unless user&.basic_access?
+    flags << "Inactive" if user&.inactive?
+    flags << "Locked login" if user&.locked_at.present?
     flags << "No fee" if membership.cost_cents == 0
     flags << "Locked" if membership.locked?
     flags

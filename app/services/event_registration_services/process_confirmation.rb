@@ -34,7 +34,7 @@ module EventRegistrationServices
 
     def call
       create_user_account if @create_user
-      send_welcome_instructions if @send_invite
+      send_invite if @send_invite
       send_registration_confirmation if @send_confirmation_email
       send_admin_fyi_notification if @send_admin_fyi
 
@@ -66,14 +66,12 @@ module EventRegistrationServices
       end
     end
 
-    def send_welcome_instructions
+    def send_invite
       user = @person.user
       return unless user
+      return if user.basic_access?
 
-      user.updated_by = @current_user
-      user.set_welcome_instructions_token!
-      user.update!(welcome_instructions_sent_at: Time.current, welcome_instructions_sent_by: @current_user)
-      user.send_confirmation_instructions(sender: @current_user)
+      AccountInviter.call(user, sender: @current_user)
 
       if live_facilitator_training?
         @person.reload if @person.changed?

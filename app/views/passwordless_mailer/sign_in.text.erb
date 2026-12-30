@@ -1,0 +1,15 @@
+<%= @invite ? "You're invited to the AWBW Portal" : "Your AWBW Portal sign-in code" %>
+
+Hello <%= @user.first_name_or_email %>,
+
+<% if @invite %>
+An account has been created for you. Use the link below to sign in.
+<% else %>
+Use the link below to sign in. The code expires in <%= PasswordlessToken::TTL.inspect %>.
+<% end %>
+
+<%= @url %>
+
+Or enter this code on the sign-in page: <%= @token %>
+
+If you didn't ask to sign in, you can ignore this email.

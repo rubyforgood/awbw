@@ -17,10 +17,6 @@ RSpec.describe "users/change_password", type: :view do
     expect(rendered).to have_css('input[type="password"][minlength="5"]#change-password-new-password')
   end
 
-  it "displays current password field" do
-    expect(rendered).to have_field("Current password", type: :password)
-  end
-
   it "displays new password field" do
     expect(rendered).to have_field("New password", type: :password)
   end
@@ -36,14 +32,12 @@ RSpec.describe "users/change_password", type: :view do
   context "when user has password errors" do
     before do
       user.errors.add(:password, "is too short (minimum is 5 characters)")
-      user.errors.add(:current_password, "is invalid")
       render
     end
 
     it "displays error messages" do
       expect(rendered).to have_content("There was a problem with your password")
       expect(rendered).to have_content("Password is too short")
-      expect(rendered).to have_content("Current password is invalid")
     end
 
     it "displays error alert with proper styling" do

@@ -363,9 +363,9 @@ RSpec.describe "FormSubmissions", type: :request do
 
         expect(response.body).to include(new_user_path(person_id: no_account.person_id))
         expect(response.body).to include(
-          CGI.escapeHTML(send_welcome_instructions_user_path(with_account.person.user,
-                                                             return_to: "form_submission",
-                                                             form_submission_id: with_account.id))
+          CGI.escapeHTML(send_invite_user_path(with_account.person.user,
+                                               return_to: "form_submission",
+                                               form_submission_id: with_account.id))
         )
       end
     end

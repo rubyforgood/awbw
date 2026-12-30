@@ -9,21 +9,6 @@ RSpec.describe "Email delivery failures", type: :request do
     allow_any_instance_of(Mail::Message).to receive(:deliver).and_raise(error)
   end
 
-  describe "PasswordsController#create" do
-    let(:user) { create(:user) }
-
-    it "rescues SSL errors and shows a flash alert instead of 500ing" do
-      user # create before stubbing
-      stub_email_delivery_to_raise(ssl_error)
-
-      post user_password_path, params: { user: { email: user.email } }
-
-      expect(response).to redirect_to(anything)
-      follow_redirect!
-      expect(response.body).to include("Email failed to send")
-    end
-  end
-
   describe "ConfirmationsController#create" do
     let(:unconfirmed_user) { create(:user, confirmed_at: nil) }
 

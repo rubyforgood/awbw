@@ -15,12 +15,12 @@ RSpec.describe UserServices::DuplicateFinder do
       expect(groups.first.reasons).to eq([ "Same person" ])
     end
 
-    it "leads with a login that can sign in over a more recently updated one that can't" do
+    it "leads with an invited login over a more recently updated uninvited one" do
       person = create(:person, user: nil)
-      usable = create(:user, person: person, updated_at: 1.week.ago)
-      unconfirmed = create(:user, :unconfirmed, person: person, updated_at: 1.hour.ago)
+      usable = create(:user, :invited, person: person, updated_at: 1.week.ago)
+      uninvited = create(:user, :unconfirmed, person: person, updated_at: 1.hour.ago)
 
-      expect(described_class.new.groups.first.records).to eq([ usable, unconfirmed ])
+      expect(described_class.new.groups.first.records).to eq([ usable, uninvited ])
     end
 
     it "ignores a person with one login and logins without a person" do

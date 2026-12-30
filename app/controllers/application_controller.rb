@@ -55,11 +55,7 @@ class ApplicationController < ActionController::Base
   end
 
   def after_sign_out_path_for(resource_or_scope)
-    if params[:reset_password].present? # needed for custom "log out and reset it" flow
-      new_user_password_path
-    else
-      root_path
-    end
+    root_path
   end
 
   around_action :set_time_zone_from_user

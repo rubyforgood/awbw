@@ -5,11 +5,11 @@ class MembershipInvoicePolicy < ApplicationPolicy
 
   def manage? = admin? && Membership.enabled?
 
-  def show? = Membership.enabled? && (manage? || owner?)
+  def show? = Membership.enabled? && (manage? || (owner? && basic?))
 
   def show_public? = Membership.enabled?
 
-  def pay? = Membership.enabled? && owner?
+  def pay? = Membership.enabled? && owner? && basic?
 
   def new? = manage? && !record.membership.locked?
 

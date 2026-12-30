@@ -4,7 +4,7 @@ require "rails_helper"
 # edit their own profile everywhere but production (PersonPolicy#profiles_visible_to_users?).
 # The test env is non-production, so these run with profiles on.
 RSpec.describe "People with profiles enabled", type: :request do
-  let(:owner_user) { create(:user, :with_person) }
+  let(:owner_user) { create(:user, :invited, :with_person) }
   let(:person) { owner_user.person }
   let(:published_person) do
     other = create(:person, profile_is_searchable: true)

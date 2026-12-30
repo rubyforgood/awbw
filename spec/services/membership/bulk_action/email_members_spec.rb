@@ -10,7 +10,7 @@ RSpec.describe Membership::BulkAction::EmailMembers do
 
   describe "#preview_rows" do
     it "marks a member with portal access actionable and shows their login email" do
-      membership = membership_for(create(:person))
+      membership = membership_for(create(:person, :invited))
 
       row = action.preview_rows(directory, ids: [ membership.id ]).sole
 
@@ -29,7 +29,7 @@ RSpec.describe Membership::BulkAction::EmailMembers do
     end
 
     it "flags a locked membership and leaves the row not actionable" do
-      membership = membership_for(create(:person))
+      membership = membership_for(create(:person, :invited))
       membership.update_column(:locked_at, Time.current)
 
       row = action.preview_rows(directory, ids: [ membership.id ]).sole
@@ -43,7 +43,7 @@ RSpec.describe Membership::BulkAction::EmailMembers do
     let(:admin) { create(:user, :admin) }
 
     it "queues a membership invoice notification for each member with portal access" do
-      membership = membership_for(create(:person))
+      membership = membership_for(create(:person, :invited))
       result = nil
 
       expect {
@@ -74,7 +74,7 @@ RSpec.describe Membership::BulkAction::EmailMembers do
     end
 
     it "skips locked memberships" do
-      membership = membership_for(create(:person))
+      membership = membership_for(create(:person, :invited))
       membership.update_column(:locked_at, Time.current)
       result = nil
 

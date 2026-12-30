@@ -15,7 +15,7 @@ RSpec.describe Membership::LaunchSeed do
 
   describe "zero-cost pass" do
     it "creates a $0 membership and $0 first invoice for an active facilitator at a zero-cost org" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
 
       result = run
@@ -35,7 +35,7 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "prices a person who also facilitates elsewhere at $0 of their listed org" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
       facilitator(person:, organization: standard_org)
 
@@ -51,7 +51,7 @@ RSpec.describe Membership::LaunchSeed do
 
   describe "standard pass" do
     it "creates a standard membership and standard first invoice for everyone else" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: standard_org)
 
       result = run
@@ -68,7 +68,7 @@ RSpec.describe Membership::LaunchSeed do
 
   describe "eligibility" do
     it "ignores non-facilitator titles" do
-      person = create(:person)
+      person = create(:person, :invited)
       create(:affiliation, person:, organization: zero_org, title: "Lead Facilitator")
 
       expect(run.created_count).to eq(0)
@@ -76,13 +76,13 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "ignores ended, upcoming, and inactive affiliations" do
-      ended = create(:person)
+      ended = create(:person, :invited)
       facilitator(person: ended, organization: zero_org, end_date: Date.current - 1.day)
 
-      upcoming = create(:person)
+      upcoming = create(:person, :invited)
       facilitator(person: upcoming, organization: zero_org, start_date: Date.current + 1.day)
 
-      inactive = create(:person)
+      inactive = create(:person, :invited)
       facilitator(person: inactive, organization: zero_org, inactive: true)
 
       expect(run.created_count).to eq(0)
@@ -107,7 +107,7 @@ RSpec.describe Membership::LaunchSeed do
       expect(result.created_count).to eq(0)
       expect(result.skipped_no_access).to eq(
         "no user account" => 1,
-        "unconfirmed" => 1,
+        "not invited" => 1,
         "locked" => 1,
         "inactive" => 1
       )
@@ -116,7 +116,7 @@ RSpec.describe Membership::LaunchSeed do
 
   describe "existing memberships" do
     it "skips an existing unlocked membership and reports it" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: standard_org)
       create(:membership, person:)
 
@@ -129,7 +129,7 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "reports a zero-cost person whose existing membership is not $0 for fee review" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
       create(:membership, person:)
 
@@ -140,7 +140,7 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "does not flag a zero-cost person whose existing membership is already $0" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
       create(:membership, person:, cost_cents: 0)
 
@@ -153,7 +153,7 @@ RSpec.describe Membership::LaunchSeed do
 
   describe "runs" do
     it "is idempotent" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
 
       run
@@ -161,7 +161,7 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "writes nothing in a dry run" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
 
       result = nil
@@ -172,7 +172,7 @@ RSpec.describe Membership::LaunchSeed do
 
     it "stamps created_by from the actor" do
       actor = create(:user)
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
 
       result = run(actor:)
@@ -185,7 +185,7 @@ RSpec.describe Membership::LaunchSeed do
     end
 
     it "refuses unknown org ids before writing anything" do
-      person = create(:person)
+      person = create(:person, :invited)
       facilitator(person:, organization: zero_org)
 
       expect { run(org_ids: [ zero_org.id, 999_999 ]) }

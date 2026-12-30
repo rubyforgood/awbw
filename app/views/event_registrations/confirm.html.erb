@@ -22,10 +22,12 @@
         <dd>
           <% if @user.nil? %>
             <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">No user account</span>
+          <% elsif !@user.basic_access? %>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Not invited</span>
           <% elsif @user.confirmed_at.present? %>
-            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Confirmed</span>
+            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Invited · Confirmed</span>
           <% else %>
-            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Unconfirmed</span>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Invited · Unconfirmed</span>
           <% end %>
         </dd>
       </dl>
@@ -49,7 +51,7 @@
         </label>
       <% end %>
 
-      <% if @user.nil? || @user&.confirmed_at.nil? %>
+      <% if @user.nil? || !@user.basic_access? %>
         <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
           <%= check_box_tag :send_invite, "1", false, class: "mt-0.5" %>
           <div>

@@ -37,6 +37,13 @@ class ApplicationPolicy < ActionPolicy::Base
     @member = user&.has_role?(:member) || user&.paid_member? || false
   end
 
+  # The account floor: profile, password, and self-service membership.
+  def basic?
+    return @basic if defined?(@basic)
+
+    @basic = user&.basic_access? || false
+  end
+
   def authenticated? = user.present?
 
   def facilitator?

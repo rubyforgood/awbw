@@ -103,7 +103,7 @@ class WorkshopVariationIdeasController < ApplicationController
 
     @organizations = authorized_scope(Organization.all, as: :currently_affiliated).order(:name).includes(:windows_type)
     @windows_types = WindowsType.order(:name)
-    @users = authorized_scope(User.has_access.or(User.where(id: @workshop_variation_idea.created_by_id)))
+    @users = authorized_scope(User.invited.or(User.where(id: @workshop_variation_idea.created_by_id)))
                  .order(:first_name, :last_name)
   end
 

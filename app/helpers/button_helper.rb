@@ -4,7 +4,7 @@ module ButtonHelper
   # markup via a helper rather than extracting them into @apply CSS). Tailwind
   # scans this file (see the @source in application.tailwind.css), so the class
   # strings below generate exactly like inline utilities.
-  BUTTON_BASE = "inline-flex items-center gap-2 font-medium shadow-sm " \
+  BUTTON_BASE = "inline-flex cursor-pointer items-center gap-2 font-medium shadow-sm " \
                 "transition-colors duration-200 focus:outline-none focus:ring-2 " \
                 "focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed".freeze
 

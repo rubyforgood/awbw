@@ -15,6 +15,20 @@ RSpec.describe "People memberships", type: :request do
         .at_css("input[name='membership[first_invoice_cost_dollars]']")
       expect(field["value"]).to be_nil
     end
+
+    it "warns when the person has no portal user" do
+      person = create(:person, :without_user)
+
+      get new_person_membership_path(person)
+
+      expect(response.body).to include("no portal user")
+    end
+
+    it "does not warn when the person has a portal user" do
+      get new_person_membership_path(person)
+
+      expect(response.body).not_to include("no portal user")
+    end
   end
 
   describe "POST /people/:person_id/memberships" do

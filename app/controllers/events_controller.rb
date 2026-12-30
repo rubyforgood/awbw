@@ -244,7 +244,7 @@ class EventsController < ApplicationController
     # contact_methods (phone) and affiliations (org names) are read only by the
     # CSV export, so skip them on the HTML roster to avoid eager-loading data the
     # page never uses (Bullet: AVOID eager loading).
-    registrant_includes = [ :user, { avatar_attachment: :blob } ]
+    registrant_includes = [ { user: :roles }, { avatar_attachment: :blob } ]
     registrant_includes += [ :contact_methods, { affiliations: :organization } ] if request.format.csv?
     scope = @event.event_registrations
       .includes(:comments, :organizations, :allocations, :scholarships, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: registrant_includes)
@@ -328,7 +328,7 @@ class EventsController < ApplicationController
       # Preload each org's affiliations: the row's program-status badge classifies
       # them via Organization#facilitator_status_on, which filters the loaded
       # association — unloaded, that's a per-org query pulling every affiliation row.
-      .includes(:checklist_completions, { organizations: :affiliations }, :allocations, :scholarships, :comments, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: [ :user, { affiliations: :organization } ])
+      .includes(:checklist_completions, { organizations: :affiliations }, :allocations, :scholarships, :comments, { transferred_from_registration: [ :event, :allocations, :scholarships, { continuing_education_registrations: :allocations } ] }, { continuing_education_registrations: [ :professional_license, :allocations ] }, registrant: [ { user: :roles }, { affiliations: :organization } ])
       .joins(:registrant)
     scope = scope.keyword(params[:keyword]) if params[:keyword].present?
 
@@ -456,13 +456,13 @@ class EventsController < ApplicationController
     @not_auto_comped = []
     if @invite_mode
       @event_registrations = @event_registrations.select do |registration|
-        registration.registrant.user.nil? || registration.registrant.user.confirmed_at.nil?
+        registration.registrant.user.nil? || !registration.registrant.user.basic_access?
       end
 
       if @comp_membership_on_invite
         @not_auto_comped = all_registrations.select do |registration|
           registration.status.in?(EventRegistration::ACTIVE_STATUSES) &&
-            (registration.registrant.user&.confirmed_at.present? || registration.registrant.preferred_email.blank?) &&
+            (registration.registrant.user&.basic_access? || registration.registrant.preferred_email.blank?) &&
             registration.registrant.memberships.empty?
         end
       end
@@ -1147,7 +1147,7 @@ class EventsController < ApplicationController
     end
 
     track_view("events.send_invites", { event_id: @event.id, recipient_count: invited })
-    redirect_to registrants_event_path(@event), notice: "Portal invite (confirmation) emails are being sent to #{invited} #{'person'.pluralize(invited)}.", status: :see_other
+    redirect_to registrants_event_path(@event), notice: "Portal invite emails are being sent to #{invited} #{'person'.pluralize(invited)}.", status: :see_other
   end
 
   # Builds the read-only invite-email preview shown in invite mode. For a registrant
@@ -1158,7 +1158,10 @@ class EventsController < ApplicationController
 
     person = sample_registration.registrant
     sample_user = person.user || User.new(person: person, email: person.preferred_email)
-    mail = DeviseMailer.confirmation_instructions(sample_user, "preview-token", preview: true)
+    sample_token = PasswordlessToken.new(user: sample_user, identifier: SecureRandom.uuid,
+                                        timeout_at: PasswordlessToken::TTL.from_now)
+    sample_token.token = "234567"
+    mail = PasswordlessMailer.sign_in(sample_token, invite: true, sender: current_user, preview: true)
     @invite_subject = mail.subject
     @reminder_preview_html = mail.html_part&.body&.decoded
   end
@@ -1385,8 +1388,8 @@ class EventsController < ApplicationController
       row << (registration.checklist_step_completed?(step) ? "Yes" : "No")
     end
     account_status = registration.account_status
-    row << { "none" => "No account", "has_access" => "Has access", "invited" => "Invited", "no_access" => "No access" }.fetch(account_status, account_status.to_s.humanize)
-    row << (account_status == "has_access" ? "Yes" : "No")
+    row << { "none" => "No account", "not_invited" => "Not invited", "invited" => "Invited", "confirmed" => "Confirmed" }.fetch(account_status, account_status.to_s.humanize)
+    row << (account_status.in?(%w[invited confirmed]) ? "Yes" : "No")
     (1..day_count).each do |day|
       row << (registration.public_send("completed_day_#{day}") ? "Yes" : "No")
     end

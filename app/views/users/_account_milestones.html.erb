@@ -28,15 +28,18 @@
       <% if step.detail %>
         <span class="block"><%= step.detail %></span>
       <% end %>
-      <% if step.key == :welcome_instructions_sent_at && (invite_label = account.invite_action_label) %>
-        <%= button_to invite_label, send_welcome_instructions_user_path(account, return_to: "user"),
-                      method: :post, form_class: "mt-2", class: button_classes(account.invited? ? :primary_outline : :primary, size: :sm) %>
+      <% if step.key == :access_granted_at && !account.basic_access? && allowed_to?(:send_invite?, account) %>
+        <%= button_to(account.basic_revoked_at.present? ? "Re-invite" : "Send email invite",
+                      send_invite_user_path(account, return_to: "user"),
+                      method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm)) %>
+      <% elsif step.key == :access_granted_at && allowed_to?(:revoke_access?, account) %>
+        <%= button_to "Revoke access", revoke_access_user_path(account, return_to: "user"),
+                      method: :post, form_class: "mt-2",
+                      data: { turbo_confirm: "Revoke access for #{account.email}?" },
+                      class: button_classes(:warning_outline, size: :sm) %>
       <% elsif step.key == :confirmed_at && account.confirmed_at.nil? %>
         <%= link_to "Confirm or resend email", confirm_email_manual_user_path(account),
                     class: button_classes(:primary_outline, size: :sm, extra: "mt-2") %>
-      <% elsif step.key == :latest_sign_in_at && account.confirmed_at %>
-        <%= button_to "Send reset password email", send_reset_password_instructions_user_path(account, return_to: "user"),
-                      method: :post, form_class: "mt-2", class: button_classes(:primary_outline, size: :sm) %>
       <% elsif step.state == :locked %>
         <%= button_to "Unlock account", toggle_lock_status_user_path(account, return_to: "user"),
                       method: :post, form_class: "mt-2", class: button_classes(:primary, size: :sm) %>
@@ -44,10 +47,3 @@
     </li>
   <% end %>
 </ol>
-
-<% if account.password_reset_pending? %>
-  <p class="mt-3 flex items-center gap-1.5 text-xs text-blue-700">
-    <i class="fa-solid fa-key"></i>
-    <%= account.password_reset_label %>
-  </p>
-<% end %>

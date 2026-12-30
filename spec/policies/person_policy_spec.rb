@@ -4,7 +4,7 @@ RSpec.describe PersonPolicy, type: :policy do
   let(:admin_user) { build_stubbed(:user, :admin) }
   let(:regular_user) { build_stubbed(:user) }
   let(:facilitator_user) { create(:user, :facilitator) }
-  let(:owner_user) { build_stubbed(:user) }
+  let(:owner_user) { build_stubbed(:user).tap { |user| allow(user).to receive(:basic_access?).and_return(true) } }
 
   let(:searchable_person) { build_stubbed(:person, profile_is_searchable: true, user: build_stubbed(:user)) }
   let(:non_searchable_person) { build_stubbed(:person, profile_is_searchable: false, user: build_stubbed(:user)) }
@@ -60,6 +60,17 @@ RSpec.describe PersonPolicy, type: :policy do
       subject { policy_for(record: owned_person, user: owner_user) }
 
       it { is_expected.to be_allowed_to(:show?) }
+
+      it "is denied in production" do
+        in_production
+        is_expected.not_to be_allowed_to(:show?)
+      end
+    end
+
+    context "with an owner whose account has no basic access" do
+      subject { policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id)) }
+
+      it { is_expected.not_to be_allowed_to(:show?) }
     end
 
     context "with a signed-in user who isn't a facilitator and a published person" do
@@ -149,10 +160,28 @@ RSpec.describe PersonPolicy, type: :policy do
       subject { policy_for(record: owned_person, user: owner_user) }
 
       it { is_expected.to be_allowed_to(:own_profile?) }
+
+      it "is denied in production" do
+        in_production
+        is_expected.not_to be_allowed_to(:own_profile?)
+      end
+    end
+
+    context "with an owner whose account has no basic access" do
+      subject { policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id)) }
+
+      it { is_expected.not_to be_allowed_to(:own_profile?) }
     end
 
     context "with an older login of the same person" do
-      subject { policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id)) }
+      subject do
+        policy_for(
+          record: owned_person,
+          user: build_stubbed(:user, person_id: owned_person.id).tap do |user|
+            allow(user).to receive(:basic_access?).and_return(true)
+          end
+        )
+      end
 
       it { is_expected.to be_allowed_to(:own_profile?) }
     end
@@ -282,6 +311,20 @@ RSpec.describe PersonPolicy, type: :policy do
     end
   end
 
+  describe "#manage_payment_methods?" do
+    context "with owner" do
+      subject { policy_for(record: owned_person, user: owner_user) }
+
+      it { is_expected.to be_allowed_to(:manage_payment_methods?) }
+
+      it "is denied without basic access" do
+        policy = policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id))
+
+        expect(policy).not_to be_allowed_to(:manage_payment_methods?)
+      end
+    end
+  end
+
   describe "#edit?" do
     context "with admin user" do
       subject { policy_for(record: searchable_person, user: admin_user) }
@@ -299,6 +342,13 @@ RSpec.describe PersonPolicy, type: :policy do
         in_production
         is_expected.not_to be_allowed_to(:edit?)
         is_expected.not_to be_allowed_to(:update?)
+      end
+
+      it "is denied without basic access" do
+        policy = policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id))
+
+        expect(policy).not_to be_allowed_to(:edit?)
+        expect(policy).not_to be_allowed_to(:update?)
       end
     end
 
@@ -319,6 +369,12 @@ RSpec.describe PersonPolicy, type: :policy do
       it "is denied in production" do
         in_production
         is_expected.not_to be_allowed_to(:edit_own_profile?)
+      end
+
+      it "is denied without basic access" do
+        policy = policy_for(record: owned_person, user: build_stubbed(:user, person_id: owned_person.id))
+
+        expect(policy).not_to be_allowed_to(:edit_own_profile?)
       end
     end
 
