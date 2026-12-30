@@ -329,7 +329,7 @@
             <%# No sample-preview variant: the preview registration has no entries, so
                 it can never have a day hanging open. %>
             <%= button_to "Sign out for #{forgotten_entry.attendance_date.strftime("%b %-d")}",
-                  registration_ce_sign_out_path(@event_registration.slug, entry_id: forgotten_entry.id), data: { turbo: false },
+                  registration_ce_sign_out_path(@event_registration.slug, entry_id: forgotten_entry.id), form: { data: { turbo_frame: "_top" } },
                   class: "shrink-0 rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-amber-300 cursor-pointer" %>
           </div>
         <% end %>
@@ -346,7 +346,7 @@
               <button type="button" disabled
                       class="shrink-0 cursor-not-allowed rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white opacity-60">Sign out</button>
             <% elsif editable %>
-              <%= button_to "Sign out", registration_ce_sign_out_path(@event_registration.slug), data: { turbo: false },
+              <%= button_to "Sign out", registration_ce_sign_out_path(@event_registration.slug), form: { data: { turbo_frame: "_top" } },
                     class: "shrink-0 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-300 cursor-pointer" %>
             <% end %>
           <% elsif window_open %>
@@ -360,7 +360,7 @@
               <button type="button" disabled
                       class="shrink-0 cursor-not-allowed rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white opacity-60"><%= sign_in_label %></button>
             <% else %>
-              <%= button_to sign_in_label, registration_ce_sign_in_path(@event_registration.slug), data: { turbo: false },
+              <%= button_to sign_in_label, registration_ce_sign_in_path(@event_registration.slug), form: { data: { turbo_frame: "_top" } },
                     class: "shrink-0 rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-300 cursor-pointer" %>
             <% end %>
           <% elsif opens_at %>
