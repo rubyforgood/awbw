@@ -91,11 +91,11 @@
   <% end %>
 
   <footer class="mt-12 text-sm">
-    <p><%= invoice.payable_to_note %></p>
-    <p class="mt-1">
-      Mail to:
-      <span class="font-medium"><%= safe_join(invoice.remittance_address_lines, ", ") %></span>
-    </p>
-    <p class="mt-1 font-bold">Thank you.</p>
+    <p class="font-bold">Please make checks payable to:</p>
+    <p class="font-medium"><%= invoice.issuer_name %></p>
+    <% invoice.remittance_address_lines.each do |line| %>
+      <p><%= line %></p>
+    <% end %>
+    <p class="mt-8 text-center text-base font-bold italic">Thank you for being a valued member of our community!</p>
   </footer>
 </article>

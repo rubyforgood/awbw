@@ -34,6 +34,7 @@ RSpec.describe "Memberships::PublicInvoices", type: :request do
       expect(response.body).to include("Due Date", (invoice.start_date - 1.day).strftime("%B %-d, %Y"))
       expect(response.body).to include(invoice.created_at.to_date.strftime("%B %-d, %Y"))
       expect(response.body).to include("Terms and Notes:", "Facilitator Portal access will be paused", Setting.programs_email)
+      expect(response.body).to include("Please make checks payable to:", "Thank you for being a valued member of our community!")
       expect(response.body).to include("Pay now")
       expect(response.body).to include('data-turbo="false"')
     end
