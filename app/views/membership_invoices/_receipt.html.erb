@@ -17,10 +17,13 @@
     </span>
   </div>
 
+  <% show_left = receipt.show_bill_to? || receipt.attention.present? %>
   <% if receipt.show_bill_to? %>
-    <div class="space-y-1">
-      <p class="text-sm font-bold">Received From:</p>
-      <div class="rounded-lg border border-gray-300 px-4 py-3 text-sm leading-relaxed">
+    <p class="text-sm font-bold">Received From:</p>
+  <% end %>
+  <div class="mt-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-300 text-sm <%= show_left ? 'divide-y divide-gray-300 sm:grid-cols-2 sm:divide-x sm:divide-y-0 print:grid-cols-2 print:divide-x print:divide-y-0' : '' %>">
+    <% if show_left %>
+      <div class="px-4 py-3 leading-relaxed">
         <% if receipt.bill_to_name.present? %>
           <p class="font-medium"><%= receipt.bill_to_name %></p>
         <% end %>
@@ -30,30 +33,16 @@
         <% if receipt.additional_info.present? %>
           <p class="whitespace-pre-line"><%= receipt.additional_info %></p>
         <% end %>
-      </div>
-    </div>
-  <% end %>
-
-  <% if receipt.attention.present? %>
-    <div class="mt-5 space-y-1">
-      <p class="text-sm font-bold">Attention:</p>
-      <div class="rounded-lg border border-gray-300 px-4 py-3 text-sm">
-        <%= receipt.attention %>
-      </div>
-    </div>
-  <% end %>
-
-  <div class="mt-6 grid grid-cols-3 divide-x divide-gray-200 rounded-lg border border-gray-300 text-center">
-    <% [
-         [ "Receipt Number", receipt.number ],
-         [ "Date Paid", receipt.date&.strftime("%-d %b, %Y") ],
-         [ "Client ID", receipt.client_id ]
-       ].each do |label, value| %>
-      <div class="px-3 py-3">
-        <p class="text-xs font-bold text-gray-600"><%= label %></p>
-        <p class="mt-1 text-sm"><%= value.presence || " " %></p>
+        <% if receipt.attention.present? %>
+          <p class="mt-3"><span class="font-bold">Attention:</span> <%= receipt.attention %></p>
+        <% end %>
       </div>
     <% end %>
+    <div class="px-4 py-3 leading-relaxed">
+      <p><span class="font-bold">Receipt Number:</span> <%= receipt.number %></p>
+      <p><span class="font-bold">Date Paid:</span> <%= receipt.date_display %></p>
+      <p><span class="font-bold">Client ID:</span> <%= receipt.client_id %></p>
+    </div>
   </div>
 
   <table class="mt-8 w-full text-sm">
@@ -70,7 +59,12 @@
       <% receipt.line_items.each do |item| %>
         <tr class="border-b border-gray-100">
           <td class="py-2 pr-3 align-top whitespace-nowrap"><%= item.date&.strftime("%m/%d/%y") %></td>
-          <td class="py-2 pr-3 align-top"><%= item.description %></td>
+          <td class="py-2 pr-3 align-top">
+            <%= item.description %>
+            <% if item.period.present? %>
+              <br><%= item.period %>
+            <% end %>
+          </td>
           <td class="px-3 py-2 text-right align-top tabular-nums"><%= item.quantity %></td>
           <td class="px-3 py-2 text-right align-top whitespace-nowrap tabular-nums"><%= dollars_from_cents(item.unit_price_cents) %></td>
           <td class="py-2 pl-3 text-right align-top whitespace-nowrap tabular-nums"><%= dollars_from_cents(item.amount_cents) %></td>
@@ -85,7 +79,6 @@
       <thead>
         <tr class="border-b border-gray-300 text-xs font-bold text-gray-700">
           <th class="py-2 pr-3 text-left">Date</th>
-          <th class="py-2 pr-3 text-left">Method</th>
           <th class="py-2 pl-3 text-right whitespace-nowrap">Amount</th>
         </tr>
       </thead>
@@ -93,12 +86,6 @@
         <% receipt.entries.each do |entry| %>
           <tr class="border-b border-gray-100">
             <td class="py-2 pr-3 align-top whitespace-nowrap"><%= entry.date&.strftime("%m/%d/%y") %></td>
-            <td class="py-2 pr-3 align-top">
-              <%= entry.method %>
-              <% if entry.reference.present? %>
-                <span class="text-xs text-gray-500">· <%= entry.reference %></span>
-              <% end %>
-            </td>
             <td class="py-2 pl-3 text-right align-top whitespace-nowrap tabular-nums"><%= dollars_from_cents(entry.amount_cents) %></td>
           </tr>
         <% end %>
@@ -126,6 +113,6 @@
   </div>
 
   <footer class="mt-12 text-sm">
-    <p><%= receipt.thank_you_note %></p>
+    <p class="text-center text-base font-bold italic"><%= receipt.thank_you_note %></p>
   </footer>
 </article>
