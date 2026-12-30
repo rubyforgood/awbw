@@ -1,11 +1,16 @@
-<%# A login's sign-in state at a glance: lock when it can't sign in, invite sent, last login. %>
+<%# A login's sign-in state at a glance: lock when blocked, clock when the email is
+    unconfirmed, access, last login. %>
 <% user = user.decorate %>
 <span class="inline-flex flex-wrap items-center gap-x-1.5">
   <% if local_assigns[:show_email] %>
     <span class="font-medium text-gray-700"><!--email_off--><%= user.email %><!--email_on--></span>
   <% end %>
-  <% if user.access_statuses.any? %>
-    <i class="fa-solid fa-lock text-red-500" title="Can't log in: <%= user.access_statuses.join(", ") %>"></i>
+  <% blocked = [ ("Inactive" if user.inactive?), ("Locked" if user.locked_at.present?) ].compact %>
+  <% if blocked.any? %>
+    <i class="fa-solid fa-lock text-red-500" title="Can't log in: <%= blocked.join(", ") %>"></i>
+  <% end %>
+  <% if user.confirmed_at.nil? %>
+    <i class="fa-solid fa-clock text-amber-500" title="Unconfirmed — login email not confirmed"></i>
   <% end %>
   <% if user.access_label %>
     <i class="fa-solid fa-circle-check text-gray-400" title="<%= user.access_label %>"></i>

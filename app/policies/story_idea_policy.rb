@@ -10,11 +10,11 @@ class StoryIdeaPolicy < ApplicationPolicy
   end
 
   def new?
-    authenticated?
+    admin? || member?
   end
 
   def create?
-    authenticated?
+    admin? || member?
   end
 
   def update?

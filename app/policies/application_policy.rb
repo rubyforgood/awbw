@@ -44,8 +44,6 @@ class ApplicationPolicy < ActionPolicy::Base
     @basic = user&.basic_access? || false
   end
 
-  def authenticated? = user.present?
-
   def facilitator?
     return @facilitator if defined?(@facilitator)
 

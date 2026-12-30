@@ -71,12 +71,12 @@ RSpec.describe "Person edit: the person record's primary email", type: :request 
       expect(save["data-turbo-confirm"]).to include("login email")
     end
 
-    it "sends a new email to the login, pending confirmation" do
+    it "changes the login email immediately" do
       patch person_path(person), params: { person: { email: "new@example.com" } }
 
-      expect(response).to redirect_to(confirm_email_change_user_path(user))
-      expect(user.reload).to have_attributes(email: "login@example.com", unconfirmed_email: "new@example.com")
-      expect(person.reload.email).to eq("login@example.com")
+      expect(response).to redirect_to(person_path(person))
+      expect(user.reload).to have_attributes(email: "new@example.com", confirmed_at: nil, unconfirmed_email: nil)
+      expect(person.reload.email).to eq("new@example.com")
     end
 
     it "keeps the person unchanged when the login can't take the email" do

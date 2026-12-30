@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Person snapshots", type: :request do
   let(:person) do
-    create(:person, first_name: "Jordan", last_name: "Sample", email: "jordan.sample@example.com").tap do |record|
+    create(:person, :without_access, first_name: "Jordan", last_name: "Sample", email: "jordan.sample@example.com").tap do |record|
       create(:affiliation, person: record, organization: create(:organization, name: "Harbor House"),
              type: "facilitator", start_date: 1.year.ago, inactive: false)
     end
@@ -10,6 +10,12 @@ RSpec.describe "Person snapshots", type: :request do
 
   context "as an admin" do
     before { sign_in create(:user, :admin) }
+
+    it "offers a sign-in link action in the footer" do
+      get person_snapshot_path(person)
+
+      expect(response.body).to include(person_sign_in_instructions_path(person))
+    end
 
     it "renders the snapshot sections" do
       event = create(:event, title: "Facilitator Training", facilitator_training: true,

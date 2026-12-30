@@ -13,7 +13,7 @@ RSpec.describe "Membership invoice checkout", type: :request do
     allow_any_instance_of(Person).to receive(:stripe_payment_processor).and_return(processor)
     allow_any_instance_of(Person).to receive(:stripe_customer).and_return(nil)
     allow(processor).to receive(:checkout).and_return(fake_session)
-    sign_in create(:user, :invited, person: person)
+    sign_in create(:user, person: person)
   end
 
   it "starts a checkout for the invoice" do

@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe ProfileChangeRequestPolicy, type: :policy do
   let(:admin) { build_stubbed(:user, :admin) }
-  let(:owner_user) { create(:user, :with_person) }
+  let(:owner_user) { persisted_basic_user(:with_person) }
   let(:person) { owner_user.person }
   let(:other) { build_stubbed(:user) }
   let(:request) { build_stubbed(:profile_change_request, person: person, requested_by: owner_user) }

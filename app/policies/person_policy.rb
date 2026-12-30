@@ -40,6 +40,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def snapshot? = admin?
+  def send_sign_in_instructions? = admin?
 
   # Admins get a lock on cards for profiles non-admins can't open.
   def hidden_profile_marker?
@@ -259,7 +260,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def profiles_open?
-    authenticated? && !Rails.env.production?
+    basic? && !Rails.env.production?
   end
 
   def profiles_visible_to_users?
@@ -267,7 +268,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def owner?
-    authenticated? && user.person_id.present? && user.person_id == record.id
+    basic? && user.person_id.present? && user.person_id == record.id
   end
 
   def has_associated_data?

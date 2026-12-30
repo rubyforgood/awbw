@@ -232,7 +232,7 @@ RSpec.describe ReminderRecipientFilter do
         end
       end
       let!(:no_access) do
-        registration(first_name: "Locked").tap do |r|
+        registration(first_name: "Locked", user: create(:user, :no_basic)).tap do |r|
           r.registrant.user.update!(confirmed_at: nil)
         end
       end

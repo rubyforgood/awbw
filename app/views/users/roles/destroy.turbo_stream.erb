@@ -1,0 +1,2 @@
+<%= turbo_stream.replace "user_identity_section", partial: "users/identity_header", locals: { user: @user.decorate } %>
+<%= turbo_stream.replace "flash_now", partial: "shared/flash_messages" %>

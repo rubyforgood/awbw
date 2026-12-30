@@ -35,7 +35,7 @@
         <% end %>
         <%= render "shared/column_toggle_switch", group: "date", label: "Date", stacked: true %>
         <%= render "shared/column_toggle_switch", group: "attendance", label: "Attendance", on: true, stacked: true %>
-        <%= render "shared/column_toggle_switch", group: "confirmed", label: "User", stacked: true %>
+        <%= render "shared/column_toggle_switch", group: "confirmed", label: "Account", stacked: true %>
         <%= render "shared/column_toggle_switch", group: "certificate", label: "Certificate of completion", stacked: true %>
         <% if survey_roles.any? %>
           <%= render "shared/column_toggle_switch", group: "surveys", label: "Surveys", stacked: true %>
@@ -115,7 +115,7 @@
                 <% end %>
               <% end %>
 
-              <th class="px-4 py-2 text-center text-sm font-semibold text-gray-700 w-[60px] hidden" data-column-toggle-col="confirmed">User account</th>
+              <th class="px-4 py-2 text-center text-sm font-semibold text-gray-700 w-[60px] hidden" data-column-toggle-col="confirmed">Account</th>
               <th class="px-2 py-2 text-center text-sm font-semibold text-gray-700" aria-sort="none" data-column-toggle-col="attendance">
                 <%= render "shared/sortable_header", label: "Attendance", index: attendance_index %>
               </th>
@@ -420,14 +420,10 @@
                 <% end %>
 
                 <td class="hidden px-4 py-2 text-center align-top" data-column-toggle-col="confirmed">
-                  <% if person.user.present? %>
-                    <%= render "users/confirmed_status", user: person.user, invite_params: {} %>
-                  <% else %>
-                    <%= link_to "Create user",
-                                new_user_path(person_id: person.id),
-                                class: button_classes(:secondary_outline, extra: "whitespace-nowrap"),
-                                data: { turbo_frame: "_top" } %>
-                  <% end %>
+                  <%= render "event_registrations/account_status",
+                        registration: registration,
+                        memberships: @memberships_by_person&.[](registration.registrant_id) || [],
+                        email_conflict: @email_conflicts_by_person_id&.[](registration.registrant_id) %>
                 </td>
 
                 <td class="px-2 py-2 text-center text-sm text-nowrap" data-column-toggle-col="attendance" data-sort-value="<%= registration.status %>"><%= render "event_registrations/attendance_status_badge", registration: registration, return_to: "registrants" %></td>

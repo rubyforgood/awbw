@@ -21,7 +21,7 @@ RSpec.describe "Profile membership invoices", type: :request do
       source: create(:payment, amount_cents: 10_000, amount_cents_remaining: 10_000),
       allocatable: current, amount: 10_000)
 
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
     get person_path(person)
 
     expect(response.body).to include(period(current), period(upcoming), "Receipt", "View")
@@ -35,7 +35,7 @@ RSpec.describe "Profile membership invoices", type: :request do
     invoice_for(membership, today)
     invoice_for(membership, today + 1.year)
 
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
     get person_path(person)
 
     expect(response.body).to include(period(past), "Overdue")

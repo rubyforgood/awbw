@@ -3,7 +3,7 @@ require "rails_helper"
 # A person viewing their own profile gets a banner pointing them to edit it
 # (outside production, per PersonPolicy#edit_own_profile?).
 RSpec.describe "Own profile banner", type: :request do
-  let(:owner_user) { create(:user, :invited, :with_person) }
+  let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
 
   context "as the person themselves" do

@@ -40,7 +40,7 @@ class PasswordlessTokensController < ApplicationController
     token = params[:token]
 
     if @record&.user&.can_receive_sign_in_link? && @record.claim!(token)
-      complete_sign_in(@record)
+      complete_sign_in(@record, remember: params[:remember_me] == "1")
     else
       @token_value = nil
       flash.now[:alert] = "That sign-in code is invalid or expired. Request a new one."
@@ -50,9 +50,18 @@ class PasswordlessTokensController < ApplicationController
 
   private
 
-  def complete_sign_in(record)
+  def complete_sign_in(record, remember: false)
     user = record.user
-    user.confirm if user.confirmed_at.nil? && user.unconfirmed_email.blank?
+
+    if user.pending_reconfirmation? || user.confirmed_at.nil?
+      unless user.confirm
+        flash[:alert] = "We couldn't finish signing you in. Please request a new link or contact AWBW staff."
+        redirect_to new_user_session_path
+        return
+      end
+    end
+
+    user.remember_me = remember
     sign_in(user)
     destination = stored_location_for(:user) || root_path
     session[:passwordless_return_to] = destination

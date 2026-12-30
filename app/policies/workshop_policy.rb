@@ -6,7 +6,7 @@ class WorkshopPolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || record.publicly_visible? || (authenticated? && record.published?)
+    admin? || record.publicly_visible? || (member? && record.published?)
   end
 
   def destroy?
@@ -14,7 +14,7 @@ class WorkshopPolicy < ApplicationPolicy
   end
 
   def search?
-    authenticated?
+    admin? || member?
   end
 
   # Scoping
@@ -22,6 +22,6 @@ class WorkshopPolicy < ApplicationPolicy
   #
   relation_scope do |relation|
     next relation if admin?
-    authenticated? ? relation.published : relation.publicly_visible
+    member? ? relation.published : relation.publicly_visible
   end
 end

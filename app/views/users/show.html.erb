@@ -41,63 +41,7 @@
       </div>
 
       <!-- Identity header -->
-      <div class="border-primary/10 rounded-2xl border bg-white p-6 shadow-sm">
-        <div class="flex items-center gap-4">
-          <% if @user.person&.avatar&.attached? %>
-            <%= image_tag @user.person.avatar,
-                          id: "avatar-preview",
-                          class: "w-14 h-14 rounded-full object-cover border border-gray-300 shadow-sm shrink-0" %>
-          <% else %>
-            <%= image_tag "missing.png",
-                          id: "avatar-preview",
-                          class: "w-14 h-14 rounded-full object-cover border border-dashed border-gray-300 shrink-0" %>
-          <% end %>
-
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-primary font-display text-2xl font-bold"><%= @user.email %></h1>
-              <%= @user.decorate.header_badges %>
-            </div>
-            <% if @user.person %>
-              <p class="mt-1 text-sm text-gray-500">
-                <%= link_to @user.person.decorate.title,
-                            person_path(@user.person),
-                            class: "text-indigo-600 hover:underline" %>
-              </p>
-              <% if @user.person.decorate.record_email_differs_from_login? %>
-                <% differs_label = capture do %>Person email differs: <strong><%= @user.person.email.presence || "none" %></strong><% end %>
-                <div class="mt-1" data-person-email>
-                  <%= render "shared/badge",
-                        label: differs_label,
-                        classes: "bg-yellow-50 text-yellow-800 border-yellow-300",
-                        icon: "fa-solid fa-triangle-exclamation text-yellow-500",
-                        href: edit_person_path(@user.person, admin: true, anchor: "emails"),
-                        title: "Edit the person record's email" %>
-                </div>
-              <% end %>
-            <% end %>
-          </div>
-
-          <% if @user.unconfirmed_email.present? %>
-            <div class="shrink-0 rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-right">
-              <div class="flex items-center gap-1.5">
-                <i class="fa-solid fa-triangle-exclamation text-sm text-yellow-500"></i>
-                <span class="text-sm font-medium text-yellow-800">Email change pending</span>
-              </div>
-              <p class="mt-0.5 text-xs text-yellow-700">
-                Change to <strong><%= @user.unconfirmed_email %></strong> awaiting confirmation
-              </p>
-              <%= link_to "Confirm or resend email", confirm_email_manual_user_path(@user),
-                          class: button_classes(:primary_outline, size: :sm, extra: "mt-2") %>
-            </div>
-          <% end %>
-        </div>
-
-        <div class="mt-5 border-t border-gray-100 pt-4">
-          <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Account progress</h4>
-          <%= render "users/account_milestones", account: @user.decorate %>
-        </div>
-      </div>
+      <%= render "users/identity_header", user: @user %>
 
       <!-- Account activity -->
       <%= turbo_frame_tag "account_activity_section",

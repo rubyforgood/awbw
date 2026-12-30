@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe AccountRoles do
-  let(:user) { create(:user) }
+  let(:user) { create(:user, :no_basic) }
   let(:admin) { create(:user) }
   let(:organization) { create(:organization) }
 

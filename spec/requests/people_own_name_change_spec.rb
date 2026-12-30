@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Changing your own name", type: :request do
-  let(:owner_user) { create(:user, :invited, :with_person) }
+  let(:owner_user) { create(:user, :with_person) }
   let(:person) { owner_user.person }
 
   before do
@@ -51,7 +51,7 @@ RSpec.describe "Changing your own name", type: :request do
   end
 
   context "as an admin" do
-    let(:owner_user) { create(:user, :admin, :invited, :with_person) }
+    let(:owner_user) { create(:user, :admin, :with_person) }
 
     it "logs their own name change" do
       patch person_path(person), params: { person: { last_name: "Doe" } }

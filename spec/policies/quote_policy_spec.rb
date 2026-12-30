@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe QuotePolicy, type: :policy do
   let(:admin_user) { build_stubbed :user, :admin }
-  let(:regular_user) { build_stubbed :user }
+  let(:regular_user) { member_user }
   let(:published_quote) { build_stubbed :quote, published: true }
   let(:unpublished_quote) { build_stubbed :quote, published: false }
 

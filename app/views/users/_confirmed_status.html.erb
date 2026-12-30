@@ -4,14 +4,8 @@
   <%= link_to edit_user_path(user, **return_params), title: "Access granted#{granted ? " #{l(granted, format: :long)}" : ""} — edit user", class: "text-gray-300 hover:text-gray-500", data: { turbo_frame: "_top" } do %>
     <i class="fa fa-check-circle"></i>
   <% end %>
-<% elsif allowed_to?(:send_invite?, user) %>
-  <% if user.basic_revoked_at.present? %>
-    <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
-  <% end %>
-  <%= link_to(user.basic_revoked_at.present? ? "Re-invite" : "Send invite",
-              send_invite_user_path(user, **(invite_params || {})),
-              class: button_classes(:secondary_outline),
-              data: { turbo_method: :post, turbo_frame: "_top" }) %>
+<% elsif user.basic_revoked_at.present? %>
+  <span class="block text-xs text-gray-500">Revoked <%= user.basic_revoked_at.strftime("%b %-d, %Y") %></span>
 <% end %>
 <% if user.unconfirmed_email.present? %>
   <i class="fa-solid fa-triangle-exclamation text-warning" title="Email change pending: <%= user.unconfirmed_email %>"></i>

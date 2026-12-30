@@ -110,8 +110,11 @@
             <% else %>
               <div class="<%= box_base %> <%= account_border %>" title="User account: <%= account_status %>"><%= account_box %></div>
             <% end %>
-          <% elsif allowed_to?(:new?, User) && !locked %>
-            <%= link_to new_user_path(person_id: f.object.registrant_id, event_registration_id: f.object.id), class: "#{box_base} border-gray-300 text-gray-600", title: "Create a user account", data: { turbo_frame: "_top" } do %>
+          <% elsif allowed_to?(:manage_account_access?, f.object) && !locked %>
+            <%= link_to event_registration_account_path(f.object),
+                        class: "#{box_base} border-gray-300 text-gray-600",
+                        title: "Creates the Portal account and grants basic access. No email is sent.",
+                        data: { turbo: "true", turbo_method: :post, turbo_frame: "_top" } do %>
               <i class="fa-solid fa-user-plus text-base"></i>
               <span class="text-2xs leading-tight font-medium">Create user</span>
             <% end %>

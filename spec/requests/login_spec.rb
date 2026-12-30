@@ -48,7 +48,7 @@ RSpec.describe "User login", type: :request do
   end
 
   context "when user has no basic access" do
-    let(:user) { create(:user, password: password) }
+    let(:user) { create(:user, :no_basic, password: password) }
 
     it "treats the right password as invalid" do
       log_in(user.email, password)

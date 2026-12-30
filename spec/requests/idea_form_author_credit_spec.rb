@@ -13,7 +13,7 @@ RSpec.describe "Idea form author credit", type: :request do
       let(:field_name) { "#{config[:param_key]}[author_credit_preference]" }
 
       context "as a non-admin" do
-        let(:submitter) { create(:user, :with_person) }
+        let(:submitter) { create(:user, :member, :with_person) }
         let(:person) { submitter.person }
 
         before { sign_in submitter }
@@ -57,7 +57,7 @@ RSpec.describe "Idea form author credit", type: :request do
   end
 
   it "names the generic credit when the account has no person" do
-    sign_in create(:user)
+    sign_in create(:user, :member)
 
     get new_story_idea_path
 

@@ -14,7 +14,7 @@
     <i class="fa-solid fa-lock text-red-500" title="<%= lock_info %>"></i>
   <% end %>
   <% if user.confirmed_at.nil? && !user.inactive? && user.locked_at.blank? %>
-    <span class="text-gray-400" title="Not confirmed — hasn't signed in yet">--</span>
+    <i class="fa-solid fa-clock text-amber-500" title="Unconfirmed — login email not confirmed"></i>
   <% end %>
   <% if !user.inactive? && !user.locked_at.present? && user.confirmed_at.present? %>
     <span class="fa fa-check-circle text-gray-300" title="Confirmed <%= l(user.confirmed_at, format: :long) %>"></span>

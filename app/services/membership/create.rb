@@ -3,16 +3,15 @@ class Membership::Create
     def success? = errors.blank?
   end
 
-  def self.call(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil, by: nil)
-    new(person:, start_date:, cost_cents:, invoice_cost_cents:, by:).call
+  def self.call(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil)
+    new(person:, start_date:, cost_cents:, invoice_cost_cents:).call
   end
 
-  def initialize(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil, by: nil)
+  def initialize(person:, start_date:, cost_cents: nil, invoice_cost_cents: nil)
     @person = person
     @start_date = start_date.to_date
     @cost_cents = cost_cents
     @invoice_cost_cents = invoice_cost_cents
-    @by = by
   end
 
   def call
@@ -45,7 +44,7 @@ class Membership::Create
   def grant_basic_access
     return unless @person.user
 
-    AccountRoles.grant!(@person.user, :basic, by: @by)
+    AccountRoles.grant!(@person.user, :basic)
   end
 
   def invoice_cost_cents(membership)

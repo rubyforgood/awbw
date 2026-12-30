@@ -5,6 +5,12 @@
 
 puts "Creating dev user variations (invite/lock/confirmation states)…"
 
+def seed_basic_access!(user, granted_at: nil)
+  return if user.roles.exists?(role: "basic")
+
+  user.roles.create!(role: "basic", granted_at: granted_at || user.confirmed_at || Time.current)
+end
+
 # created_by/updated_by point at the base admin, seeded by `db:seed` first.
 admin = User.find_by!(email: "umberto.user@example.com")
 
@@ -191,6 +197,18 @@ unless aisha.unconfirmed_email.present?
     confirmation_token: Devise.friendly_token,
     confirmation_sent_at: 1.day.ago
   )
+end
+
+%w[
+  invited.pending@example.com
+  confirmed.nopassword@example.com
+  locked.user@example.com
+  stale.invite@example.com
+  recent.invite@example.com
+  invited.noperson@example.com
+].each do |email|
+  user = User.find_by(email: email)
+  seed_basic_access!(user, granted_at: user&.welcome_instructions_sent_at) if user
 end
 
 # Reset only these dev users' passwords (mirrors the base seed reset), so they

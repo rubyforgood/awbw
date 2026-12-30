@@ -4,7 +4,7 @@ class WorkshopVariationPolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || record.publicly_visible? || (authenticated? && record.published?)
+    admin? || record.publicly_visible? || (member? && record.published?)
   end
 
   def create?
@@ -21,7 +21,7 @@ class WorkshopVariationPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    if authenticated?
+    if member?
       relation.published.or(relation.where(created_by_id: user.id))
     else
       relation.publicly_visible

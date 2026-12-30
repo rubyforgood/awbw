@@ -1,0 +1,23 @@
+<div>
+  <h4 class="mb-3 text-sm font-semibold text-gray-700 uppercase">Role access</h4>
+  <div class="space-y-3">
+    <%= render "users/roles/toggle",
+               user: user,
+               role: "basic",
+               label: "Basic",
+               checked: user.basic_access?,
+               disabled: user.higher_access?,
+               hint: ("Included with higher access" if user.higher_access?) %>
+    <%= render "users/roles/toggle",
+               user: user,
+               role: "super_admin",
+               label: "Super admin",
+               checked: user.super_user? || user.has_role?(:super_admin) %>
+  </div>
+  <% if user.person && user.unconfirmed_email.blank? %>
+    <div class="mt-4 border-t border-gray-100 pt-3">
+      <p class="mb-2 text-xs text-gray-500">Grants Basic access if needed and emails a 30-minute sign-in link.</p>
+      <%= render "sign_in_instructions/button", person: user.person %>
+    </div>
+  <% end %>
+</div>

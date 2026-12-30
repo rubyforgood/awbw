@@ -6,7 +6,7 @@ class FaqPolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || record.publicly_visible? || (authenticated? && record.published?)
+    admin? || record.publicly_visible? || (member? && record.published?)
   end
 
   # Scoping
@@ -14,7 +14,7 @@ class FaqPolicy < ApplicationPolicy
   #
   relation_scope do |relation|
     next relation if admin?
-    if authenticated?
+    if member?
       relation.published
     else
       relation.publicly_visible

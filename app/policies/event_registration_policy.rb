@@ -13,6 +13,8 @@ class EventRegistrationPolicy < ApplicationPolicy
   def import? = admin?
   def confirm? = admin?
   def process_confirm? = admin?
+  def manage_account_access? = admin?
+  def send_welcome? = admin?
   def transfer? = admin?
   def process_transfer? = admin?
   def link_organization? = admin?

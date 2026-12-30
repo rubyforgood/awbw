@@ -90,6 +90,12 @@ seed_emails = %w[umberto.user@example.com amy.user@example.com aisha.user@exampl
 user_password = Devise::Encryptor.digest(User, "password")
 User.where(email: seed_emails).update_all(encrypted_password: user_password)
 
+User.where(email: seed_emails).find_each do |user|
+  next if user.roles.exists?(role: "basic")
+
+  user.roles.create!(role: "basic", granted_at: user.confirmed_at || Time.current)
+end
+
 puts "Creating WindowsTypes…"
 adult_type = WindowsType.where(name: "Adult")
                         .first_or_create!(short_name: "Adult")

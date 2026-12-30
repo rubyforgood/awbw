@@ -7,7 +7,7 @@ class StorySharePolicy < ApplicationPolicy
 
   def show?
     return false if record.funder_only?
-    admin? || record.publicly_visible? || (authenticated? && record.published?)
+    admin? || record.publicly_visible? || (member? && record.published?)
   end
 
   # Scoping
@@ -18,7 +18,7 @@ class StorySharePolicy < ApplicationPolicy
   relation_scope do |relation|
     scope = relation.not_funder_only
     next scope if admin?
-    if authenticated?
+    if member?
       scope.published
     else
       scope.publicly_visible

@@ -23,11 +23,21 @@ RSpec.describe WorkshopIdeaPolicy, type: :policy do
         expect(policy_for(record: idea, user: admin)).to be_allowed_to(rule)
       end
 
-      it "allows any signed-in user outside production" do
+      it "allows a member outside production" do
+        allow(credited_user).to receive(:has_role?).and_return(false)
+        allow(credited_user).to receive(:has_role?).with(:member).and_return(true)
         expect(policy_for(record: idea, user: credited_user)).to be_allowed_to(rule)
       end
 
-      it "denies a non-admin in production" do
+      it "denies a user without member access outside production" do
+        allow(credited_user).to receive(:has_role?).and_return(false)
+        allow(credited_user).to receive(:paid_member?).and_return(false)
+        expect(policy_for(record: idea, user: credited_user)).not_to be_allowed_to(rule)
+      end
+
+      it "denies a member in production" do
+        allow(credited_user).to receive(:has_role?).and_return(false)
+        allow(credited_user).to receive(:has_role?).with(:member).and_return(true)
         in_production
         expect(policy_for(record: idea, user: credited_user)).not_to be_allowed_to(rule)
       end

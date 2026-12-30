@@ -6,7 +6,7 @@ class QuotePolicy < ApplicationPolicy
   end
 
   def show?
-    admin? || (authenticated? && record.published?)
+    admin? || (member? && record.published?)
   end
 
   # Scoping
@@ -14,7 +14,7 @@ class QuotePolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    if authenticated?
+    if member?
       relation.published
     else
       relation.none

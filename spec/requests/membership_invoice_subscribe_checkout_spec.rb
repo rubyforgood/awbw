@@ -18,7 +18,7 @@ RSpec.describe "Membership invoice Pay and Subscribe", type: :request do
   it "charges the invoice and saves the card for future automatic payments" do
     checkout_args = {}
     stub_checkout(checkout_args)
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
 
     post subscribe_membership_invoice_path(invoice)
 
@@ -34,7 +34,7 @@ RSpec.describe "Membership invoice Pay and Subscribe", type: :request do
     create(:allocation,
       source: create(:payment, amount_cents: 10_000, amount_cents_remaining: 10_000),
       allocatable: invoice, amount: 10_000)
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
 
     post subscribe_membership_invoice_path(invoice)
 
@@ -54,7 +54,7 @@ RSpec.describe "Membership invoice Pay and Subscribe", type: :request do
 
   it "does not let a membership with renewal off pay and subscribe" do
     membership.update!(renewal_off_at: Time.current)
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
 
     post subscribe_membership_invoice_path(invoice)
 
@@ -64,7 +64,7 @@ RSpec.describe "Membership invoice Pay and Subscribe", type: :request do
 
   it "turns autopay on when the checkout returns" do
     stub_checkout
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
 
     post subscribe_membership_invoice_path(invoice)
     get person_path(person, membership_invoice_checkout: "success", autopay: "1")
@@ -75,7 +75,7 @@ RSpec.describe "Membership invoice Pay and Subscribe", type: :request do
 
   it "returns to the invoice and clears the setup session when the checkout is cancelled" do
     stub_checkout
-    sign_in create(:user, :invited, person:)
+    sign_in create(:user, person:)
 
     post subscribe_membership_invoice_path(invoice)
     expect(session[:autopay_setup_membership_id]).to eq(membership.id)

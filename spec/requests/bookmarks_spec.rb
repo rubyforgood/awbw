@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Bookmarks", type: :request do
-  let(:regular_user) { create(:user) }
+  let(:regular_user) { create(:user, :member) }
   let(:admin)        { create(:user, super_user: true) }
   let(:other_user)   { create(:user) }
   let(:workshop)     { create(:workshop) }

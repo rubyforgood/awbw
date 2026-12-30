@@ -22,15 +22,25 @@
         <dd>
           <% if @user.nil? %>
             <span class="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">No user account</span>
+          <% elsif @user.basic_revoked_at.present? %>
+            <span class="inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Revoked</span>
+          <% elsif @user.locked_at.present? %>
+            <span class="inline-flex items-center rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Locked</span>
           <% elsif !@user.basic_access? %>
-            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Not invited</span>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">No access</span>
           <% elsif @user.confirmed_at.present? %>
-            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Invited · Confirmed</span>
+            <span class="inline-flex items-center rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Access · Confirmed</span>
           <% else %>
-            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Invited · Unconfirmed</span>
+            <span class="inline-flex items-center rounded bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700">Access · Unconfirmed</span>
           <% end %>
         </dd>
       </dl>
+
+      <% if @user&.basic_revoked_at.present? %>
+        <p class="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          Portal access is revoked — no access was granted. Reinstate it from the roster if appropriate.
+        </p>
+      <% end %>
     </div>
 
     <%= form_with url: process_confirm_event_registration_path(@event_registration),
@@ -41,30 +51,13 @@
 
       <p class="text-sm font-medium text-gray-700">Optional follow-up actions:</p>
 
-      <% if @user.nil? && @person.preferred_email.present? %>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
-          <%= check_box_tag :create_user, "1", false, class: "mt-0.5" %>
-          <div>
-            <span class="text-sm font-medium text-gray-900">Create user account</span>
-            <p class="text-xs text-gray-500">Creates a Portal account for <%= @person.preferred_email %></p>
-          </div>
-        </label>
-      <% end %>
+      <% email_conflict = person_email_account_conflict(@person) %>
 
-      <% if @user.nil? || !@user.basic_access? %>
-        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3 hover:bg-gray-50">
-          <%= check_box_tag :send_invite, "1", false, class: "mt-0.5" %>
-          <div>
-            <span class="text-sm font-medium text-gray-900">Send system invite email</span>
-            <p class="text-xs text-gray-500">
-              <% if @user.nil? %>
-                Sends welcome instructions after creating the account
-              <% else %>
-                Resends welcome instructions to <%= @user.email %>
-              <% end %>
-            </p>
-          </div>
-        </label>
+      <% if email_conflict %>
+        <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800">
+          <p class="font-medium">This email belongs to another account</p>
+          <p class="mt-1">Update <%= link_to "the person's email", edit_person_path(@person), class: "underline" %> to a unique address so they can have a Portal account.</p>
+        </div>
       <% end %>
 
       <% if @person.preferred_email.present? %>

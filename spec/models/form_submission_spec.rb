@@ -239,7 +239,7 @@ RSpec.describe FormSubmission do
         confirmed = create(:form_submission)
         AccountRoles.grant!(confirmed.person.user, :basic)
         confirmed.person.user.update_columns(confirmed_at: Time.current, locked_at: nil, inactive: false)
-        not_invited = create(:form_submission)
+        not_invited = create(:form_submission, person: create(:person, :without_access))
 
         expect(described_class.account_status("none")).to contain_exactly(no_account)
         expect(described_class.account_status("invited")).to contain_exactly(invited)

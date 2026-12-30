@@ -170,7 +170,7 @@ class Membership::LaunchSeed
     return "no user account" if user.nil?
     return "inactive" if user.inactive?
     return "locked" if user.locked_at.present?
-    return "not invited" unless user.basic_access?
+    return "no basic access" unless user.basic_access?
 
     nil
   end
