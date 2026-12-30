@@ -862,4 +862,18 @@ RSpec.describe ApplicationHelper, type: :helper do
       expect(helper.tel_href("+44 20 7946 0018")).to eq("tel:+442079460018")
     end
   end
+
+  describe "#checked_summary_text" do
+    it "shows the empty text when nothing is checked" do
+      expect(helper.checked_summary_text([], empty: "All", many: "Visibility")).to eq("All")
+    end
+
+    it "names the one checked option" do
+      expect(helper.checked_summary_text([ "Featured" ], empty: "All", many: "Visibility")).to eq("Featured")
+    end
+
+    it "shows the many text when several are checked" do
+      expect(helper.checked_summary_text([ "Published", "Featured" ], empty: "All", many: "Visibility")).to eq("Visibility")
+    end
+  end
 end
