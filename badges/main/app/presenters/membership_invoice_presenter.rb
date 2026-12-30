@@ -1,11 +1,11 @@
 class MembershipInvoicePresenter
-  LineItem = Struct.new(:date, :description, :quantity, :unit_price_cents, keyword_init: true) do
+  LineItem = Struct.new(:date, :description, :period, :quantity, :unit_price_cents, keyword_init: true) do
     def amount_cents
       unit_price_cents.to_i * quantity.to_i
     end
   end
 
-  DESCRIPTION = "AWBW annual membership".freeze
+  DESCRIPTION = "AWBW Membership".freeze
 
   attr_reader :invoice
 
@@ -16,6 +16,8 @@ class MembershipInvoicePresenter
   def person = invoice.person
   def number = "M-#{invoice.id}"
   def date = invoice.created_at.to_date
+  def date_display = date&.strftime("%B %-d, %Y")
+  def due_date_display = (invoice.start_date - 1.day).strftime("%B %-d, %Y")
   def reference = nil
   def client_id = person.id
 
@@ -39,7 +41,8 @@ class MembershipInvoicePresenter
   def show_bill_to? = bill_to_name.present? || bill_to_address_lines.any? || additional_info.present?
 
   def line_items
-    items = [ LineItem.new(date: invoice.start_date, description: DESCRIPTION, quantity: 1, unit_price_cents: invoice.cost_cents.to_i) ]
+    period = "#{invoice.start_date.strftime('%B %-d, %Y')} – #{invoice.end_date.strftime('%B %-d, %Y')}"
+    items = [ LineItem.new(date: invoice.start_date, description: DESCRIPTION, period: period, quantity: 1, unit_price_cents: invoice.cost_cents.to_i) ]
     discount = invoice.discount_sum
     items << LineItem.new(date: invoice.start_date, description: "Discount", quantity: 1, unit_price_cents: -discount) if discount.positive?
     items
@@ -53,4 +56,10 @@ class MembershipInvoicePresenter
   def issuer_email = issuer.email
   def payable_to_note = issuer.payable_to_note
   def remittance_address_lines = issuer.remittance_address_lines
+
+  def terms_and_notes
+    "Payment is due by the due date indicated above. If payment isn't received by then, " \
+      "Facilitator Portal access will be paused until the balance is paid and restored once " \
+      "payment is received. Contact us at #{Setting.programs_email} for support."
+  end
 end

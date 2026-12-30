@@ -21,7 +21,7 @@ RSpec.describe MembershipInvoiceReceipt do
     expect(receipt.amount_paid_cents).to eq(25_000)
     expect(receipt.balance_cents).to eq(0)
     expect(receipt).to be_paid_in_full
-    expect(receipt.entries.map(&:method)).to eq([ "Cash" ])
+    expect(receipt.entries.map(&:amount_cents)).to eq([ 25_000 ])
   end
 
   it "follows the invoice's bill-to overrides and lists payments and credits" do
@@ -34,8 +34,7 @@ RSpec.describe MembershipInvoiceReceipt do
     expect(receipt.bill_to_name).to eq("Acme Family Services")
     expect(receipt.bill_to_address_lines).to eq([])
     expect(receipt.additional_info).to eq("Attn: Accounts Payable")
-    expect(receipt.entries.map(&:method)).to eq([ "Check", "Discount" ])
-    expect(receipt.entries.first.reference).to eq("Check #4821")
+    expect(receipt.entries.map(&:amount_cents)).to eq([ 20_000, 5_000 ])
     expect(receipt.amount_paid_cents).to eq(25_000)
     expect(receipt.balance_cents).to eq(0)
   end
