@@ -16,6 +16,8 @@ class MembershipInvoicePresenter
   def person = invoice.person
   def number = "M-#{invoice.id}"
   def date = invoice.created_at.to_date
+  def date_display = date&.strftime("%B %-d, %Y")
+  def due_date_display = (invoice.start_date - 1.day).strftime("%B %-d, %Y")
   def reference = nil
   def client_id = person.id
 

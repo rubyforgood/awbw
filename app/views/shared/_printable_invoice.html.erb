@@ -13,11 +13,13 @@
 
   <h1 class="my-8 text-center text-3xl font-semibold tracking-wide">INVOICE</h1>
 
-  <%# Bill-to %>
+  <% show_left = invoice.show_bill_to? || invoice.attention.present? %>
   <% if invoice.show_bill_to? %>
-    <div class="space-y-1">
-      <p class="text-sm font-bold">Invoice To:</p>
-      <div class="rounded-lg border border-gray-300 px-4 py-3 text-sm leading-relaxed">
+    <p class="text-sm font-bold">Invoice To:</p>
+  <% end %>
+  <div class="mt-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-300 text-sm <%= show_left ? 'divide-y divide-gray-300 sm:grid-cols-2 sm:divide-x sm:divide-y-0 print:grid-cols-2 print:divide-x print:divide-y-0' : '' %>">
+    <% if show_left %>
+      <div class="px-4 py-3 leading-relaxed">
         <% if invoice.bill_to_name.present? %>
           <p class="font-medium"><%= invoice.bill_to_name %></p>
         <% end %>
@@ -27,33 +29,20 @@
         <% if invoice.additional_info.present? %>
           <p class="whitespace-pre-line"><%= invoice.additional_info %></p>
         <% end %>
-      </div>
-    </div>
-  <% end %>
-
-  <%# Attention %>
-  <% if invoice.attention.present? %>
-    <div class="mt-5 space-y-1">
-      <p class="text-sm font-bold">Attention:</p>
-      <div class="rounded-lg border border-gray-300 px-4 py-3 text-sm">
-        <%= invoice.attention.presence || "—" %>
-      </div>
-    </div>
-  <% end %>
-
-  <%# Meta row: number / date / reference / client id %>
-  <div class="mt-6 grid grid-cols-2 divide-y divide-gray-200 rounded-lg border border-gray-300 text-center sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-    <% [
-       [ "Invoice Number", invoice.number ],
-       [ "Invoice Date", invoice.date&.strftime("%-d %b, %Y") ],
-       [ "Reference", invoice.reference ],
-       [ "Client ID", invoice.client_id ]
-     ].each do |label, value| %>
-      <div class="px-3 py-3">
-        <p class="text-xs font-bold text-gray-600"><%= label %></p>
-        <p class="mt-1 text-sm"><%= value.presence || " " %></p>
+        <% if invoice.attention.present? %>
+          <p class="mt-3"><span class="font-bold">Attention:</span> <%= invoice.attention %></p>
+        <% end %>
       </div>
     <% end %>
+    <div class="px-4 py-3 leading-relaxed">
+      <p><span class="font-bold">Invoice Number:</span> <%= invoice.number %></p>
+      <p><span class="font-bold">Invoice Date:</span> <%= invoice.date_display %></p>
+      <% if invoice.due_date_display.present? %>
+        <p><span class="font-bold">Due Date:</span> <%= invoice.due_date_display %></p>
+      <% end %>
+      <p><span class="font-bold">Client ID:</span> <%= invoice.client_id %></p>
+      <p><span class="font-bold">Reference:</span> <%= invoice.reference %></p>
+    </div>
   </div>
 
   <%# Line items %>

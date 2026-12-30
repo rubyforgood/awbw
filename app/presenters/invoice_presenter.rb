@@ -17,6 +17,8 @@ class InvoicePresenter
   def total_cents = invoice.total_cents
   def number = invoice.number
   def date = invoice.date
+  def date_display = date&.strftime("%-d %b, %Y")
+  def due_date_display = nil
   def client_id = invoicee&.id
   def reference = nil
 
